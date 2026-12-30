@@ -13,8 +13,10 @@ import com.supertaku.gamachan.engine.Event.OpeningBalance
 import com.supertaku.gamachan.engine.Event.PaluwaganContribution
 import com.supertaku.gamachan.engine.Event.Refund
 import com.supertaku.gamachan.engine.Event.Repay
+import com.supertaku.gamachan.engine.Event.RunningInstallment
 import com.supertaku.gamachan.engine.Event.Transfer
 import java.time.LocalDate
+import java.time.YearMonth
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -143,6 +145,8 @@ class UsualSpendingTest {
         record(Expense(bank, family, 2_000_00), day)
         record(Repay(bank, ben, principal = 1_000_00, interest = 100_00), day)
         record(InstallmentPurchase(card, food, 6_000_00, months = 6), day)
+        record(RunningInstallment(card, food, 4_000_00, 4, YearMonth.of(2027, 1)), day)
+        record(InstallmentPurchase(card, food, 900_00, months = 3, endedOn = day), day)
         record(CardCharge(card, SystemAccounts.INTEREST, 300_00), day)
         record(GiveUpLoan(ana, food, 500_00), day)
         record(CardPurchaseForSomeone(card, ana, 700_00), day)

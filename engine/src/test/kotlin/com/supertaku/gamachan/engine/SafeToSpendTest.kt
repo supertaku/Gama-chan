@@ -15,6 +15,7 @@ import com.supertaku.gamachan.engine.Event.PaluwaganContribution
 import com.supertaku.gamachan.engine.Event.PaluwaganPayout
 import com.supertaku.gamachan.engine.Event.Refund
 import com.supertaku.gamachan.engine.Event.Repay
+import com.supertaku.gamachan.engine.Event.RunningInstallment
 import com.supertaku.gamachan.engine.Event.Transfer
 import java.time.LocalDate
 import java.time.YearMonth
@@ -97,6 +98,7 @@ class SafeToSpendTest {
     @Test
     fun billsFamilySupportDebtRepaymentsAndPaluwaganAreTakenOff() {
         open(20_000_00)
+        record(OpeningBalance(ben, 300_00))
         commit(
             bill(1_000_00),
             planned(Expense(bank, family, 2_000_00)),
@@ -289,6 +291,165 @@ class SafeToSpendTest {
         record(CardPurchase(otherCard, bills, 500_00))
 
         assertSafe(9_700_00 - 500_00 - 500_00)
+    }
+
+    // Installments already running at setup.
+
+    private fun running(amount: Long, months: Int, on: LocalDate = today, endedOn: LocalDate? = null) =
+        record(RunningInstallment(card, gadgets, amount, months, YearMonth.of(2027, 1), endedOn), on)
+
+    private fun dueOn(day: Int) {
+        budget = budget.copy(cardDueDays = mapOf(card to day))
+    }
+
+    @Test
+    fun onlyTheRunningShareDueBeforePaydayIsTakenOff() {
+        open(20_000_00)
+        budget = budget.copy(cushion = 0)
+        dueOn(10)
+        running(8_000_00, months = 8)
+
+        assertSafe(19_000_00)
+        // Payday is 15 February, so the February share counts too.
+        assertSafe(18_000_00, on = date(1, 30))
+    }
+
+    @Test
+    fun aRunningShareWhoseDueDayPassedBeforeSetUpIsOverdue() {
+        open(20_000_00)
+        dueOn(10)
+        running(8_000_00, months = 8, on = date(1, 12))
+
+        assertSafe(20_000_00 - 1_000_00 - 500_00, on = date(1, 12))
+    }
+
+    @Test
+    fun runningOddCentavosAreInTheLastShare() {
+        open(10_000_00)
+        dueOn(10)
+        running(100_00, months = 3)
+
+        // Two shares are due by the February payday, and all three by the March one.
+        assertSafe(9_500_00 - 66_66, on = date(2, 1))
+        assertSafe(9_500_00 - 100_00, on = date(3, 1))
+    }
+
+    @Test
+    fun aRunningInstallmentAddsUpWithPurchasesAndPayments() {
+        open(20_000_00)
+        dueOn(10)
+        running(8_000_00, months = 8)
+        record(CardPurchase(card, bills, 1_500_00))
+        record(CardPayment(bank, card, 2_000_00))
+
+        // 2,500 was due and 2,000 of it is paid.
+        assertSafe(18_000_00 - 500_00 - 500_00)
+    }
+
+    // Installments that end early.
+
+    // 12,000 over 12 months from 5 January, then [settledBy], then a 1,500 purchase.
+    private fun endedThenBought(settledBy: Event, endedOn: LocalDate?) {
+        open(20_000_00)
+        dueOn(10)
+        record(InstallmentPurchase(card, gadgets, 12_000_00, months = 12, endedOn = endedOn), date(1, 5))
+        record(settledBy, date(1, 6))
+        record(CardPurchase(card, gadgets, 1_500_00))
+    }
+
+    @Test
+    fun afterARefundAndAnEndDateANewPurchaseIsTakenOffInFull() {
+        endedThenBought(Refund(card, gadgets, 12_000_00), endedOn = date(1, 6))
+
+        assertSafe(20_000_00 - 1_500_00 - 500_00)
+    }
+
+    @Test
+    fun afterAPayOffAndAnEndDateANewPurchaseIsTakenOffInFull() {
+        endedThenBought(CardPayment(bank, card, 12_000_00), endedOn = date(1, 6))
+
+        assertSafe(8_000_00 - 1_500_00 - 500_00)
+    }
+
+    @Test
+    fun withNoEndDateARefundStillLeavesTheLaterSharesExpected() {
+        endedThenBought(Refund(card, gadgets, 12_000_00), endedOn = null)
+
+        assertSafe(20_000_00 - 500_00)
+    }
+
+    @Test
+    fun nothingChangesBeforeTheEndDateAndThenAllThatIsOwedIsDue() {
+        open(20_000_00)
+        dueOn(10)
+        record(InstallmentPurchase(card, gadgets, 12_000_00, months = 12, endedOn = date(1, 12)), date(1, 5))
+
+        assertSafe(20_000_00 - 1_000_00 - 500_00, on = date(1, 11))
+        assertSafe(20_000_00 - 12_000_00 - 500_00, on = date(1, 12))
+    }
+
+    @Test
+    fun aRunningInstallmentCanEndEarlyToo() {
+        open(20_000_00)
+        dueOn(10)
+        running(8_000_00, months = 8, endedOn = today)
+
+        assertSafe(20_000_00 - 8_000_00 - 500_00)
+    }
+
+    @Test
+    fun endingOneInstallmentLeavesTheOthersAsTheyWere() {
+        open(20_000_00)
+        dueOn(10)
+        running(8_000_00, months = 8, endedOn = today)
+        record(InstallmentPurchase(card, gadgets, 3_000_00, months = 3))
+
+        assertSafe(20_000_00 - 8_000_00 - 1_000_00 - 500_00)
+    }
+
+    // Planned repayments.
+
+    private fun repayPlan(amount: Long, lender: Account = ben, interest: Long = 0, due: LocalDate = date(1, 12)) =
+        planned(Repay(bank, lender, principal = amount, interest = interest), due)
+
+    @Test
+    fun aPartPaymentMadeEarlyIsNotTakenOffAgain() {
+        open(10_000_00)
+        record(OpeningBalance(ben, 1_000_00))
+        commit(repayPlan(1_000_00))
+        assertSafe(10_000_00 - 1_000_00 - 500_00)
+
+        record(Repay(bank, ben, principal = 400_00))
+        assertSafe(9_600_00 - 600_00 - 500_00)
+
+        record(Repay(bank, ben, principal = 600_00))
+        assertSafe(9_000_00 - 500_00)
+    }
+
+    @Test
+    fun allPlansForOneLenderTogetherStopAtWhatIsOwed() {
+        val carl = Account(13, AccountKind.I_OWE)
+        open(10_000_00)
+        record(OpeningBalance(ben, 1_000_00))
+        record(OpeningBalance(carl, 300_00))
+        commit(
+            repayPlan(700_00),
+            repayPlan(700_00),
+            repayPlan(500_00, lender = carl),
+            // Due on payday, so it is neither counted nor uses up what is owed.
+            repayPlan(900_00, due = payday),
+        )
+
+        assertSafe(10_000_00 - 1_000_00 - 300_00 - 500_00)
+    }
+
+    @Test
+    fun plannedInterestIsTakenOffEvenWhenLessPrincipalIsOwed() {
+        open(10_000_00)
+        record(OpeningBalance(ben, 100_00))
+        commit(repayPlan(1_000_00, interest = 50_00), repayPlan(0, interest = 20_00))
+
+        assertSafe(10_000_00 - 100_00 - 70_00 - 500_00)
     }
 
     @Test

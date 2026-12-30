@@ -12,6 +12,7 @@ A plain Kotlin module with no Android code, fully unit tested.
 - **Net worth** = everything owned minus everything owed.
 - **Invariant, tested after every operation:** change in net worth = income - expenses +/- corrections + opening balances.
 - Editing or deleting a transaction replaces or removes all of its postings together.
+- A loan never goes below zero on any day. An edit or delete that would cause it is refused, with a message to fix the later payment first.
 
 | Event | Effect |
 |---|---|
@@ -22,6 +23,8 @@ A plain Kotlin module with no Android code, fully unit tested.
 | Card payment | Bank down, card debt down; spending 0 |
 | Card interest or fee | Card debt up, expense up |
 | Installment purchase | Full debt and full expense today; the budget view spreads it monthly |
+| Installment already running at setup | Card debt up by what is left, as an opening balance; not new spending. The months left count in the budget view. It is never also part of the card's own opening balance |
+| Installment ended early (cancelled or paid off) | The owner marks the date; never guessed. No postings. All remaining shares are due on that date and count in that month's budget view. A refund is its own entry |
 | Refund | Reduces the original category; returns to the account or lowers card debt |
 | Borrow | Cash up, "I owe" up; not income |
 | Repay | Cash down, "I owe" down; any extra is an interest expense |
@@ -38,7 +41,7 @@ A plain Kotlin module with no Android code, fully unit tested.
 
 ## 2. Payday and safe to spend
 
-**Payday:** 15th and 30th by default; monthly, weekly and irregular also supported. In a month without that date, use its last day. Saturday or Sunday moves to the Friday before. The user can edit any single payday. A payday counts only once the user confirms the money arrived.
+**Payday:** 15th and last working day of the month by default; monthly, weekly and irregular also supported. In a month without that date, use its last day. Saturday or Sunday moves to the Friday before; holidays are not known. The user can edit any single payday. A payday counts only once the user confirms the money arrived. If it is due or late and not confirmed, the money must last until the payday after it.
 
 **Safe to spend** =
 
@@ -49,13 +52,13 @@ A plain Kotlin module with no Android code, fully unit tested.
 - minus money set aside in goals, plus any goal amount planned before next payday
 - minus a cushion (default P500)
 
-Not counted: income not yet received, and money people owe me. Count each commitment once; a bill already charged to a card is only card debt.
+Not counted: income not yet received, and money people owe me. Count each commitment once; a bill already charged to a card is only card debt, and planned repayments never take off more than is still owed, plus any planned interest.
 
 Per day = safe to spend / days from today up to the day before payday. If negative, show "P___ short until the 15th", never a negative daily amount.
 
 > 14,000 - 5,000 bills - 2,000 family - 1,500 card - 1,000 goals - 500 cushion = 4,000. Eight days left: 500 a day.
 
-**Usual daily spending** = last 28 days of flexible spending, leaving out the single highest day, divided by the days left (27, or fewer when there are under 28 days of records). Days with no spending count. Flexible means not a bill, family support, debt, installment or goal.
+**Usual daily spending** = last 28 days of flexible spending, ending yesterday, leaving out the single highest day, divided by the days left (27, or fewer when there are under 28 days of records). Days with no spending count. Flexible means not a bill, family support, debt, installment or goal.
 
 **"Lasts until"** = today + safe to spend / usual daily spending. Hidden until there are 14 days of records.
 

@@ -72,15 +72,17 @@ fun Ledger.safeToSpend(budget: Budget, today: LocalDate): SafeToSpend {
         .filter { it.account in budget.spendingAccounts }
         .map { it.amount }.total()
     // "Before payday" leaves out what is due on payday, and takes in everything overdue.
-    val commitments = budget.commitments
+    val due = budget.commitments
         .filter { it.item.date < payday && !recorded(it.confirmedAs, today) }
-        .map { it.item.event.moneyNeeded() }.total()
-    val cards = cardsDue(soFar, budget.cardDueDays, payday)
+        .map { it.item.event }
+    val commitments = due.map { it.moneyNeeded() }.total()
+    val principal = principalDue(due, soFar)
+    val cards = cardsDue(soFar, budget.cardDueDays, today, payday)
     // Goal money held outside the spending accounts is not in the total, so it is not taken off again.
     val setAside = budget.setAside.filter { it.account in budget.spendingAccounts }.map { it.amount }.total()
     val goalPlans = budget.goalPlans.filter { it.date < payday }.map { it.amount }.total()
 
-    val left = listOf(money, -commitments, -cards, -setAside, -goalPlans, -budget.cushion).total()
+    val left = listOf(money, -commitments, -principal, -cards, -setAside, -goalPlans, -budget.cushion).total()
     if (left < 0) return SafeToSpend.Short(-left, payday)
     val days = ChronoUnit.DAYS.between(today, payday)
     return SafeToSpend.Enough(left, left / days, days, payday)
@@ -97,12 +99,13 @@ private fun Event.moneyNeeded(): Long = when (this) {
     is Event.Expense -> amount
     is Event.CardPurchase -> amount
     is Event.CardCharge -> amount
-    is Event.Repay -> Math.addExact(principal, interest)
+    // Only the interest. The principal is limited per lender, in principalDue.
+    is Event.Repay -> interest
     is Event.PaluwaganContribution -> amount
     is Event.Income,
     is Event.Transfer,
     is Event.CardPayment,
-    is Event.InstallmentPurchase,
+    is Event.Installment,
     is Event.Refund,
     is Event.Borrow,
     is Event.Lend,
@@ -115,17 +118,33 @@ private fun Event.moneyNeeded(): Long = when (this) {
     -> 0
 }
 
+// The principal of the planned repayments, never more for a lender than is owed to them today.
+// So a part payment made early is not taken off a second time.
+private fun principalDue(due: List<Event>, soFar: List<Transaction>): Long =
+    due.filterIsInstance<Event.Repay>()
+        .groupBy({ it.lender }, { it.principal })
+        .map { (lender, planned) ->
+            val owed = -soFar.flatMap { it.postings }.filter { it.account == lender }.map { it.amount }.total()
+            minOf(planned.total(), maxOf(0L, owed))
+        }
+        .total()
+
 // For each card: all that is owed, less the installment shares not due yet. That leaves the normal
 // purchases in full, plus the shares overdue or due before payday, less whatever has been paid.
-private fun cardsDue(soFar: List<Transaction>, dueDays: Map<Account, Int>, payday: LocalDate): Long =
+private fun cardsDue(
+    soFar: List<Transaction>,
+    dueDays: Map<Account, Int>,
+    today: LocalDate,
+    payday: LocalDate,
+): Long =
     soFar.flatMap { it.postings }
         .filter { it.account.kind == AccountKind.CREDIT_CARD }
         .groupBy({ it.account }, { it.amount })
         .map { (card, amounts) ->
             val notDue = soFar.map { transaction ->
                 val event = transaction.event
-                if (event is Event.InstallmentPurchase && event.card == card) {
-                    event.notDueBefore(payday, transaction.date, dueDays[card] ?: 1)
+                if (event is Event.Installment && event.card == card) {
+                    event.notDueBefore(today, payday, transaction.date, dueDays[card] ?: 1)
                 } else {
                     0L
                 }
@@ -135,15 +154,23 @@ private fun cardsDue(soFar: List<Transaction>, dueDays: Map<Account, Int>, payda
         }
         .total()
 
-// The part of an installment due on [payday] or later.
-private fun Event.InstallmentPurchase.notDueBefore(payday: LocalDate, purchased: LocalDate, dueDay: Int): Long {
-    val first = firstMonth ?: YearMonth.from(purchased)
+// The part of an installment due on [payday] or later. Nothing is, from the day it ended.
+private fun Event.Installment.notDueBefore(
+    today: LocalDate,
+    payday: LocalDate,
+    recorded: LocalDate,
+    dueDay: Int,
+): Long {
+    if (endedOn?.let { it <= today } == true) return 0
+    val first = firstShareMonth(recorded)
     fun dueIn(month: YearMonth) = month.atDay(minOf(dueDay, month.lengthOfMonth()))
-    // A share cannot be due before the purchase. Then every share is due a month later.
-    val wait = if (dueIn(first) < purchased) 1L else 0L
+    // A share cannot be due before the purchase. Then every share is due a month later. A running
+    // installment was bought before its transaction date, so a share due before that is overdue.
+    val wait = if (this is Event.InstallmentPurchase && dueIn(first) < recorded) 1L else 0L
     return (0 until months)
         .map { first.plusMonths(it.toLong()) }
         .filter { dueIn(it.plusMonths(wait)) >= payday }
-        .map { shareIn(it, purchased) }
+        // The scheduled share: an end date that has not come yet changes nothing.
+        .map { scheduledShare(it, recorded) }
         .total()
 }

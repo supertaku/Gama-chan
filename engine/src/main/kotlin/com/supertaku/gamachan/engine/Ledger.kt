@@ -2,6 +2,7 @@ package com.supertaku.gamachan.engine
 
 import java.time.LocalDate
 import java.time.YearMonth
+import java.util.TreeMap
 
 /** A recorded event. Its postings come from the event, so they are always replaced or removed together. */
 data class Transaction(val id: Long, val date: LocalDate, val event: Event) {
@@ -11,6 +12,8 @@ data class Transaction(val id: Long, val date: LocalDate, val event: Event) {
         require(postings.size >= 2 && postings.sumOfAmounts() == 0L) {
             "Postings must be two or more and add up to zero"
         }
+        val endedOn = (event as? Event.Installment)?.endedOn
+        require(endedOn == null || endedOn >= date) { "An installment cannot end before its date" }
     }
 }
 
@@ -34,8 +37,8 @@ class Ledger {
     val transactions: List<Transaction> get() = byId.values.toList()
 
     fun add(date: LocalDate, event: Event): Transaction {
-        requireWithinLoan(date, event, editing = null)
         val transaction = Transaction(lastId + 1, date, event)
+        requireLoansHold(old = null, new = transaction)
         byId[transaction.id] = transaction
         lastId = transaction.id
         return transaction
@@ -45,15 +48,18 @@ class Ledger {
 
     /** Swaps in the new version whole. If it is not valid, the old one stays. */
     fun edit(id: Long, date: LocalDate, event: Event): Transaction {
-        require(id in byId) { "No transaction $id" }
-        requireWithinLoan(date, event, editing = id)
+        val old = requireNotNull(byId[id]) { "No transaction $id" }
         val transaction = Transaction(id, date, event)
+        requireLoansHold(old, transaction)
         byId[id] = transaction
         return transaction
     }
 
+    /** Refused, like an edit, if it would take a loan below zero. */
     fun delete(id: Long) {
-        requireNotNull(byId.remove(id)) { "No transaction $id" }
+        val old = requireNotNull(byId[id]) { "No transaction $id" }
+        requireLoansHold(old, new = null)
+        byId.remove(id)
     }
 
     /** Plus is owned (or spent, for a category). Minus is owed (or received). */
@@ -71,7 +77,7 @@ class Ledger {
     fun spending(month: YearMonth, view: SpendingView, category: Account? = null): Long =
         byId.values.sumOf { transaction ->
             val event = transaction.event
-            if (view == SpendingView.MONTHLY_SHARE && event is Event.InstallmentPurchase) {
+            if (view == SpendingView.MONTHLY_SHARE && event is Event.Installment) {
                 if (category == null || category == event.category) event.shareIn(month, transaction.date) else 0L
             } else if (YearMonth.from(transaction.date) == month) {
                 transaction.postings
@@ -120,24 +126,53 @@ class Ledger {
     private fun balanceIn(transactions: List<Transaction>, account: Account): Long =
         transactions.flatMap { it.postings }.filter { it.account == account }.sumOfAmounts()
 
-    // A loan cannot be paid back, collected or given up past zero.
-    private fun requireWithinLoan(date: LocalDate, event: Event, editing: Long?) {
-        val (loan, amount) = when (event) {
-            is Event.Repay -> event.lender to event.principal
-            is Event.Collect -> event.borrower to event.amount
-            is Event.GiveUpLoan -> event.borrower to event.amount
-            else -> return
+    // No loan may be below zero at the end of any day, whatever kind of entry moves it.
+    // [old] is the version being removed and [new] the one being saved.
+    private fun requireLoansHold(old: Transaction?, new: Transaction?) {
+        val loans = (old?.postings.orEmpty() + new?.postings.orEmpty())
+            .map { it.account }
+            .filter { it.kind == AccountKind.OWES_ME || it.kind == AccountKind.I_OWE }
+            .toSet()
+        if (loans.isEmpty()) return
+        val after = byId.values.filter { it.id != old?.id } + listOfNotNull(new)
+        for (loan in loans) {
+            val below = leftByDay(loan, after).entries.firstOrNull { it.value < 0 } ?: continue
+            // The entry being saved pays more than is left on its own day. Otherwise a later day breaks.
+            val tooMuch = new != null && new.date == below.key &&
+                (leftByDay(loan, listOf(new))[new.date] ?: 0L) < 0
+            throw IllegalArgumentException(
+                if (tooMuch) {
+                    "That is more than is left on this loan"
+                } else {
+                    "That would take a loan below zero. Fix the later payment first."
+                },
+            )
         }
-        require(amount <= leftOnLoan(loan, date, editing)) { "That is more than is left on this loan" }
     }
 
     // The lowest amount left on any day from [date] onward, so a later loan is not paid early
     // and a later repayment is not paid twice.
     private fun leftOnLoan(loan: Account, date: LocalDate, editing: Long?): Long {
-        val others = transactions.filter { it.id != editing }
+        val days = leftByDay(loan, byId.values.filter { it.id != editing })
+        val onDate = days.floorEntry(date)?.value ?: 0L
+        return days.tailMap(date, false).values.fold(onDate, ::minOf).coerceAtLeast(0)
+    }
+
+    // What is left on a loan at the end of each day that has an entry for it. Below zero is paid past zero.
+    private fun leftByDay(loan: Account, entries: Collection<Transaction>): TreeMap<LocalDate, Long> {
         val sign = if (loan.kind.isDebt) -1 else 1
-        val days = others.map { it.date }.filter { it > date } + date
-        return days.minOf { day -> balanceIn(others.filter { it.date <= day }, loan) * sign }.coerceAtLeast(0)
+        val days = TreeMap<LocalDate, Long>()
+        for (transaction in entries) {
+            for (posting in transaction.postings) {
+                if (posting.account == loan) days.merge(transaction.date, posting.amount * sign, Math::addExact)
+            }
+        }
+        var left = 0L
+        for (day in days.entries) {
+            left = Math.addExact(left, day.value)
+            day.setValue(left)
+        }
+        return days
     }
 }
 

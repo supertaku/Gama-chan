@@ -17,11 +17,13 @@ import com.supertaku.gamachan.engine.Event.PaluwaganContribution
 import com.supertaku.gamachan.engine.Event.PaluwaganPayout
 import com.supertaku.gamachan.engine.Event.Refund
 import com.supertaku.gamachan.engine.Event.Repay
+import com.supertaku.gamachan.engine.Event.RunningInstallment
 import com.supertaku.gamachan.engine.Event.Transfer
 import com.supertaku.gamachan.engine.SpendingView.FULL_COST
 import com.supertaku.gamachan.engine.SpendingView.MONTHLY_SHARE
 import java.time.LocalDate
 import java.time.YearMonth
+import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
@@ -523,6 +525,228 @@ class LedgerTest {
         assertRefused { ledger.add(today.plusDays(5), Collect(cash, ana, 300_00)) }
     }
 
+    // Installments already running at setup, and installments that end early.
+
+    @Test
+    fun aRunningInstallmentIsOpeningDebtAndNotNewSpending() {
+        record(RunningInstallment(card, gadgets, 8_000_00, monthsLeft = 8, firstMonth = november))
+
+        assertBalances(card to -8_000_00, SystemAccounts.OPENING_BALANCE to 8_000_00)
+        assertEquals(-8_000_00L, ledger.netWorth())
+        assertEquals(0L, spent(view = FULL_COST))
+        assertEquals(List(8) { 1_000_00L } + 0L, monthlyShares(9))
+        assertEquals(1_000_00L, spent(gadgets))
+        assertEquals(0L, spent(food))
+        assertEquals(0L, spent(month = november.minusMonths(1)))
+    }
+
+    @Test
+    fun aRunningInstallmentStartsAtItsFirstMonthAndPutsOddCentavosLast() {
+        record(RunningInstallment(card, gadgets, 100_00, monthsLeft = 3, firstMonth = november.plusMonths(1)))
+
+        assertEquals(listOf(0L, 33_33L, 33_33L, 33_34L, 0L), monthlyShares(5))
+    }
+
+    @Test
+    fun editingOrDeletingARunningInstallmentChangesEveryMonth() {
+        val running = record(RunningInstallment(card, gadgets, 300_00, monthsLeft = 3, firstMonth = november))
+
+        change(running.id, RunningInstallment(card, gadgets, 200_00, monthsLeft = 2, firstMonth = november))
+        assertEquals(listOf(100_00L, 100_00L, 0L), monthlyShares(3))
+
+        remove(running.id)
+        assertEquals(listOf(0L, 0L, 0L), monthlyShares(3))
+        assertBalances()
+    }
+
+    @Test
+    fun aRefundedInstallmentMarkedAsEndedLeavesNothingInLaterMonths() {
+        record(InstallmentPurchase(card, gadgets, 12_000_00, months = 12, endedOn = today))
+        record(Refund(card, gadgets, 12_000_00))
+        record(CardPurchase(card, gadgets, 1_500_00))
+
+        assertEquals(listOf(1_500_00L, 0L, 0L), monthlyShares(3))
+    }
+
+    @Test
+    fun aRefundedInstallmentNotMarkedAsEndedKeepsItsShares() {
+        record(InstallmentPurchase(card, gadgets, 12_000_00, months = 12))
+        record(Refund(card, gadgets, 12_000_00))
+        record(CardPurchase(card, gadgets, 1_500_00))
+
+        assertEquals(listOf(-9_500_00L, 1_000_00L, 1_000_00L), monthlyShares(3))
+    }
+
+    @Test
+    fun everyShareFromTheEndMonthOnCountsInTheEndMonth() {
+        val purchase = InstallmentPurchase(card, gadgets, 100_00, months = 3)
+        val bought = record(purchase)
+
+        change(bought.id, purchase.copy(endedOn = today.plusMonths(1)))
+        assertEquals(listOf(33_33L, 66_67L, 0L), monthlyShares(3))
+
+        // Ended after the last share: nothing is left to move.
+        change(bought.id, purchase.copy(endedOn = today.plusMonths(6)))
+        assertEquals(listOf(33_33L, 33_33L, 33_34L, 0L, 0L, 0L, 0L), monthlyShares(7))
+
+        // The full-cost view never changes.
+        assertEquals(100_00L, spent(view = FULL_COST))
+    }
+
+    @Test
+    fun anInstallmentEndedBeforeItsFirstMonthCountsAllInTheEndMonth() {
+        record(
+            RunningInstallment(
+                card, gadgets, 300_00, monthsLeft = 3, firstMonth = november.plusMonths(2), endedOn = today,
+            ),
+        )
+
+        assertEquals(listOf(300_00L, 0L, 0L, 0L, 0L), monthlyShares(5))
+    }
+
+    @Test
+    fun anInstallmentCannotEndBeforeItsDate() {
+        val yesterday = today.minusDays(1)
+        val purchase = InstallmentPurchase(card, gadgets, 300_00, months = 3)
+        val running = RunningInstallment(card, gadgets, 300_00, monthsLeft = 3, firstMonth = november)
+        assertRefused { ledger.add(today, purchase.copy(endedOn = yesterday)) }
+        assertRefused { ledger.add(today, running.copy(endedOn = yesterday)) }
+
+        val bought = record(purchase.copy(endedOn = today))
+        assertRefused { ledger.edit(bought.id, today, purchase.copy(endedOn = yesterday)) }
+        // Moving the purchase past its end date is refused too.
+        assertRefused { ledger.edit(bought.id, today.plusDays(1), purchase.copy(endedOn = today)) }
+        assertEquals(listOf(bought), ledger.transactions)
+    }
+
+    // Loans never go below zero.
+
+    private fun assertLaterPaymentFirst(action: () -> Unit) {
+        val before = ledger.transactions
+        val refusal = assertThrows(IllegalArgumentException::class.java) { action() }
+        assertEquals("That would take a loan below zero. Fix the later payment first.", refusal.message)
+        assertEquals(before, ledger.transactions)
+    }
+
+    @Test
+    fun aCollectedLoanCannotBeDeletedUntilTheCollectionIs() {
+        val lend = record(Lend(cash, ana, 500_00))
+        val collect = record(Collect(cash, ana, 500_00), today.plusDays(1))
+
+        assertLaterPaymentFirst { ledger.delete(lend.id) }
+
+        remove(collect.id)
+        remove(lend.id)
+        assertBalances()
+    }
+
+    @Test
+    fun aBorrowCannotShrinkBelowWhatWasRepaid() {
+        val borrow = record(Borrow(cash, ben, 1_000_00))
+        record(ledger.repayment(cash, ben, 1_000_00, today))
+
+        assertLaterPaymentFirst { ledger.edit(borrow.id, today, Borrow(cash, ben, 800_00)) }
+
+        change(borrow.id, Borrow(cash, ben, 1_200_00))
+        assertEquals(-200_00L, ledger.balance(ben))
+    }
+
+    @Test
+    fun aPaidLoanCannotMoveToAnotherPersonOrBecomeSomethingElse() {
+        val carl = Account(11, AccountKind.I_OWE)
+        val borrow = record(Borrow(cash, ben, 1_000_00))
+        record(Repay(cash, ben, principal = 400_00))
+
+        assertLaterPaymentFirst { ledger.edit(borrow.id, today, Borrow(cash, carl, 1_000_00)) }
+        assertLaterPaymentFirst { ledger.edit(borrow.id, today, Income(cash, salary, 1_000_00)) }
+    }
+
+    @Test
+    fun aLoanAndItsPaymentCannotSwapDays() {
+        val lend = record(Lend(cash, ana, 500_00))
+        val collect = record(Collect(cash, ana, 500_00), today.plusDays(5))
+
+        assertLaterPaymentFirst { ledger.edit(lend.id, today.plusDays(6), Lend(cash, ana, 500_00)) }
+        assertRefused { ledger.edit(collect.id, today.minusDays(1), Collect(cash, ana, 500_00)) }
+
+        // The same day is fine, whichever was entered first.
+        change(lend.id, Lend(cash, ana, 500_00), today.plusDays(5))
+        change(collect.id, Collect(cash, ana, 500_00), today.plusDays(5))
+        assertLaterPaymentFirst { ledger.delete(lend.id) }
+    }
+
+    @Test
+    fun cardPurchasesForSomeoneOpeningBalancesAndCorrectionsMoveLoansToo() {
+        val onCard = record(CardPurchaseForSomeone(card, ana, 700_00))
+        val opening = record(OpeningBalance(ben, 1_000_00))
+        record(Collect(cash, ana, 700_00), today.plusDays(5))
+        record(Repay(cash, ben, principal = 1_000_00), today.plusDays(5))
+
+        assertLaterPaymentFirst { ledger.delete(onCard.id) }
+        assertLaterPaymentFirst { ledger.edit(opening.id, today, OpeningBalance(ben, 900_00)) }
+        assertLaterPaymentFirst { ledger.delete(opening.id) }
+        // A backdated correction that lowers the debt would leave the later repayment too big.
+        assertLaterPaymentFirst { ledger.add(today, ledger.correction(ben, 800_00, today)!!) }
+        assertRefused { ledger.add(today, OpeningBalance(Account(11, AccountKind.OWES_ME), -1)) }
+
+        // A correction that raises it is fine, and then cannot be undone while it is relied on.
+        val raised = record(ledger.correction(ben, 1_500_00, today)!!)
+        record(Repay(cash, ben, principal = 500_00), today.plusDays(6))
+        assertLaterPaymentFirst { ledger.delete(raised.id) }
+    }
+
+    // Compared with adding up every day from the start, on random histories.
+    @Test
+    fun loanChecksMatchADayByDayCalculation() {
+        val random = Random(1)
+        repeat(300) {
+            val ledger = Ledger()
+            fun leftOn(day: LocalDate, entries: List<Transaction>) =
+                entries.filter { it.date <= day }.flatMap { it.postings }.filter { it.account == ana }
+                    .sumOf { it.amount }
+
+            repeat(30) {
+                val date = today.plusDays(random.nextLong(10))
+                val amount = random.nextLong(1, 6) * 100
+                val event = if (random.nextBoolean()) Lend(cash, ana, amount) else Collect(cash, ana, amount)
+                val old = ledger.transactions.randomOrNull(random)
+                val choice = if (old == null) 0 else random.nextInt(3)
+
+                val before = ledger.transactions
+                val after = when (choice) {
+                    0 -> before + Transaction(-1, date, event)
+                    1 -> before - old!! + Transaction(old.id, date, event)
+                    else -> before - old!!
+                }
+                val holds = (0L until 10).all { leftOn(today.plusDays(it), after) >= 0 }
+                val allowed = runCatching {
+                    when (choice) {
+                        0 -> ledger.add(date, event)
+                        1 -> ledger.edit(old!!.id, date, event)
+                        else -> ledger.delete(old!!.id)
+                    }
+                }.isSuccess
+                assertEquals(holds, allowed)
+
+                // What repayment and collection checks use: the lowest left from a date onward.
+                val owing = Ledger()
+                ledger.transactions.sortedBy { it.event !is Lend }.forEach { saved ->
+                    val lent = saved.event
+                    owing.add(
+                        saved.date,
+                        if (lent is Lend) Borrow(cash, ben, lent.amount)
+                        else Repay(cash, ben, principal = (lent as Collect).amount),
+                    )
+                }
+                val from = today.plusDays(random.nextLong(10))
+                val lowest = (0L until 10).map { today.plusDays(it) }.filter { it >= from }
+                    .minOf { leftOn(it, ledger.transactions) }
+                val split = runCatching { owing.repayment(cash, ben, 1_000_000, from) }.getOrNull()
+                assertEquals(lowest, split?.principal ?: 0L)
+            }
+        }
+    }
+
     @Test
     fun eventsRefuseWrongAccountsAndAmounts() {
         assertRefused { Expense(card, food, 1) }
@@ -532,6 +756,10 @@ class LedgerTest {
         assertRefused { Transfer(cash, cash, 1) }
         assertRefused { Transfer(cash, bank, 1, fee = -1) }
         assertRefused { InstallmentPurchase(card, food, 100, months = 0) }
+        assertRefused { RunningInstallment(card, food, 100, monthsLeft = 0, firstMonth = november) }
+        assertRefused { RunningInstallment(card, food, 0, monthsLeft = 1, firstMonth = november) }
+        assertRefused { RunningInstallment(bank, food, 100, monthsLeft = 1, firstMonth = november) }
+        assertRefused { RunningInstallment(card, salary, 100, monthsLeft = 1, firstMonth = november) }
         assertRefused { Repay(cash, ben, principal = 0) }
         assertRefused { BalanceCorrection(cash, 0) }
         assertRefused { OpeningBalance(food, 1) }
@@ -560,16 +788,18 @@ class LedgerTest {
             PaluwaganPayout(bank, paluwagan, 5_000_00),
             BalanceCorrection(cash, -20_00),
             BalanceCorrection(cash, 40_00),
+            RunningInstallment(card, gadgets, 900_00, monthsLeft = 3, firstMonth = november),
         )
 
         val ids = events.map { record(it).id }
         val before = balances()
 
         // Saving each one again a day later leaves every balance the same.
-        ids.zip(events).forEach { (id, event) -> change(id, event, today.plusDays(1)) }
+        // Newest first, so a loan's payments move and go before the loan does.
+        ids.zip(events).reversed().forEach { (id, event) -> change(id, event, today.plusDays(1)) }
         assertEquals(before, balances())
 
-        ids.forEach { remove(it) }
+        ids.reversed().forEach { remove(it) }
         assertBalances()
         assertEquals(0L, ledger.netWorth())
     }

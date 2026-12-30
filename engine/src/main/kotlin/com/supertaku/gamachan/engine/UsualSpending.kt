@@ -45,7 +45,7 @@ private fun Ledger.usual(budget: Budget, today: LocalDate): Usual? {
 
 private fun Transaction.flexibleSpending(fixedCategories: Set<Account>): Long = when (event) {
     // Installments and the cost of debt are not flexible. Giving up a loan spends nothing new.
-    is Event.InstallmentPurchase,
+    is Event.Installment,
     is Event.Repay,
     is Event.CardCharge,
     is Event.GiveUpLoan,

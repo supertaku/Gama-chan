@@ -10,7 +10,7 @@ Short record of what is agreed. Background: [findings](research/findings.md), [e
 4. **Local:** no internet permission, Android automatic backup off, owner-saved locked backup file.
 5. **No AI models.** Word-counting for category guesses is allowed. The receipt text reader (ML Kit) is undecided.
 6. **Stack:** Kotlin with Jetpack Compose, Android only.
-7. **Must support:** paydays on the 15th and 30th, credit cards, installments, utang, paluwagan and family support.
+7. **Must support:** paydays on the 15th and the last working day of the month, credit cards, installments, utang, paluwagan and family support.
 8. **Colour:** deep pine #0B5C43 on warm paper #F6F8F5, silver clasp details.
 
 ### Version 1
@@ -43,6 +43,14 @@ Live prices, multiple currencies, multiple profiles, tax/invoice/warranty/shoppi
 7. **Missed days:** retype balances; the difference becomes "untracked spending".
 8. **Extra ideas in version 1:** Sweldo Day, "Lasts until", weekly coin count.
 9. **Android 10 and newer.** Test phone: POCO F9 Pro, HyperOS 3 on Android 16, 6.59 inch, 1156 x 2510.
+
+## Round 3 (agreed 30 December 2026, after building the money engine)
+
+1. **Late payday:** if pay is due or late and not confirmed, the money must last until the payday after it.
+2. **Usual spending** looks at the 28 days ending yesterday.
+3. **Installments already running at setup:** enter what is left and the months left. Not a new purchase.
+4. **Installments that end early:** the owner marks them as ended. The app never guesses.
+5. **Loans:** an edit or delete that would take a loan below zero is refused.
 
 ## Working style
 

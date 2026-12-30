@@ -94,16 +94,63 @@ sealed interface Event {
     }
 
     /**
+     * A card debt paid in monthly shares. Budgets count one share a month, and a share is not taken
+     * off safe to spend until it is due. The `recorded` dates below are the transaction's date.
+     */
+    sealed interface Installment : Event {
+        val card: Account
+        val category: Account
+
+        /** What the shares add up to. */
+        val total: Long
+        val months: Int
+
+        /**
+         * The day it was cancelled or paid off, as the owner marked it. From that day none of it is left
+         * for later. It is not before the transaction's date.
+         */
+        val endedOn: LocalDate?
+
+        /** The month of the first share. */
+        fun firstShareMonth(recorded: LocalDate): YearMonth
+
+        /** The share the schedule puts in [month], ignoring an early end. Odd centavos go to the last month. */
+        fun scheduledShare(month: YearMonth, recorded: LocalDate): Long {
+            val index = firstShareMonth(recorded).until(month, ChronoUnit.MONTHS)
+            val share = total / months
+            return when {
+                index < 0 || index >= months -> 0
+                index < months - 1 -> share
+                else -> total - share * (months - 1)
+            }
+        }
+
+        /** What budgets count in [month]. After an early end, its month takes every share from then on. */
+        fun shareIn(month: YearMonth, recorded: LocalDate): Long {
+            val end = YearMonth.from(endedOn ?: return scheduledShare(month, recorded))
+            if (month < end) return scheduledShare(month, recorded)
+            if (month > end) return 0
+            val first = firstShareMonth(recorded)
+            val counted = (0 until months)
+                .map { first.plusMonths(it.toLong()) }
+                .filter { it < end }
+                .sumOf { scheduledShare(it, recorded) }
+            return total - counted
+        }
+    }
+
+    /**
      * The postings carry the full debt and full expense on the purchase date.
      * Budgets spread it over [months], starting at [firstMonth] (the purchase month if not given).
      */
     data class InstallmentPurchase(
-        val card: Account,
-        val category: Account,
-        val total: Long,
-        val months: Int,
+        override val card: Account,
+        override val category: Account,
+        override val total: Long,
+        override val months: Int,
         val firstMonth: YearMonth? = null,
-    ) : Event {
+        override val endedOn: LocalDate? = null,
+    ) : Installment {
         init {
             requireKind(card, AccountKind.CREDIT_CARD)
             requireKind(category, AccountKind.EXPENSE)
@@ -113,16 +160,35 @@ sealed interface Event {
 
         override fun postings() = move(from = card, to = category, amount = total)
 
-        /** The part of the total that belongs to [month]. Odd centavos go to the last month. */
-        fun shareIn(month: YearMonth, purchased: LocalDate): Long {
-            val index = (firstMonth ?: YearMonth.from(purchased)).until(month, ChronoUnit.MONTHS)
-            val share = total / months
-            return when {
-                index < 0 || index >= months -> 0
-                index < months - 1 -> share
-                else -> total - share * (months - 1)
-            }
+        override fun firstShareMonth(recorded: LocalDate): YearMonth = firstMonth ?: YearMonth.from(recorded)
+    }
+
+    /**
+     * An installment that was already running when the app was set up. What is left is an opening debt on
+     * the card, not new spending, so the card's own opening balance must leave it out. Budgets count the
+     * months left, starting at [firstMonth].
+     */
+    data class RunningInstallment(
+        override val card: Account,
+        override val category: Account,
+        val amountLeft: Long,
+        val monthsLeft: Int,
+        val firstMonth: YearMonth,
+        override val endedOn: LocalDate? = null,
+    ) : Installment {
+        init {
+            requireKind(card, AccountKind.CREDIT_CARD)
+            requireKind(category, AccountKind.EXPENSE)
+            requirePositive(amountLeft)
+            require(monthsLeft > 0) { "An installment needs at least one month" }
         }
+
+        override val total: Long get() = amountLeft
+        override val months: Int get() = monthsLeft
+
+        override fun postings() = move(from = card, to = SystemAccounts.OPENING_BALANCE, amount = amountLeft)
+
+        override fun firstShareMonth(recorded: LocalDate) = firstMonth
     }
 
     /** Money back from a shop, into a money account or off the card. It lowers the original category. */
