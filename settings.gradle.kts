@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Gama-chan"
 include(":app")
+include(":engine")
