@@ -39,24 +39,25 @@ Read this first, then only the parts of [SPEC.md](SPEC.md) that a task names. Ag
 | 10 | Loans, both ways; paluwagan removed | `3d0ad79`, fixes after it | read, money parts closely; **never built or tested** |
 | 11 | Home, budgets, goals, categories, settings | `6ffec5d` | read, money parts closely; **never built or tested** |
 | 12 | Gama-chan in the app | `86396a0` | read, rules and saved data closely; **never built or tested** |
+| 13 | Statistics, calendar, balance ahead, coin count, missed days | `29ce8c5` | read, sums and saved data closely; **never built or tested** |
 | M | Mascot and his animations | `b3fdf59` | files checked; the owner approved his look and all 17 animations. Not tried on a phone yet |
 
 At `13cb330` all 318 tests pass (133 money engine, 185 app), the app builds, and it has no internet permission. The database is version 2.
 
-Tasks 8, L, 9, 10, 11 and 12 came after that and have not been built. Task 8 moves the database to version 3; the first build writes `app/schemas/.../3.json`, which must be committed. No phone or emulator has version 3 yet, so tasks before the first build can add to the same step from 2 to 3.
+Tasks 8 to 13 and L came after that and have not been built. Task 8 moves the database to version 3; the first build writes `app/schemas/.../3.json`, which must be committed. No phone or emulator has version 3 yet, so tasks before the first build can add to the same step from 2 to 3.
 
 Not tried by hand yet: Undo of an edit, Undo of several entries at once, and the app with a screen reader. Tests cover the first two.
 
 ## Next
 
-1. **Task 13:** statistics, month calendar, balance ahead, coin count, return after a gap.
-2. Then 14 and 15, in the order of the table in `SPEC.md` section 7.
-3. **One review of everything,** one build, all tests, and a test on the emulator. Start with the "first build" lists in the notes of tasks 8, L, 9, 10, 11 and 12.
+1. **Task 14:** lock, hidden amounts, backup, export, widget.
+2. Then 15, in the order of the table in `SPEC.md` section 7.
+3. **One review of everything,** one build, all tests, and a test on the emulator. Start with the "first build" lists in the notes of tasks 8 to 13 and L.
 4. Task 16 on the phone.
 
 **Waiting for the owner:** nothing.
 
-**To look at after two weeks of real use:** a weekly grocery run can count as "Aray ko poo!", because "the usual" is all daily spending together.
+**To look at after two weeks of real use:** a weekly grocery run can count as "Aray ko poo!", because "the usual" is all daily spending together. Balance ahead adds the whole pay on payday, so it looks too high afterwards if part of it always goes to savings.
 
 ## How we work
 

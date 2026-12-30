@@ -83,7 +83,7 @@ What Home and Plan hold: [design/home-and-plan.html](design/home-and-plan.html).
 
 **Upcoming** is split into Before payday, Payday and After payday (up to the day before the payday after). Before payday and After payday each show a total. A card payment is marked "already held back" and left out of the total, because safe to spend has already taken it off. A card with a due day shows its next payment by itself; one the owner added by hand for that card takes its place, so it never shows twice.
 
-**Balance ahead.** Opens from Upcoming: a line of the money for spending from today to the day before the payday after next, from planned items and usual daily spending, with its lowest day marked. Always called a guess. Hidden until there are 14 days of records.
+**Balance ahead.** Opens from Upcoming: a line of the money for spending from today to the day before the payday after next, from planned items and usual daily spending, with its lowest day marked. Always called a guess. Hidden until there are 14 days of records. Pay is guessed to be like the last confirmed one, and left out when that is not known. The cushion stays in the line. Both are said on the screen.
 
 - First run asks only for account balances and payday. Everything else is offered later.
 - No screen shows more than one mascot message.
@@ -108,9 +108,11 @@ What Home and Plan hold: [design/home-and-plan.html](design/home-and-plan.html).
 
 **Split your pay.** After confirming pay: bills, family, savings, spending. Remembers the last split. The savings can be set aside for a goal.
 
-**Weekly coin count.** Type the cash you hold. A difference becomes a visible correction.
+**Weekly coin count.** Type the cash you hold. A difference becomes a visible correction. Offered quietly at most once a week.
 
-**After missed days.** One screen to retype balances, then continue. No backfilling and no guilt.
+**After missed days.** When the last entry is 4 or more days old: one screen to retype balances, then continue. No backfilling and no guilt. An expense typed later that a correction already counted can be taken out of it, with a switch that starts off.
+
+**Statistics** counts an installment's monthly share, with fees and interest, as Budgets does. The calendar in History counts it in full on the day bought. Each says so.
 
 ## 4. Gama-chan
 
