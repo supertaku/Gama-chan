@@ -126,13 +126,14 @@ Original art: round dark green cloth pouch, ringed eyes, silver clasp mouth, sma
 |---|---|
 | One Food, Shopping or Fun entry at least 3x the usual | "Aray ko poo! P2,400 sa Shopping. P310 a day pa rin tayo hanggang 15." |
 | Comfortable | "Busog ako! P226 pa lang today. Kuryente na bukas." |
+| In between, 50-99% | "Sakto lang tayo. P226 pa lang today." |
 | Tight | "Dahan-dahan muna. P226 na today, kuryente na bukas." |
 | Short | "Dahan-dahan muna. Unahin natin ang bills." |
 | Bill due soon | "May 3 bills bago mag-Friday. Tingnan natin?" |
 | Payday | "Sweldo Day! Hatiin na natin?" |
 | Loan repaid or refund | "Kaeru! Bumalik ang P1,000." |
 | Back after a gap | "Welcome back! I-type lang ang balances, tuloy tayo." |
-| Entry logged | "Noted. P180 na lang sa Food budget today." |
+| Entry logged | "Noted. P180 na lang sa Food budget." (the month's budget) |
 
 "Aray ko poo!" is said only for that one moment, always with the amount and what is left per day. Never when he is poked, for Family, Health, Bills or debt, or in quiet mode. Jokes can be muted.
 
