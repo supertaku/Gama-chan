@@ -40,20 +40,20 @@ Read this first, then only the parts of [SPEC.md](SPEC.md) that a task names. Ag
 | 11 | Home, budgets, goals, categories, settings | `6ffec5d` | read, money parts closely; **never built or tested** |
 | 12 | Gama-chan in the app | `86396a0` | read, rules and saved data closely; **never built or tested** |
 | 13 | Statistics, calendar, balance ahead, coin count, missed days | `29ce8c5` | read, sums and saved data closely; **never built or tested** |
+| 14 | Lock, hidden amounts, backup, export, widget | `45b6c39` | read, backup, restore and lock line by line; **never built or tested** |
 | M | Mascot and his animations | `b3fdf59` | files checked; the owner approved his look and all 17 animations. Not tried on a phone yet |
 
 At `13cb330` all 318 tests pass (133 money engine, 185 app), the app builds, and it has no internet permission. The database is version 2.
 
-Tasks 8 to 13 and L came after that and have not been built. Task 8 moves the database to version 3; the first build writes `app/schemas/.../3.json`, which must be committed. No phone or emulator has version 3 yet, so tasks before the first build can add to the same step from 2 to 3.
+Tasks 8 to 14 and L came after that and have not been built. Task 8 moves the database to version 3; the first build writes `app/schemas/.../3.json`, which must be committed. No phone or emulator has version 3 yet, so tasks before the first build can add to the same step from 2 to 3.
 
 Not tried by hand yet: Undo of an edit, Undo of several entries at once, and the app with a screen reader. Tests cover the first two.
 
 ## Next
 
-1. **Task 14:** lock, hidden amounts, backup, export, widget.
-2. Then 15, in the order of the table in `SPEC.md` section 7.
-3. **One review of everything,** one build, all tests, and a test on the emulator. Start with the "first build" lists in the notes of tasks 8 to 13 and L.
-4. Task 16 on the phone.
+1. **Task 15:** receipt reader, the last one to write.
+2. **One review of everything,** one build, all tests, and a test on the emulator. Start with the "first build" lists in the notes of tasks 8 to 14 and L.
+3. Task 16 on the phone.
 
 **Waiting for the owner:** nothing.
 
@@ -122,4 +122,5 @@ These came out of the reviews and are not all in the spec.
 - The phone's own camera app takes the photo, so no camera permission. One receipt is one entry. Two possible totals or an unclear date are asked, never guessed.
 
 **Task 16: install on the phone**
+- Make a real backup before relying on the app, and restore it once as a trial. Try saving it to a cloud drive too: the app reads the file back at once, which some drives may refuse.
 - POCO F9 Pro. Also check the autostart setting, and that amounts are easy to read outdoors.

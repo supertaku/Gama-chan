@@ -167,9 +167,11 @@ Test phone: POCO F9 Pro (6.59 inch, 1156 x 2510, HyperOS 3 on Android 16). Keep 
 
 ## 6. Safety
 
-- Fingerprint or phone PIN lock. Hide-amounts button. Blank preview in recent apps.
+- Fingerprint or phone PIN lock, off until turned on. Asks at start and after 30 seconds away. If the phone has no screen lock, the app opens and says so.
+- Hide-amounts button on Home. What is typed in a form stays visible.
+- Blank preview in recent apps. On Android 10 to 12 this also blocks screenshots.
 - Android automatic backup off.
-- Backup: one file encrypted with a password, saved where the user chooses. Reminder when older than 7 days. Restore checks the file before replacing anything. A forgotten password cannot be recovered; say so.
+- Backup: one file encrypted with a password, saved where the user chooses. Reminder when older than 7 days. Restore checks the file before replacing anything, and can turn the app lock on but never off. A forgotten password cannot be recovered; say so.
 - Export CSV and JSON.
 - Never ask for card numbers, PINs or CVVs.
 - Quick-add widget shows no amounts.
