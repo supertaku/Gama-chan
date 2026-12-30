@@ -33,6 +33,8 @@ fun Purse(
     color: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /** A second figure under the balance, such as all that a card owes. */
+    under: String? = null,
 ) {
     val shape = MaterialTheme.shapes.medium
     val touch = remember { MutableInteractionSource() }
@@ -63,5 +65,8 @@ fun Purse(
             },
         )
         Text(balance, style = MaterialTheme.typography.titleLarge, color = Color.White)
+        if (under != null) {
+            Text(under, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.88f))
+        }
     }
 }

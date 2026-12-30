@@ -113,6 +113,18 @@ fun payingDraft(item: PlannedRow, today: LocalDate) = EntryDraft(
 )
 
 /**
+ * The payment of a card that shows by itself, to check before saving. The account is the one usually used
+ * to pay this card, or the only one. Otherwise the owner picks.
+ */
+fun Book.cardDraft(due: Due, today: LocalDate): EntryDraft {
+    val draft = payingDraft(due.item, today).copy(accountId = null, note = "")
+    val choices = draft.accountChoices(accounts)
+    val account = choices.singleOrNull()?.id
+        ?: guessAccount(EntryType.TRANSFER, "", null, draft.toId, choices, entries)
+    return draft.copy(accountId = account)
+}
+
+/**
  * The income to record when pay arrives. The amount is left to the owner, as it changes. The account is the
  * one salaries usually go into, or the only one.
  */

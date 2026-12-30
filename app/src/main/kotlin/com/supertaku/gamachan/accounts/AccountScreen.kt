@@ -5,6 +5,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
@@ -13,8 +17,12 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import com.supertaku.gamachan.R
+import com.supertaku.gamachan.cards.CardSection
+import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.engine.AccountKind
+import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.ui.Choice
+import com.supertaku.gamachan.ui.DiscardDialog
 import com.supertaku.gamachan.ui.ForSpendingSwitch
 import com.supertaku.gamachan.ui.FormScreen
 
@@ -25,17 +33,29 @@ private val KINDS = mapOf(
     AccountKind.CREDIT_CARD to R.string.type_credit_card,
 )
 
-/** Adds an account, or changes one. Its kind is picked once and there is no delete. */
+/**
+ * Adds an account, or changes one. Its kind is picked once and there is no delete. A saved card also shows
+ * its installments, and leads to the entries that belong to it.
+ */
 @Composable
 fun AccountScreen(
     details: AccountDetails,
+    book: Book?,
     message: String?,
     onChange: (AccountDetails) -> Unit,
     onSave: () -> Unit,
     onClose: () -> Unit,
+    onEntry: (EntryDraft) -> Unit,
 ) {
     val new = details.id == null
     val card = details.kind == AccountKind.CREDIT_CARD
+    val saved = book?.accounts?.find { it.id == details.id }
+
+    // The entry waiting to be opened while the owner is asked about changes not saved.
+    var leaving by remember { mutableStateOf<EntryDraft?>(null) }
+    leaving?.let { draft ->
+        DiscardDialog(onDiscard = { onEntry(draft) }, onKeep = { leaving = null })
+    }
 
     FormScreen(
         title = stringResource(if (new) R.string.account_new else R.string.account_edit),
@@ -99,6 +119,12 @@ fun AccountScreen(
                 onChange = { onChange(details.copy(forSpending = it)) },
                 modifier = Modifier.testTag("account_spending"),
             )
+        }
+
+        if (card && book != null && saved != null) {
+            CardSection(book, saved) { draft ->
+                if (details != saved.toDetails()) leaving = draft else onEntry(draft)
+            }
         }
     }
 }

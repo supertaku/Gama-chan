@@ -58,7 +58,7 @@ fun Book.offers(draft: EntryDraft, today: LocalDate): List<Offer> {
         }
         EntryType.TRANSFER -> bills { due -> draft.toId != null && due.item.cardId == draft.toId }
         EntryType.INCOME -> paydayOffers(draft, date, today)
-        EntryType.REFUND, EntryType.OPENING -> emptyList()
+        EntryType.REFUND, EntryType.OPENING, EntryType.CHARGE, EntryType.RUNNING -> emptyList()
     }
 }
 

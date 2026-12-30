@@ -30,13 +30,19 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.R
+import com.supertaku.gamachan.cards.openingOf
 import com.supertaku.gamachan.data.AccountRow
+import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.engine.AccountKind
+import com.supertaku.gamachan.engine.Event
+import com.supertaku.gamachan.engine.SystemAccounts
 import com.supertaku.gamachan.ui.CategoryChoice
 import com.supertaku.gamachan.ui.Choice
 import com.supertaku.gamachan.ui.FieldLabel
 import com.supertaku.gamachan.ui.FormScreen
+import com.supertaku.gamachan.ui.SwitchRow
 import com.supertaku.gamachan.ui.formatDay
+import com.supertaku.gamachan.ui.formatPesos
 import java.time.LocalDate
 
 private const val DAY_MILLIS = 86_400_000L
@@ -44,7 +50,7 @@ private const val DAY_MILLIS = 86_400_000L
 @Composable
 fun EntryScreen(
     draft: EntryDraft,
-    accounts: List<AccountRow>,
+    book: Book,
     message: String?,
     onChange: (EntryDraft) -> Unit,
     onSave: () -> Unit,
@@ -54,24 +60,52 @@ fun EntryScreen(
     unsaved: Boolean,
 ) {
     FormScreen(
-        title = stringResource(if (draft.id == null) R.string.entry_new else R.string.entry_edit),
+        title = stringResource(
+            when {
+                draft.id != null -> R.string.entry_edit
+                draft.type == EntryType.CHARGE || draft.type == EntryType.RUNNING -> draft.type.label
+                else -> R.string.entry_new
+            },
+        ),
         tag = "screen_Entry",
         message = message,
         onClose = onClose,
         onSave = onSave,
         unsaved = unsaved,
     ) {
-        EntryFields(draft, accounts, onChange)
+        EntryFields(draft, book.accounts, onChange, installments = true)
 
         val id = draft.id
-        if (id != null) DeleteButton { onDelete(id) }
+        if (id == null) {
+            if (draft.type == EntryType.RUNNING) LowerOpening(draft, book, onChange)
+        } else {
+            val installment = draft.type == EntryType.RUNNING || draft.installment && draft.onCard(book.accounts)
+            if (installment) EndedFields(draft, onChange)
+            // Deleting a running installment does not give back what it took off the opening balance.
+            val text = if (draft.type == EntryType.RUNNING) R.string.delete_running_text else R.string.delete_text
+            DeleteButton(text = text) { onDelete(id) }
+        }
     }
+}
+
+/** Offered when the card has an opening balance that the new installment may already be part of. */
+@Composable
+private fun LowerOpening(draft: EntryDraft, book: Book, onChange: (EntryDraft) -> Unit) {
+    val card = draft.accountId ?: return
+    val opening = book.ledger.openingOf(card)?.event as? Event.OpeningBalance ?: return
+    SwitchRow(
+        title = stringResource(R.string.lower_opening),
+        note = stringResource(R.string.lower_opening_note, formatPesos(opening.amount)),
+        checked = draft.lowerOpening,
+        onChange = { onChange(draft.copy(lowerOpening = it)) },
+        modifier = Modifier.testTag("lower_opening"),
+    )
 }
 
 /**
  * The fields of one entry, used by the form and by a card on the confirm screen. A hint is shown under
  * the account, destination or category it is about. With [fixedType] the type cannot be changed, as when
- * paying a bill.
+ * paying a bill. Only the full form offers [installments].
  */
 @Composable
 fun EntryFields(
@@ -82,17 +116,21 @@ fun EntryFields(
     categoryHint: String? = null,
     toHint: String? = null,
     fixedType: Boolean = false,
+    installments: Boolean = false,
 ) {
     val opening = draft.type == EntryType.OPENING
     val account = accounts.find { it.id == draft.accountId }
     if (opening) {
         Text(stringResource(R.string.kind_opening_balance))
         Text(stringResource(R.string.field_account, account?.name.orEmpty()))
+    } else if (draft.type !in EntryType.PICKED) {
+        // A new one has it as the title already.
+        if (draft.id != null) Text(stringResource(draft.type.label))
     } else if (!fixedType) {
         val resources = LocalResources.current
         Choice(
             label = null,
-            options = EntryType.entries.filter { it != EntryType.OPENING },
+            options = EntryType.PICKED,
             selected = draft.type,
             name = { resources.getString(it.label) },
             tag = { "type_${it.name}" },
@@ -100,9 +138,12 @@ fun EntryFields(
         )
     }
 
+    val monthly = draft.type == EntryType.RUNNING || installments && draft.installment && draft.onCard(accounts)
     AmountField(
         value = draft.amount,
         label = when {
+            draft.type == EntryType.RUNNING -> R.string.field_left
+            monthly -> R.string.field_total
             !opening -> R.string.field_amount
             account?.kind == AccountKind.CREDIT_CARD -> R.string.field_opening_owed
             else -> R.string.field_opening_money
@@ -118,7 +159,11 @@ fun EntryFields(
             selected = draft.accountId,
             tag = "account",
             // A transfer cannot go back to where it came from.
-            onPick = { onChange(draft.copy(accountId = it, toId = draft.toId.takeIf { to -> to != it })) },
+            onPick = {
+                // Lowering an opening balance was chosen for the card picked before.
+                val lower = draft.lowerOpening && it == draft.accountId
+                onChange(draft.copy(accountId = it, toId = draft.toId.takeIf { to -> to != it }, lowerOpening = lower))
+            },
         )
         if (accountHint != null) Hint(accountHint, "account_hint")
     }
@@ -135,6 +180,17 @@ fun EntryFields(
             AmountField(draft.fee, R.string.field_fee, "fee") { onChange(draft.copy(fee = it)) }
         }
     }
+    if (installments && draft.onCard(accounts)) {
+        SwitchRow(
+            title = stringResource(R.string.installment_switch),
+            note = null,
+            checked = draft.installment,
+            onChange = { onChange(draft.copy(installment = it)) },
+            modifier = Modifier.testTag("installment"),
+        )
+    }
+    if (monthly) InstallmentFields(draft, onChange)
+    if (draft.type == EntryType.CHARGE) ChargeChoice(draft, accounts, onChange)
     val categories = draft.categoryChoices(accounts)
     if (categories.isNotEmpty()) {
         CategoryChoice(stringResource(R.string.field_category), categories, draft.categoryId) {
@@ -143,7 +199,10 @@ fun EntryFields(
         if (categoryHint != null) Hint(categoryHint, "category_hint")
     }
 
-    DateField(LocalDate.ofEpochDay(draft.date)) { onChange(draft.copy(date = it.toEpochDay())) }
+    // A running installment is recorded on the day it is added: what was bought before is not new.
+    if (draft.type != EntryType.RUNNING) {
+        DateField(LocalDate.ofEpochDay(draft.date)) { onChange(draft.copy(date = it.toEpochDay())) }
+    }
 
     if (!opening) {
         OutlinedTextField(
@@ -164,7 +223,29 @@ fun accountLabel(type: EntryType): Int = when (type) {
     EntryType.EXPENSE -> R.string.field_paid_from
     EntryType.INCOME -> R.string.field_goes_into
     EntryType.REFUND -> R.string.field_goes_back
-    else -> R.string.field_from
+    EntryType.CHARGE, EntryType.RUNNING -> R.string.planned_card_field
+    EntryType.TRANSFER, EntryType.OPENING -> R.string.field_from
+}
+
+/** Interest or a fee, which are the app's own categories. A saved entry may have another, kept as a choice. */
+@Composable
+private fun ChargeChoice(draft: EntryDraft, accounts: List<AccountRow>, onChange: (EntryDraft) -> Unit) {
+    val own = listOf(SystemAccounts.INTEREST.id, SystemAccounts.FEES.id)
+    val resources = LocalResources.current
+    Choice(
+        label = stringResource(R.string.field_charge),
+        options = (own + listOfNotNull(draft.categoryId)).distinct(),
+        selected = draft.categoryId,
+        name = { id ->
+            when (id) {
+                SystemAccounts.INTEREST.id -> resources.getString(R.string.name_interest)
+                SystemAccounts.FEES.id -> resources.getString(R.string.name_fees)
+                else -> accounts.find { it.id == id }?.name.orEmpty()
+            }
+        },
+        tag = { "charge_$it" },
+        onPick = { onChange(draft.copy(categoryId = it)) },
+    )
 }
 
 @Composable
@@ -211,7 +292,6 @@ private fun AccountChoice(
     if (options.isEmpty()) Text(stringResource(R.string.no_accounts))
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DateField(date: LocalDate, onPick: (LocalDate) -> Unit) {
     var picking by rememberSaveable { mutableStateOf(false) }
@@ -224,34 +304,42 @@ private fun DateField(date: LocalDate, onPick: (LocalDate) -> Unit) {
         }
     }
 
-    if (picking) {
-        // The picker counts in UTC, so days are turned into milliseconds without any time zone.
-        val last = today.toEpochDay() * DAY_MILLIS
-        val state = rememberDatePickerState(
-            initialSelectedDateMillis = date.toEpochDay() * DAY_MILLIS,
-            yearRange = 2000..maxOf(today.year, date.year),
-            selectableDates = object : SelectableDates {
-                override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= last
-                override fun isSelectableYear(year: Int) = year <= today.year
-            },
-        )
-        DatePickerDialog(
-            onDismissRequest = { picking = false },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        state.selectedDateMillis?.let { onPick(LocalDate.ofEpochDay(it / DAY_MILLIS)) }
-                        picking = false
-                    },
-                    modifier = Modifier.testTag("date_ok"),
-                ) { Text(stringResource(R.string.ok)) }
-            },
-            dismissButton = {
-                TextButton({ picking = false }) { Text(stringResource(R.string.cancel)) }
-            },
-        ) {
-            DatePicker(state)
-        }
+    if (picking) EntryDatePicker(initial = date, first = null, onPick = onPick, onClose = { picking = false })
+}
+
+/** A day up to today, and from [first] on if one is given. With no [initial] day, one must be picked. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun EntryDatePicker(initial: LocalDate?, first: LocalDate?, onPick: (LocalDate) -> Unit, onClose: () -> Unit) {
+    val today = LocalDate.now()
+    // The picker counts in UTC, so days are turned into milliseconds without any time zone.
+    val from = first?.let { it.toEpochDay() * DAY_MILLIS } ?: Long.MIN_VALUE
+    val last = today.toEpochDay() * DAY_MILLIS
+    val state = rememberDatePickerState(
+        initialSelectedDateMillis = initial?.let { it.toEpochDay() * DAY_MILLIS },
+        yearRange = 2000..maxOf(today.year, initial?.year ?: today.year),
+        selectableDates = object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis in from..last
+            override fun isSelectableYear(year: Int) = year <= today.year
+        },
+    )
+    DatePickerDialog(
+        onDismissRequest = onClose,
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    state.selectedDateMillis?.let { onPick(LocalDate.ofEpochDay(it / DAY_MILLIS)) }
+                    onClose()
+                },
+                modifier = Modifier.testTag("date_ok"),
+                enabled = state.selectedDateMillis != null,
+            ) { Text(stringResource(R.string.ok)) }
+        },
+        dismissButton = {
+            TextButton(onClose) { Text(stringResource(R.string.cancel)) }
+        },
+    ) {
+        DatePicker(state)
     }
 }
 

@@ -3,11 +3,17 @@ package com.supertaku.gamachan.ui
 import android.content.res.Resources
 import com.supertaku.gamachan.R
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 private val THIS_YEAR = DateTimeFormatter.ofPattern("EEE, MMM d", Locale.ENGLISH)
 private val OTHER_YEAR = DateTimeFormatter.ofPattern("EEE, MMM d, yyyy", Locale.ENGLISH)
+
+private val MONTH = DateTimeFormatter.ofPattern("MMM yyyy", Locale.ENGLISH)
+
+/** "Jan 2027". */
+fun monthName(month: YearMonth): String = month.format(MONTH)
 
 private val SHORT = DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH)
 private val SHORT_YEAR = DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.ENGLISH)

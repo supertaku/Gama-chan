@@ -117,11 +117,11 @@ sealed interface Event {
         /** The share the schedule puts in [month], ignoring an early end. Odd centavos go to the last month. */
         fun scheduledShare(month: YearMonth, recorded: LocalDate): Long {
             val index = firstShareMonth(recorded).until(month, ChronoUnit.MONTHS)
-            val share = total / months
+            val shares = sharesOf(total, months)
             return when {
                 index < 0 || index >= months -> 0
-                index < months - 1 -> share
-                else -> total - share * (months - 1)
+                index < months - 1 -> shares.each
+                else -> shares.last
             }
         }
 
@@ -336,6 +336,15 @@ sealed interface Event {
             )
         }
     }
+}
+
+/** What a month of an installment comes to, and what the last one does. */
+data class Shares(val each: Long, val last: Long)
+
+/** [total] over [months], with the odd centavos in the last month. */
+fun sharesOf(total: Long, months: Int): Shares {
+    val each = total / months
+    return Shares(each, total - each * (months - 1))
 }
 
 private fun move(from: Account, to: Account, amount: Long) = listOf(Posting(to, amount), Posting(from, -amount))

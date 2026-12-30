@@ -1,6 +1,7 @@
 package com.supertaku.gamachan.remind
 
 import com.supertaku.gamachan.R
+import com.supertaku.gamachan.cards.cardReminders
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.plan.FAR_DAYS
 import com.supertaku.gamachan.plan.isReceived
@@ -33,13 +34,17 @@ fun nextReminderDay(items: List<Reminding>, today: LocalDate, shown: LocalDate?)
     .filter { it >= today && it != shown }
     .minByOrNull { it.toEpochDay() }
 
-/** Bills not yet paid or skipped, and paydays not yet confirmed, that still have a reminder from [today]. */
+/**
+ * Bills not yet paid or skipped, cards with something due, and paydays not yet confirmed, that still have a
+ * reminder from [today].
+ */
 fun Book.reminding(today: LocalDate): List<Reminding> {
     val from = today.minusDays(1)
     val to = today.plusDays(FAR_DAYS)
     val bills = openDues(to)
         .filter { it.date >= from }
-        .map { Reminding(it.item.name, it.date) }
+        .map { Reminding(it.item.name, it.date) } +
+        cardReminders(today).map { Reminding(it.name, it.date) }
 
     // Paydays from before the records started are in the opening balances.
     val since = settings.recordsSince ?: return bills

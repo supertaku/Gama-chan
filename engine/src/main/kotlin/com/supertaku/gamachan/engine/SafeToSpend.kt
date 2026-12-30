@@ -1,7 +1,6 @@
 package com.supertaku.gamachan.engine
 
 import java.time.LocalDate
-import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 
 /**
@@ -129,8 +128,7 @@ private fun principalDue(due: List<Event>, soFar: List<Transaction>): Long =
         }
         .total()
 
-// For each card: all that is owed, less the installment shares not due yet. That leaves the normal
-// purchases in full, plus the shares overdue or due before payday, less whatever has been paid.
+// What each card has due before [payday]: its normal purchases in full and the shares due by then.
 private fun cardsDue(
     soFar: List<Transaction>,
     dueDays: Map<Account, Int>,
@@ -138,39 +136,8 @@ private fun cardsDue(
     payday: LocalDate,
 ): Long =
     soFar.flatMap { it.postings }
-        .filter { it.account.kind == AccountKind.CREDIT_CARD }
-        .groupBy({ it.account }, { it.amount })
-        .map { (card, amounts) ->
-            val notDue = soFar.map { transaction ->
-                val event = transaction.event
-                if (event is Event.Installment && event.card == card) {
-                    event.notDueBefore(today, payday, transaction.date, dueDays[card] ?: 1)
-                } else {
-                    0L
-                }
-            }.total()
-            // A card paid ahead does not add money, or pay for another card.
-            maxOf(0L, -amounts.total() - notDue)
-        }
+        .map { it.account }
+        .filter { it.kind == AccountKind.CREDIT_CARD }
+        .distinct()
+        .map { card -> dueOnCard(soFar, card, dueDays[card] ?: 1, today, payday.minusDays(1)) }
         .total()
-
-// The part of an installment due on [payday] or later. Nothing is, from the day it ended.
-private fun Event.Installment.notDueBefore(
-    today: LocalDate,
-    payday: LocalDate,
-    recorded: LocalDate,
-    dueDay: Int,
-): Long {
-    if (endedOn?.let { it <= today } == true) return 0
-    val first = firstShareMonth(recorded)
-    fun dueIn(month: YearMonth) = month.atDay(minOf(dueDay, month.lengthOfMonth()))
-    // A share cannot be due before the purchase. Then every share is due a month later. A running
-    // installment was bought before its transaction date, so a share due before that is overdue.
-    val wait = if (this is Event.InstallmentPurchase && dueIn(first) < recorded) 1L else 0L
-    return (0 until months)
-        .map { first.plusMonths(it.toLong()) }
-        .filter { dueIn(it.plusMonths(wait)) >= payday }
-        // The scheduled share: an end date that has not come yet changes nothing.
-        .map { scheduledShare(it, recorded) }
-        .total()
-}

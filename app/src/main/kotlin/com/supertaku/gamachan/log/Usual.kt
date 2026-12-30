@@ -17,7 +17,8 @@ private const val MOST = 4
 fun usualEntries(entries: List<Entry>, today: LocalDate): List<EntryDraft> {
     val window = today.minusDays(DAYS - 1).toEpochDay()..today.toEpochDay()
     return entries.mapNotNull { it.toDraft() }
-        .filter { it.type != EntryType.OPENING && it.date in window }
+        // Only what the confirm card can show in full.
+        .filter { it.type in EntryType.PICKED && !it.installment && it.date in window }
         // A transfer to somewhere else, or with another fee, is another entry.
         .groupBy { listOf(it.type, it.amount, it.accountId, it.toId, it.fee, it.note.trim().lowercase()) }
         .values

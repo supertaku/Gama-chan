@@ -268,7 +268,7 @@ fun List<LogCard>.save(store: Store, today: LocalDate = LocalDate.now()): List<C
 
 // A card tied to a bill or payday saves the entry and the mark together.
 private fun LogCard.save(store: Store, today: LocalDate): Change {
-    val target = confirms ?: return draft.save(store, today)
+    val target = confirms ?: return draft.save(store, today).single()
     val event = draft.toEvent(store.accounts())
     val date = LocalDate.ofEpochDay(draft.date)
     val change = when (target) {

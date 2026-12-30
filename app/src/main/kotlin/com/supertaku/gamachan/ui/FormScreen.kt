@@ -137,6 +137,24 @@ fun DiscardDialog(onDiscard: () -> Unit, onKeep: () -> Unit) {
 /** The "For spending" switch, used in setup and on the Accounts tab. */
 @Composable
 fun ForSpendingSwitch(checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    SwitchRow(
+        title = stringResource(R.string.for_spending),
+        note = stringResource(R.string.for_spending_note),
+        checked = checked,
+        onChange = onChange,
+        modifier = modifier,
+    )
+}
+
+/** A yes or no, with what it means under it. The whole row turns it. */
+@Composable
+fun SwitchRow(
+    title: String,
+    note: String?,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -146,12 +164,14 @@ fun ForSpendingSwitch(checked: Boolean, onChange: (Boolean) -> Unit, modifier: M
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.for_spending))
-            Text(
-                stringResource(R.string.for_spending_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Text(title)
+            if (note != null) {
+                Text(
+                    note,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         Switch(checked = checked, onCheckedChange = null)
     }

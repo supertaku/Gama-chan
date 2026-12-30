@@ -110,7 +110,7 @@ class LogSaveTest {
             accountId = store.accounts().first { it.name == "Visa" }.id,
         )
 
-        val change = draft.save(store, TODAY)
+        val change = draft.save(store, TODAY).single()
         assertEquals(old, change.before)
         store.takeBack(listOf(change), TODAY)
 

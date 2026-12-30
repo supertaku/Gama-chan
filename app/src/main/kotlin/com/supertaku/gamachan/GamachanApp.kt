@@ -190,7 +190,7 @@ fun GamachanApp() {
         is Form.Entry -> book?.let {
             EntryScreen(
                 draft = form.draft,
-                accounts = it.accounts,
+                book = it,
                 message = model.message,
                 onChange = { draft -> model.change(form.copy(draft = draft)) },
                 onSave = model::save,
@@ -214,10 +214,12 @@ fun GamachanApp() {
         }
         is Form.Account -> AccountScreen(
             details = form.details,
+            book = book,
             message = model.message,
             onChange = { model.change(Form.Account(it)) },
             onSave = model::save,
             onClose = model::close,
+            onEntry = { model.open(Form.Entry(it)) },
         )
         is Form.Bill -> book?.let {
             PayBillScreen(

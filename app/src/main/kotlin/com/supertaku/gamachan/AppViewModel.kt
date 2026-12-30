@@ -22,6 +22,7 @@ import com.supertaku.gamachan.plan.Confirms
 import com.supertaku.gamachan.plan.Due
 import com.supertaku.gamachan.plan.FAR_DAYS
 import com.supertaku.gamachan.plan.PayDateDraft
+import com.supertaku.gamachan.plan.cardDraft
 import com.supertaku.gamachan.plan.newPlanned
 import com.supertaku.gamachan.plan.openDues
 import com.supertaku.gamachan.plan.payDraft
@@ -137,10 +138,15 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         show(Form.Confirm(cards, start = cards))
     }
 
-    /** The form that pays this date of a planned item. */
+    /** The form that pays this date of a planned item, or the card payment for a card shown by itself. */
     fun openDue(due: Due) {
-        val draft = payingDraft(due.item, LocalDate.now())
-        show(Form.Bill(due.item.id, due.date.toEpochDay(), draft))
+        val today = LocalDate.now()
+        if (due.auto) {
+            val book = book.value ?: return
+            show(Form.Entry(book.cardDraft(due, today)))
+        } else {
+            show(Form.Bill(due.item.id, due.date.toEpochDay(), payingDraft(due.item, today)))
+        }
     }
 
     /** The form that records the money of this payday arriving. */
@@ -179,7 +185,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     fun save() {
         when (val open = form) {
-            is Form.Entry -> write(::offerUndo) { listOf(open.draft.save(it)) }
+            is Form.Entry -> write(::offerUndo) { open.draft.save(it) }
             // An account cannot be removed, so there is nothing to offer.
             is Form.Account -> write { open.details.save(it) }
             is Form.Confirm -> write(

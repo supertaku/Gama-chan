@@ -5,9 +5,11 @@ import com.supertaku.gamachan.data.Entry
 import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
+import com.supertaku.gamachan.engine.Shares
 import com.supertaku.gamachan.engine.SystemAccounts
 import com.supertaku.gamachan.engine.Transaction
 import java.time.LocalDate
+import java.time.YearMonth
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
@@ -120,6 +122,56 @@ class EntryDraftTest {
         )
     }
 
+    @Test
+    fun aCardExpenseCanBePaidInInstallments() {
+        val typed = draft.copy(
+            amount = "100",
+            accountId = 3,
+            categoryId = 1,
+            installment = true,
+            months = "3",
+            firstMonth = "2027-01",
+        )
+
+        assertEquals(Shares(33_33, 33_34), typed.shares())
+        assertEquals(Event.InstallmentPurchase(card, food, 100_00, 3, YearMonth.of(2027, 1)), event(typed))
+        // Only a card takes installments.
+        assertEquals(Event.Expense(cash, food, 100_00), event(typed.copy(accountId = 5)))
+
+        assertNull(typed.copy(months = "0").shares())
+        assertEquals("Type the months, from 1 to 120.", refusal(typed.copy(months = "")))
+        assertEquals("Type the months, from 1 to 120.", refusal(typed.copy(months = "121")))
+        assertEquals("Choose the first payment month.", refusal(typed.copy(firstMonth = null)))
+        assertEquals(
+            "The first payment cannot be before the month of the purchase.",
+            refusal(typed.copy(firstMonth = "2026-11")),
+        )
+        assertEquals("It cannot end before its date.", refusal(typed.copy(endedOn = day.toEpochDay() - 1)))
+    }
+
+    @Test
+    fun aRunningInstallmentAndACardFeeBelongToACard() {
+        val running = draft.copy(
+            type = EntryType.RUNNING,
+            amount = "900",
+            accountId = 3,
+            categoryId = 1,
+            months = "3",
+            // Behind, which a running one may be.
+            firstMonth = "2026-11",
+        )
+        val charge = draft.copy(type = EntryType.CHARGE, accountId = 3)
+
+        assertEquals(listOf(3L), running.accountChoices(accounts).map { it.id })
+        assertEquals(Event.RunningInstallment(card, food, 900_00, 3, YearMonth.of(2026, 11)), event(running))
+        assertEquals("Choose the first month not yet paid.", refusal(running.copy(firstMonth = null)))
+        assertEquals("Choose fee or interest.", refusal(charge))
+        assertEquals(
+            Event.CardCharge(card, SystemAccounts.INTEREST, 1_250_50),
+            event(charge.copy(categoryId = SystemAccounts.INTEREST.id)),
+        )
+    }
+
     private fun entry(event: Event, note: String = "n") = Entry(Transaction(7, day, event), note)
 
     @Test
@@ -135,6 +187,11 @@ class EntryDraftTest {
             Event.Transfer(bank, cash, 100_00, fee = 15_00, feeCategory = food),
             Event.CardPayment(bank, card, 100_00),
             Event.OpeningBalance(card, 100_00),
+            Event.CardCharge(card, SystemAccounts.FEES, 1_00),
+            Event.CardCharge(card, SystemAccounts.INTEREST, 1_00),
+            Event.InstallmentPurchase(card, food, 1_000_00, 3, YearMonth.of(2027, 1)),
+            Event.InstallmentPurchase(card, food, 1_000_00, 3, YearMonth.of(2027, 1), endedOn = day),
+            Event.RunningInstallment(card, food, 500_00, 2, YearMonth.of(2026, 11), endedOn = day),
         )
 
         for (event in events) {
@@ -151,8 +208,6 @@ class EntryDraftTest {
         val person = Account(8, AccountKind.OWES_ME)
         val pool = Account(9, AccountKind.PALUWAGAN)
 
-        assertNull(entry(Event.CardCharge(card, SystemAccounts.FEES, 1_00)).toDraft())
-        assertNull(entry(Event.InstallmentPurchase(card, food, 1_000_00, 3)).toDraft())
         assertNull(entry(Event.Lend(cash, person, 1_00)).toDraft())
         assertNull(entry(Event.BalanceCorrection(cash, -1_00)).toDraft())
         assertNull(entry(Event.OpeningBalance(pool, -1_00)).toDraft())

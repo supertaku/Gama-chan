@@ -1,11 +1,13 @@
 package com.supertaku.gamachan.data
 
+import com.supertaku.gamachan.cards.openingOf
 import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.engine.Ledger
 import com.supertaku.gamachan.engine.PaySchedule
 import com.supertaku.gamachan.engine.Transaction
+import com.supertaku.gamachan.ui.formatPesos
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -24,8 +26,11 @@ data class Settings(
 /** An account to make in setup. [balance] is what is in it, or what is owed on a card. */
 data class NewAccount(val name: String, val kind: AccountKind, val balance: Long, val forSpending: Boolean)
 
-/** What one save did to an entry, so that Undo can take it back. [before] is null for a new one. */
-data class Change(val id: Long, val before: Entry? = null)
+/**
+ * What one save did to an entry, so that Undo can take it back. [before] is null for a new one, and
+ * [removed] is true if the save took the entry away.
+ */
+data class Change(val id: Long, val before: Entry? = null, val removed: Boolean = false)
 
 private data class Category(val name: String, val kind: AccountKind, val neverFlexible: Boolean = false)
 
@@ -73,7 +78,8 @@ class Store(private val database: GamachanDatabase) {
     }
 
     /**
-     * Undoes what was just saved: new entries are removed and changed ones put back, all of them or none.
+     * Undoes what was just saved: new entries are removed, and changed or removed ones put back, all of them
+     * or none.
      * Throws [IllegalArgumentException] with the engine's message if it refuses any part.
      */
     fun takeBack(changes: List<Change>, today: LocalDate = LocalDate.now()) = together {
@@ -82,6 +88,9 @@ class Store(private val database: GamachanDatabase) {
             val before = change.before
             if (before == null) {
                 delete(change.id)
+            } else if (change.removed) {
+                // The same id as before: it was given out already, so no new entry can have taken it.
+                dao.insert(savableRow(before.transaction, before.note))
             } else {
                 edit(change.id, before.transaction.date, before.transaction.event, before.note, today)
             }
@@ -171,6 +180,27 @@ class Store(private val database: GamachanDatabase) {
             dao.deleteSplit(id)
         }
     }
+
+    /**
+     * Takes [by] off a card's opening balance, for a running installment that was already counted in it. An
+     * opening balance that comes to nothing is removed. It never goes below zero.
+     */
+    fun lowerOpening(cardId: Long, by: Long, today: LocalDate = LocalDate.now()): Change =
+        database.runInTransaction<Change> {
+            val id = requireNotNull(load().openingOf(cardId)) { "This card has no opening balance to lower." }.id
+            val before = entry(id)
+            val opening = before.transaction.event as Event.OpeningBalance
+            require(by <= opening.amount) {
+                "The opening balance is only ${formatPesos(opening.amount)}. It cannot go below zero."
+            }
+            val removed = by == opening.amount
+            if (removed) {
+                delete(id)
+            } else {
+                edit(id, before.transaction.date, opening.copy(amount = opening.amount - by), before.note, today)
+            }
+            Change(id, before, removed)
+        }
 
     fun plans(): Plans = database.runInTransaction<Plans> {
         Plans(dao.planned(), dao.settled(), dao.paydays(), dao.lastSplit())

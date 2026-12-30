@@ -528,6 +528,38 @@ class LedgerTest {
     // Installments already running at setup, and installments that end early.
 
     @Test
+    fun aRunningInstallmentTakenOutOfTheOpeningBalanceIsNotCountedTwice() {
+        val opening = record(OpeningBalance(card, 10_000_00))
+
+        change(opening.id, OpeningBalance(card, 4_000_00))
+        record(RunningInstallment(card, gadgets, 6_000_00, monthsLeft = 6, firstMonth = november))
+
+        assertEquals(10_000_00L, ledger.owed())
+        assertEquals(-10_000_00L, ledger.netWorth())
+        assertEquals(0L, spent(view = FULL_COST))
+    }
+
+    @Test
+    fun anOpeningBalanceThatWasAllInstallmentIsRemoved() {
+        val opening = record(OpeningBalance(card, 6_000_00))
+
+        remove(opening.id)
+        record(RunningInstallment(card, gadgets, 6_000_00, monthsLeft = 6, firstMonth = november))
+
+        assertBalances(card to -6_000_00, SystemAccounts.OPENING_BALANCE to 6_000_00)
+    }
+
+    @Test
+    fun markingAnInstallmentAsEndedMovesNoMoney() {
+        val purchase = record(InstallmentPurchase(card, gadgets, 300_00, months = 3))
+
+        change(purchase.id, InstallmentPurchase(card, gadgets, 300_00, months = 3, endedOn = today))
+
+        assertBalances(card to -300_00, gadgets to 300_00)
+        assertEquals(300_00L, spent())
+    }
+
+    @Test
     fun aRunningInstallmentIsOpeningDebtAndNotNewSpending() {
         record(RunningInstallment(card, gadgets, 8_000_00, monthsLeft = 8, firstMonth = november))
 

@@ -1,6 +1,9 @@
 package com.supertaku.gamachan.plan
 
+import com.supertaku.gamachan.cards.CardBill
+import com.supertaku.gamachan.cards.cardBills
 import com.supertaku.gamachan.data.Book
+import com.supertaku.gamachan.data.PlannedRow
 import com.supertaku.gamachan.data.event
 import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.AccountKind
@@ -77,12 +80,30 @@ fun Book.upcoming(today: LocalDate): Upcoming {
     // Up to the day before the payday after. With no such date, a month past the next one.
     val last = following?.date?.minusDays(1) ?: (next?.date ?: today).plusDays(31)
 
-    val (window, beyond) = openDues(today.plusDays(FAR_DAYS)).partition { it.date <= last }
+    // Cards come in here and never in [budget]: the engine takes card debt off by itself.
+    val (window, beyond) = (openDues(today.plusDays(FAR_DAYS)) + cardBills(today).map { it.due() })
+        .sortedWith(compareBy<Due> { it.date.toEpochDay() }.thenBy { it.item.id })
+        .partition { it.date <= last }
     val (before, after) = window.partition { next == null || it.date < next.date }
     val shown = window.map { it.item.id }.toSet()
     val later = beyond.distinctBy { it.item.id }.filter { it.item.id !in shown }
     return Upcoming(next, latePaydays(today), before, after, later)
 }
+
+// Below zero, so that it is never taken for a saved item.
+private fun CardBill.due() = Due(
+    PlannedRow(
+        id = -cardId,
+        name = name,
+        amount = amount,
+        firstDue = date.toEpochDay(),
+        repeats = Repeat.ONCE.code,
+        accountId = 0,
+        cardId = cardId,
+    ),
+    date,
+    auto = true,
+)
 
 /**
  * The engine's [Budget], from what is stored, for safe to spend and usual spending. Money set aside for

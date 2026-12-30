@@ -37,8 +37,11 @@ fun PlannedRow.dueDates(last: LocalDate): List<LocalDate> {
     return dates.takeWhile { it <= last }.toList()
 }
 
-/** One payment still to make. */
-data class Due(val item: PlannedRow, val date: LocalDate)
+/**
+ * One payment still to make. With [auto] it is a card's own, shown without the owner adding it: [item] is
+ * then made up for the list and saved nowhere.
+ */
+data class Due(val item: PlannedRow, val date: LocalDate, val auto: Boolean = false)
 
 /**
  * Every planned payment not yet made or skipped that is due up to [last], overdue ones included, earliest

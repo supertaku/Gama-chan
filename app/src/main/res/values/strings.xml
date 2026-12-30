@@ -88,6 +88,31 @@
     <string name="delete_text">It will be removed for good.</string>
     <string name="view_only">This kind of entry cannot be changed yet. You can delete it.</string>
 
+    <string name="installment_switch">Pay in installments</string>
+    <string name="field_total">Total</string>
+    <string name="field_left">What is left</string>
+    <string name="field_months">Months</string>
+    <string name="field_months_left">Months left</string>
+    <string name="field_first_month">First payment month</string>
+    <string name="field_first_unpaid">First month not yet paid</string>
+    <string name="share_month">%1$s a month</string>
+    <string name="share_last">%1$s a month, last month %2$s</string>
+    <string name="lower_opening">Already in the card\'s opening balance</string>
+    <string name="lower_opening_note">Lower that balance (%1$s) by the same amount, so it is not counted twice.</string>
+    <string name="field_charge">Fee or interest</string>
+    <string name="ended_mark">Cancelled or paid off early</string>
+    <string name="ended_note">All shares left are due on the date you pick. No money moves: a payment or refund is its own entry.</string>
+    <string name="ended_line">Ended %1$s. All shares left are due on that date.</string>
+    <string name="ended_clear">Not ended</string>
+    <string name="delete_running_text">It will be removed for good. The card\'s opening balance stays as it is.</string>
+
+    <string name="card_due">Due %1$s</string>
+    <string name="installments_header">Installments</string>
+    <string name="installments_none">No installments running.</string>
+    <string name="installment_line">%1$s a month · %2$s</string>
+    <string name="add_running">Add a running installment</string>
+    <string name="add_charge">Add fee or interest</string>
+
     <string name="search">Search</string>
     <string name="filter_account">Account</string>
     <string name="filter_category">Category</string>

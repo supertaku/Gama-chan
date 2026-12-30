@@ -26,6 +26,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.R
+import com.supertaku.gamachan.cards.CardSum
+import com.supertaku.gamachan.cards.cardSum
 import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.engine.AccountKind
@@ -36,6 +38,7 @@ import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.largeLetters
 import com.supertaku.gamachan.ui.rise
 import com.supertaku.gamachan.ui.theme.purseColor
+import java.time.LocalDate
 
 private val GROUPS = listOf(
     AccountKind.CASH to R.string.group_cash,
@@ -100,7 +103,12 @@ fun AccountsScreen(
                 accounts.chunked(if (largeLetters()) 1 else 2).forEach { pair ->
                     Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         pair.forEach { account ->
-                            AccountPurse(account, book.balance(account), Modifier.weight(1f).fillMaxHeight()) {
+                            val sum = if (account.kind == AccountKind.CREDIT_CARD) {
+                                book.cardSum(account, LocalDate.now())
+                            } else {
+                                null
+                            }
+                            AccountPurse(account, book.balance(account), sum, Modifier.weight(1f).fillMaxHeight()) {
                                 onOpen(account)
                             }
                         }
@@ -118,17 +126,28 @@ fun AccountsScreen(
 }
 
 @Composable
-private fun AccountPurse(account: AccountRow, balance: Long, modifier: Modifier, onClick: () -> Unit) {
+private fun AccountPurse(
+    account: AccountRow,
+    balance: Long,
+    /** Null unless it is a card. */
+    sum: CardSum?,
+    modifier: Modifier,
+    onClick: () -> Unit,
+) {
     val note = when {
         account.kind.isMoney ->
             stringResource(if (account.forSpending) R.string.for_spending else R.string.for_spending_off)
         account.dueDay != null -> stringResource(R.string.due_day_line, account.dueDay)
         else -> null
     }
+    val all = balanceText(LocalResources.current, account.kind, balance)
+    // The amount due comes first. All that is owed is said too when it is more than that.
+    val due = sum?.takeIf { it.owed > 0 && it.due != it.owed }?.due
     Purse(
         name = account.name,
         note = note,
-        balance = balanceText(LocalResources.current, account.kind, balance),
+        balance = due?.let { stringResource(R.string.card_due, formatPesos(it)) } ?: all,
+        under = all.takeIf { due != null },
         color = purseColor(account.id),
         onClick = onClick,
         modifier = modifier.testTag("account_row_${account.id}"),
