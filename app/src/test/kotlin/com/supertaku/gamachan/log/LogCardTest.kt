@@ -233,12 +233,78 @@ class LogCardTest {
         assertNull(card.draft.categoryId)
     }
 
-    @Test
-    fun utangLinesAreSetAsideAndNeverBecomeEntries() {
-        val result = readLog("coffee 80; lent Ben 500\numutang 200", ACCOUNTS, emptyList(), TODAY)
+    private val ben = AccountRow(30, AccountKind.OWES_ME, "Ben")
+    private val ana = AccountRow(31, AccountKind.I_OWE, "Ana")
+    private val withPeople = ACCOUNTS + ben + ana
 
-        assertEquals(listOf("coffee"), result.cards.map { it.draft.note })
-        assertEquals(listOf("lent Ben 500", "umutang 200"), result.utang)
+    private fun loanCard(line: String, vararg past: Event) =
+        readLog(line, withPeople, past.map { entry("", it) }, TODAY).cards.single()
+
+    @Test
+    fun loanLinesBecomeCardsThatAskForWhatIsMissing() {
+        val cards = readLog("coffee 80; lent Ben 500\numutang 200", ACCOUNTS, emptyList(), TODAY).cards
+
+        assertEquals(listOf(EntryType.EXPENSE, EntryType.LEND, EntryType.BORROW), cards.map { it.draft.type })
+        assertEquals("Ben", cards[1].draft.newName)
+        assertEquals(listOf(Missing.ACCOUNT), cards[1].missing(ACCOUNTS))
+        assertEquals(listOf(Missing.PERSON, Missing.ACCOUNT), cards[2].missing(ACCOUNTS))
+    }
+
+    @Test
+    fun anUnclearLoanAsksWhatHappened() {
+        val card = card("utang kay Ben 200 Cash")
+        assertEquals(EntryType.LOAN, card.draft.type)
+        assertEquals(listOf(Missing.DIRECTION), card.missing(ACCOUNTS))
+
+        val chosen = card.changed(card.draft.withType(EntryType.BORROW, ACCOUNTS), ACCOUNTS, emptyList())
+
+        assertEquals(emptyList<Missing>(), chosen.missing(ACCOUNTS))
+        assertEquals(CASH.id, chosen.draft.accountId)
+    }
+
+    @Test
+    fun payingSomeoneOwedIsOfferedAsARepayment() {
+        val card = loanCard("paid Ana 200 Cash", Event.Borrow(CASH.account(), ana.account(), 500_00))
+
+        assertEquals(EntryType.REPAY, card.draft.type)
+        assertTrue(card.typeSuggested)
+        assertEquals(ana.id, card.draft.personId)
+        assertEquals("", card.draft.note)
+        assertEquals(emptyList<Missing>(), card.missing(withPeople))
+
+        val spent = card.changed(card.draft.withType(EntryType.EXPENSE, withPeople), withPeople, emptyList())
+        assertFalse(spent.typeSuggested)
+
+        // With nothing owed it is only something paid for.
+        assertEquals(EntryType.EXPENSE, loanCard("paid Ana 200 Cash").draft.type)
+    }
+
+    @Test
+    fun moneyFromSomeoneWhoOwesIsOfferedAsACollection() {
+        val lent = Event.Lend(CASH.account(), ben.account(), 500_00)
+
+        for (line in listOf("received 200 from Ben Cash", "Ben paid 200 Cash")) {
+            val card = loanCard(line, lent)
+            assertEquals(line, EntryType.COLLECT, card.draft.type)
+            assertEquals(line, ben.id, card.draft.personId)
+            assertTrue(line, card.typeSuggested)
+        }
+    }
+
+    @Test
+    fun theAccountUsualForThatPersonIsSuggested() {
+        val card = loanCard("lent Ben 100", Event.Lend(BDO.account(), ben.account(), 500_00))
+
+        assertEquals(BDO.id, card.draft.accountId)
+        assertTrue(card.accountSuggested)
+    }
+
+    @Test
+    fun lendingOnACardIsBuyingForSomeone() {
+        val card = card("lent Ben 500 Visa")
+
+        assertEquals(EntryType.CARD_FOR, card.draft.type)
+        assertEquals(VISA.id, card.draft.accountId)
     }
 
     @Test

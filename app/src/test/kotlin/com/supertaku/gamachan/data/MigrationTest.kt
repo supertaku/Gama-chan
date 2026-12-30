@@ -117,6 +117,20 @@ class MigrationTest {
             assertEquals(listOf(SettledRow(id, day.toEpochDay(), paid.id)), after.settled)
             assertEquals(day.plusDays(2).toEpochDay(), after.paydays.single().scheduled)
             assertEquals(SplitRow(paid.id, 1, 2, 3, 4), after.split)
+
+            val ben = store.person(AccountKind.I_OWE, "Ben")
+            store.add(day, Event.Borrow(cash, ben, 500_00), today = day)
+            val repayment = PlannedRow(
+                name = "Repay Ben",
+                amount = 100_00,
+                firstDue = day.toEpochDay(),
+                repeats = "monthly",
+                accountId = 1,
+                lenderId = ben.id,
+                interest = 5_00,
+            )
+            val planned = store.savePlanned(repayment)
+            assertEquals(repayment.copy(id = planned), store.plans().planned.last())
         }
         database.close()
     }

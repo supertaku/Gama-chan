@@ -7,6 +7,7 @@ import com.supertaku.gamachan.data.Store
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryType
+import com.supertaku.gamachan.loans.leftOn
 import com.supertaku.gamachan.plan.Confirms
 import com.supertaku.gamachan.ui.plainAmount
 import java.io.Serializable
@@ -31,13 +32,15 @@ data class LogCard(
     val plainWords: List<String> = emptyList(),
     /** The bill or payday the owner picked for this entry to confirm. Never filled in by the app. */
     val confirms: Confirms? = null,
+    /** The line said paid or received, and it is offered as a repayment or a collection: the card says so. */
+    val typeSuggested: Boolean = false,
 ) : Serializable
 
-/** What a typed text turns into. [utang] holds the lines that cannot be saved yet. */
-data class LogResult(val cards: List<LogCard>, val utang: List<String>)
+/** What a typed text turns into. */
+data class LogResult(val cards: List<LogCard>)
 
-/** What must still be chosen before the entry can be saved. */
-enum class Missing { AMOUNT, ACCOUNT, DESTINATION, CATEGORY }
+/** What must still be chosen before the entry can be saved. [DIRECTION] is what happened with a loan. */
+enum class Missing { DIRECTION, AMOUNT, PERSON, ACCOUNT, DESTINATION, CATEGORY }
 
 private const val NOTE_LIMIT = 100
 
@@ -47,10 +50,7 @@ fun readLog(
     entries: List<Entry>,
     today: LocalDate,
     plain: List<Span> = emptyList(),
-): LogResult {
-    val (utang, rest) = readLines(text, accounts, today, plain).partition { it.action == Action.UTANG }
-    return LogResult(rest.map { card(it, accounts, entries, today) }, utang.map { it.text })
-}
+): LogResult = LogResult(readLines(text, accounts, today, plain).map { card(it, accounts, entries, today) })
 
 /**
  * The words to highlight as they are typed, read by the same rules as the confirm card. A category is left
@@ -59,7 +59,7 @@ fun readLog(
 fun highlights(text: String, plain: List<Span>, accounts: List<AccountRow>, today: LocalDate): List<Mark> =
     readLines(text, accounts, today, plain).flatMap { line ->
         val categories = EntryDraft(date = 0, type = typeOf(line)).categoryChoices(accounts)
-        line.marks.filter { it.category == null || line.action != Action.UTANG && it.category in categories }
+        line.marks.filter { it.category == null || it.category in categories }
     }
 
 private fun typeOf(line: ReadLine): EntryType = when (line.action) {
@@ -68,17 +68,62 @@ private fun typeOf(line: ReadLine): EntryType = when (line.action) {
         if (line.accounts.any { it.account.kind == AccountKind.CREDIT_CARD }) EntryType.TRANSFER else EntryType.EXPENSE
     Action.INCOME -> EntryType.INCOME
     Action.REFUND -> EntryType.REFUND
-    Action.SPENT, Action.UTANG, null -> EntryType.EXPENSE
+    Action.LEND ->
+        if (line.accounts.any { it.account.kind == AccountKind.CREDIT_CARD }) EntryType.CARD_FOR else EntryType.LEND
+    Action.BORROW -> EntryType.BORROW
+    Action.LOAN -> EntryType.LOAN
+    Action.REPAY -> EntryType.REPAY
+    Action.COLLECT -> EntryType.COLLECT
+    Action.SPENT, null -> EntryType.EXPENSE
+}
+
+/**
+ * "Paid" or "received" with someone on a loan named: paying them back, or them paying me, when something is
+ * left that way. Null for anything else.
+ */
+private fun settling(
+    line: ReadLine,
+    type: EntryType,
+    accounts: List<AccountRow>,
+    entries: List<Entry>,
+): EntryType? {
+    val name = line.person?.name?.trim() ?: return null
+    // Something bought, or a salary, is not a loan being paid.
+    if (line.salary || line.categories.isNotEmpty() || splitWords(line.note).any { plainWord(it).startsWith("down") }) {
+        return null
+    }
+    fun owing(kind: AccountKind) = accounts.any {
+        it.kind == kind && it.name.trim().equals(name, ignoreCase = true) && leftOn(it, entries) > 0
+    }
+    val paid = line.action == Action.PAID && type == EntryType.EXPENSE
+    return when {
+        paid && !line.theyActed && owing(AccountKind.I_OWE) -> EntryType.REPAY
+        (paid && line.theyActed || line.action == Action.INCOME) && owing(AccountKind.OWES_ME) -> EntryType.COLLECT
+        else -> null
+    }
+}
+
+// The note of a repayment or collection need not say again who it was.
+private fun withoutName(note: String, name: String): String {
+    val gone = splitWords(name).map(::plainWord).toSet() + setOf("kay", "si", "ni", "to", "from", "me", "ako", "ko")
+    return splitWords(note).filterNot { plainWord(it) in gone }.joinToString(" ")
 }
 
 private fun card(line: ReadLine, accounts: List<AccountRow>, entries: List<Entry>, today: LocalDate): LogCard {
-    val type = typeOf(line)
+    val read = typeOf(line)
+    val settles = settling(line, read, accounts, entries)
+    val type = settles ?: read
+    val person = line.person?.takeIf { type.isLoan }
+    fun said(note: String) = (if (settles != null && person != null) withoutName(note, person.name) else note)
+        .take(NOTE_LIMIT)
     val single = line.amounts.singleOrNull()
     var draft = EntryDraft(
         date = (line.date ?: today).toEpochDay(),
         type = type,
         amount = single?.let { plainAmount(it.centavos) }.orEmpty(),
-        note = line.note.take(NOTE_LIMIT),
+        note = said(line.note),
+        personId = person?.id,
+        newName = if (person != null && person.id == null) person.name else "",
     )
 
     // Whether an account the money could come from was typed, whether or not it can be used.
@@ -107,7 +152,7 @@ private fun card(line: ReadLine, accounts: List<AccountRow>, entries: List<Entry
     draft = draft.copy(categoryId = if (named.isNotEmpty()) named.singleOrNull() else salary?.id)
 
     val amounts = if (line.amounts.size > 1) {
-        line.amounts.map { AmountChoice(plainAmount(it.centavos), it.note.take(NOTE_LIMIT)) }
+        line.amounts.map { AmountChoice(plainAmount(it.centavos), said(it.note)) }
     } else {
         emptyList()
     }
@@ -117,6 +162,7 @@ private fun card(line: ReadLine, accounts: List<AccountRow>, entries: List<Entry
         fullNote = draft.note,
         toSuggested = toSuggested,
         plainWords = line.plainWords,
+        typeSuggested = settles != null,
     )
     // Two categories named is a question for the owner, not something to guess over.
     return card.guessed(accounts, entries, account = !typed, category = named.isEmpty())
@@ -191,12 +237,15 @@ private fun LogCard.guessed(
         val guess = guessCategory(card.draft.type, card.draft.note, choices, entries, skip)
         if (guess != null) card = card.copy(draft = card.draft.copy(categoryId = guess), categorySuggested = true)
     }
-    if (account && card.draft.accountId == null) {
+    // A loan with nothing chosen yet has no account to guess.
+    if (account && card.draft.accountId == null && card.draft.type.hasAccount) {
         val draft = card.draft
         val choices = draft.accountChoices(accounts).filter { it.id != draft.toId }
+        // For a loan, what was usual with this person.
+        val other = if (draft.type.isLoan) draft.personRow(accounts)?.id else draft.toId
         // With only one account that fits there is nothing to choose between.
         val guess = choices.singleOrNull()?.id
-            ?: guessAccount(draft.type, draft.note, draft.categoryId, draft.toId, choices, entries, skip)
+            ?: guessAccount(draft.type, draft.note, draft.categoryId, other, choices, entries, skip)
         if (guess != null) card = card.copy(draft = draft.copy(accountId = guess), accountSuggested = true)
     }
     if (card.draft.type == EntryType.TRANSFER && card.draft.toId == null) {
@@ -217,8 +266,9 @@ fun LogCard.changed(next: EntryDraft, accounts: List<AccountRow>, entries: List<
         accountSuggested = accountSuggested && next.accountId == draft.accountId,
         categorySuggested = categorySuggested && next.categoryId == draft.categoryId,
         toSuggested = toSuggested && next.toId == draft.toId,
+        typeSuggested = typeSuggested && next.type == draft.type,
     )
-    if (next.type == draft.type && next.toId == draft.toId) {
+    if (next.type == draft.type && next.toId == draft.toId && next.personName(accounts) == draft.personName(accounts)) {
         // Choosing where it comes from can leave one place for it to go.
         if (next.accountId == draft.accountId) return card
         return card.guessed(accounts, entries, account = false, category = false)
@@ -243,9 +293,19 @@ fun LogCard.pick(choice: AmountChoice): LogCard {
 }
 
 fun LogCard.missing(accounts: List<AccountRow>): List<Missing> = buildList {
+    if (draft.type == EntryType.LOAN) add(Missing.DIRECTION)
     // "0" is left to the engine, which says why it is refused.
     if (draft.amount.isBlank()) add(Missing.AMOUNT)
-    if (draft.accountChoices(accounts).none { it.id == draft.accountId }) add(Missing.ACCOUNT)
+    if (draft.type.isLoan) {
+        // A repayment or collection needs a loan already there. A new loan needs only a name.
+        val named = if (draft.type.addsPerson) {
+            draft.personName(accounts).isNotEmpty()
+        } else {
+            draft.personRow(accounts) != null
+        }
+        if (!named) add(Missing.PERSON)
+    }
+    if (draft.type.hasAccount && draft.accountChoices(accounts).none { it.id == draft.accountId }) add(Missing.ACCOUNT)
     if (draft.type == EntryType.TRANSFER && draft.toChoices(accounts).none { it.id == draft.toId }) {
         add(Missing.DESTINATION)
     }
@@ -269,7 +329,8 @@ fun List<LogCard>.save(store: Store, today: LocalDate = LocalDate.now()): List<C
 // A card tied to a bill or payday saves the entry and the mark together.
 private fun LogCard.save(store: Store, today: LocalDate): Change {
     val target = confirms ?: return draft.save(store, today).single()
-    val event = draft.toEvent(store.accounts())
+    // Already inside one change, so a person added here goes too if the save is refused.
+    val event = draft.eventIn(store)
     val date = LocalDate.ofEpochDay(draft.date)
     val change = when (target) {
         is Confirms.Bill ->

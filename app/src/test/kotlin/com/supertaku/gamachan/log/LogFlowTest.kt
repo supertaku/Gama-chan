@@ -132,9 +132,8 @@ class LogFlowTest {
 
     @Test
     fun severalEntriesAreShownAndSavedTogether() {
-        send("food 80 Cash\nfood 0 Cash; lent Ben 500")
-        compose.onNodeWithText("Check these 2 entries").assertIsDisplayed()
-        test.field("not_saved").assertTextContains("lent Ben 500", substring = true)
+        send("food 80 Cash\nfood 0 Cash; lent Ben 500 Cash")
+        compose.onNodeWithText("Check these 3 entries").assertIsDisplayed()
 
         test.click("save")
         test.waitFor("message")
@@ -146,7 +145,7 @@ class LogFlowTest {
         test.node("message").assertDoesNotExist()
         test.click("save")
         test.waitForGone("screen_Confirm")
-        assertEquals(1, added().size)
+        assertEquals(2, added().size)
     }
 
     @Test
@@ -166,15 +165,17 @@ class LogFlowTest {
     }
 
     @Test
-    fun utangAloneSaysItComesLaterAndSavesNothing() {
-        test.waitFor("log_bar")
-        test.node("log_bar").performTextInput("pahiram kay Ben 500")
-        test.click("log_send")
+    fun aLoanWithNoClearDirectionIsNotSavedUntilItIsChosen() {
+        send("utang kay Ben 200 Cash")
+        value("card_0_person").assertTextEquals("Ben")
+        test.node("save").assertIsNotEnabled()
 
-        test.waitFor("log_notice")
-        test.node("screen_Confirm").assertDoesNotExist()
-        barText("pahiram kay Ben 500")
-        assertEquals(emptyList<Any>(), added())
+        test.click("change_0")
+        test.field("loan_BORROW").performClick()
+        test.click("save")
+        test.waitForGone("screen_Confirm")
+
+        assertEquals(200_00L, (added().single().transaction.event as Event.Borrow).amount)
     }
 
     @Test
@@ -399,16 +400,17 @@ class LogFlowTest {
     }
 
     @Test
-    fun aUtangLineStaysInTheBarAfterTheOthersAreSaved() {
-        save("coffee 80 Cash\nlent Ben 500")
+    fun aLoanSavedFromTheBarIsListedOnThePlanTabAndCanBeUndone() {
+        save("coffee 80 Cash\nlent Ben 500 Cash")
+        val ben = test.id("Ben")
 
-        assertEquals(1, added().size)
-        barText("lent Ben 500")
-        test.node("log_notice").assertTextEquals("Not saved: loans come in a later update.")
-        // Undo takes back the saved entry only.
+        compose.onNodeWithText("Plan").performClick()
+        test.press("section_LOANS")
+        test.waitFor("loan_row_$ben")
+
         test.click("undo")
         compose.waitUntil(10_000) { added().isEmpty() }
-        barText("lent Ben 500")
+        test.waitFor("loans_empty")
     }
 
     @Test

@@ -137,6 +137,24 @@ class Store(private val database: GamachanDatabase) {
         account
     }
 
+    /**
+     * The person with this name on the [kind] side of a loan, added if there is none yet. Someone who lends
+     * and borrows has one of each, with the same name.
+     */
+    fun person(kind: AccountKind, name: String): Account = database.runInTransaction<Account> {
+        require(kind.isLoan) { "Only a person on a loan" }
+        val wanted = name.trim()
+        require(wanted.isNotEmpty()) { "Choose who, or type a name." }
+        val rows = dao.accounts()
+        val saved = rows.find { it.kind == kind && it.name.trim().equals(wanted, ignoreCase = true) }
+        if (saved != null) return@runInTransaction Account(saved.id, saved.kind)
+        val taken = rows.any {
+            (it.kind.isMoney || it.kind == AccountKind.CREDIT_CARD) && it.name.equals(wanted, ignoreCase = true)
+        }
+        require(!taken) { "An account already has that name. Give the person another one." }
+        addAccount(kind, wanted)
+    }
+
     /** Renames an account or changes its settings. The kind stays: saved events depend on it. */
     fun changeAccount(id: Long, name: String, forSpending: Boolean, dueDay: Int?) {
         database.runInTransaction {
@@ -208,7 +226,9 @@ class Store(private val database: GamachanDatabase) {
 
     /** Adds a planned item, or changes the one with the same id. Returns its id. */
     fun savePlanned(item: PlannedRow): Long = database.runInTransaction<Long> {
-        val row = item.copy(name = item.name.trim())
+        // A repayment left without a name is named after the person.
+        val lender = item.lenderId?.let { id -> dao.accounts().find { it.id == id }?.name }
+        val row = item.copy(name = item.name.trim().ifEmpty { lender?.let { "Repay $it" }.orEmpty() })
         requireUsable(row)
         if (row.id == 0L) {
             dao.insert(row)
@@ -376,12 +396,20 @@ class Store(private val database: GamachanDatabase) {
     private fun requireUsable(item: PlannedRow) {
         require(item.name.isNotEmpty()) { "Give it a name." }
         require(item.repeats in REPEAT_CODES) { "Choose how often it repeats." }
-        item.event(savedAccounts())
+        val event = item.event(savedAccounts())
+        // With nothing owed there would be nothing to take off safe to spend.
+        if (event is Event.Repay) {
+            require(load().balance(event.lender) < 0) { "Nothing is owed to them. Record the loan first." }
+        }
     }
 
     // The entry has to be the kind of payment that was planned, or something else would mark the bill paid.
     private fun requirePays(item: PlannedRow, event: Event) {
-        if (item.cardId != null) {
+        if (item.lenderId != null) {
+            require(event is Event.Repay && event.lender.id == item.lenderId) {
+                "This one is a repayment to that person"
+            }
+        } else if (item.cardId != null) {
             require(event is Event.CardPayment && event.card.id == item.cardId) {
                 "This one is a payment to its card"
             }
@@ -420,9 +448,21 @@ class Store(private val database: GamachanDatabase) {
     private fun requireOwnKind(kind: AccountKind) =
         require(kind.isMoney || kind == AccountKind.CREDIT_CARD) { "Only cash, bank, e-wallet or a card" }
 
-    // Categories have names of their own, so they are left out.
+    // Categories have names of their own, so they are left out. So is a person no entry or plan is about.
     private fun requireFreeName(name: String, except: Long?) {
-        val others = dao.accounts().filter { it.kind.countsInNetWorth && it.id != except }.map { it.name }
-        nameProblem(others + name)?.let { throw IllegalArgumentException(it.message) }
+        val used = buildSet {
+            dao.transactions().forEach {
+                add(it.accountId)
+                it.otherId?.let { other -> add(other) }
+            }
+            dao.planned().forEach { it.lenderId?.let { lender -> add(lender) } }
+        }
+        val (people, others) = dao.accounts()
+            .filter { it.kind.countsInNetWorth && it.id != except }
+            .partition { it.kind.isLoan }
+        nameProblem(others.map { it.name } + name)?.let { throw IllegalArgumentException(it.message) }
+        require(people.none { it.id in used && it.name.trim().equals(name.trim(), ignoreCase = true) }) {
+            "Someone on your loans has that name. Give the account another one."
+        }
     }
 }

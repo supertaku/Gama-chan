@@ -35,6 +35,7 @@ import com.supertaku.gamachan.ui.FormScreen
 import com.supertaku.gamachan.ui.PillChip
 import com.supertaku.gamachan.ui.formatDay
 import com.supertaku.gamachan.ui.formatPesos
+import com.supertaku.gamachan.ui.plainAmount
 import com.supertaku.gamachan.ui.shortDay
 import java.time.LocalDate
 
@@ -54,7 +55,9 @@ fun ConfirmScreen(
     val needed = missing.flatten().distinct().sorted().joinToString {
         resources.getString(
             when (it) {
+                Missing.DIRECTION -> R.string.needed_direction
                 Missing.AMOUNT -> R.string.needed_amount
+                Missing.PERSON -> R.string.needed_person
                 Missing.ACCOUNT -> R.string.needed_account
                 Missing.DESTINATION -> R.string.needed_destination
                 Missing.CATEGORY -> R.string.needed_category
@@ -81,13 +84,6 @@ fun ConfirmScreen(
         canSave = needed.isEmpty(),
         carded = false,
     ) {
-        form.utang.forEach {
-            Text(
-                stringResource(R.string.confirm_utang, it),
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.testTag("not_saved"),
-            )
-        }
         cards.forEachIndexed { index, card ->
             key(index) {
                 FloatingCard(Modifier.testTag("card_$index"), spacing = 10.dp) {
@@ -97,7 +93,7 @@ fun ConfirmScreen(
                     } else {
                         Summary(card, book.accounts, "card_${index}_")
                     }
-                    Offers(card, book, index, onPick = { replace(index, card.copy(confirms = it)) })
+                    Offers(card, book, index, onPick = { replace(index, card.confirming(it, book)) })
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(
                             { onChange(form.copy(open = if (open) null else index)) },
@@ -118,6 +114,20 @@ fun ConfirmScreen(
             }
         }
     }
+}
+
+// A planned repayment brings the interest it was planned with, unless some was typed already.
+private fun LogCard.confirming(picked: Confirms?, book: Book): LogCard {
+    val planned = (picked as? Confirms.Bill)?.let { bill -> book.plans.planned.find { it.id == bill.plannedId } }
+    val interest = planned?.interest
+    return copy(
+        confirms = picked,
+        draft = if (interest != null && draft.interest.isBlank()) {
+            draft.copy(interest = plainAmount(interest))
+        } else {
+            draft
+        },
+    )
 }
 
 /** The bills and paydays this entry may be confirming. None is picked until the owner picks it. */
@@ -171,7 +181,7 @@ private fun OpenCard(card: LogCard, book: Book, onChange: (LogCard) -> Unit) {
     val hint = stringResource(R.string.suggested_hint)
     EntryFields(
         draft = card.draft,
-        accounts = book.accounts,
+        book = book,
         onChange = { onChange(card.changed(it, book.accounts, book.entries)) },
         accountHint = hint.takeIf { card.accountSuggested },
         categoryHint = hint.takeIf { card.categorySuggested },
@@ -187,8 +197,14 @@ private fun Summary(card: LogCard, accounts: List<AccountRow>, tag: String) {
 
     val paysCard = draft.type == EntryType.TRANSFER &&
         accounts.find { it.id == draft.toId }?.kind == AccountKind.CREDIT_CARD
+    // A loan with nothing chosen says so where the type goes.
     val type = stringResource(if (paysCard) R.string.kind_card_payment else draft.type.label)
-    Line(R.string.field_type, type, "${tag}type")
+    Line(
+        R.string.field_type,
+        type.takeIf { draft.type != EntryType.LOAN },
+        "${tag}type",
+        suggested = card.typeSuggested,
+    )
 
     val cents = parseCentavos(draft.amount)
     val amount = when {
@@ -206,7 +222,24 @@ private fun Summary(card: LogCard, accounts: List<AccountRow>, tag: String) {
             modifier = Modifier.testTag("${tag}amount"),
         )
     }
-    Line(accountLabel(draft.type), name(draft.accountId), "${tag}account", suggested = card.accountSuggested)
+    if (draft.type.isLoan) {
+        val who = draft.personName(accounts)
+        val new = draft.type.addsPerson && who.isNotEmpty() &&
+            accounts.none { it.kind.isLoan && it.name.trim().equals(who, ignoreCase = true) }
+        Line(
+            R.string.field_who,
+            who.ifEmpty { null },
+            "${tag}person",
+            note = stringResource(R.string.person_new).takeIf { new },
+        )
+    }
+    if (draft.type.hasAccount) {
+        Line(accountLabel(draft.type), name(draft.accountId), "${tag}account", suggested = card.accountSuggested)
+    }
+    if (draft.type == EntryType.REPAY && draft.interest.isNotBlank()) {
+        val interest = parseCentavos(draft.interest)?.let(::formatPesos) ?: draft.interest
+        Line(R.string.field_interest, interest, "${tag}interest")
+    }
     if (draft.type == EntryType.TRANSFER) {
         Line(R.string.field_to, name(draft.toId), "${tag}to", suggested = card.toSuggested)
     }
@@ -225,7 +258,7 @@ private fun date(draft: EntryDraft): String =
     formatDay(LocalResources.current, LocalDate.ofEpochDay(draft.date), LocalDate.now())
 
 @Composable
-private fun Line(label: Int, value: String?, tag: String, suggested: Boolean = false) {
+private fun Line(label: Int, value: String?, tag: String, suggested: Boolean = false, note: String? = null) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
             stringResource(label),
@@ -240,6 +273,9 @@ private fun Line(label: Int, value: String?, tag: String, suggested: Boolean = f
                 color = if (value == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.testTag(tag),
             )
+            if (note != null) {
+                Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+            }
             if (suggested && value != null) {
                 Text(
                     stringResource(R.string.suggested),

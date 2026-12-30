@@ -54,11 +54,21 @@ fun Book.offers(draft: EntryDraft, today: LocalDate): List<Offer> {
     return when (draft.type) {
         EntryType.EXPENSE -> {
             val words = wider(itemWords(draft.note))
-            bills { due -> due.item.cardId == null && wider(itemWords(due.item.name)).any { it in words } }
+            bills { due ->
+                due.item.cardId == null && due.item.lenderId == null &&
+                    wider(itemWords(due.item.name)).any { it in words }
+            }
         }
         EntryType.TRANSFER -> bills { due -> draft.toId != null && due.item.cardId == draft.toId }
         EntryType.INCOME -> paydayOffers(draft, date, today)
-        EntryType.REFUND, EntryType.OPENING, EntryType.CHARGE, EntryType.RUNNING -> emptyList()
+        EntryType.REPAY -> {
+            val lender = draft.personRow(accounts)?.id
+            bills { due -> lender != null && due.item.lenderId == lender }
+        }
+        EntryType.REFUND, EntryType.OPENING, EntryType.CHARGE, EntryType.RUNNING, EntryType.LOAN,
+        EntryType.BORROW, EntryType.LEND, EntryType.COLLECT, EntryType.GIVE_UP, EntryType.CARD_FOR,
+        EntryType.OWED_BY_ME, EntryType.OWED_TO_ME,
+        -> emptyList()
     }
 }
 

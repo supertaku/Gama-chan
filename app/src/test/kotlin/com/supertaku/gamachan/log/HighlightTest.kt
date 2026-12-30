@@ -54,8 +54,11 @@ class HighlightTest {
     }
 
     @Test
-    fun utangWordsAreMarked() {
-        assertEquals(listOf("pahiram" to Meaning.ACTION, "500" to Meaning.AMOUNT), marks("pahiram kay Ben 500"))
+    fun loanWordsAndTheNameAreMarked() {
+        assertEquals(
+            listOf("pahiram" to Meaning.ACTION, "Ben" to Meaning.PERSON, "500" to Meaning.AMOUNT),
+            marks("pahiram kay Ben 500"),
+        )
     }
 
     @Test
@@ -149,16 +152,5 @@ class HighlightTest {
 
         assertEquals(listOf(Span(0, 5), Span(6, 9)), typed.plain)
         assertEquals(listOf(Span(6, 9)), typed.toggle(Span(0, 5)).plain)
-    }
-
-    @Test
-    fun onlyTheUtangLinesStayWithTheirPlainWords() {
-        val text = "coffee 80; lent Ben 500 today\nbread 50\n umutang 200"
-        val typed = Typed(text).toggle(place(text, "today")).toggle(place(text, "50\n").let { Span(it.start, it.start + 2) })
-
-        val left = typed.utangLines(ACCOUNTS, TODAY)
-
-        assertEquals("lent Ben 500 today\numutang 200", left.text)
-        assertEquals(listOf(place(left.text, "today")), left.plain)
     }
 }

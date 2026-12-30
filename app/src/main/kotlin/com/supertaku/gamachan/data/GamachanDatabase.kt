@@ -74,8 +74,8 @@ data class SettingsRow(
 )
 
 /**
- * A bill, family support or other payment the owner expects, once or again and again. It has no
- * postings: confirming one payment saves an ordinary transaction, listed in [SettledRow].
+ * A bill, family support, loan repayment or other payment the owner expects, once or again and again. It
+ * has no postings: confirming one payment saves an ordinary transaction, listed in [SettledRow].
  */
 @Entity(tableName = "planned")
 data class PlannedRow(
@@ -93,6 +93,10 @@ data class PlannedRow(
     val categoryId: Long? = null,
     /** The card being paid, for a card payment. Null for a bill. */
     val cardId: Long? = null,
+    /** The person being paid back, for a loan repayment. Null for anything else. */
+    val lenderId: Long? = null,
+    /** How much of [amount] is interest, for a loan repayment. */
+    val interest: Long? = null,
 )
 
 /** One due date of a planned item that is dealt with: paid by an entry, or skipped. */
@@ -245,14 +249,14 @@ abstract class GamachanDatabase : RoomDatabase() {
             }
         }
 
-        /** Version 3 adds planned payments, paydays and Sweldo Day. It only adds tables. */
+        /** Version 3 adds planned payments and repayments, paydays and Sweldo Day. It only adds tables. */
         private val ADD_PLANS = object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(
                     "CREATE TABLE IF NOT EXISTS `planned` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
                         "`name` TEXT NOT NULL, `amount` INTEGER NOT NULL, `firstDue` INTEGER NOT NULL, " +
                         "`repeats` TEXT NOT NULL, `accountId` INTEGER NOT NULL, `categoryId` INTEGER, " +
-                        "`cardId` INTEGER)",
+                        "`cardId` INTEGER, `lenderId` INTEGER, `interest` INTEGER)",
                 )
                 db.execSQL(
                     "CREATE TABLE IF NOT EXISTS `settled` (`plannedId` INTEGER NOT NULL, `due` INTEGER NOT NULL, " +

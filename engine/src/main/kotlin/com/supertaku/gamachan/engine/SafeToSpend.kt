@@ -4,7 +4,7 @@ import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
 /**
- * A planned bill, family support, debt repayment or paluwagan contribution. Keep it listed after it is
+ * A planned bill, family support or debt repayment. Keep it listed after it is
  * paid, with [confirmedAs] set to the transaction that paid it in full or charged it to a card. That stops
  * it being counted twice, and keeps it out of usual spending.
  */
@@ -100,7 +100,6 @@ private fun Event.moneyNeeded(): Long = when (this) {
     is Event.CardCharge -> amount
     // Only the interest. The principal is limited per lender, in principalDue.
     is Event.Repay -> interest
-    is Event.PaluwaganContribution -> amount
     is Event.Income,
     is Event.Transfer,
     is Event.CardPayment,
@@ -111,7 +110,6 @@ private fun Event.moneyNeeded(): Long = when (this) {
     is Event.Collect,
     is Event.GiveUpLoan,
     is Event.CardPurchaseForSomeone,
-    is Event.PaluwaganPayout,
     is Event.BalanceCorrection,
     is Event.OpeningBalance,
     -> 0

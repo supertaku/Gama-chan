@@ -24,6 +24,8 @@ class EntryDraftTest {
         AccountRow(4, AccountKind.BANK, "Bank"),
         AccountRow(5, AccountKind.CASH, "Cash"),
         AccountRow(6, AccountKind.EWALLET, "Wallet"),
+        AccountRow(7, AccountKind.I_OWE, "Ben"),
+        AccountRow(8, AccountKind.OWES_ME, "Ana"),
     )
     private val food = Account(1, AccountKind.EXPENSE)
     private val salary = Account(2, AccountKind.INCOME)
@@ -204,13 +206,44 @@ class EntryDraftTest {
     }
 
     @Test
-    fun whatTheFormCannotChangeIsOnlyForLookingAt() {
-        val person = Account(8, AccountKind.OWES_ME)
-        val pool = Account(9, AccountKind.PALUWAGAN)
+    fun aSavedLoanEntryFillsTheFormAgain() {
+        val ben = Account(7, AccountKind.I_OWE)
+        val ana = Account(8, AccountKind.OWES_ME)
+        val events = listOf(
+            Event.Borrow(cash, ben, 500_00),
+            Event.Lend(cash, ana, 300_00),
+            Event.Collect(bank, ana, 100_00),
+            Event.GiveUpLoan(ana, food, 50_00),
+            Event.CardPurchaseForSomeone(card, ana, 40_00),
+            Event.OpeningBalance(ben, 100_00),
+            Event.OpeningBalance(ana, 100_00),
+        )
 
-        assertNull(entry(Event.Lend(cash, person, 1_00)).toDraft())
+        for (saved in events) assertEquals(saved, event(entry(saved).toDraft()!!))
+    }
+
+    @Test
+    fun aLoanSaysWhatIsStillMissing() {
+        assertEquals("Choose what happened with this loan.", refusal(draft.copy(type = EntryType.LOAN)))
+        assertEquals("Choose who, or type a name.", refusal(draft.copy(type = EntryType.LEND, accountId = 5)))
+        assertEquals(
+            "Choose who owes you. If they are not listed, record the loan first.",
+            refusal(draft.copy(type = EntryType.COLLECT, accountId = 5, newName = "Carlo")),
+        )
+        // The name finds the person on the side the entry needs.
+        assertEquals(
+            Event.Lend(cash, Account(8, AccountKind.OWES_ME), 1_250_50),
+            event(draft.copy(type = EntryType.LEND, accountId = 5, newName = " ana ")),
+        )
+    }
+
+    @Test
+    fun whatTheFormCannotChangeIsOnlyForLookingAt() {
+        val ana = Account(8, AccountKind.OWES_ME)
+
+        assertNull(entry(Event.GiveUpLoan(ana, SystemAccounts.FEES, 1_00)).toDraft())
         assertNull(entry(Event.BalanceCorrection(cash, -1_00)).toDraft())
-        assertNull(entry(Event.OpeningBalance(pool, -1_00)).toDraft())
+        assertNull(entry(Event.OpeningBalance(Account(7, AccountKind.I_OWE), -1_00)).toDraft())
         // The app's own categories cannot be picked in the form.
         assertNull(entry(Event.Expense(cash, SystemAccounts.INTEREST, 1_00)).toDraft())
     }

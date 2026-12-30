@@ -5,7 +5,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -58,7 +57,6 @@ import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryType
 import com.supertaku.gamachan.setup.parseCentavos
-import com.supertaku.gamachan.ui.FloatingCard
 import com.supertaku.gamachan.ui.LiveIcon
 import com.supertaku.gamachan.ui.LiveIcons
 import com.supertaku.gamachan.ui.PillChip
@@ -82,8 +80,6 @@ fun LogBar(
     typed: Typed,
     /** Null while the database is being read. */
     book: Book?,
-    /** Why something was left in the bar. */
-    notice: Int?,
     onType: (String) -> Unit,
     onToggle: (Span) -> Unit,
     onUsual: (EntryDraft) -> Unit,
@@ -115,15 +111,6 @@ fun LogBar(
     )
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (notice != null) {
-            FloatingCard(Modifier.padding(horizontal = 16.dp), padding = PaddingValues(16.dp, 12.dp)) {
-                Text(
-                    stringResource(notice),
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.testTag("log_notice"),
-                )
-            }
-        }
         // The understood words, and the plain ones so that they can be read again.
         val words = (marks.map { it.span to it.meaning } + typed.plain.map { it to null })
             .sortedBy { it.first.start }
@@ -244,6 +231,7 @@ private fun WordChip(text: String, meaning: Meaning?, tag: String, onClick: () -
             Meaning.ACTION -> R.string.meaning_action
             Meaning.ACCOUNT -> R.string.meaning_account
             Meaning.CATEGORY -> R.string.meaning_category
+            Meaning.PERSON -> R.string.meaning_person
             null -> R.string.meaning_text
         },
     )

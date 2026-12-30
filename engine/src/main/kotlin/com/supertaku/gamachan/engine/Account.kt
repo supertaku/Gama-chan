@@ -15,7 +15,6 @@ enum class AccountKind {
 
     /** A person I owe. */
     I_OWE,
-    PALUWAGAN,
     INCOME,
     EXPENSE,
     CORRECTION,
@@ -23,6 +22,9 @@ enum class AccountKind {
 
     /** Cash, bank or e-wallet. */
     val isMoney: Boolean get() = this == CASH || this == BANK || this == EWALLET
+
+    /** A person on one side of a loan. */
+    val isLoan: Boolean get() = this == OWES_ME || this == I_OWE
 
     /** Normally holds what I owe, not what I have. */
     val isDebt: Boolean get() = this == CREDIT_CARD || this == I_OWE

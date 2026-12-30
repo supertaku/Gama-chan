@@ -53,9 +53,6 @@ internal fun Transaction.toRow(note: String? = null): TransactionRow {
         is Event.GiveUpLoan -> row("give_up_loan", event.borrower, event.category, event.amount)
         is Event.CardPurchaseForSomeone ->
             row("card_purchase_for_someone", event.card, event.borrower, event.amount)
-        is Event.PaluwaganContribution ->
-            row("paluwagan_contribution", event.from, event.paluwagan, event.amount)
-        is Event.PaluwaganPayout -> row("paluwagan_payout", event.to, event.paluwagan, event.amount)
         is Event.BalanceCorrection -> row("balance_correction", event.account, null, event.change)
         is Event.OpeningBalance -> row("opening_balance", event.account, null, event.amount)
     }
@@ -86,8 +83,6 @@ internal fun TransactionRow.toTransaction(accounts: Map<Long, Account>): Transac
         "collect" -> Event.Collect(account, other(), amount)
         "give_up_loan" -> Event.GiveUpLoan(account, other(), amount)
         "card_purchase_for_someone" -> Event.CardPurchaseForSomeone(account, other(), amount)
-        "paluwagan_contribution" -> Event.PaluwaganContribution(account, other(), amount)
-        "paluwagan_payout" -> Event.PaluwaganPayout(account, other(), amount)
         "balance_correction" -> Event.BalanceCorrection(account, amount)
         "opening_balance" -> Event.OpeningBalance(account, amount)
         else -> error("Unknown transaction type $type")

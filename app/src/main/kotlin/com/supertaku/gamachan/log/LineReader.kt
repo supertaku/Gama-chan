@@ -11,8 +11,11 @@ import java.time.temporal.TemporalAdjusters
 
 // Rules only: nothing here saves anything, and nothing here knows about screens.
 
-/** What a line asks for. Utang is recognised so that it is never saved as spending. */
-enum class Action { SPENT, INCOME, TRANSFER, PAID, UTANG, REFUND, WITHDRAW, CASH_IN }
+/** What a line asks for. [LOAN] is a loan whose direction the words do not settle: the owner says which. */
+enum class Action { SPENT, INCOME, TRANSFER, PAID, LEND, BORROW, LOAN, REPAY, COLLECT, REFUND, WITHDRAW, CASH_IN }
+
+/** Who a line is about. [id] is a saved person of that name, or null for someone not saved yet. */
+data class NamedPerson(val name: String, val id: Long? = null)
 
 /** The side of a transfer a word such as "from" or "sa" put an account on. */
 enum class Side { FROM, TO }
@@ -26,7 +29,7 @@ data class Amount(val centavos: Long, val note: String)
 data class Span(val start: Int, val end: Int) : Serializable
 
 /** What some words were understood as. */
-enum class Meaning { AMOUNT, DATE, ACTION, ACCOUNT, CATEGORY }
+enum class Meaning { AMOUNT, DATE, ACTION, ACCOUNT, CATEGORY, PERSON }
 
 /** Words that were understood, to be highlighted where they were typed. [category] is the one named. */
 data class Mark(val span: Span, val meaning: Meaning, val category: AccountRow? = null)
@@ -49,6 +52,10 @@ data class ReadLine(
     val marks: List<Mark>,
     /** The words the owner made plain text. They are in the note and mean nothing. */
     val plainWords: List<String>,
+    /** On a loan line, who it is with. On a paid or income line, a saved person it names. */
+    val person: NamedPerson? = null,
+    /** The words say the other side did it, as in "Ben paid" or "binayaran ako ni Ben". */
+    val theyActed: Boolean = false,
 )
 
 /** One entry to a line, or separated by ";". [plain] is where the owner made words plain text. */
@@ -108,13 +115,46 @@ private class Word(val raw: String, val span: Span, /** The owner made it plain 
 private fun mark(words: List<Word>, place: IntRange, meaning: Meaning, category: AccountRow? = null) =
     Mark(Span(words[place.first].span.start, words[place.last].span.end), meaning, category)
 
-private val UTANG_WORDS = setOf(
-    "lent", "lend", "pahiram", "nagpahiram", "pinahiram", "pautang", "nagpautang", "pinautang",
-    "borrow", "borrowed", "umutang", "nangutang", "inutang", "hiram", "humiram", "hiniram", "nanghiram",
+private val LEND_WORDS = setOf(
+    "lent", "lend", "pahiram", "nagpahiram", "pinahiram", "pinahiraman", "pautang", "nagpautang", "pinautang",
+    "pinautangan",
+)
+private val BORROW_WORDS =
+    setOf("borrow", "borrowed", "umutang", "nangutang", "inutang", "humiram", "hiniram", "nanghiram")
+
+// Either side says these. "utang" is also what a card debt is called, so paying one by name is a card payment.
+private const val UTANG = "utang"
+private val EITHER_WORDS = setOf(UTANG, "hiram")
+private val REPAY_WORDS = setOf("repaid", "repay")
+private val COLLECT_WORDS = setOf("collected", "nakolekta", "kinolekta", "siningil")
+private val LOAN_WORDS = LEND_WORDS + BORROW_WORDS + EITHER_WORDS
+
+// With "ako", these say that it was done to the speaker.
+private val DONE_TO_ME = setOf("pinahiram", "pinahiraman", "pinautang", "pinautangan", "inutang", "hiniram")
+private val ME_WORDS = setOf("me", "akin", "sakin", "saakin")
+
+// May stand before the loan word without saying who did it.
+private val BEFORE_ACTION = setOf("i", "ako", "ko", "nag", "na", "ng", "sa", "ang", "po", "just", "also", "nga", "pa")
+
+private val NOT_NAMES = BEFORE_ACTION + ME_WORDS + LOAN_WORDS + setOf(
+    "a", "an", "the", "my", "some", "of", "for", "at", "on", "and", "to", "from", "with", "kay", "si", "ni", "mo",
+    "him", "her", "them", "his", "their", "kanya", "kanila", "siya", "sila", "money", "pera", "cash", "back",
+    "again", "ulit", "lang", "yung", "p", "php", "peso", "pesos",
 )
 
-// Also what a card debt is called, so paying one by name is still a card payment.
-private const val UTANG = "utang"
+// A name goes on after these.
+private val TITLES = setOf(
+    "ate", "kuya", "tita", "tito", "lola", "lolo", "nanay", "tatay", "mama", "papa", "ninong", "ninang", "sir",
+    "maam", "mang", "aling",
+)
+
+// The word before a new name, the surest first.
+private val NAME_MARKERS = listOf(setOf("kay"), setOf("si", "ni"), setOf("to", "from"))
+
+// Left over at an end of a loan's note once the person and the loan word are out.
+private val LOAN_EDGES = setOf("i", "ako", "ko", "nag", "may", "kay", "si", "ni", "to", "from", "kanya", "me", "sakin")
+
+private const val NAME_LIMIT = 40
 private val TRANSFER_WORDS =
     setOf("transfer", "transferred", "lipat", "nilipat", "ilipat", "naglipat", "maglipat", "nagtransfer")
 // Not "withdrawal": a "withdrawal fee" is money spent.
@@ -188,7 +228,8 @@ fun readLine(
     val date = takeDate(words, today, marks)
     val card = named.any { it.account.kind == AccountKind.CREDIT_CARD }
     val (action, salary) = takeAction(words, card, cashIn, cashOut, marks)
-    val (amounts, note) = takeAmounts(words, marks)
+    val who = takeWho(words, accounts, action, marks)
+    val (amounts, note) = takeAmounts(words, marks, loan = who.action in LOAN_ACTIONS)
 
     // Last, so that a word which is also the action, such as "salary", is marked once.
     categories.forEach { (category, places) ->
@@ -200,7 +241,7 @@ fun readLine(
 
     return ReadLine(
         text = text,
-        action = action,
+        action = who.action,
         date = date,
         amounts = amounts,
         accounts = named,
@@ -209,6 +250,8 @@ fun readLine(
         salary = salary,
         marks = marks.sortedBy { it.span.start },
         plainWords = words.filter { it.asText }.map { it.raw },
+        person = who.person,
+        theyActed = who.theyActed,
     )
 }
 
@@ -345,12 +388,37 @@ private fun takeAction(
             )
     }
     val paid = if (card && !downPayment) PAID_WORDS + PAY_WORDS else PAID_WORDS
+    val paidBack = words.indices.filter { index ->
+        words[index].free && words[index].plain == "paid" &&
+            words.getOrNull(index + 1)?.let { it.free && it.plain == "back" } == true
+    }
+    val lends = any(LEND_WORDS)
+    val borrows = any(BORROW_WORDS)
 
     return when {
-        any(UTANG_WORDS) || any(setOf(UTANG)) && !(card && any(paid)) -> {
-            // They stay in the note.
-            highlight(UTANG_WORDS + UTANG)
-            Action.UTANG to false
+        lends || borrows -> {
+            take(LOAN_WORDS)
+            val way = if (lends && borrows) Action.LOAN else if (lends) Action.LEND else Action.BORROW
+            way to false
+        }
+        !card && any(COLLECT_WORDS) -> Action.COLLECT.also { take(COLLECT_WORDS + EITHER_WORDS) } to false
+        !card && (any(REPAY_WORDS) || paidBack.isNotEmpty()) -> {
+            paidBack.forEach {
+                marks += mark(words, it..it + 1, Meaning.ACTION)
+                words[it].used = true
+                words[it + 1].used = true
+            }
+            take(REPAY_WORDS + PAID_WORDS + EITHER_WORDS)
+            Action.REPAY to false
+        }
+        any(EITHER_WORDS) && !(card && any(paid)) -> {
+            if (any(PAID_WORDS + PAY_WORDS)) {
+                take(EITHER_WORDS + PAID_WORDS + PAY_WORDS)
+                Action.REPAY to false
+            } else {
+                take(EITHER_WORDS)
+                Action.LOAN to false
+            }
         }
         cashIn -> Action.CASH_IN.also { take(TRANSFER_WORDS) } to false
         cashOut -> Action.WITHDRAW.also { take(TRANSFER_WORDS) } to false
@@ -364,11 +432,106 @@ private fun takeAction(
         }
         // Bought on the card, not paid to it.
         card && downPayment && any(paid) -> Action.SPENT.also { take(paid) } to false
-        any(paid) -> Action.PAID.also { take(if (card) paid + UTANG else paid) } to false
+        any(paid) || card && any(REPAY_WORDS) ->
+            Action.PAID.also { take(if (card) paid + REPAY_WORDS + UTANG else paid) } to false
         any(SPENT_WORDS) -> Action.SPENT.also { take(SPENT_WORDS) } to false
         any(SALARY_WORDS) -> Action.INCOME.also { take(SALARY_WORDS) } to true
         else -> null to false
     }
+}
+
+private val LOAN_ACTIONS = setOf(Action.LEND, Action.BORROW, Action.LOAN, Action.REPAY, Action.COLLECT)
+
+private class Who(val action: Action?, val person: NamedPerson? = null, val theyActed: Boolean = false)
+
+private class Found(val person: NamedPerson, val place: IntRange)
+
+/**
+ * Who the line is about, and for a loan which way it goes when the words leave no doubt. A loan line's person
+ * leaves the note. A paid or income line is only looked at for people already saved, and stays as it is.
+ */
+private fun takeWho(words: List<Word>, accounts: List<AccountRow>, action: Action?, marks: MutableList<Mark>): Who {
+    val loan = action in LOAN_ACTIONS
+    if (!loan && action != Action.PAID && action != Action.INCOME) return Who(action)
+
+    val acting = LOAN_WORDS + REPAY_WORDS + COLLECT_WORDS + PAID_WORDS + PAY_WORDS + RECEIVED_WORDS
+    val at = words.indexOfFirst { !it.asText && it.plain in acting }
+    fun has(set: Set<String>) = words.any { !it.asText && it.plain in set }
+    // Someone or something before the loan word, as in "Ben borrowed", may be the one who did it.
+    val before = words.take(maxOf(at, 0)).any {
+        it.free && it.plain.isNotEmpty() && it.plain !in BEFORE_ACTION && it.raw.lowercase() !in CURRENCY &&
+            amountOf(it.raw) == null
+    }
+
+    val saved = savedPeople(words, accounts)
+    val found = when {
+        saved.size == 1 -> saved.single()
+        // Two people named is a question for the owner.
+        saved.isEmpty() && (action == Action.LEND || action == Action.BORROW || action == Action.LOAN) ->
+            newPerson(words, at)
+        else -> null
+    }
+    val marker = found?.let { words.getOrNull(it.place.first - 1) }?.takeIf { !it.asText }?.plain
+    val theyActed = has(ME_WORDS) || when (marker) {
+        "ni" -> true
+        "si" -> !has(setOf("ko"))
+        "kay" -> false
+        else -> found != null && at >= 0 && found.place.first < at
+    }
+
+    val way = when (action) {
+        Action.LEND, Action.BORROW -> {
+            val unclear = before || has(ME_WORDS) || has(setOf("ni")) || has(setOf("si")) && !has(setOf("ko")) ||
+                has(setOf("ako")) && has(DONE_TO_ME) ||
+                action == Action.BORROW && marker == "to" || action == Action.LEND && marker == "from"
+            if (unclear) Action.LOAN else action
+        }
+        Action.REPAY -> if (theyActed) Action.COLLECT else action
+        else -> action
+    }
+
+    if (loan && found != null) {
+        found.place.forEach { words[it].used = true }
+        marks += mark(words, found.place, Meaning.PERSON)
+        val lead = words.getOrNull(found.place.first - 1)
+        if (lead != null && lead.free && NAME_MARKERS.any { lead.plain in it }) lead.used = true
+    }
+    return Who(way, found?.person, theyActed)
+}
+
+/** People already on a loan who are named, the longest name first. One name is one person, on either side. */
+private fun savedPeople(words: List<Word>, accounts: List<AccountRow>): List<Found> {
+    val found = mutableListOf<Found>()
+    accounts.filter { it.kind.isLoan }
+        .sortedWith(
+            compareByDescending<AccountRow> { splitWords(it.name).size }
+                .thenByDescending { plainWord(it.name).length },
+        )
+        .forEach { row ->
+            places(words, row.name).forEach { place ->
+                if (found.none { it.place.first <= place.last && place.first <= it.place.last }) {
+                    found += Found(NamedPerson(row.name, row.id), place)
+                }
+            }
+        }
+    return found.distinctBy { it.person.name.trim().lowercase() }
+}
+
+/** A name not saved yet: after "kay", "si", "ni", "to" or "from", else right after the loan word at [at]. */
+private fun newPerson(words: List<Word>, at: Int): Found? {
+    fun named(index: Int) = words.getOrNull(index)?.let { word ->
+        word.free && word.plain.isNotEmpty() && word.plain !in NOT_NAMES && word.plain.none { it.isDigit() }
+    } == true
+
+    val marked = NAME_MARKERS.firstNotNullOfOrNull { markers ->
+        words.indices.firstOrNull { words[it].free && words[it].plain in markers && named(it + 1) }
+    }
+    val first = marked?.plus(1) ?: (at + 1).takeIf { at >= 0 && named(it) } ?: return null
+    val last = if (words[first].plain in TITLES && named(first + 1)) first + 1 else first
+    val name = (first..last).joinToString(" ") { words[it].raw.trim { char -> !char.isLetterOrDigit() } }
+        .replaceFirstChar { it.uppercase() }
+        .take(NAME_LIMIT)
+    return Found(NamedPerson(name), first..last)
 }
 
 // "7-eleven", "1.5L" and "3pm" are words, not amounts.
@@ -380,7 +543,7 @@ private fun amountOf(raw: String): Long? {
 }
 
 /** The possible amounts, and the note. With one amount it is not in the note; with several, all stay. */
-private fun takeAmounts(words: List<Word>, marks: MutableList<Mark>): Pair<List<Amount>, String> {
+private fun takeAmounts(words: List<Word>, marks: MutableList<Mark>, loan: Boolean): Pair<List<Amount>, String> {
     val numbers = words.indices.mapNotNull { index ->
         val word = words[index]
         if (!word.free) null else amountOf(word.raw)?.let { index to it }
@@ -396,7 +559,8 @@ private fun takeAmounts(words: List<Word>, marks: MutableList<Mark>): Pair<List<
     }
 
     // A word the owner made plain text is kept, even at an end of the note.
-    fun Word.atEdge() = !asText && (plain.isEmpty() || plain in NOTE_EDGES)
+    val edges = if (loan) NOTE_EDGES + LOAN_EDGES else NOTE_EDGES
+    fun Word.atEdge() = !asText && (plain.isEmpty() || plain in edges)
 
     fun note(without: IntRange): String = words
         .filterIndexed { index, word -> !word.used && index !in without }

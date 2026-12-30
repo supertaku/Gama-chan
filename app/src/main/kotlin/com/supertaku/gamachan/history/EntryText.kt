@@ -52,8 +52,6 @@ fun Event.named(): List<Account> = when (this) {
     is Event.Collect -> listOf(to, borrower)
     is Event.GiveUpLoan -> listOf(borrower, category)
     is Event.CardPurchaseForSomeone -> listOf(card, borrower)
-    is Event.PaluwaganContribution -> listOf(from, paluwagan)
-    is Event.PaluwaganPayout -> listOf(to, paluwagan)
     is Event.BalanceCorrection ->
         listOf(account, if (change < 0) SystemAccounts.UNTRACKED_SPENDING else SystemAccounts.CORRECTION)
     is Event.OpeningBalance -> listOf(account, SystemAccounts.OPENING_BALANCE)
@@ -63,8 +61,8 @@ fun Event.named(): List<Account> = when (this) {
 fun Event.category(): Account? = named().find { it.kind == AccountKind.EXPENSE || it.kind == AccountKind.INCOME }
 
 /**
- * [names] comes from [accountNames]. Money that only moves (transfers, loans, paluwagan, opening
- * balances) has no sign: it is neither income nor spending.
+ * [names] comes from [accountNames]. Money that only moves (transfers, loans, opening balances) has no
+ * sign: it is neither income nor spending.
  */
 fun describe(resources: Resources, entry: Entry, names: Map<Long, String>, today: LocalDate): EntryText {
     fun name(account: Account) = names[account.id] ?: resources.getString(R.string.name_unknown)
@@ -152,10 +150,6 @@ fun describe(resources: Resources, entry: Entry, names: Map<Long, String>, today
             say(R.string.kind_give_up, event.amount, name(event.borrower), Way.OUT, event.category)
         is Event.CardPurchaseForSomeone ->
             say(R.string.kind_card_for_someone, event.amount, move(event.card, event.borrower))
-        is Event.PaluwaganContribution ->
-            say(R.string.kind_paluwagan_in, event.amount, move(event.from, event.paluwagan))
-        is Event.PaluwaganPayout ->
-            say(R.string.kind_paluwagan_out, event.amount, move(event.paluwagan, event.to))
         is Event.BalanceCorrection -> say(
             R.string.kind_correction,
             Math.abs(event.change),
@@ -169,8 +163,7 @@ fun describe(resources: Resources, entry: Entry, names: Map<Long, String>, today
             R.string.kind_opening_balance,
             Math.abs(event.amount),
             name(event.account),
-            // Below zero is only for a paluwagan, where the group is owed.
-            more = if (event.account.kind.isDebt || event.amount < 0) text(R.string.detail_owed) else null,
+            more = if (event.account.kind.isDebt) text(R.string.detail_owed) else null,
         )
     }
 }

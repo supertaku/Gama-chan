@@ -22,6 +22,7 @@ import com.supertaku.gamachan.plan.Confirms
 import com.supertaku.gamachan.plan.Due
 import com.supertaku.gamachan.plan.FAR_DAYS
 import com.supertaku.gamachan.plan.PayDateDraft
+import com.supertaku.gamachan.plan.PlannedKind
 import com.supertaku.gamachan.plan.cardDraft
 import com.supertaku.gamachan.plan.newPlanned
 import com.supertaku.gamachan.plan.openDues
@@ -82,10 +83,6 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     var typed by mutableStateOf(saved[TYPED] ?: Typed())
         private set
 
-    /** Why something is left in the bar after sending it, as a string to show. */
-    var notice by mutableStateOf<Int?>(null)
-        private set
-
     var snack by mutableStateOf<Snack?>(null)
         private set
 
@@ -116,20 +113,16 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     private fun keep(next: Typed) {
         typed = next
         saved[TYPED] = next
-        notice = null
     }
 
     /** Turns the log bar into a confirm card. Nothing is saved yet. */
     fun read(today: LocalDate = LocalDate.now()) {
         val book = book.value ?: return
         val result = readLog(typed.text, book.accounts, book.entries, today, typed.plain)
-        if (result.cards.isEmpty()) {
-            notice = R.string.log_utang.takeIf { result.utang.isNotEmpty() }
-            return
-        }
+        if (result.cards.isEmpty()) return
         // The first card with something missing starts open.
         val incomplete = result.cards.indexOfFirst { it.missing(book.accounts).isNotEmpty() }
-        show(Form.Confirm(result.cards, result.utang, incomplete.takeIf { it >= 0 }))
+        show(Form.Confirm(result.cards, incomplete.takeIf { it >= 0 }))
     }
 
     /** The confirm card for a usual entry. Nothing is saved without it. */
@@ -169,6 +162,13 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         show(Form.Planned(draft))
     }
 
+    /** The form for planning a repayment to this person. */
+    fun openRepayment(lenderId: Long) {
+        val book = book.value ?: return
+        val draft = newPlanned(book.accounts, LocalDate.now()).asKind(PlannedKind.REPAYMENT, book.accounts)
+        show(Form.Planned(draft.copy(lenderId = lenderId)))
+    }
+
     /** Adding a date of irregular pay, or with [scheduled], moving that payday from [date]. */
     fun openPayDate(scheduled: LocalDate? = null, date: LocalDate = LocalDate.now()) =
         show(Form.PayDate(PayDateDraft(scheduled?.toEpochDay(), date.toEpochDay())))
@@ -190,7 +190,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             is Form.Account -> write { open.details.save(it) }
             is Form.Confirm -> write(
                 done = { confirmed: Confirmed ->
-                    keepUtang(open)
+                    keep(Typed())
                     // With a split to follow, Undo waits until that is done.
                     if (confirmed.split == null) offerUndo(confirmed.changes)
                 },
@@ -212,7 +212,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                     open.plannedId,
                     LocalDate.ofEpochDay(open.due),
                     LocalDate.ofEpochDay(draft.date),
-                    draft.toEvent(it.accounts()),
+                    draft.eventIn(it),
                     draft.note,
                 )
             }
@@ -259,13 +259,6 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     fun resetPayday() {
         val scheduled = (form as? Form.PayDate)?.draft?.scheduled ?: return
         write { it.changePayday(LocalDate.ofEpochDay(scheduled), null) }
-    }
-
-    // Utang cannot be saved yet, so those lines wait in the bar.
-    private fun keepUtang(confirmed: Form.Confirm) {
-        val accounts = book.value?.accounts.orEmpty()
-        keep(if (confirmed.utang.isEmpty()) Typed() else typed.utangLines(accounts, LocalDate.now()))
-        notice = R.string.log_utang_left.takeIf { typed.text.isNotEmpty() }
     }
 
     fun delete(id: Long) {

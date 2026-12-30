@@ -279,26 +279,6 @@ sealed interface Event {
         override fun postings() = move(from = card, to = borrower, amount = amount)
     }
 
-    data class PaluwaganContribution(val from: Account, val paluwagan: Account, val amount: Long) : Event {
-        init {
-            requireMoney(from)
-            requireKind(paluwagan, AccountKind.PALUWAGAN)
-            requirePositive(amount)
-        }
-
-        override fun postings() = move(from = from, to = paluwagan, amount = amount)
-    }
-
-    data class PaluwaganPayout(val to: Account, val paluwagan: Account, val amount: Long) : Event {
-        init {
-            requireMoney(to)
-            requireKind(paluwagan, AccountKind.PALUWAGAN)
-            requirePositive(amount)
-        }
-
-        override fun postings() = move(from = paluwagan, to = to, amount = amount)
-    }
-
     /**
      * A visible fix when the real balance differs from the recorded one. [change] is the effect on net worth:
      * minus is missing money ("untracked spending"), plus is extra ("correction", not income).
@@ -320,7 +300,7 @@ sealed interface Event {
 
     /**
      * What an account already held when it was added. [amount] is what is in it, or what is owed on a
-     * card or to a person. A minus paluwagan amount means I owe the group.
+     * card or to a person.
      */
     data class OpeningBalance(val account: Account, val amount: Long) : Event {
         init {

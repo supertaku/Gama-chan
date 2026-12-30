@@ -35,7 +35,10 @@ internal fun itemWords(note: String): Set<String> = splitWords(note)
     .filter { word -> word.length > 1 && word !in FILLERS && !word.all { it.isDigit() } }
     .toSet()
 
-/** A saved entry as the guesses see it. [account] is the one paid from, or received into. */
+/**
+ * A saved entry as the guesses see it. [account] is the one paid from, or received into. [to] is where a
+ * transfer went, or for a loan who it was with.
+ */
 private class Past(val words: Set<String>, val account: Long, val category: Long? = null, val to: Long? = null)
 
 private fun Entry.past(type: EntryType): Past? {
@@ -51,6 +54,12 @@ private fun Entry.past(type: EntryType): Past? {
         type == EntryType.INCOME && event is Event.Income -> Past(words, event.to.id, event.category.id)
         type == EntryType.TRANSFER && event is Event.Transfer -> Past(words, event.from.id, to = event.to.id)
         type == EntryType.TRANSFER && event is Event.CardPayment -> Past(words, event.from.id, to = event.card.id)
+        type == EntryType.BORROW && event is Event.Borrow -> Past(words, event.to.id, to = event.lender.id)
+        type == EntryType.REPAY && event is Event.Repay -> Past(words, event.from.id, to = event.lender.id)
+        type == EntryType.LEND && event is Event.Lend -> Past(words, event.from.id, to = event.borrower.id)
+        type == EntryType.COLLECT && event is Event.Collect -> Past(words, event.to.id, to = event.borrower.id)
+        type == EntryType.CARD_FOR && event is Event.CardPurchaseForSomeone ->
+            Past(words, event.card.id, to = event.borrower.id)
         else -> null
     }
 }
@@ -89,7 +98,8 @@ fun guessCategory(
 /**
  * The account usually used for this item, among [choices]. Null to ask: with no past entry for it, or a
  * tie. It is never simply the last one used. The item is the words of the note; for a transfer it is
- * where the money goes; with no words at all it is the category.
+ * where the money goes and for a loan the person, both given as [toId]; with no words at all it is the
+ * category.
  */
 fun guessAccount(
     type: EntryType,
@@ -103,7 +113,7 @@ fun guessAccount(
     val words = itemWords(note) - skip
     val same = entries.mapNotNull { it.past(type) }
     val item = when {
-        type == EntryType.TRANSFER -> same.filter { toId != null && it.to == toId }
+        type == EntryType.TRANSFER || type.isLoan -> same.filter { toId != null && it.to == toId }
         words.isNotEmpty() -> same.filter { past -> words.any { it in past.words } }
         else -> same.filter { categoryId != null && it.category == categoryId }
     }

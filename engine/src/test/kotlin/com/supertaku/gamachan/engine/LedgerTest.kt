@@ -13,8 +13,6 @@ import com.supertaku.gamachan.engine.Event.Income
 import com.supertaku.gamachan.engine.Event.InstallmentPurchase
 import com.supertaku.gamachan.engine.Event.Lend
 import com.supertaku.gamachan.engine.Event.OpeningBalance
-import com.supertaku.gamachan.engine.Event.PaluwaganContribution
-import com.supertaku.gamachan.engine.Event.PaluwaganPayout
 import com.supertaku.gamachan.engine.Event.Refund
 import com.supertaku.gamachan.engine.Event.Repay
 import com.supertaku.gamachan.engine.Event.RunningInstallment
@@ -39,7 +37,6 @@ class LedgerTest {
     private val card = Account(4, AccountKind.CREDIT_CARD)
     private val ana = Account(5, AccountKind.OWES_ME)
     private val ben = Account(6, AccountKind.I_OWE)
-    private val paluwagan = Account(7, AccountKind.PALUWAGAN)
     private val salary = Account(8, AccountKind.INCOME)
     private val food = Account(9, AccountKind.EXPENSE)
     private val gadgets = Account(10, AccountKind.EXPENSE)
@@ -78,7 +75,6 @@ class LedgerTest {
                 AccountKind.CREDIT_CARD,
                 AccountKind.OWES_ME,
                 AccountKind.I_OWE,
-                AccountKind.PALUWAGAN,
             )
         }.values
         val owned = held.filter { it > 0 }.sum()
@@ -327,18 +323,15 @@ class LedgerTest {
     }
 
     @Test
-    fun paluwaganOnlyMovesItsOwnAccountAndMayGoNegative() {
+    fun aBalanceCountsAsOwnedOrOwedByItsSignWhateverItsKind() {
         record(OpeningBalance(cash, 1_000_00))
 
-        record(PaluwaganContribution(cash, paluwagan, 1_000_00))
-        assertBalances(paluwagan to 1_000_00, SystemAccounts.OPENING_BALANCE to -1_000_00)
+        // A card paid ahead is money that is mine.
+        record(CardPayment(cash, card, 300_00))
 
-        record(PaluwaganPayout(bank, paluwagan, 5_000_00))
-        assertBalances(bank to 5_000_00, paluwagan to -4_000_00, SystemAccounts.OPENING_BALANCE to -1_000_00)
-        assertEquals(0L, spent())
-        assertEquals(0L, income())
-        assertEquals(5_000_00L, ledger.owned())
-        assertEquals(4_000_00L, ledger.owed())
+        assertBalances(cash to 700_00, card to 300_00, SystemAccounts.OPENING_BALANCE to -1_000_00)
+        assertEquals(1_000_00L, ledger.owned())
+        assertEquals(0L, ledger.owed())
         assertEquals(1_000_00L, ledger.netWorth())
     }
 
@@ -398,21 +391,19 @@ class LedgerTest {
         record(OpeningBalance(card, 300_00))
         record(OpeningBalance(ben, 200_00))
         record(OpeningBalance(ana, 100_00))
-        record(OpeningBalance(paluwagan, -50_00))
 
         assertBalances(
             cash to 1_000_00,
             card to -300_00,
             ben to -200_00,
             ana to 100_00,
-            paluwagan to -50_00,
-            SystemAccounts.OPENING_BALANCE to -550_00,
+            SystemAccounts.OPENING_BALANCE to -600_00,
         )
         assertEquals(0L, income())
         assertEquals(0L, spent())
         assertEquals(1_100_00L, ledger.owned())
-        assertEquals(550_00L, ledger.owed())
-        assertEquals(550_00L, ledger.netWorth())
+        assertEquals(500_00L, ledger.owed())
+        assertEquals(600_00L, ledger.netWorth())
     }
 
     @Test
@@ -816,8 +807,6 @@ class LedgerTest {
             Collect(cash, ana, 500_00),
             GiveUpLoan(ana, gadgets, 100_00),
             CardPurchaseForSomeone(card, ana, 300_00),
-            PaluwaganContribution(cash, paluwagan, 1_000_00),
-            PaluwaganPayout(bank, paluwagan, 5_000_00),
             BalanceCorrection(cash, -20_00),
             BalanceCorrection(cash, 40_00),
             RunningInstallment(card, gadgets, 900_00, monthsLeft = 3, firstMonth = november),

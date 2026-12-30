@@ -45,6 +45,8 @@ import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.engine.PaySchedule
 import com.supertaku.gamachan.engine.Payday
+import com.supertaku.gamachan.entry.EntryDraft
+import com.supertaku.gamachan.loans.LoansList
 import com.supertaku.gamachan.ui.CardHeading
 import com.supertaku.gamachan.ui.DateTile
 import com.supertaku.gamachan.ui.FloatingCard
@@ -61,12 +63,12 @@ import com.supertaku.gamachan.ui.theme.OnGold
 import com.supertaku.gamachan.ui.tile
 import java.time.LocalDate
 
-/** The four parts of the Plan tab, one shown at a time. Only Upcoming is built so far. */
+/** The four parts of the Plan tab, one shown at a time. Upcoming and Loans are built so far. */
 enum class PlanSection(@StringRes val label: Int) {
     BUDGETS(R.string.plan_budgets),
     UPCOMING(R.string.plan_upcoming),
     GOALS(R.string.plan_goals),
-    UTANG(R.string.plan_utang),
+    LOANS(R.string.plan_utang),
 }
 
 @Composable
@@ -80,6 +82,9 @@ fun PlanScreen(
     onAddBill: () -> Unit,
     onAddPayDate: () -> Unit,
     onChangePayday: (Payday) -> Unit,
+    onLoanEntry: (EntryDraft) -> Unit,
+    onPlanRepayment: (Long) -> Unit,
+    onChangePlanned: (Long) -> Unit,
     /** Left free after the last row, for the bars that float over it. */
     bottom: Dp,
     modifier: Modifier = Modifier,
@@ -106,12 +111,17 @@ fun PlanScreen(
         )
         // Each section makes an entrance of its own.
         key(section) {
-            if (section != PlanSection.UPCOMING) {
-                FloatingCard(Modifier.rise(0), padding = PaddingValues(20.dp)) {
-                    Text(stringResource(R.string.plan_later_update))
+            when (section) {
+                PlanSection.UPCOMING -> if (book != null) {
+                    UpcomingList(book, onDue, onPayday, onAddBill, onAddPayDate, onChangePayday)
                 }
-            } else if (book != null) {
-                UpcomingList(book, onDue, onPayday, onAddBill, onAddPayDate, onChangePayday)
+                PlanSection.LOANS -> if (book != null) {
+                    LoansList(book, onLoanEntry, onDue, onPlanRepayment, onChangePlanned)
+                }
+                PlanSection.BUDGETS, PlanSection.GOALS ->
+                    FloatingCard(Modifier.rise(0), padding = PaddingValues(20.dp)) {
+                        Text(stringResource(R.string.plan_later_update))
+                    }
             }
         }
     }

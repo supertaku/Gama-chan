@@ -4,8 +4,10 @@ import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.engine.AccountKind
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LineReaderTest {
@@ -118,23 +120,70 @@ class LineReaderTest {
     }
 
     @Test
-    fun utangWordsAreRecognised() {
-        val lines = listOf(
-            "lent Ben 500",
-            "pahiram kay Ana 500",
-            "borrowed 1k from Ben",
-            "umutang ako ng 500",
-            "bayad utang 500",
-            "utang kay Ben 200",
-            "nagpahiram ako 200 sa kanya",
-            "nag-pahiram 200",
-            "hiram 50",
+    fun loanWordsSayWhichWayTheyGo() {
+        val expected = mapOf(
+            "lent Ben 500" to Action.LEND,
+            "pahiram kay Ana 500" to Action.LEND,
+            "nagpahiram ako 200 sa kanya" to Action.LEND,
+            "nag-pahiram 200" to Action.LEND,
+            "borrowed 1k from Ben" to Action.BORROW,
+            "umutang ako ng 500" to Action.BORROW,
+            "bayad utang 500" to Action.REPAY,
+            "repaid Ana 200" to Action.REPAY,
+            "Ben repaid me 200" to Action.COLLECT,
+            "collected 300" to Action.COLLECT,
         )
-        for (line in lines) assertEquals(line, Action.UTANG, read(line).action)
+        for ((line, action) in expected) assertEquals(line, action, read(line).action)
     }
 
     @Test
-    fun payingACardDebtByNameIsNotAnUtang() {
+    fun anUnclearDirectionIsLeftToTheOwner() {
+        val lines = listOf(
+            "utang kay Ben 200",
+            "hiram 50",
+            "may utang sakin si Ben 100",
+            "Ben borrowed 500",
+            "Ben lent me 500",
+            "pinahiram ako ni Ben 500",
+            "nagpahiram si Ben 500",
+            "lent 500 from Ben",
+            "borrowed 500 to Ben",
+        )
+        for (line in lines) assertEquals(line, Action.LOAN, read(line).action)
+    }
+
+    @Test
+    fun theNameOnALoanLineIsReadAndLeavesTheNote() {
+        val line = read("lent Ben 500 for load")
+        assertEquals(NamedPerson("Ben"), line.person)
+        assertEquals("load", line.note)
+
+        assertEquals(NamedPerson("Tita Rose"), read("lent 500 kay tita Rose").person)
+        for (unnamed in listOf("lent 500", "umutang ako ng 500", "nagpahiram ako 200 sa kanya")) {
+            assertNull(unnamed, read(unnamed).person)
+            assertEquals(unnamed, "", read(unnamed).note)
+        }
+    }
+
+    @Test
+    fun aSavedPersonIsFoundWithWhoDidIt() {
+        val accounts = ACCOUNTS + AccountRow(30, AccountKind.OWES_ME, "Ben Cruz")
+        fun read(line: String) = readLine(line, accounts, TODAY)
+
+        for (line in listOf("Ben Cruz paid 500", "binayaran ako ni Ben Cruz 500", "nagbayad si Ben Cruz 500")) {
+            assertEquals(line, NamedPerson("Ben Cruz", 30), read(line).person)
+            assertTrue(line, read(line).theyActed)
+        }
+        for (line in listOf("paid Ben Cruz 500", "binayaran ko si Ben Cruz 500")) {
+            assertEquals(line, NamedPerson("Ben Cruz", 30), read(line).person)
+            assertFalse(line, read(line).theyActed)
+        }
+        assertEquals(Action.COLLECT, read("Ben Cruz paid back 500").action)
+        assertEquals(Action.REPAY, read("paid back Ben Cruz 500").action)
+    }
+
+    @Test
+    fun payingACardDebtByNameIsACardPayment() {
         assertEquals(Action.PAID, read("bayad utang Visa 500").action)
     }
 

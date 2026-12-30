@@ -38,6 +38,7 @@ import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Entry
 import com.supertaku.gamachan.engine.AccountKind
+import com.supertaku.gamachan.loans.knownPeople
 import com.supertaku.gamachan.ui.CardHeading
 import com.supertaku.gamachan.ui.CategoryTile
 import com.supertaku.gamachan.ui.FloatingCard
@@ -140,7 +141,13 @@ private fun EntryRow(entry: Entry, words: EntryText, names: Map<Long, String>, o
 private fun Filters(book: Book, names: Map<Long, String>, filter: HistoryFilter, onFilter: (HistoryFilter) -> Unit) {
     val resources = LocalResources.current
 
-    val accounts = book.accounts.filter { it.kind.countsInNetWorth }.map { it.id to it.name }
+    // People only once something is recorded with them, and by side when one name is on both.
+    val people = remember(book) { book.knownPeople() }
+    val accounts = book.accounts.filter { it.kind.countsInNetWorth && (!it.kind.isLoan || it in people) }.map {
+        val both = it.kind.isLoan && people.count { other -> other.name.equals(it.name, ignoreCase = true) } > 1
+        val side = if (it.kind == AccountKind.I_OWE) R.string.person_i_owe else R.string.person_owes_me
+        it.id to if (both) resources.getString(side, it.name) else it.name
+    }
     // Every category, and any of the app's own, such as fees, that some entry has or that is picked.
     val categories = remember(book, names, filter.categoryId) {
         val saved = book.accounts

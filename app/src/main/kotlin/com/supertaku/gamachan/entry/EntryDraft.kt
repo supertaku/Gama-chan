@@ -9,6 +9,7 @@ import com.supertaku.gamachan.data.Store
 import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
+import com.supertaku.gamachan.engine.Ledger
 import com.supertaku.gamachan.engine.Shares
 import com.supertaku.gamachan.engine.SystemAccounts
 import com.supertaku.gamachan.engine.sharesOf
@@ -23,9 +24,9 @@ private const val MOST_MONTHS = 120
 
 /**
  * What the entry form can save. [OPENING] is only for changing an opening balance. [CHARGE] and [RUNNING]
- * belong to a card and are reached from it.
+ * belong to a card and are reached from it. The loans have a [person], on the side of the loan given here.
  */
-enum class EntryType(@StringRes val label: Int) {
+enum class EntryType(@StringRes val label: Int, val person: AccountKind? = null) {
     EXPENSE(R.string.type_expense),
     INCOME(R.string.type_income),
     TRANSFER(R.string.type_transfer),
@@ -33,11 +34,40 @@ enum class EntryType(@StringRes val label: Int) {
     OPENING(R.string.kind_opening_balance),
     CHARGE(R.string.kind_card_charge),
     RUNNING(R.string.kind_running_installment),
+
+    /** A loan, before the owner has said what happened. It cannot be saved. */
+    LOAN(R.string.loan),
+    BORROW(R.string.kind_borrow, AccountKind.I_OWE),
+    REPAY(R.string.kind_repay, AccountKind.I_OWE),
+    LEND(R.string.kind_lend, AccountKind.OWES_ME),
+    COLLECT(R.string.kind_collect, AccountKind.OWES_ME),
+    GIVE_UP(R.string.kind_give_up, AccountKind.OWES_ME),
+
+    /** I put it on my card, and they owe me. */
+    CARD_FOR(R.string.kind_card_for_someone, AccountKind.OWES_ME),
+
+    /** A loan that was already running: an opening balance, not money that moves now. */
+    OWED_BY_ME(R.string.kind_owed_by_me, AccountKind.I_OWE),
+    OWED_TO_ME(R.string.kind_owed_to_me, AccountKind.OWES_ME),
     ;
 
+    val isLoan: Boolean get() = this == LOAN || person != null
+
+    /** Whether someone not yet on this side of a loan can be named. The others need a loan first. */
+    val addsPerson: Boolean
+        get() = this == LOAN || this == BORROW || this == LEND || this == CARD_FOR ||
+            this == OWED_BY_ME || this == OWED_TO_ME
+
+    /** Whether it comes out of, or goes into, one of the owner's accounts or cards. */
+    val hasAccount: Boolean
+        get() = this != LOAN && this != GIVE_UP && this != OWED_BY_ME && this != OWED_TO_ME
+
     companion object {
-        /** The ones picked in the form itself. */
+        /** The ones picked in the form itself, beside "Loan". */
         val PICKED = listOf(EXPENSE, INCOME, TRANSFER, REFUND)
+
+        /** What can have happened with a loan. */
+        val LOANS: List<EntryType> get() = entries.filter { it.person != null }
     }
 }
 
@@ -70,16 +100,39 @@ data class EntryDraft(
     val endedOn: Long? = null,
     /** For a new running installment: also lower the card's opening balance. Off unless the owner turns it on. */
     val lowerOpening: Boolean = false,
+    /** For a loan: the saved person picked. Their name finds them on whichever side this entry needs. */
+    val personId: Long? = null,
+    /** For a loan: a name typed instead of picking one. */
+    val newName: String = "",
+    /** For a repayment: how much of [amount] is interest. */
+    val interest: String = "",
+    /** Kept so that changing a repayment does not move its interest to another category. */
+    val interestCategoryId: Long = SystemAccounts.INTEREST.id,
 ) : Serializable {
+
+    /** The name of the person on a loan, typed or picked. Empty until there is one. */
+    fun personName(accounts: List<AccountRow>): String =
+        newName.trim().ifEmpty { accounts.find { it.id == personId }?.name?.trim().orEmpty() }
+
+    /** The saved person of that name on the side of the loan this entry needs, if there is one. */
+    fun personRow(accounts: List<AccountRow>): AccountRow? {
+        val name = personName(accounts)
+        return accounts.find { it.kind == type.person && it.name.trim().equals(name, ignoreCase = true) }
+    }
 
     /** The accounts that fit this type, cash first. */
     fun accountChoices(accounts: List<AccountRow>): List<AccountRow> = accounts
         .filter {
             when (type) {
-                EntryType.EXPENSE, EntryType.REFUND -> it.kind.isMoney || it.kind == AccountKind.CREDIT_CARD
-                EntryType.INCOME, EntryType.TRANSFER -> it.kind.isMoney
+                // A loan not yet explained keeps an account or card that was typed.
+                EntryType.EXPENSE, EntryType.REFUND, EntryType.LOAN ->
+                    it.kind.isMoney || it.kind == AccountKind.CREDIT_CARD
+                EntryType.INCOME, EntryType.TRANSFER, EntryType.BORROW, EntryType.REPAY, EntryType.LEND,
+                EntryType.COLLECT,
+                -> it.kind.isMoney
                 EntryType.OPENING -> it.id == accountId
-                EntryType.CHARGE, EntryType.RUNNING -> it.kind == AccountKind.CREDIT_CARD
+                EntryType.CHARGE, EntryType.RUNNING, EntryType.CARD_FOR -> it.kind == AccountKind.CREDIT_CARD
+                EntryType.GIVE_UP, EntryType.OWED_BY_ME, EntryType.OWED_TO_ME -> false
             }
         }
         .sortedBy { it.kind }
@@ -90,10 +143,14 @@ data class EntryDraft(
         .sortedBy { it.kind }
 
     fun categoryChoices(accounts: List<AccountRow>): List<AccountRow> = when (type) {
-        EntryType.EXPENSE, EntryType.REFUND, EntryType.RUNNING -> accounts.filter { it.kind == AccountKind.EXPENSE }
+        EntryType.EXPENSE, EntryType.REFUND, EntryType.RUNNING, EntryType.GIVE_UP ->
+            accounts.filter { it.kind == AccountKind.EXPENSE }
         EntryType.INCOME -> accounts.filter { it.kind == AccountKind.INCOME }
         // A card fee or interest has its own two choices, which are the app's own categories.
-        EntryType.TRANSFER, EntryType.OPENING, EntryType.CHARGE -> emptyList()
+        EntryType.TRANSFER, EntryType.OPENING, EntryType.CHARGE, EntryType.LOAN, EntryType.BORROW,
+        EntryType.REPAY, EntryType.LEND, EntryType.COLLECT, EntryType.CARD_FOR, EntryType.OWED_BY_ME,
+        EntryType.OWED_TO_ME,
+        -> emptyList()
     }
 
     /** Another type, keeping only the choices that still fit it. */
@@ -122,8 +179,12 @@ data class EntryDraft(
 
     private fun monthCount(): Int? = months.trim().toIntOrNull()?.takeIf { it in 1..MOST_MONTHS }
 
-    /** What to record. Throws [IllegalArgumentException] with a message to show. */
-    fun toEvent(accounts: List<AccountRow>): Event {
+    /**
+     * What to record. Throws [IllegalArgumentException] with a message to show. A repayment also needs
+     * [ledger], to split what was paid. A new person has to be saved first: see [eventIn].
+     */
+    fun toEvent(accounts: List<AccountRow>, ledger: Ledger? = null): Event {
+        require(type != EntryType.LOAN) { "Choose what happened with this loan." }
         val cents = requireNotNull(parseCentavos(amount)) { "Type the amount like 1,250.50." }
 
         fun find(id: Long?, missing: String): Account = when (id) {
@@ -139,6 +200,17 @@ data class EntryDraft(
         fun count() = requireNotNull(monthCount()) { "Type the months, from 1 to $MOST_MONTHS." }
         fun ended() = endedOn?.let(LocalDate::ofEpochDay)?.also {
             require(it.toEpochDay() >= date) { "It cannot end before its date." }
+        }
+        fun person(): Account {
+            val row = requireNotNull(personRow(accounts)) {
+                when (type) {
+                    EntryType.REPAY -> "Choose who you are paying back. If they are not listed, record the loan first."
+                    EntryType.COLLECT, EntryType.GIVE_UP ->
+                        "Choose who owes you. If they are not listed, record the loan first."
+                    else -> "Choose who, or type a name."
+                }
+            }
+            return Account(row.id, row.kind)
         }
 
         return when (type) {
@@ -178,7 +250,46 @@ data class EntryDraft(
                 YearMonth.parse(requireNotNull(firstMonth) { "Choose the first month not yet paid." }),
                 ended(),
             )
+            // Turned away above.
+            EntryType.LOAN -> error("A loan with nothing chosen")
+            EntryType.BORROW -> Event.Borrow(account(), person(), cents)
+            EntryType.REPAY -> repayment(account(), person(), cents, ledger, ::find)
+            EntryType.LEND -> Event.Lend(account(), person(), cents)
+            EntryType.COLLECT -> Event.Collect(account(), person(), cents)
+            EntryType.GIVE_UP -> Event.GiveUpLoan(person(), category(), cents)
+            EntryType.CARD_FOR -> Event.CardPurchaseForSomeone(account(), person(), cents)
+            EntryType.OWED_BY_ME, EntryType.OWED_TO_ME -> Event.OpeningBalance(person(), cents)
         }
+    }
+
+    // Interest typed is interest. The rest pays the loan down, and anything over what is left is interest too.
+    private fun repayment(
+        from: Account,
+        lender: Account,
+        paid: Long,
+        ledger: Ledger?,
+        find: (Long?, String) -> Account,
+    ): Event.Repay {
+        val extra = requireNotNull(parseCentavos(interest)) { "Type the interest like 15.00." }
+        require(extra <= paid) { "The interest cannot be more than what was paid." }
+        val category = find(interestCategoryId, "Choose a category.")
+        if (extra == paid) return Event.Repay(from, lender, 0, extra, category)
+        val split = checkNotNull(ledger) { "A repayment is split against the loan" }
+            .repayment(from, lender, paid - extra, LocalDate.ofEpochDay(date), category, editing = id)
+        return split.copy(interest = split.interest + extra)
+    }
+
+    /**
+     * [toEvent] with what [store] holds, saving a new person first. Call it inside [Store.together], so that
+     * a refused entry leaves nobody behind.
+     */
+    fun eventIn(store: Store): Event {
+        val kind = type.person
+        if (kind != null && type.addsPerson) {
+            val name = personName(store.accounts())
+            if (name.isNotEmpty()) store.person(kind, name)
+        }
+        return toEvent(store.accounts(), if (type == EntryType.REPAY) store.ledger() else null)
     }
 
     /**
@@ -186,7 +297,7 @@ data class EntryDraft(
      * [IllegalArgumentException] with a message to show, having saved nothing.
      */
     fun save(store: Store, today: LocalDate = LocalDate.now()): List<Change> = store.together {
-        val event = toEvent(store.accounts())
+        val event = eventIn(store)
         val day = LocalDate.ofEpochDay(date)
         val end = (event as? Event.Installment)?.endedOn
         require(end == null || end <= today) { "The end date cannot be in the future" }
@@ -216,6 +327,15 @@ fun Entry.toDraft(): EntryDraft? {
             // The app's own categories cannot be picked in the form.
             .takeIf { category == null || category.id > 0 }
 
+    fun loan(type: EntryType, amount: Long, person: Account, account: Account? = null, category: Account? = null) =
+        base.copy(
+            type = type,
+            amount = plainAmount(amount),
+            accountId = account?.id,
+            personId = person.id,
+            categoryId = category?.id,
+        ).takeIf { category == null || category.id > 0 }
+
     return when (val event = transaction.event) {
         is Event.Expense -> filled(EntryType.EXPENSE, event.amount, event.from, event.category)
         is Event.CardPurchase -> filled(EntryType.EXPENSE, event.amount, event.card, event.category)
@@ -242,9 +362,23 @@ fun Entry.toDraft(): EntryDraft? {
                 firstMonth = event.firstMonth.toString(),
                 endedOn = event.endedOn?.toEpochDay(),
             )
-        // Below zero is only for a paluwagan, which the form cannot type yet.
-        is Event.OpeningBalance ->
-            if (event.amount > 0) filled(EntryType.OPENING, event.amount, event.account) else null
-        else -> null
+        is Event.Borrow -> loan(EntryType.BORROW, event.amount, event.lender, event.to)
+        is Event.Repay ->
+            loan(EntryType.REPAY, Math.addExact(event.principal, event.interest), event.lender, event.from)?.copy(
+                interest = if (event.interest > 0) plainAmount(event.interest) else "",
+                interestCategoryId = event.interestCategory.id,
+            )
+        is Event.Lend -> loan(EntryType.LEND, event.amount, event.borrower, event.from)
+        is Event.Collect -> loan(EntryType.COLLECT, event.amount, event.borrower, event.to)
+        is Event.GiveUpLoan -> loan(EntryType.GIVE_UP, event.amount, event.borrower, category = event.category)
+        is Event.CardPurchaseForSomeone -> loan(EntryType.CARD_FOR, event.amount, event.borrower, event.card)
+        // The amount field takes no minus.
+        is Event.OpeningBalance -> when {
+            event.amount <= 0 -> null
+            event.account.kind == AccountKind.I_OWE -> loan(EntryType.OWED_BY_ME, event.amount, event.account)
+            event.account.kind == AccountKind.OWES_ME -> loan(EntryType.OWED_TO_ME, event.amount, event.account)
+            else -> filled(EntryType.OPENING, event.amount, event.account)
+        }
+        is Event.BalanceCorrection -> null
     }
 }

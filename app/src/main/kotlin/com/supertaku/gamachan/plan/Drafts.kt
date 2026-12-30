@@ -16,6 +16,9 @@ import java.time.LocalDate
 
 // What the Plan screens have typed into them. Nothing is saved from any of these until Save.
 
+/** What a planned item pays. */
+enum class PlannedKind { BILL, CARD, REPAYMENT }
+
 /** A planned item as typed. */
 data class PlannedDraft(
     /** 0 for a new one. */
@@ -27,6 +30,8 @@ data class PlannedDraft(
     val repeat: Repeat = Repeat.MONTHLY,
     /** A payment to a card, not a bill. */
     val card: Boolean = false,
+    /** A repayment of a loan, not a bill. */
+    val repayment: Boolean = false,
     val accountId: Long? = null,
     val categoryId: Long? = null,
     val cardId: Long? = null,
@@ -34,11 +39,22 @@ data class PlannedDraft(
     val savedFirst: Long? = null,
     val shownDue: Long? = null,
     val savedRepeat: Repeat? = null,
+    /** For a repayment: who is paid back. */
+    val lenderId: Long? = null,
+    /** For a repayment: how much of the amount is interest. */
+    val interest: String = "",
 ) : Serializable {
 
-    /** Where it can be paid from. A card can pay a bill but not another card. */
+    val kind: PlannedKind
+        get() = when {
+            repayment -> PlannedKind.REPAYMENT
+            card -> PlannedKind.CARD
+            else -> PlannedKind.BILL
+        }
+
+    /** Where it can be paid from. A card can pay a bill, but not another card or a loan. */
     fun accountChoices(accounts: List<AccountRow>): List<AccountRow> = accounts
-        .filter { it.kind.isMoney || !card && it.kind == AccountKind.CREDIT_CARD }
+        .filter { it.kind.isMoney || !card && !repayment && it.kind == AccountKind.CREDIT_CARD }
         .sortedBy { it.kind }
 
     fun cardChoices(accounts: List<AccountRow>): List<AccountRow> =
@@ -47,21 +63,36 @@ data class PlannedDraft(
     fun categoryChoices(accounts: List<AccountRow>): List<AccountRow> =
         accounts.filter { it.kind == AccountKind.EXPENSE }
 
-    /** A bill or a card payment, keeping an account only if it still fits. */
-    fun asCard(card: Boolean, accounts: List<AccountRow>): PlannedDraft {
-        val changed = copy(card = card)
+    /** Another kind of payment, keeping an account only if it still fits. */
+    fun asKind(kind: PlannedKind, accounts: List<AccountRow>): PlannedDraft {
+        val changed = copy(card = kind == PlannedKind.CARD, repayment = kind == PlannedKind.REPAYMENT)
         return changed.copy(accountId = accountId?.takeIf { id -> changed.accountChoices(accounts).any { it.id == id } })
     }
 
     /** What to save. Throws [IllegalArgumentException] with a message to show. */
     fun toRow(): PlannedRow {
-        require(name.isNotBlank()) { "Give it a name." }
+        // A repayment left without a name gets the person's when it is saved.
+        require(repayment || name.isNotBlank()) { "Give it a name." }
         val cents = requireNotNull(parseCentavos(amount)) { "Type the amount like 1,250.50." }
         val from = requireNotNull(accountId) { "Choose an account." }
         // Opened on its next date and left alone, it keeps counting from its first one. With a new repeat it
         // starts over from the date shown, or dates long past would turn up as overdue.
         val untouched = due == shownDue && repeat == savedRepeat
         val first = if (savedFirst != null && untouched) savedFirst else due
+        if (repayment) {
+            val extra = requireNotNull(parseCentavos(interest)) { "Type the interest like 15.00." }
+            require(extra <= cents) { "The interest cannot be more than the amount." }
+            return PlannedRow(
+                id = id,
+                name = name.trim(),
+                amount = cents,
+                firstDue = first,
+                repeats = repeat.code,
+                accountId = from,
+                lenderId = requireNotNull(lenderId) { "Choose who you owe." },
+                interest = extra.takeIf { it > 0 },
+            )
+        }
         return PlannedRow(
             id = id,
             name = name.trim(),
@@ -92,6 +123,9 @@ fun PlannedRow.toPlannedDraft(next: LocalDate?): PlannedDraft {
         due = shown,
         repeat = Repeat.of(repeats),
         card = cardId != null,
+        repayment = lenderId != null,
+        lenderId = lenderId,
+        interest = interest?.let(::plainAmount).orEmpty(),
         accountId = accountId,
         categoryId = categoryId,
         cardId = cardId,
@@ -104,12 +138,18 @@ fun PlannedRow.toPlannedDraft(next: LocalDate?): PlannedDraft {
 /** The entry that paying [item] would make, dated [today]. The owner checks it before it is saved. */
 fun payingDraft(item: PlannedRow, today: LocalDate) = EntryDraft(
     date = today.toEpochDay(),
-    type = if (item.cardId != null) EntryType.TRANSFER else EntryType.EXPENSE,
+    type = when {
+        item.lenderId != null -> EntryType.REPAY
+        item.cardId != null -> EntryType.TRANSFER
+        else -> EntryType.EXPENSE
+    },
     amount = plainAmount(item.amount),
     accountId = item.accountId,
     toId = item.cardId,
     categoryId = item.categoryId,
     note = item.name,
+    personId = item.lenderId,
+    interest = item.interest?.let(::plainAmount).orEmpty(),
 )
 
 /**

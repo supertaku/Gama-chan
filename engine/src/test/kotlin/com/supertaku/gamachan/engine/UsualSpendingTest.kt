@@ -10,7 +10,6 @@ import com.supertaku.gamachan.engine.Event.GiveUpLoan
 import com.supertaku.gamachan.engine.Event.InstallmentPurchase
 import com.supertaku.gamachan.engine.Event.Lend
 import com.supertaku.gamachan.engine.Event.OpeningBalance
-import com.supertaku.gamachan.engine.Event.PaluwaganContribution
 import com.supertaku.gamachan.engine.Event.Refund
 import com.supertaku.gamachan.engine.Event.Repay
 import com.supertaku.gamachan.engine.Event.RunningInstallment
@@ -29,7 +28,6 @@ class UsualSpendingTest {
     private val card = Account(3, AccountKind.CREDIT_CARD)
     private val ana = Account(4, AccountKind.OWES_ME)
     private val ben = Account(5, AccountKind.I_OWE)
-    private val paluwagan = Account(6, AccountKind.PALUWAGAN)
     private val food = Account(7, AccountKind.EXPENSE)
     private val bills = Account(8, AccountKind.EXPENSE)
     private val family = Account(9, AccountKind.EXPENSE)
@@ -151,7 +149,6 @@ class UsualSpendingTest {
         record(GiveUpLoan(ana, food, 500_00), day)
         record(CardPurchaseForSomeone(card, ana, 700_00), day)
         record(CardPayment(bank, card, 1_000_00), day)
-        record(PaluwaganContribution(bank, paluwagan, 1_000_00), day)
 
         spend(999_00, date(1, 31)) // the highest day
 

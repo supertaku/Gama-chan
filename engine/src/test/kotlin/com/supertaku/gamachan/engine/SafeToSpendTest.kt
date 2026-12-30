@@ -11,8 +11,6 @@ import com.supertaku.gamachan.engine.Event.Income
 import com.supertaku.gamachan.engine.Event.InstallmentPurchase
 import com.supertaku.gamachan.engine.Event.Lend
 import com.supertaku.gamachan.engine.Event.OpeningBalance
-import com.supertaku.gamachan.engine.Event.PaluwaganContribution
-import com.supertaku.gamachan.engine.Event.PaluwaganPayout
 import com.supertaku.gamachan.engine.Event.Refund
 import com.supertaku.gamachan.engine.Event.Repay
 import com.supertaku.gamachan.engine.Event.RunningInstallment
@@ -33,7 +31,6 @@ class SafeToSpendTest {
     private val otherCard = Account(5, AccountKind.CREDIT_CARD)
     private val ana = Account(6, AccountKind.OWES_ME)
     private val ben = Account(7, AccountKind.I_OWE)
-    private val paluwagan = Account(8, AccountKind.PALUWAGAN)
     private val salary = Account(9, AccountKind.INCOME)
     private val bills = Account(10, AccountKind.EXPENSE)
     private val family = Account(11, AccountKind.EXPENSE)
@@ -96,18 +93,17 @@ class SafeToSpendTest {
     }
 
     @Test
-    fun billsFamilySupportDebtRepaymentsAndPaluwaganAreTakenOff() {
+    fun billsFamilySupportAndDebtRepaymentsAreTakenOff() {
         open(20_000_00)
         record(OpeningBalance(ben, 300_00))
         commit(
             bill(1_000_00),
             planned(Expense(bank, family, 2_000_00)),
             planned(Repay(bank, ben, principal = 300_00, interest = 50_00)),
-            planned(PaluwaganContribution(bank, paluwagan, 400_00)),
             planned(CardCharge(card, bills, 250_00)),
         )
 
-        assertSafe(20_000_00 - 4_000_00 - 500_00)
+        assertSafe(20_000_00 - 3_600_00 - 500_00)
     }
 
     @Test
@@ -132,7 +128,6 @@ class SafeToSpendTest {
             planned(Transfer(bank, savings, 500_00)),
             planned(Lend(bank, ana, 500_00)),
             planned(Borrow(bank, ben, 500_00)),
-            planned(PaluwaganPayout(bank, paluwagan, 500_00)),
         )
 
         assertSafe(8_500_00)

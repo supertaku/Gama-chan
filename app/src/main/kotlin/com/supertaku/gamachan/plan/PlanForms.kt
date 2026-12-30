@@ -32,9 +32,12 @@ import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.Form
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.Book
+import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.PaySchedule
 import com.supertaku.gamachan.entry.DeleteButton
 import com.supertaku.gamachan.entry.EntryFields
+import com.supertaku.gamachan.loans.knownPeople
+import com.supertaku.gamachan.loans.left
 import com.supertaku.gamachan.ui.CategoryChoice
 import com.supertaku.gamachan.ui.Choice
 import com.supertaku.gamachan.ui.FieldLabel
@@ -58,7 +61,8 @@ fun PayBillScreen(
     onSkip: () -> Unit,
     onClose: () -> Unit,
 ) {
-    val name = book.plans.planned.find { it.id == form.plannedId }?.name.orEmpty()
+    val item = book.plans.planned.find { it.id == form.plannedId }
+    val name = item?.name.orEmpty()
     var skipping by rememberSaveable { mutableStateOf(false) }
 
     FormScreen(
@@ -73,9 +77,9 @@ fun PayBillScreen(
             stringResource(R.string.bill_due, name, shortDay(LocalDate.ofEpochDay(form.due), LocalDate.now())),
             style = MaterialTheme.typography.titleMedium,
         )
-        EntryFields(form.draft, book.accounts, onChange = { onChange(form.copy(draft = it)) }, fixedType = true)
+        EntryFields(form.draft, book, onChange = { onChange(form.copy(draft = it)) }, fixedType = true)
         TextButton(onEdit, Modifier.heightIn(min = 48.dp).testTag("change_bill")) {
-            Text(stringResource(R.string.change_bill))
+            Text(stringResource(if (item?.lenderId != null) R.string.change_repayment else R.string.change_bill))
         }
         TextButton({ skipping = true }, Modifier.heightIn(min = 48.dp).testTag("skip_bill")) {
             Text(stringResource(R.string.skip_bill))
@@ -129,7 +133,7 @@ fun PayArrivedScreen(
             stringResource(R.string.pay_expected, shortDay(date, LocalDate.now())),
             style = MaterialTheme.typography.titleMedium,
         )
-        EntryFields(form.draft, book.accounts, onChange = { onChange(form.copy(draft = it)) }, fixedType = true)
+        EntryFields(form.draft, book, onChange = { onChange(form.copy(draft = it)) }, fixedType = true)
         TextButton({ onMove(scheduled, date) }, Modifier.heightIn(min = 48.dp).testTag("change_date")) {
             Text(stringResource(R.string.change_date))
         }
@@ -153,8 +157,16 @@ fun PlannedScreen(
     val resources = LocalResources.current
     fun change(next: PlannedDraft) = onChange(form.copy(draft = next))
 
+    val new = draft.id == 0L
     FormScreen(
-        title = stringResource(if (draft.id == 0L) R.string.planned_new else R.string.planned_edit),
+        title = stringResource(
+            when {
+                draft.repayment && new -> R.string.planned_repayment_new
+                draft.repayment -> R.string.planned_repayment_edit
+                new -> R.string.planned_new
+                else -> R.string.planned_edit
+            },
+        ),
         tag = "screen_Planned",
         message = message,
         onClose = onClose,
@@ -162,26 +174,59 @@ fun PlannedScreen(
         unsaved = draft != form.start,
     ) {
         val cards = draft.cardChoices(accounts)
-        if (cards.isNotEmpty() || draft.card) {
-            Choice(
-                label = null,
-                options = listOf(false, true),
-                selected = draft.card,
-                name = { resources.getString(if (it) R.string.planned_card else R.string.planned_bill) },
-                tag = { if (it) "planned_is_card" else "planned_is_bill" },
-                onPick = { change(draft.asCard(it, accounts)) },
-            )
+        Choice(
+            label = null,
+            options = PlannedKind.entries.filter { it != PlannedKind.CARD || cards.isNotEmpty() || draft.card },
+            selected = draft.kind,
+            name = {
+                resources.getString(
+                    when (it) {
+                        PlannedKind.BILL -> R.string.planned_bill
+                        PlannedKind.CARD -> R.string.planned_card
+                        PlannedKind.REPAYMENT -> R.string.planned_repayment
+                    },
+                )
+            },
+            tag = { "planned_is_${it.name.lowercase()}" },
+            onPick = { change(draft.asKind(it, accounts)) },
+        )
+        if (draft.repayment) {
+            // Only someone already owed: with no loan there is nothing to take off safe to spend.
+            val owed = book.knownPeople().filter { it.kind == AccountKind.I_OWE && book.left(it) > 0 }
+            if (owed.isEmpty()) {
+                Text(stringResource(R.string.planned_no_lender), Modifier.testTag("no_lender"))
+            } else {
+                Choice(
+                    label = stringResource(R.string.planned_lender),
+                    options = owed,
+                    selected = owed.find { it.id == draft.lenderId },
+                    name = { it.name },
+                    tag = { "lender_${it.id}" },
+                    onPick = { change(draft.copy(lenderId = it.id)) },
+                )
+            }
         }
         OutlinedTextField(
             value = draft.name,
             onValueChange = { change(draft.copy(name = it.take(60))) },
-            label = { Text(stringResource(R.string.planned_name)) },
-            placeholder = { Text(stringResource(R.string.planned_name_hint)) },
+            label = {
+                Text(stringResource(if (draft.repayment) R.string.planned_repayment_name else R.string.planned_name))
+            },
+            placeholder = if (draft.repayment) {
+                null
+            } else {
+                { Text(stringResource(R.string.planned_name_hint)) }
+            },
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             modifier = Modifier.fillMaxWidth().testTag("planned_name"),
         )
         MoneyField(draft.amount, R.string.field_amount, "planned_amount") { change(draft.copy(amount = it)) }
+        if (draft.repayment) {
+            MoneyField(draft.interest, R.string.planned_interest, "planned_interest") {
+                change(draft.copy(interest = it))
+            }
+        }
         if (draft.card) {
             Choice(
                 label = stringResource(R.string.planned_card_field),
@@ -202,7 +247,7 @@ fun PlannedScreen(
             onPick = { change(draft.copy(accountId = it.id)) },
         )
         if (from.isEmpty()) Text(stringResource(R.string.no_accounts))
-        if (!draft.card) {
+        if (!draft.card && !draft.repayment) {
             val categories = draft.categoryChoices(accounts)
             CategoryChoice(stringResource(R.string.field_category), categories, draft.categoryId) {
                 change(draft.copy(categoryId = it))
@@ -224,7 +269,8 @@ fun PlannedScreen(
             onPick = { change(draft.copy(repeat = it)) },
         )
         if (draft.id != 0L) {
-            DeleteButton(R.string.delete_planned_title, R.string.delete_planned_text) { onDelete(draft.id) }
+            val title = if (draft.repayment) R.string.delete_repayment_title else R.string.delete_planned_title
+            DeleteButton(title, R.string.delete_planned_text) { onDelete(draft.id) }
         }
     }
 }

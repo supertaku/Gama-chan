@@ -140,7 +140,6 @@ fun GamachanApp() {
                 LogBar(
                     typed = model.typed,
                     book = book,
-                    notice = model.notice,
                     onType = model::type,
                     onToggle = model::toggle,
                     onUsual = model::openUsual,
@@ -180,6 +179,9 @@ fun GamachanApp() {
                         onAddBill = { model.openPlanned() },
                         onAddPayDate = { model.openPayDate() },
                         onChangePayday = { model.openPayDate(it.scheduled, it.date) },
+                        onLoanEntry = { model.open(Form.Entry(it)) },
+                        onPlanRepayment = model::openRepayment,
+                        onChangePlanned = { model.openPlanned(it) },
                         bottom = bottom,
                         modifier = modifier,
                     )

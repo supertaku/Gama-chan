@@ -3,6 +3,7 @@ package com.supertaku.gamachan.history
 import androidx.annotation.StringRes
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.Entry
+import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
 import java.io.Serializable
 
@@ -13,11 +14,17 @@ enum class TypeGroup(@StringRes val label: Int) {
     TRANSFER(R.string.type_transfer),
     REFUND(R.string.type_refund),
     UTANG(R.string.group_utang),
-    PALUWAGAN(R.string.group_paluwagan),
     ADJUSTMENT(R.string.group_adjustment),
 }
 
 fun Event.group(): TypeGroup = when (this) {
+    // A loan that was already running belongs with the loans.
+    is Event.OpeningBalance ->
+        if (account.kind == AccountKind.OWES_ME || account.kind == AccountKind.I_OWE) {
+            TypeGroup.UTANG
+        } else {
+            TypeGroup.ADJUSTMENT
+        }
     is Event.Expense, is Event.CardPurchase, is Event.CardCharge, is Event.InstallmentPurchase -> TypeGroup.EXPENSE
     is Event.Income -> TypeGroup.INCOME
     is Event.Transfer, is Event.CardPayment -> TypeGroup.TRANSFER
@@ -25,8 +32,7 @@ fun Event.group(): TypeGroup = when (this) {
     is Event.Borrow, is Event.Repay, is Event.Lend, is Event.Collect, is Event.GiveUpLoan,
     is Event.CardPurchaseForSomeone,
     -> TypeGroup.UTANG
-    is Event.PaluwaganContribution, is Event.PaluwaganPayout -> TypeGroup.PALUWAGAN
-    is Event.RunningInstallment, is Event.BalanceCorrection, is Event.OpeningBalance -> TypeGroup.ADJUSTMENT
+    is Event.RunningInstallment, is Event.BalanceCorrection -> TypeGroup.ADJUSTMENT
 }
 
 /** What History is showing. Null means all. */

@@ -63,6 +63,7 @@ fun EntryScreen(
         title = stringResource(
             when {
                 draft.id != null -> R.string.entry_edit
+                draft.type.isLoan -> R.string.loan_new
                 draft.type == EntryType.CHARGE || draft.type == EntryType.RUNNING -> draft.type.label
                 else -> R.string.entry_new
             },
@@ -73,7 +74,7 @@ fun EntryScreen(
         onSave = onSave,
         unsaved = unsaved,
     ) {
-        EntryFields(draft, book.accounts, onChange, installments = true)
+        EntryFields(draft, book, onChange, installments = true)
 
         val id = draft.id
         if (id == null) {
@@ -110,7 +111,7 @@ private fun LowerOpening(draft: EntryDraft, book: Book, onChange: (EntryDraft) -
 @Composable
 fun EntryFields(
     draft: EntryDraft,
-    accounts: List<AccountRow>,
+    book: Book,
     onChange: (EntryDraft) -> Unit,
     accountHint: String? = null,
     categoryHint: String? = null,
@@ -118,24 +119,31 @@ fun EntryFields(
     fixedType: Boolean = false,
     installments: Boolean = false,
 ) {
+    val accounts = book.accounts
     val opening = draft.type == EntryType.OPENING
+    // A loan from before moves no money now, so what was owed is all it says.
+    val owedBefore = draft.type == EntryType.OWED_BY_ME || draft.type == EntryType.OWED_TO_ME
     val account = accounts.find { it.id == draft.accountId }
     if (opening) {
         Text(stringResource(R.string.kind_opening_balance))
         Text(stringResource(R.string.field_account, account?.name.orEmpty()))
-    } else if (draft.type !in EntryType.PICKED) {
+    } else if (draft.type !in EntryType.PICKED && !draft.type.isLoan) {
         // A new one has it as the title already.
         if (draft.id != null) Text(stringResource(draft.type.label))
     } else if (!fixedType) {
         val resources = LocalResources.current
         Choice(
             label = null,
-            options = EntryType.PICKED,
-            selected = draft.type,
+            options = EntryType.PICKED + EntryType.LOAN,
+            selected = if (draft.type.isLoan) EntryType.LOAN else draft.type,
             name = { resources.getString(it.label) },
             tag = { "type_${it.name}" },
-            onPick = { onChange(draft.withType(it, accounts)) },
+            onPick = {
+                // A second tap on "Loan" keeps what was said to have happened.
+                if (it != EntryType.LOAN || !draft.type.isLoan) onChange(draft.withType(it, accounts))
+            },
         )
+        if (draft.type.isLoan) LoanChoice(draft, accounts, onChange)
     }
 
     val monthly = draft.type == EntryType.RUNNING || installments && draft.installment && draft.onCard(accounts)
@@ -144,6 +152,7 @@ fun EntryFields(
         label = when {
             draft.type == EntryType.RUNNING -> R.string.field_left
             monthly -> R.string.field_total
+            owedBefore -> R.string.field_opening_owed
             !opening -> R.string.field_amount
             account?.kind == AccountKind.CREDIT_CARD -> R.string.field_opening_owed
             else -> R.string.field_opening_money
@@ -152,7 +161,9 @@ fun EntryFields(
         onChange = { onChange(draft.copy(amount = it)) },
     )
 
-    if (!opening) {
+    if (draft.type.isLoan) PersonField(draft, book, onChange, fixed = fixedType)
+
+    if (!opening && !owedBefore && draft.type != EntryType.LOAN && draft.type != EntryType.GIVE_UP) {
         AccountChoice(
             label = accountLabel(draft.type),
             options = draft.accountChoices(accounts),
@@ -189,6 +200,9 @@ fun EntryFields(
             modifier = Modifier.testTag("installment"),
         )
     }
+    if (draft.type == EntryType.REPAY) {
+        AmountField(draft.interest, R.string.field_interest, "interest") { onChange(draft.copy(interest = it)) }
+    }
     if (monthly) InstallmentFields(draft, onChange)
     if (draft.type == EntryType.CHARGE) ChargeChoice(draft, accounts, onChange)
     val categories = draft.categoryChoices(accounts)
@@ -220,11 +234,14 @@ fun EntryFields(
 /** What the account of this type of entry is called. */
 @StringRes
 fun accountLabel(type: EntryType): Int = when (type) {
-    EntryType.EXPENSE -> R.string.field_paid_from
-    EntryType.INCOME -> R.string.field_goes_into
+    EntryType.EXPENSE, EntryType.REPAY -> R.string.field_paid_from
+    EntryType.INCOME, EntryType.BORROW, EntryType.COLLECT -> R.string.field_goes_into
     EntryType.REFUND -> R.string.field_goes_back
-    EntryType.CHARGE, EntryType.RUNNING -> R.string.planned_card_field
-    EntryType.TRANSFER, EntryType.OPENING -> R.string.field_from
+    EntryType.CHARGE, EntryType.RUNNING, EntryType.CARD_FOR -> R.string.planned_card_field
+    // The last ones have no account to show.
+    EntryType.TRANSFER, EntryType.OPENING, EntryType.LEND, EntryType.LOAN, EntryType.GIVE_UP,
+    EntryType.OWED_BY_ME, EntryType.OWED_TO_ME,
+    -> R.string.field_from
 }
 
 /** Interest or a fee, which are the app's own categories. A saved entry may have another, kept as a choice. */

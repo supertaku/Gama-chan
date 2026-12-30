@@ -15,6 +15,10 @@ fun PlannedRow.event(accounts: Map<Long, Account>): Event {
     fun find(id: Long?, missing: String): Account = requireNotNull(accounts[id]) { missing }
 
     val from = find(accountId, "Choose an account.")
+    if (lenderId != null) {
+        val extra = interest ?: 0
+        return Event.Repay(from, find(lenderId, "Choose who you owe."), amount - extra, extra)
+    }
     if (cardId != null) return Event.CardPayment(from, find(cardId, "Choose the card."), amount)
     val category = find(categoryId, "Choose a category.")
     return if (from.kind == AccountKind.CREDIT_CARD) {

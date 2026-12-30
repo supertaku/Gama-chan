@@ -30,7 +30,6 @@ class HistoryTest {
         AccountRow(3, AccountKind.CREDIT_CARD, "Visa"),
         AccountRow(4, AccountKind.OWES_ME, "Ana"),
         AccountRow(5, AccountKind.I_OWE, "Ben"),
-        AccountRow(6, AccountKind.PALUWAGAN, "Office"),
         AccountRow(7, AccountKind.INCOME, "Salary"),
         AccountRow(8, AccountKind.EXPENSE, "Food"),
         AccountRow(9, AccountKind.EXPENSE, "Shopping"),
@@ -41,10 +40,9 @@ class HistoryTest {
     private val card = accounts[2]
     private val ana = accounts[3]
     private val ben = accounts[4]
-    private val pool = accounts[5]
-    private val salary = accounts[6]
-    private val food = accounts[7]
-    private val shopping = accounts[8]
+    private val salary = accounts[5]
+    private val food = accounts[6]
+    private val shopping = accounts[7]
 
     private val today = LocalDate.of(2026, 12, 30)
     private val names get() = accountNames(resources, rows)
@@ -89,10 +87,6 @@ class HistoryTest {
                 text("Food", "Loan given up · Ana", "−₱50.00", Way.OUT),
             Event.CardPurchaseForSomeone(card, ana, 40_00) to
                 text("Card purchase for someone", "Visa → Ana", "₱40.00", Way.NONE),
-            Event.PaluwaganContribution(cash, pool, 100_00) to
-                text("Paluwagan payment", "Cash → Office", "₱100.00", Way.NONE),
-            Event.PaluwaganPayout(cash, pool, 300_00) to
-                text("Paluwagan payout", "Office → Cash", "₱300.00", Way.NONE),
             Event.BalanceCorrection(cash, -20_00) to
                 text("Untracked spending", "Balance correction · Cash", "−₱20.00", Way.OUT),
             Event.BalanceCorrection(cash, 20_00) to
@@ -101,8 +95,8 @@ class HistoryTest {
                 text("Opening balance", "BDO", "₱5,000.00", Way.NONE),
             Event.OpeningBalance(card, 100_00) to
                 text("Opening balance", "Visa · owed", "₱100.00", Way.NONE),
-            Event.OpeningBalance(pool, -100_00) to
-                text("Opening balance", "Office · owed", "₱100.00", Way.NONE),
+            Event.OpeningBalance(ben, 100_00) to
+                text("Opening balance", "Ben · owed", "₱100.00", Way.NONE),
         )
         val everyKind = Event::class.java.declaredClasses
             .filter { Event::class.java.isAssignableFrom(it) && !it.isInterface }

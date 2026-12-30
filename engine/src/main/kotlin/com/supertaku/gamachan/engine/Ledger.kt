@@ -151,7 +151,7 @@ class Ledger {
     private fun requireLoansHold(old: Transaction?, new: Transaction?) {
         val loans = (old?.postings.orEmpty() + new?.postings.orEmpty())
             .map { it.account }
-            .filter { it.kind == AccountKind.OWES_ME || it.kind == AccountKind.I_OWE }
+            .filter { it.kind.isLoan }
             .toSet()
         if (loans.isEmpty()) return
         val after = byId.values.filter { it.id != old?.id } + listOfNotNull(new)

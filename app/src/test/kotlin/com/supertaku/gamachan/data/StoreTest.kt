@@ -55,7 +55,6 @@ class StoreTest {
         val card = store.addAccount(AccountKind.CREDIT_CARD, "Card", dueDay = 5)
         val ana = store.addAccount(AccountKind.OWES_ME, "Ana")
         val ben = store.addAccount(AccountKind.I_OWE, "Ben")
-        val pool = store.addAccount(AccountKind.PALUWAGAN, "Office")
         val salary = store.addAccount(AccountKind.INCOME, "Salary")
         val food = store.addAccount(AccountKind.EXPENSE, "Food")
         val january = YearMonth.of(2027, 1)
@@ -84,12 +83,10 @@ class StoreTest {
             Event.Collect(cash, ana, 100_00),
             Event.GiveUpLoan(ana, food, 50_00),
             Event.CardPurchaseForSomeone(card, ana, 40_00),
-            Event.PaluwaganContribution(cash, pool, 100_00),
-            Event.PaluwaganPayout(cash, pool, 300_00),
             Event.BalanceCorrection(cash, -20_00),
             Event.BalanceCorrection(cash, 20_00),
             Event.OpeningBalance(bank, 5_000_00),
-            Event.OpeningBalance(pool, -100_00),
+            Event.OpeningBalance(ben, 100_00),
             Event.OpeningBalance(card, 100_00),
         )
         val everyKind = Event::class.java.declaredClasses
