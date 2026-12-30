@@ -19,6 +19,9 @@ import com.supertaku.gamachan.log.Typed
 import com.supertaku.gamachan.log.missing
 import com.supertaku.gamachan.log.readLog
 import com.supertaku.gamachan.log.save
+import com.supertaku.gamachan.mascot.Reaction
+import com.supertaku.gamachan.mascot.reaction
+import com.supertaku.gamachan.mascot.remembered
 import com.supertaku.gamachan.plan.Confirms
 import com.supertaku.gamachan.plan.Due
 import com.supertaku.gamachan.plan.FAR_DAYS
@@ -35,11 +38,13 @@ import com.supertaku.gamachan.settings.saveCushion
 import com.supertaku.gamachan.settings.savePayday
 import com.supertaku.gamachan.setup.parseCentavos
 import java.time.LocalDate
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private const val FORM = "form"
 private const val TYPED = "typed"
@@ -65,6 +70,9 @@ sealed interface Snack {
     data class NotUndone(val why: String, override val number: Int) : Snack
 }
 
+/** What Gama-chan has to say to the last save, on the day of it. [number] tells one from the next. */
+data class Answer(val reaction: Reaction, val day: LocalDate, val number: Int)
+
 /**
  * What the tabs show and the form that is open. It outlives a rotation, so a save that is under way
  * is still known afterwards and cannot be started again.
@@ -89,7 +97,12 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     var snack by mutableStateOf<Snack?>(null)
         private set
 
+    /** Waits here until Home shows it. Another save or Undo takes it away. */
+    var answer by mutableStateOf<Answer?>(null)
+        private set
+
     private var snacks = 0
+    private var answers = 0
     private var busy = false
 
     fun open(next: Form) = show(next)
@@ -300,6 +313,37 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     private fun offerUndo(changes: List<Undoable>) {
         snack = Snack.Saved(changes, ++snacks)
+        react(changes)
+    }
+
+    // What was saved is saved by now, whatever he makes of it.
+    private fun react(changes: List<Undoable>) {
+        val number = answers
+        val today = LocalDate.now()
+        viewModelScope.launch {
+            val reaction = withContext(Dispatchers.IO) { app.store.snapshot().reaction(changes, today) }
+            // Something newer may have happened meanwhile.
+            if (reaction != null && number == answers) answer = Answer(reaction, today, number)
+        }
+    }
+
+    private fun forgetAnswer() {
+        answers++
+        answer = null
+    }
+
+    /** He has said it. */
+    fun answered(number: Int) {
+        if (answer?.number == number) answer = null
+    }
+
+    /** Lets him follow the money: at most one step in size a day. */
+    fun noticeMascot(book: Book, today: LocalDate) {
+        if (book.remembered(today) != book.settings.mascot) app.saving.launch { app.store.updateMascot(today) }
+    }
+
+    fun muteJokes(muted: Boolean) {
+        app.saving.launch { app.store.muteJokes(muted) }
     }
 
     /** Takes back what was just saved. */
@@ -307,6 +351,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         val offered = snack as? Snack.Saved ?: return
         // Gone at once, so a second tap does nothing.
         snack = null
+        forgetAnswer()
         viewModelScope.launch {
             val refusal = app.saving.async {
                 try {
@@ -340,6 +385,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         busy = true
         message = null
         snack = null
+        forgetAnswer()
         viewModelScope.launch {
             // Started in the app's scope: it must finish even if the screen is closed.
             val outcome = app.saving.async {

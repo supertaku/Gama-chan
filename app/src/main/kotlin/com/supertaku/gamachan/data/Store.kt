@@ -8,6 +8,9 @@ import com.supertaku.gamachan.engine.Ledger
 import com.supertaku.gamachan.engine.PaySchedule
 import com.supertaku.gamachan.engine.Transaction
 import com.supertaku.gamachan.goals.lowestHeld
+import com.supertaku.gamachan.mascot.MascotMemory
+import com.supertaku.gamachan.mascot.MascotSize
+import com.supertaku.gamachan.mascot.remembered
 import com.supertaku.gamachan.ui.formatPesos
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
@@ -24,6 +27,9 @@ data class Settings(
     val setupFinished: Boolean,
     /** The day the pay schedule was last changed, or null if it never was. */
     val scheduleSince: LocalDate? = null,
+    /** Gama-chan makes no jokes. */
+    val jokesMuted: Boolean = false,
+    val mascot: MascotMemory = MascotMemory(),
 ) {
     /**
      * Paydays are asked about only after this day. Those before it are in the opening balances, or belong to
@@ -585,6 +591,30 @@ class Store(private val database: GamachanDatabase) {
         }
     }
 
+    /** Whether Gama-chan leaves his jokes out. */
+    fun muteJokes(muted: Boolean) {
+        database.runInTransaction { dao.save(row().copy(jokesMuted = muted)) }
+    }
+
+    /**
+     * Has Gama-chan look at the money [today]: he may change size by one step, and notes since when it has been
+     * short. Looking again the same day changes nothing unless the money did.
+     */
+    fun updateMascot(today: LocalDate = LocalDate.now()) {
+        database.runInTransaction {
+            val book = readBook()
+            val next = book.remembered(today)
+            if (!book.settings.setupFinished || next == book.settings.mascot) return@runInTransaction
+            dao.save(
+                row().copy(
+                    mascotSize = next.size,
+                    mascotSizedOn = next.sizedOn?.toEpochDay(),
+                    shortSince = next.shortSince?.toEpochDay(),
+                ),
+            )
+        }
+    }
+
     fun settings(): Settings = row().let {
         Settings(
             paySchedule = PayScheduleText.read(it.paySchedule),
@@ -592,6 +622,12 @@ class Store(private val database: GamachanDatabase) {
             recordsSince = it.recordsSince?.let(LocalDate::ofEpochDay),
             setupFinished = it.setupFinished,
             scheduleSince = it.scheduleSince?.let(LocalDate::ofEpochDay),
+            jokesMuted = it.jokesMuted,
+            mascot = MascotMemory(
+                size = it.mascotSize ?: MascotSize.NORMAL,
+                sizedOn = it.mascotSizedOn?.let(LocalDate::ofEpochDay),
+                shortSince = it.shortSince?.let(LocalDate::ofEpochDay),
+            ),
         )
     }
 

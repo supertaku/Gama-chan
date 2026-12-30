@@ -39,6 +39,7 @@ import com.supertaku.gamachan.entry.EntryFields
 import com.supertaku.gamachan.goals.goals
 import com.supertaku.gamachan.loans.knownPeople
 import com.supertaku.gamachan.loans.left
+import com.supertaku.gamachan.mascot.PaydayMascot
 import com.supertaku.gamachan.ui.CategoryChoice
 import com.supertaku.gamachan.ui.Choice
 import com.supertaku.gamachan.ui.FieldLabel
@@ -361,6 +362,7 @@ fun SplitScreen(
         unsaved = draft != form.start,
         canSave = left != null && left >= 0,
     ) {
+        if (book != null) PaydayMascot(book)
         Text(
             stringResource(R.string.split_pay, formatPesos(draft.pay)),
             style = MaterialTheme.typography.titleMedium,

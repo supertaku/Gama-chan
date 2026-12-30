@@ -46,11 +46,11 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 /**
- * What the gear on Home opens. Each card is one group of rows. Jokes, the lock and backup get a card of their
- * own once they work: nothing is listed here before that.
+ * What the gear on Home opens. Each card is one group of rows. The lock and backup get a card of their own once
+ * they work: nothing is listed here before that.
  */
 @Composable
-fun SettingsScreen(book: Book, onOpen: (Form) -> Unit, onClose: () -> Unit) {
+fun SettingsScreen(book: Book, onOpen: (Form) -> Unit, onMute: (Boolean) -> Unit, onClose: () -> Unit) {
     FormScreen(
         title = stringResource(R.string.settings),
         tag = "screen_Settings",
@@ -73,6 +73,16 @@ fun SettingsScreen(book: Book, onOpen: (Form) -> Unit, onClose: () -> Unit) {
                 pluralStringResource(R.plurals.categories, showing, showing),
                 "settings_categories",
             ) { onOpen(Form.Categories) }
+        }
+        FloatingCard {
+            CardHeading(stringResource(R.string.app_name))
+            SwitchRow(
+                title = stringResource(R.string.settings_jokes),
+                note = stringResource(R.string.settings_jokes_note),
+                checked = !book.settings.jokesMuted,
+                onChange = { onMute(!it) },
+                modifier = Modifier.testTag("settings_jokes"),
+            )
         }
     }
 }

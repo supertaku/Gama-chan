@@ -7,6 +7,7 @@ import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.engine.Transaction
+import com.supertaku.gamachan.mascot.MascotMemory
 import java.io.File
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
@@ -101,6 +102,14 @@ class MigrationTest {
             // What a category was from the start is kept, so that it can be renamed.
             assertEquals(listOf(null, "Food"), book.accounts.map { it.starter })
             assertEquals(null, store.settings().scheduleSince)
+            // Gama-chan starts out normal, with his jokes on.
+            assertEquals(MascotMemory(), store.settings().mascot)
+            assertEquals(false, store.settings().jokesMuted)
+            store.muteJokes(true)
+            assertEquals(true, store.settings().jokesMuted)
+            // 500 kept out of 0 or less in cash, seen for the first time.
+            store.updateMascot(day)
+            assertEquals(MascotMemory(shortSince = day), store.settings().mascot)
 
             // Each new table takes what is saved in it.
             val id = store.savePlanned(

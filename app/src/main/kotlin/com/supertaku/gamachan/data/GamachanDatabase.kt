@@ -15,6 +15,7 @@ import androidx.room.Upsert
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.supertaku.gamachan.engine.AccountKind
+import com.supertaku.gamachan.mascot.MascotSize
 import kotlinx.coroutines.flow.Flow
 
 /** An account or a category. Its kind never changes: saved events depend on it. */
@@ -84,6 +85,14 @@ data class SettingsRow(
     val lastTransactionId: Long = 0,
     /** The day the pay schedule was last changed, as days since 1970-01-01. Null if it never was. */
     val scheduleSince: Long? = null,
+    /** Gama-chan's size. Null until he first changes: he starts out normal. */
+    val mascotSize: MascotSize? = null,
+    /** The day he last changed size, as days since 1970-01-01. */
+    val mascotSizedOn: Long? = null,
+    /** The day safe to spend was first seen below zero, as days since 1970-01-01. Null while it is not. */
+    val shortSince: Long? = null,
+    /** Gama-chan makes no jokes. */
+    @ColumnInfo(defaultValue = "0") val jokesMuted: Boolean = false,
 )
 
 /**
@@ -346,8 +355,8 @@ abstract class GamachanDatabase : RoomDatabase() {
         }
 
         /**
-         * Version 3 adds planned payments and repayments, paydays, Sweldo Day, budgets, goals and what can be
-         * changed about a category. It only adds tables and columns.
+         * Version 3 adds planned payments and repayments, paydays, Sweldo Day, budgets, goals, what can be
+         * changed about a category, and what Gama-chan has to remember. It only adds tables and columns.
          */
         private val ADD_PLANS = object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -385,6 +394,10 @@ abstract class GamachanDatabase : RoomDatabase() {
                         "`fromId` INTEGER, `toId` INTEGER, `transactionId` INTEGER)",
                 )
                 db.execSQL("ALTER TABLE `settings` ADD COLUMN `scheduleSince` INTEGER")
+                db.execSQL("ALTER TABLE `settings` ADD COLUMN `mascotSize` TEXT")
+                db.execSQL("ALTER TABLE `settings` ADD COLUMN `mascotSizedOn` INTEGER")
+                db.execSQL("ALTER TABLE `settings` ADD COLUMN `shortSince` INTEGER")
+                db.execSQL("ALTER TABLE `settings` ADD COLUMN `jokesMuted` INTEGER NOT NULL DEFAULT 0")
                 db.execSQL("ALTER TABLE `accounts` ADD COLUMN `hidden` INTEGER NOT NULL DEFAULT 0")
                 db.execSQL("ALTER TABLE `accounts` ADD COLUMN `starter` TEXT")
                 // Categories could not be renamed or added before, so every one there is a starting one.

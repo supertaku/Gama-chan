@@ -22,6 +22,13 @@ android {
         compose = true
     }
 
+    sourceSets {
+        getByName("main") {
+            // Gama-chan's clips, straight from where the scripts in art/mascot put them.
+            assets.directories.add("../art/mascot/export")
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

@@ -1,0 +1,89 @@
+package com.supertaku.gamachan.mascot
+
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isOff
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import com.supertaku.gamachan.MainActivity
+import com.supertaku.gamachan.TestApp
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** Gama-chan on Home and in Settings, through the whole app. */
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w411dp-h891dp")
+class MascotFlowTest {
+
+    @get:Rule
+    val compose = createAndroidComposeRule<MainActivity>()
+
+    private val test by lazy { TestApp(compose) }
+
+    @Before
+    fun setUp() {
+        test.setUp()
+        waitForLine("gastos today")
+    }
+
+    private fun waitForLine(part: String) = compose.waitUntil(10_000) {
+        compose.onAllNodes(hasTestTag("mascot") and hasText(part, substring = true))
+            .fetchSemanticsNodes().isNotEmpty()
+    }
+
+    private fun log(text: String) {
+        test.waitFor("log_bar")
+        test.node("log_bar").performTextInput(text)
+        test.click("log_send")
+        test.waitFor("screen_Confirm")
+        test.click("save")
+        test.waitForGone("screen_Confirm")
+    }
+
+    @Test
+    fun aTapSaysWhyHeIsThisSize() {
+        val config = test.node("mascot").fetchSemanticsNode().config
+        // One line and one action, and nothing about the picture.
+        assertEquals(1, config[SemanticsProperties.Text].size)
+        assertEquals(null, config.getOrNull(SemanticsProperties.ContentDescription))
+        assertEquals("hear why he is this size", config[SemanticsActions.OnClick].label)
+
+        test.press("mascot")
+
+        waitForLine("day 1 of 14")
+    }
+
+    @Test
+    fun anEntryIsAnsweredAndUndoTakesTheAnswerBack() {
+        log("coffee 80 Cash")
+        waitForLine("₱80.00 sa Food")
+
+        test.click("undo")
+        waitForLine("gastos today")
+    }
+
+    @Test
+    fun hisJokesAreTurnedOffInTheSettings() {
+        test.press("settings")
+        test.field("settings_jokes").assertIsOn()
+        test.field("settings_jokes").performClick()
+        compose.waitUntil(10_000) {
+            compose.onAllNodes(hasTestTag("settings_jokes") and isOff()).fetchSemanticsNodes().isNotEmpty()
+        }
+        assertEquals(true, test.book().settings.jokesMuted)
+
+        // He still has something useful to say.
+        test.click("close")
+        waitForLine("gastos today")
+    }
+}

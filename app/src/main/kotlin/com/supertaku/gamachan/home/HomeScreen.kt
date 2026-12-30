@@ -4,10 +4,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -22,11 +20,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.supertaku.gamachan.Answer
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Entry
@@ -34,6 +34,8 @@ import com.supertaku.gamachan.history.EntryRow
 import com.supertaku.gamachan.history.accountNames
 import com.supertaku.gamachan.history.describe
 import com.supertaku.gamachan.history.signedPesos
+import com.supertaku.gamachan.mascot.DayMascot
+import com.supertaku.gamachan.mascot.isQuiet
 import com.supertaku.gamachan.plan.Bills
 import com.supertaku.gamachan.plan.Due
 import com.supertaku.gamachan.ui.CardHeading
@@ -46,7 +48,7 @@ import com.supertaku.gamachan.ui.playedByPress
 import com.supertaku.gamachan.ui.rise
 import java.time.LocalDate
 
-/** The first tab: what is safe to spend, what is due next, and what was recorded today. */
+/** The first tab: Gama-chan, what is safe to spend, what is due next, and what was recorded today. */
 @Composable
 fun HomeScreen(
     /** Null while the database is being read. */
@@ -55,6 +57,9 @@ fun HomeScreen(
     onAddPayDate: () -> Unit,
     onDue: (Due) -> Unit,
     onOpen: (Entry) -> Unit,
+    /** What Gama-chan has to say to the last save, if he has not yet. */
+    answer: Answer?,
+    onAnswered: (Int) -> Unit,
     /** Left free after the last row, for the bars that float over it. */
     bottom: Dp,
     modifier: Modifier = Modifier,
@@ -69,22 +74,26 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Header(today, onSettings)
-        if (book != null) Contents(book, today, onAddPayDate, onDue, onOpen)
+        if (book != null) {
+            val home = remember(book, today) { book.home(today) }
+            DayMascot(book, home, today, answer, onAnswered)
+            Contents(book, home, today, onAddPayDate, onDue, onOpen)
+        }
     }
 }
 
 @Composable
 private fun Contents(
     book: Book,
+    home: Home,
     today: LocalDate,
     onAddPayDate: () -> Unit,
     onDue: (Due) -> Unit,
     onOpen: (Entry) -> Unit,
 ) {
-    val home = remember(book, today) { book.home(today) }
     val looks = remember(book) { book.looks() }
-    MascotPlace()
     SafeToSpendCard(home, today, onAddPayDate, Modifier.rise(0))
+    if (remember(book, today) { book.isQuiet(today) }) FirstThings(Modifier.rise(1))
 
     FloatingCard(Modifier.rise(1)) {
         CardHeading(stringResource(R.string.next_due))
@@ -128,6 +137,13 @@ private fun Header(today: LocalDate, onSettings: () -> Unit) {
     }
 }
 
-/** Kept free for Gama-chan and his line, which come in task 12. Nothing stands in for them until then. */
+/** What to pay for first, while Gama-chan is quiet: safe to spend has stayed below zero for two paydays. */
 @Composable
-private fun MascotPlace() = Spacer(Modifier.height(112.dp))
+private fun FirstThings(modifier: Modifier) {
+    FloatingCard(modifier.testTag("first_things")) {
+        CardHeading(stringResource(R.string.first_title))
+        stringArrayResource(R.array.first_things).forEach {
+            Text(it, Modifier.padding(vertical = 6.dp), style = MaterialTheme.typography.bodyLarge)
+        }
+    }
+}

@@ -343,6 +343,17 @@
     <string name="next_due">Next due</string>
     <string name="today_empty">Nothing recorded yet.</string>
     <string name="safe_to_spend">Safe to spend</string>
+    <string name="first_title">Pay for these first</string>
+    <!-- In this order, while money has been short for two paydays. -->
+    <string-array name="first_things">
+        <item>Food</item>
+        <item>Rent and home</item>
+        <item>Electricity, water and other utilities</item>
+        <item>Medicine</item>
+        <item>Getting to work</item>
+    </string-array>
+    <!-- Read out by a screen reader: "Double tap to…" -->
+    <string name="mascot_why">hear why he is this size</string>
     <string name="until_payday">Until payday</string>
     <string name="see_how">See how</string>
     <string name="sum_open">Showing how it was worked out</string>
@@ -432,6 +443,8 @@
 
     <string name="settings">Settings</string>
     <string name="settings_money">Your money</string>
+    <string name="settings_jokes">Jokes</string>
+    <string name="settings_jokes_note">Turned off, he still tells you what is useful.</string>
     <string name="settings_monthly">Monthly, on day %1$d</string>
     <string name="settings_weekly">Every %1$s</string>
     <string name="settings_pay_note">This counts from today. Paydays you confirmed stay as they are.</string>

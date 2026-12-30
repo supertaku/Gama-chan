@@ -1,5 +1,6 @@
 package com.supertaku.gamachan.plan
 
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -78,6 +79,8 @@ class PlanFlowTest {
         test.click("save")
 
         test.waitFor("screen_Split")
+        test.waitFor("mascot")
+        test.node("mascot").assertTextContains("Hatiin na natin?", substring = true)
         test.field("split_bills").performTextInput("5000")
         test.click("save")
         test.waitForGone("screen_Split")

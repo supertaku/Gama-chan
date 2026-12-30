@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Everything Gama-chan says: short, warm Taglish. Everything else on screen is in strings.xml, in English.
+    Several items under one name mean the same, and he takes turns with them. Every item of a name takes the
+    same values. A name ending in _plain is for when he does not joke: muted, in quiet mode, or about family,
+    health and debt. When each one is said: Mood.kt and Reaction.kt.
+-->
+<resources>
+    <!-- The day, on Home. -->
+    <string-array name="gama_pay_today">
+        <item>Sweldo Day! I-confirm lang natin pag dumating na.</item>
+        <item>Sweldo Day ngayon! Sabihan mo ako pag nandiyan na ang pera.</item>
+    </string-array>
+    <string-array name="gama_pay_today_plain">
+        <item>Payday ngayon. I-confirm lang natin pag dumating na ang pera.</item>
+    </string-array>
+    <string-array name="gama_pay_late">
+        <item>Dumating na ba ang sweldo? I-confirm lang natin sa Plan.</item>
+        <item>Nandiyan na ba ang sweldo? Pag oo, i-confirm natin sa Plan.</item>
+    </string-array>
+    <string-array name="gama_quiet">
+        <item>Dahan-dahan muna tayo. Nasa listahan ang uunahin natin.</item>
+        <item>Isa-isa lang tayo. Unahin natin ang nasa listahan.</item>
+    </string-array>
+    <string-array name="gama_short">
+        <item>Dahan-dahan muna. Unahin natin ang bills.</item>
+        <item>Medyo kulang muna. Unahin natin ang bills.</item>
+    </string-array>
+    <!-- 1: what it is called. -->
+    <string-array name="gama_overdue_one">
+        <item>Lampas na sa due ang %1$s. Tingnan natin?</item>
+        <item>Hindi pa bayad ang %1$s. Tingnan natin?</item>
+    </string-array>
+    <!-- 1: how many. -->
+    <string-array name="gama_overdue_many">
+        <item>May %1$d bayarin na lampas na sa due. Tingnan natin?</item>
+    </string-array>
+    <string-array name="gama_bills_today">
+        <item>May %1$d bayarin ngayong araw. Tingnan natin?</item>
+    </string-array>
+    <string-array name="gama_bills_tomorrow">
+        <item>May %1$d bayarin hanggang bukas. Tingnan natin?</item>
+    </string-array>
+    <!-- 1: how many. 2: a weekday. -->
+    <string-array name="gama_bills_until">
+        <item>May %1$d bayarin hanggang %2$s. Tingnan natin?</item>
+        <item>%1$d ang bayarin hanggang %2$s. Silipin natin?</item>
+    </string-array>
+
+    <!-- How the day begins, then what was spent, then what is next. -->
+    <string-array name="gama_comfortable">
+        <item>Busog ako!</item>
+        <item>Ang luwag ng bulsa ko!</item>
+        <item>Kampante ako!</item>
+    </string-array>
+    <string-array name="gama_fair">
+        <item>Sakto lang tayo.</item>
+        <item>Okay pa tayo.</item>
+    </string-array>
+    <string-array name="gama_tight">
+        <item>Dahan-dahan muna.</item>
+        <item>Hinay-hinay muna.</item>
+    </string-array>
+    <string-array name="gama_spent_none">
+        <item>Wala pang gastos today.</item>
+        <item>Wala pa tayong gastos today.</item>
+    </string-array>
+    <!-- 1: an amount, still small for a day. -->
+    <string-array name="gama_spent_little">
+        <item>%1$s pa lang today.</item>
+        <item>%1$s pa lang ang gastos today.</item>
+    </string-array>
+    <!-- 1: an amount. -->
+    <string-array name="gama_spent">
+        <item>%1$s na today.</item>
+        <item>%1$s na ang gastos today.</item>
+    </string-array>
+    <!-- 1: what is due. 2: a weekday. -->
+    <string-array name="gama_due_today">
+        <item>Due ngayon ang %1$s.</item>
+    </string-array>
+    <string-array name="gama_due_tomorrow">
+        <item>%1$s na bukas.</item>
+        <item>Bukas na ang %1$s.</item>
+    </string-array>
+    <string-array name="gama_due_day">
+        <item>%1$s sa %2$s.</item>
+        <item>Sa %2$s na ang %1$s.</item>
+    </string-array>
+
+    <!-- Why he is this size, after a tap. 1: the payday. 2: a percentage. -->
+    <string-array name="gama_size_round">
+        <item>Bilog ako kasi kasya ang pera natin hanggang %1$s, sa usual mong gastos.</item>
+    </string-array>
+    <string-array name="gama_size_normal">
+        <item>Normal ang laki ko kasi mga %2$d%% ng usual mong gastos ang kaya natin hanggang %1$s.</item>
+    </string-array>
+    <string-array name="gama_size_slim">
+        <item>Slim muna ako kasi wala pang kalahati ng usual mong gastos ang kaya natin hanggang %1$s.</item>
+    </string-array>
+    <string-array name="gama_size_short">
+        <item>Slim muna ako kasi kulang pa ang pera natin hanggang %1$s.</item>
+    </string-array>
+    <string-array name="gama_size_growing">
+        <item>Mas maluwag na ang pera natin hanggang %1$s, kaya unti-unti akong bibilog. Isang step lang bawat araw.</item>
+    </string-array>
+    <string-array name="gama_size_shrinking">
+        <item>Mas masikip ang pera natin hanggang %1$s, kaya unti-unti akong liliit. Isang step lang bawat araw.</item>
+    </string-array>
+    <!-- 1: which day of learning. 2: how many there are. -->
+    <string-array name="gama_size_learning">
+        <item>Normal muna ang laki ko. Inaaral ko pa ang usual mong gastos: day %1$d of %2$d.</item>
+    </string-array>
+    <string-array name="gama_size_no_payday">
+        <item>Ganito muna ang laki ko. Wala pa kasing petsa ang susunod na sweldo.</item>
+    </string-array>
+
+    <!-- Only for one Food, Shopping or Fun entry of at least 3 usual days. 1: amount. 2: category. 3: left a day. 4: payday. -->
+    <string-array name="gama_big_purchase">
+        <item>Aray ko poo! %1$s sa %2$s. %3$s a day pa rin tayo hanggang %4$s.</item>
+    </string-array>
+    <string-array name="gama_big_purchase_plain">
+        <item>%1$s sa %2$s. %3$s a day pa rin tayo hanggang %4$s.</item>
+    </string-array>
+    <!-- 1: an amount. -->
+    <string-array name="gama_money_back">
+        <item>Kaeru! Bumalik ang %1$s.</item>
+        <item>Kaeru! Nakauwi na ang %1$s.</item>
+    </string-array>
+    <string-array name="gama_money_back_plain">
+        <item>Noted. Bumalik ang %1$s.</item>
+    </string-array>
+    <!-- 1: the goal. 2: what is set aside for it. -->
+    <string-array name="gama_goal_reached">
+        <item>Buo na ang %1$s! Naipon natin ang %2$s.</item>
+        <item>Ang galing natin! Kumpleto na ang %1$s: %2$s.</item>
+    </string-array>
+    <string-array name="gama_goal_reached_plain">
+        <item>Buo na ang %1$s. Naipon natin ang %2$s.</item>
+    </string-array>
+    <string-array name="gama_logged">
+        <item>Noted.</item>
+        <item>Okay, nalista ko na.</item>
+    </string-array>
+    <!-- 1: how many. -->
+    <string-array name="gama_logged_many">
+        <item>Noted. %1$d entries ang nalista ko.</item>
+    </string-array>
+    <!-- 1: an amount. 2: a category. -->
+    <string-array name="gama_logged_amount">
+        <item>Noted. %1$s sa %2$s.</item>
+        <item>Nalista ko na: %1$s sa %2$s.</item>
+    </string-array>
+    <string-array name="gama_logged_left">
+        <item>Noted. %1$s na lang sa %2$s budget.</item>
+        <item>Nalista ko na. %1$s pa ang nasa %2$s budget.</item>
+    </string-array>
+    <string-array name="gama_logged_over">
+        <item>Noted. %1$s over na sa %2$s budget.</item>
+    </string-array>
+
+    <!-- On the screen where confirmed pay is split. -->
+    <string-array name="gama_pay_arrived">
+        <item>Sweldo Day! Hatiin na natin?</item>
+        <item>Nandito na ang sweldo! Hatiin na natin?</item>
+    </string-array>
+    <string-array name="gama_pay_arrived_plain">
+        <item>Dumating na ang sweldo. Hatiin na natin?</item>
+    </string-array>
+
+    <!-- For task 13. No screen says these yet. -->
+    <string-array name="gama_back_after_gap">
+        <item>Welcome back! I-type lang ang balances, tuloy tayo.</item>
+    </string-array>
+    <string-array name="gama_coins_counted">
+        <item>Nabilang na natin ang cash. Salamat!</item>
+    </string-array>
+</resources>

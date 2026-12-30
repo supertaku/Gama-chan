@@ -142,6 +142,12 @@ fun GamachanApp() {
         val saved = book
         if (saved != null) Reminders.schedule(context, saved)
     }
+    // Gama-chan follows the money whichever tab is open, so that no day of it is missed.
+    val today = LocalDate.now()
+    LaunchedEffect(book, today) {
+        val saved = book
+        if (saved != null) model.noticeMascot(saved, today)
+    }
 
     fun open(entry: Entry) {
         val draft = entry.toDraft()
@@ -219,6 +225,8 @@ fun GamachanApp() {
                         onAddPayDate = { model.openPayDate() },
                         onDue = model::openDue,
                         onOpen = ::open,
+                        answer = model.answer,
+                        onAnswered = model::answered,
                         bottom = bottom,
                         modifier = modifier,
                     )
@@ -342,7 +350,9 @@ fun GamachanApp() {
         }
         is Form.Person ->
             PersonScreen(form, model.message, model::change, onSave = model::save, onClose = model::close)
-        is Form.Settings -> book?.let { SettingsScreen(it, onOpen = model::open, onClose = model::close) }
+        is Form.Settings -> book?.let {
+            SettingsScreen(it, onOpen = model::open, onMute = model::muteJokes, onClose = model::close)
+        }
         is Form.PaySetting ->
             PaySettingScreen(form, model.message, model::change, onSave = model::save, onClose = model::close)
         is Form.Cushion ->
