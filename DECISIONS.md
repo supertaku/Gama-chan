@@ -70,7 +70,11 @@ Streaks, live prices, multiple currencies, multiple profiles, tax/invoice/warran
 2. **Bottom bar:** a floating rectangle with round corners that can be dragged slightly and springs back.
 3. **Text:** the log bar has no hint. All other text stays until the owner says to remove it.
 4. **One build at the end:** the remaining tasks are written first, then built and tested together on the emulator.
+5. **Card bills** appear in Upcoming by themselves once the card has a due day.
+6. **Font:** Figtree, stored inside the app.
+7. **Icons** move a little when tapped.
+8. **One task at a time,** not several side by side.
 
 ## Working style
 
-Sonnet 5.6 by default. Opus 5.6 for planning, reviews and the Blender mascot.
+Sonnet 5.6 by default. Opus 5.6 for planning, everything about look and feel, the Blender mascot, and one review of everything before the build.

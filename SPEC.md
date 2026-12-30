@@ -82,7 +82,7 @@ What Home and Plan hold: [design/home-and-plan.html](design/home-and-plan.html).
 
 **Budgets** show what is left first, and say "over" in words as well as in brick.
 
-**Upcoming** is split into Before payday, Payday and After payday (up to the day before the payday after). Before payday and After payday each show a total. A card payment is marked "already held back" and left out of the total, because safe to spend has already taken it off.
+**Upcoming** is split into Before payday, Payday and After payday (up to the day before the payday after). Before payday and After payday each show a total. A card payment is marked "already held back" and left out of the total, because safe to spend has already taken it off. A card with a due day shows its next payment by itself; one the owner added by hand for that card takes its place, so it never shows twice.
 
 **Balance ahead.** Opens from Upcoming: a line of the money for spending from today to the day before the payday after next, from planned items and usual daily spending, with its lowest day marked. Always called a guess. Hidden until there are 14 days of records.
 
@@ -150,12 +150,13 @@ Simple, rounded and calm, with motion that explains what changed. The drawing in
 | Over budget, overdue | #A93A29 | #FFB4A5 |
 
 - **Shape.** Content sits on floating cards with corners of 26dp. Safe to spend is Gama-chan's pouch, with a silver frame and two clasp balls. A tap parts the balls and opens the sum.
-- **Letters.** Figtree, with digits of equal width. Text at least 12sp, touch targets at least 48dp. Money is written with the peso sign, as "₱1,250", and "−₱80" going out.
+- **Letters.** Figtree, with digits of equal width. It has no peso sign, so the phone's own font draws that one. Text at least 12sp, touch targets at least 48dp. Money is written with the peso sign, as "₱1,250", and "−₱80" going out.
 - **Category colours,** on a pale tile of the same colour: Food #E08A2E, Transport #3B82C4, Bills #7C62C9, Home #8E7454, Family #D8607F, Health #2AA198, Shopping #C2569E, Fun #C99A12. Never the only sign of what something is.
 - **Accounts** are small purses in deep colours: #2F7345, #2B5C8A, #8A3B46, #9A5420. Gold is decoration only.
 - **Bottom bar.** The four tabs sit in a floating rounded rectangle, 16dp from the sides and the bottom, 70dp high, corners of 24dp. The highlight slides to the open tab. The log bar is a slimmer floating piece of its own just above it.
 - **Rubber band.** The tab bar can be dragged a little and springs back. Moved by `(1 - 1 / (0.55 * drag / limit + 1)) * limit`, with a limit of 26dp sideways and 22dp up or down. The log bar follows at 30%. It starts after 6dp, so a tap still changes tabs and a drag never does.
 - **Motion.** Cards rise in one after another, bars grow, amounts count up. On save a coin flies to the frog, then the number ticks down. Nothing waits for an animation, and with animations turned off on the phone there are none.
+- **Icons** make one short move, under half a second, and only as the answer to a tap. None loops.
 - **Words.** The log bar shows no hint, only a name for screen readers. All other text stays as it is: the owner says when something should go.
 
 Test phone: POCO F9 Pro (6.59 inch, 1156 x 2510, HyperOS 3 on Android 16). Keep the log bar and tabs in thumb reach. HyperOS may stop background work, so task 8 must test reminders with the app closed and after a restart, and explain the autostart setting if it is needed.
@@ -184,15 +185,16 @@ One fresh session and one commit each. Read only the sections listed. Every task
 | 7 | Log anything bar, confirm card, category guess | 3 | Sonnet |
 | 7b | Log bar extras: highlighted words, usual entries, Undo, more words | 3 | Sonnet |
 | 8 | Bills, paydays, reminders, Sweldo Day | 2, 3 | Sonnet |
-| L | New look on the screens built so far, with the floating bar and motion | 3, 5 | Sonnet |
+| L | New look on the screens built so far, with the floating bar and motion | 3, 5 | **Opus** |
 | 9 | Cards and installments | 1, 2, 3 | Sonnet |
 | 10 | Utang and paluwagan | 1, 2, 3 | Sonnet |
-| 11 | Budgets, goals, Home | 2, 3 | Sonnet |
+| 11 | Budgets, goals, Home | 2, 3, 5 | **Opus** |
 | M | Mascot and all his animations, made in Blender. Runs alongside the other tasks, finished before 12 | 4, 5 | **Opus** |
-| 12 | Mascot in the app: his art, sizes and lines | 4, 5 | Sonnet |
+| 12 | Mascot in the app: his art, sizes and lines | 4, 5 | **Opus** |
 | 13 | Statistics, month calendar, balance ahead, coin count, return after a gap | 1, 2, 3 | Sonnet |
 | 14 | Lock, hidden amounts, backup, export, widget | 6 | Sonnet |
 | 15 | Receipt reader | 3, 6 | Sonnet |
+| R | **Review of everything,** then the one build, all tests and the emulator | all | **Opus** |
 | 16 | Install on phone, fix what real use shows | all | Sonnet |
 
 Before task 1: Android Studio installed and its first-run setup finished.
