@@ -1,0 +1,112 @@
+# Gama-chan: where we are and what is next
+
+Written 30 December 2026, for continuing on another computer. Update it only when work moves again or the owner asks.
+
+Read this first, then only the parts of [SPEC.md](SPEC.md) that a task names. Agreed choices are in [DECISIONS.md](DECISIONS.md). Notes from the finished tasks are in [notes/](notes/). They were written at the time, so "not pushed" or "not merged" in them is out of date.
+
+## Start on a new computer
+
+1. Get the code: `git clone https://github.com/supertaku/Gama-chan.git`. If the project is already there, run `git status` first. If it lists changed files, ask Claude about them before `git pull`.
+2. Open the folder in Android Studio once. It installs what is missing (Android SDK 37) and writes `local.properties`.
+3. Check that everything works. The first run needs internet to download the libraries:
+
+   `.\gradlew.bat test assembleDebug`
+
+   If it says Java is missing, point `JAVA_HOME` to the `jbr` folder inside Android Studio's own folder. After the first run, add `--offline`. Do not use `testDebugUnitTest` alone: it skips the money engine tests.
+4. Before the first commit there, set `git config user.email` to the GitHub "noreply" address used in `git log`, so that no private email ends up in the public repository.
+5. Blender 5.2 is needed only to change the mascot's clips. See `art/mascot/README.md`.
+6. Start Claude in the project folder and send:
+
+   > Read PROGRESS.md. This is the planning and review session. Tell me where we are, then line up the next task.
+
+**Not on GitHub:** old Claude chats and Claude's saved memory (what matters from them is in this file), the Tarsi and Zero screenshots (only on the computer where the research was done), and test data on the emulator.
+
+## Done
+
+| # | Task | Commit | Reviewed |
+|---|---|---|---|
+| 1 | Project setup, theme, four tabs | `88223db` | tests only |
+| 2 | Money engine | `cf5486f` | yes |
+| 3 | Payday, safe to spend, usual spending | `05c47cd` | yes |
+| 4 | Review of 2 and 3, and the fixes | `cdc3ef5` | yes |
+| 5 | Database and first-run setup | `0b7d841` | yes |
+| 6 | Accounts, entry form, History | `1969451` | yes |
+| 7 | Log anything bar, confirm card, category guess | `8494b1b` | yes |
+| 7b | Log bar extras | `13cb330` | yes, lighter review |
+| M | Mascot and his animations | `b3fdf59` | files checked; **the owner has not approved the animations yet** |
+
+At `13cb330` all 318 tests pass (133 money engine, 185 app), the app builds, and it has no internet permission. The database is version 2.
+
+Not tried by hand yet: Undo of an edit, Undo of several entries at once, and the app with a screen reader. Tests cover the first two.
+
+## Next
+
+1. **Task 8:** bills, paydays, reminders, Sweldo Day.
+2. Then 9, 10, 11, 12, 13, 14, 15 and 16, in the order of the table in `SPEC.md` section 7.
+
+Notes to read for task 8: `task-3-payday`, `task-5-database`, `task-6-screens` and `task-7b`.
+
+**Waiting for the owner**
+
+1. Watch the 17 mascot animations: open [art/mascot/review.html](art/mascot/review.html) in a browser. Changes can be asked for by number. Needed before task 12, not before task 8.
+2. Should changes to an account have Undo? They have none now. Recommended: no, because an account can simply be edited again.
+
+## How we work
+
+- One planning and review session on Opus 5.6. Every build task is a fresh session on Sonnet 5.6 with a short brief that names only the spec sections and notes it needs. The mascot art was the one build task on Opus.
+- One build session at a time in the project folder. While it works, the planning session only reads.
+- One task, one commit. A build session never edits `SPEC.md` or `DECISIONS.md`; it reports open questions.
+- A build session's report is not proof. The planning session runs all the tests and the build before calling a task done. Full code review for tasks that touch money or saved data (8, 9, 10, 14); a lighter one for the rest.
+- Pushing to GitHub needs the owner's yes each time.
+- The repository is public: no personal details, machine paths or real amounts in any commit.
+- Each build session leaves a short hand-over note in `notes/`.
+- With the owner: simple words, short replies, no unexplained jargon. Decisions are asked together as numbered questions, each with a recommended answer.
+- Do not ask again about anything in `DECISIONS.md` or the rules in `SPEC.md`. They are settled.
+
+## Points for the coming tasks
+
+These came out of the reviews and are not all in the spec.
+
+**Task 8: bills, paydays, reminders, Sweldo Day**
+- Planned items need their own table: database version 3, with a migration and a migration test. Never delete the owner's data to change the layout.
+- Store changed paydays and paydays that were confirmed. Let the owner add dates for irregular pay.
+- Paying a bill early uses today's date. Confirming twice must do nothing.
+- Decide what "sweldo 15000" and "bayad kuryente 500" in the log bar should do: offer to confirm the payday or the bill, never do it quietly.
+- Build the engine's `Budget` from what is stored (accounts for spending, schedule, cushion, records since, commitments).
+- Upcoming follows the drawing: before and after payday, each with a total. A card payment is not in the total.
+- Test reminders with the app closed and after a restart. The test phone's system may stop background work.
+- Small words to add: "cash out 500 gcash" is a withdrawal. "down payment ... visa" is spending, not a card payment.
+- Undo must take back everything a confirmed bill or payday saved, or not be offered.
+
+**Task 9: cards and installments**
+- Ask for the first payment month, and for a running installment the first month not yet paid.
+- An installment's end date is today or earlier.
+- If a running installment was already inside the card's opening balance, lower that balance.
+- Show the amount due on cards.
+
+**Task 10: utang and paluwagan**
+- Ask for the utang before a planned payment, or nothing is taken off safe to spend.
+- Confirm a repayment with the real amount through `Ledger.repayment`.
+- Use `kind.isDebt` for the opening balance label. A paluwagan balance below zero needs a minus sign.
+- The log bar knows utang words but not the direction yet. Split lent from borrowed.
+
+**Task 11: budgets, goals, Home**
+- Build Home and Plan as in [design/home-and-plan.html](design/home-and-plan.html) (open it in a browser and tap around).
+- `safeToSpend` returns only the total. It must also return each part, with a test that they add up. Bills and family are both planned expenses, so split them by category. Check that card debt and installment shares can be shown apart.
+- Add category editing. Put the settings gear on Home; task 14 fills in lock and backup.
+
+**Task 12: mascot in the app**
+- Play the clips from `art/mascot/export`. File names, lengths and how to play them are in `notes/mascot-handover.md`. Use the still pictures when animations are turned off on the phone.
+- One mascot message on a screen at most. All the rules in `SPEC.md` section 4 stay.
+
+**Task 13: statistics, calendar, balance ahead, coin count, return after a gap**
+- A forgotten expense dated before a balance correction counts twice. Offer to lower the correction.
+
+**Task 14: lock, hidden amounts, backup, export, widget**
+- One quick-add widget with no amounts.
+
+**Task 15: receipt reader**
+- Must work fully offline. Check that the built app still has no internet permission.
+
+**Task 16: install on the phone**
+- POCO F9 Pro. Also check the autostart setting, and that amounts are easy to read outdoors.
