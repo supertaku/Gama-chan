@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gama-chan: Home and Plan</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:#dfe5e1;color:#17201c;font:15px/1.4 Roboto,"Segoe UI",system-ui,sans-serif}
+.bar{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:center;margin-bottom:16px}
+.bar div{display:flex;flex-wrap:wrap;gap:6px}
+.bar button{font:inherit;font-size:14px;min-height:36px;padding:6px 14px;border:1px solid #75827b;border-radius:18px;background:#fff;color:#17201c;cursor:pointer}
+.bar button[aria-pressed=true]{background:#0b5c43;border-color:#0b5c43;color:#fff}
+.phones{display:flex;flex-wrap:wrap;gap:20px;justify-content:center}
+figure{margin:0}
+figcaption{text-align:center;font-weight:500;margin-bottom:6px}
+.ph{--bg:#f6f8f5;--card:#fff;--text:#17201c;--soft:#45514b;--line:#c3cdc7;--main:#0b5c43;--on:#fff;--tint:#cdebdc;--ontint:#00281b;--bar:#edf1ed;--track:#e1e8e3;--bad:#b3402e;--green:#2f8449;
+width:385px;height:836px;zoom:.88;background:var(--bg);color:var(--text);border:8px solid #17201c;border-radius:36px;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.dark .ph{--bg:#0e1512;--card:#18211d;--text:#e0e6e1;--soft:#bec9c2;--line:#3f4944;--main:#6fcf9b;--on:#00382a;--tint:#0b5c43;--ontint:#cdebdc;--bar:#1a231f;--track:#2b3530;--bad:#ffb4a5;--green:#6fcf9b;border-color:#000}
+.ph button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+.ph :focus-visible,.bar :focus-visible{outline:3px solid #2f8449;outline-offset:2px}
+.body{flex:1;min-height:0;overflow:auto;padding:10px 20px 12px;scrollbar-width:none}
+.body::-webkit-scrollbar{display:none}
+.top{display:flex;align-items:center;justify-content:space-between;color:var(--soft);min-height:48px}
+.ph .icon{width:48px;height:48px;display:grid;place-items:center;border-radius:24px;margin-right:-12px}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.frog{display:flex;align-items:center;gap:14px;margin:2px 0 16px}
+.frog i{flex:none;width:76px;height:76px;border:2px dashed var(--green);border-radius:50%;display:grid;place-items:center;text-align:center;font:500 12px/1.2 inherit;font-style:normal;font-size:12px;color:var(--green)}
+.frog p{margin:0;font-size:17px;line-height:1.35}
+.ph .safe{display:block;width:100%;border-radius:12px}
+.safe small{display:flex;justify-content:space-between;align-items:center;font-size:15px;color:var(--soft)}
+.safe b{display:block;font-size:46px;line-height:1.15;font-weight:500;color:var(--main);letter-spacing:-.5px}
+.short .safe b{color:var(--bad);font-size:38px}
+.safe span{display:block;font-size:17px}
+.lasts{margin:6px 0 0;font-size:15px;color:var(--soft)}
+h3{display:flex;justify-content:space-between;margin:18px 0 0;font-size:15px;font-weight:500;color:var(--soft)}
+.row{display:flex;align-items:center;gap:12px;min-height:48px;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}
+.row>div{flex:1;min-width:0}
+.row p{margin:0;font-size:16px}
+.row small{font-size:13px;color:var(--soft);display:block}
+.row strong{font-weight:500;font-size:16px;white-space:nowrap}
+.day{flex:none;width:52px;font-size:13px;color:var(--soft)}
+.log{flex:none;display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--bar)}
+.log span{flex:1;height:48px;border:1px solid var(--line);border-radius:24px;background:var(--bg);color:var(--soft);display:flex;align-items:center;padding:0 18px;font-size:16px}
+.log em{flex:none;width:48px;height:48px;border-radius:50%;background:var(--tint);color:var(--ontint);display:grid;place-items:center}
+.log em:last-child{background:var(--main);color:var(--on)}
+.tabs{flex:none;display:flex;background:var(--bar);padding:4px 0 10px}
+.tabs div{flex:1;text-align:center;font-size:12px;color:var(--soft)}
+.tabs svg{display:block;margin:0 auto 2px;padding:4px 0;width:56px;height:32px;border-radius:16px}
+.tabs .on{color:var(--text);font-weight:500}.tabs .on svg{background:var(--tint);color:var(--ontint)}
+h2{font-size:26px;font-weight:500;margin:6px 0 10px}
+.ph .seg{display:flex;border:1px solid var(--line);border-radius:24px;overflow:hidden;margin-bottom:6px}
+.ph .seg button{flex:1;min-height:48px;text-align:center;font-size:14px}
+.ph .seg button[aria-selected=true]{background:var(--tint);color:var(--ontint);font-weight:500}
+.note{margin:8px 0;font-size:14px;color:var(--soft)}
+.b{padding:11px 0;border-bottom:1px solid var(--line)}.b:last-child{border:0}
+.b div{display:flex;justify-content:space-between;align-items:baseline;font-size:16px}
+.b strong{font-weight:500}.b small{font-size:13px;color:var(--soft)}
+.b hr{height:8px;border:0;border-radius:4px;margin:7px 0 5px;background:linear-gradient(90deg,var(--c,var(--green)) var(--w),var(--track) var(--w))}
+.over strong{color:var(--bad)}.over{--c:var(--bad)}
+.sheet{position:absolute;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end}
+.sheet[hidden]{display:none}
+.sheet section{width:100%;background:var(--card);border-radius:24px 24px 0 0;padding:20px}
+.sheet h4{margin:0 0 8px;font-size:19px;font-weight:500}
+.sheet .row{min-height:44px}
+.sheet .sum{border-top:2px solid var(--text);font-weight:500}
+.ph .ok{display:block;width:100%;min-height:48px;margin-top:12px;border-radius:24px;background:var(--main);color:var(--on);text-align:center;font-weight:500}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div role="group" aria-label="Which day to show">
+    <button data-state="usual" aria-pressed="true">Usual day</button>
+    <button data-state="short" aria-pressed="false">Money is short</button>
+    <button data-state="new" aria-pressed="false">First two weeks</button>
+  </div>
+  <div role="group" aria-label="Colours">
+    <button data-mode="light" aria-pressed="true">Light</button>
+    <button data-mode="dark" aria-pressed="false">Dark</button>
+  </div>
+</div>
+
+<div class="phones">
+<figure>
+  <figcaption>Home (tap safe to spend)</figcaption>
+  <div class="ph" id="home">
+    <div class="body">
+      <div class="top"><span>Thursday, January 7</span>
+        <button class="icon" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.6M12 18.4V21M3 12h2.6M18.4 12H21M5.6 5.6l1.9 1.9M16.5 16.5l1.9 1.9M5.6 18.4l1.9-1.9M16.5 7.5l1.9-1.9"/><circle cx="12" cy="12" r="6.4"/></svg></button></div>
+      <div class="frog"><i>Frog goes here</i><p id="line"></p></div>
+      <button class="safe" id="safe" aria-haspopup="dialog"><small>Safe to spend <svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></small><b id="big"></b><span id="per"></span></button>
+      <p class="lasts" id="lasts"></p>
+      <h3>Next due</h3>
+      <div>
+        <div class="row"><span class="day">Jan 8</span><div><p>Electricity</p></div><strong>-P2,100</strong></div>
+        <div class="row"><span class="day">Jan 10</span><div><p>Padala kay Mama</p></div><strong>-P2,000</strong></div>
+        <div class="row"><span class="day">Jan 12</span><div><p>Internet</p></div><strong>-P1,500</strong></div>
+      </div>
+      <h3><span>Today</span><span>-P226</span></h3>
+      <div>
+        <div class="row"><div><p>Lunch</p><small>Food, GCash</small></div><strong>-P120</strong></div>
+        <div class="row"><div><p>Coffee</p><small>Food, Cash</small></div><strong>-P80</strong></div>
+        <div class="row"><div><p>Jeep</p><small>Transport, Cash</small></div><strong>-P26</strong></div>
+      </div>
+    </div>
+    <div class="log"><em><svg viewBox="0 0 24 24"><path d="M12,5V19M5,12H19"/></svg></em><span>coffee 80</span><em><svg viewBox="0 0 24 24"><path d="M12,19V5M5,12L12,5L19,12"/></svg></em></div>
+    <div class="tabs" data-on="0"></div>
+    <div class="sheet" id="sheet" role="dialog" aria-label="How safe to spend is worked out" hidden><section>
+      <h4>How we got this number</h4>
+      <div class="row"><div><p>Money for spending</p></div><strong id="money"></strong></div>
+      <div class="row"><div><p>Bills before Jan 15</p></div><strong>-P5,000</strong></div>
+      <div class="row"><div><p>Family before Jan 15</p></div><strong>-P2,000</strong></div>
+      <div class="row"><div><p>Card spending to pay</p></div><strong>-P1,500</strong></div>
+      <div class="row"><div><p>Set aside for goals</p></div><strong>-P1,000</strong></div>
+      <div class="row"><div><p>Cushion</p></div><strong>-P500</strong></div>
+      <div class="row sum"><div><p id="sumname"></p></div><strong id="sum"></strong></div>
+      <button class="ok" id="ok">OK</button>
+    </section></div>
+  </div>
+</figure>
+
+<figure>
+  <figcaption>Plan (tap the four sections)</figcaption>
+  <div class="ph" id="plan">
+    <div class="body">
+      <h2>Plan</h2>
+      <div class="seg" role="tablist" aria-label="Plan sections">
+        <button role="tab" aria-selected="true">Budgets</button><button role="tab" aria-selected="false">Upcoming</button><button role="tab" aria-selected="false">Goals</button><button role="tab" aria-selected="false">Utang</button>
+      </div>
+      <section class="pane">
+        <p class="note">January. Resets every month.</p>
+        <div class="b over" style="--w:100%"><div><span>Shopping</span><strong>P250 over</strong></div><hr><small>P1,250 of P1,000</small></div>
+        <div class="b" style="--w:28%"><div><span>Food</span><strong>P2,880 left</strong></div><hr><small>P1,120 of P4,000</small></div>
+        <div class="b" style="--w:24%"><div><span>Transport</span><strong>P1,140 left</strong></div><hr><small>P360 of P1,500</small></div>
+        <div class="b" style="--w:30%"><div><span>Health</span><strong>P350 left</strong></div><hr><small>P150 of P500</small></div>
+        <div class="b" style="--w:0%"><div><span>Fun</span><strong>P800 left</strong></div><hr><small>P0 of P800</small></div>
+        <button class="ok">Add a budget</button>
+      </section>
+      <section class="pane" hidden>
+        <h3><span>Before payday</span><span>-P7,000</span></h3>
+        <div>
+          <div class="row"><span class="day">Jan 8</span><div><p>Electricity</p><small>Tomorrow</small></div><strong>-P2,100</strong></div>
+          <div class="row"><span class="day">Jan 10</span><div><p>Padala kay Mama</p></div><strong>-P2,000</strong></div>
+          <div class="row"><span class="day">Jan 12</span><div><p>Internet</p></div><strong>-P1,500</strong></div>
+          <div class="row"><span class="day">Jan 13</span><div><p>Water</p></div><strong>-P400</strong></div>
+          <div class="row"><span class="day">Jan 14</span><div><p>Phone plan</p></div><strong>-P1,000</strong></div>
+        </div>
+        <h3><span>Payday</span></h3>
+        <div class="row"><span class="day">Jan 15</span><div><p>Sweldo</p><small>Counts once you confirm it</small></div><strong>+P18,000</strong></div>
+        <h3><span>After payday</span><span>-P7,500</span></h3>
+        <div>
+          <div class="row"><span class="day">Jan 16</span><div><p>Paluwagan</p></div><strong>-P500</strong></div>
+          <div class="row"><span class="day">Jan 20</span><div><p>BPI card</p><small>Already held back, not in this total</small></div><strong>-P1,500</strong></div>
+          <div class="row"><span class="day">Jan 25</span><div><p>Ate Liza, utang</p></div><strong>-P1,000</strong></div>
+          <div class="row"><span class="day">Jan 28</span><div><p>Rent</p></div><strong>-P6,000</strong></div>
+        </div>
+        <button class="ok">Add a bill or payday</button>
+      </section>
+      <section class="pane" hidden>
+        <p class="note">P1,000 set aside. It is taken out of safe to spend.</p>
+        <div class="b" style="--w:7%"><div><span>Emergency fund</span><strong>P700</strong></div><hr><small>P9,300 to go, of P10,000</small></div>
+        <div class="b" style="--w:3.75%"><div><span>Boracay</span><strong>P300</strong></div><hr><small>P7,700 to go, of P8,000</small></div>
+        <button class="ok">Add a goal</button>
+      </section>
+      <section class="pane" hidden>
+        <h3><span>I owe</span><span>P3,000</span></h3>
+        <div class="row"><div><p>Ate Liza</p><small>Next: P1,000 on Jan 25</small></div><strong>P3,000</strong></div>
+        <h3><span>Owed to me</span><span>P1,000</span></h3>
+        <div class="row"><div><p>Marco</p><small>Not counted until paid</small></div><strong>P1,000</strong></div>
+        <h3><span>Paluwagan</span></h3>
+        <div class="row"><div><p>Office group</p><small>P500 each time, next on Jan 16</small></div><strong>P1,500 paid in</strong></div>
+        <button class="ok">Add utang or paluwagan</button>
+      </section>
+    </div>
+    <div class="log"><em><svg viewBox="0 0 24 24"><path d="M12,5V19M5,12H19"/></svg></em><span>coffee 80</span><em><svg viewBox="0 0 24 24"><path d="M12,19V5M5,12L12,5L19,12"/></svg></em></div>
+    <div class="tabs" data-on="2"></div>
+  </div>
+</figure>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const icons=[["Home","M4,11L12,4L20,11M6,10V20H18V10"],["Accounts","M4,7H18V9M4,7V19H20V9H4M16,14H17"],["Plan","M4,6L5.5,7.5L8,5M11,6H20M4,12L5.5,13.5L8,11M11,12H20M4,18L5.5,19.5L8,17M11,18H20"],["History","M12,3A9,9 0,1 1,11.99 3M12,7V12L15.5,14"]];
+document.querySelectorAll(".tabs").forEach(t=>t.innerHTML=icons.map(([n,p],i)=>`<div class="${i==t.dataset.on?"on":""}"><svg viewBox="0 0 24 24"><path d="${p}"/></svg>${n}</div>`).join(""));
+const days={
+ usual:{line:"Busog ako! P226 pa lang today. Kuryente na bukas.",big:"P4,000",per:"P500 a day until Jan 15",lasts:"At your usual pace, it lasts until Jan 17.",money:"P14,000",name:"Safe to spend",sum:"P4,000"},
+ short:{line:"Dahan-dahan muna. Unahin natin ang bills.",big:"P2,000 short",per:"until Jan 15",lasts:"",money:"P8,000",name:"Short",sum:"-P2,000"},
+ new:{line:"Hello! P226 pa lang today. Kuryente na bukas.",big:"P4,000",per:"P500 a day until Jan 15",lasts:"Learning your usual pace: day 5 of 14.",money:"P14,000",name:"Safe to spend",sum:"P4,000"}};
+function show(s){const d=days[s];$("line").textContent=d.line;$("big").textContent=d.big;$("per").textContent=d.per;$("lasts").textContent=d.lasts;$("money").textContent=d.money;$("sumname").textContent=d.name;$("sum").textContent=d.sum;$("home").classList.toggle("short",s=="short")}
+function press(b){b.parentNode.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x==b))}
+document.querySelectorAll("[data-state]").forEach(b=>b.onclick=()=>{press(b);show(b.dataset.state)});
+document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{press(b);document.body.classList.toggle("dark",b.dataset.mode=="dark")});
+$("safe").onclick=()=>{$("sheet").hidden=false;$("ok").focus()};
+$("ok").onclick=()=>{$("sheet").hidden=true;$("safe").focus()};
+const tabs=[...document.querySelectorAll("[role=tab]")],panes=[...document.querySelectorAll(".pane")];
+tabs.forEach((t,i)=>t.onclick=()=>{tabs.forEach((x,j)=>{x.setAttribute("aria-selected",i==j);panes[j].hidden=i!=j})});
+show("usual");
+</script>
+</body>
+</html>

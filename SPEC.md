@@ -66,10 +66,25 @@ Per day = safe to spend / days from today up to the day before payday. If negati
 
 | Tab | Content, top to bottom |
 |---|---|
-| Home | Frog and one line, safe to spend with per-day amount, "lasts until", next 3 dues, today's entries |
+| Home | Date and settings gear, frog and one line, safe to spend with per-day amount, "lasts until", next 3 dues, today's entries |
 | Accounts | Net worth, then cash, bank, e-wallet, cards. Cards show amount due first, not credit left |
-| Plan | Budgets, Upcoming, Goals, Utang |
-| History | Search, filters, entries by day; Statistics opens from here |
+| Plan | Four sections, one shown at a time: Budgets, Upcoming, Goals, Utang |
+| History | Search, filters, entries by day or as a month calendar; Statistics opens from here |
+
+Approved drawing of Home and Plan: [design/home-and-plan.html](design/home-and-plan.html). Its amounts are made up, and the frog in it is a placeholder.
+
+**Home.** The frog's line talks about the day (spent today, what is due next) and never repeats the per-day amount.
+
+- Tap safe to spend to see how it was worked out: money for spending, then each amount taken off, then the result. Lines that are zero are hidden. The lines always add up to the number.
+- Short: "P2,000 short until Jan 15", with no per-day amount and no "lasts until".
+- First 14 days: "Learning your usual pace: day 5 of 14" in place of "lasts until".
+- The gear opens Settings: payday, cushion, jokes, lock and backup.
+
+**Budgets** show what is left first, and say "over" in words as well as in brick.
+
+**Upcoming** is split into Before payday, Payday and After payday (up to the day before the payday after). Before payday and After payday each show a total. A card payment is marked "already held back" and left out of the total, because safe to spend has already taken it off.
+
+**Balance ahead.** Opens from Upcoming: a line of the money for spending from today to the day before the payday after next, from planned items and usual daily spending, with its lowest day marked. Always called a guess. Hidden until there are 14 days of records.
 
 - First run asks only for account balances and payday. Everything else is offered later.
 - No screen shows more than one mascot message.
@@ -84,6 +99,9 @@ Per day = safe to spend / days from today up to the day before payday. If negati
 - Several entries: one per line or separated by `;`.
 - Account not mentioned: suggest the one usually used for that item, otherwise require a choice. Never silently use the last one.
 - Category guess: count words from past confirmed entries; fall back to a small starter list.
+- Words it understood are highlighted while typing. Each can be tapped to make it plain text again.
+- Usual entries: with the bar open and empty, up to 4 buttons for what is logged most often. A tap opens the filled confirm card. They are never shown on Home itself.
+- After saving: "Saved. Undo" for a few seconds. Deleting still asks first.
 
 **Receipt reader.** Take a photo; the text is read on the phone and fills in the entry form. Always confirmed before saving. The photo is not kept.
 
@@ -95,7 +113,7 @@ Per day = safe to spend / days from today up to the day before payday. If negati
 
 ## 4. Gama-chan
 
-Original art: round dark green cloth pouch, ringed eyes, silver clasp mouth, small feet, blank stitched label. Drawn in code so his size can change smoothly.
+Original art: round dark green cloth pouch, ringed eyes, silver clasp mouth, small feet, blank stitched label. Flat anime style with bold outlines. He is made in Blender and shown as ready-made clips and still pictures, for each of the three sizes.
 
 **Size** = safe to spend / (usual daily spending x days to payday). 100% or more: round. 50-99%: normal. Below 50%: slim. Normal shape for the first 14 days. At most one size step a day. Tap for the reason.
 
@@ -106,8 +124,9 @@ Original art: round dark green cloth pouch, ringed eyes, silver clasp mouth, sma
 | Moment | Example line |
 |---|---|
 | One Food, Shopping or Fun entry at least 3x the usual | "Aray ko poo! P2,400 sa Shopping. P310 a day pa rin tayo hanggang 15." |
-| Comfortable | "Busog ako! P500 a day tayo hanggang 15." |
-| Tight | "Dahan-dahan muna. P120 a day hanggang 15." |
+| Comfortable | "Busog ako! P226 pa lang today. Kuryente na bukas." |
+| Tight | "Dahan-dahan muna. P226 na today, kuryente na bukas." |
+| Short | "Dahan-dahan muna. Unahin natin ang bills." |
 | Bill due soon | "May 3 bills bago mag-Friday. Tingnan natin?" |
 | Payday | "Sweldo Day! Hatiin na natin?" |
 | Loan repaid or refund | "Kaeru! Bumalik ang P1,000." |
@@ -144,13 +163,14 @@ One fresh session and one commit each. Read only the sections listed. Every task
 | 5 | Room database and first-run setup | 1, 3 | Sonnet |
 | 6 | Accounts, entry form, History | 1, 3 | Sonnet |
 | 7 | Log anything bar, confirm card, category guess | 3 | Sonnet |
+| 7b | Log bar extras: highlighted words, usual entries, Undo, more words | 3 | Sonnet |
 | 8 | Bills, paydays, reminders, Sweldo Day | 2, 3 | Sonnet |
 | 9 | Cards and installments | 1, 2, 3 | Sonnet |
 | 10 | Utang and paluwagan | 1, 2, 3 | Sonnet |
 | 11 | Budgets, goals, Home | 2, 3 | Sonnet |
 | M | Mascot and all his animations, made in Blender. Runs alongside the other tasks, finished before 12 | 4, 5 | **Opus** |
 | 12 | Mascot in the app: his art, sizes and lines | 4, 5 | Sonnet |
-| 13 | Statistics, coin count, return after a gap | 1, 3 | Sonnet |
+| 13 | Statistics, month calendar, balance ahead, coin count, return after a gap | 1, 2, 3 | Sonnet |
 | 14 | Lock, hidden amounts, backup, export, widget | 6 | Sonnet |
 | 15 | Receipt reader | 3, 6 | Sonnet |
 | 16 | Install on phone, fix what real use shows | all | Sonnet |

@@ -26,11 +26,11 @@ Short record of what is agreed. Background: [findings](research/findings.md), [e
 
 ### Later
 
-Photos, subcategories, tags, bill splitting, long forecast, "can I afford it?", streaks, outfits, recap, typed-in investments, more widgets, statements.
+Photos, subcategories, tags, bill splitting, long forecast, "can I afford it?", outfits, recap, typed-in investments, more widgets, statements.
 
 ### Removed
 
-Live prices, multiple currencies, multiple profiles, tax/invoice/warranty/shopping tools, Coach lessons, separate notes, automatic savings interest, all cloud features.
+Streaks, live prices, multiple currencies, multiple profiles, tax/invoice/warranty/shopping tools, Coach lessons, separate notes, automatic savings interest, all cloud features.
 
 ## Round 2 (agreed 30 December 2026)
 
@@ -55,6 +55,14 @@ Live prices, multiple currencies, multiple profiles, tax/invoice/warranty/shoppi
 7. **Widget:** one quick-add button that shows no amounts is enough.
 8. **Receipt reader:** built after the backup task and before the app goes on the phone.
 9. **Mascot:** made and animated in Blender, alongside the other tasks.
+
+## Round 4 (agreed 30 December 2026, after looking at Tarsi, Zero and other apps)
+
+1. **Home and Plan** are built as drawn in [design/home-and-plan.html](design/home-and-plan.html): settings gear on Home, Plan in four sections, tap safe to spend to see the sum, Upcoming split by payday, budgets show what is left first.
+2. **The frog's line** talks about the day instead of repeating the per-day amount.
+3. **Log bar:** highlighted words, buttons for usual entries, and "Saved. Undo".
+4. **Also in version 1:** a month calendar in History, and a balance graph up to the payday after next.
+5. **Not in Gama-chan:** streaks, guilt reminders, net worth as the big number, many cards or charts on Home.
 
 ## Working style
 
