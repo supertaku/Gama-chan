@@ -71,7 +71,7 @@ Per day = safe to spend / days from today up to the day before payday. If negati
 | Plan | Four sections, one shown at a time: Budgets, Upcoming, Goals, Utang |
 | History | Search, filters, entries by day or as a month calendar; Statistics opens from here |
 
-Approved drawing of Home and Plan: [design/home-and-plan.html](design/home-and-plan.html). Its amounts are made up, and the frog in it is a placeholder.
+What Home and Plan hold: [design/home-and-plan.html](design/home-and-plan.html). How every screen looks and moves: section 5 and [design/new-look/Main.dc.html](design/new-look/Main.dc.html), which wins where the two differ. The amounts in both are made up.
 
 **Home.** The frog's line talks about the day (spent today, what is due next) and never repeats the per-day amount.
 
@@ -137,7 +137,26 @@ Original art: round dark green cloth pouch, ringed eyes, silver clasp mouth, sma
 
 ## 5. Look
 
-Pine #0B5C43, paper #F6F8F5, frog green #2F8449, brick #B3402E for over budget, silver clasp. Dark mode: #6FCF9B on #0E1512. Gold is decoration only. Large plain numbers, few cards, text at least 12sp, touch targets at least 48dp.
+Simple, rounded and calm, with motion that explains what changed. The drawing in [design/new-look/Main.dc.html](design/new-look/Main.dc.html) is the reference: read its styles and markup as text, since the file does not open by itself in a browser.
+
+| | Light | Dark |
+|---|---|---|
+| Page | #EAF0EA | #0A120F |
+| Card | #FFFFFF, soft shadow | #15201B, thin outline |
+| Text, softer text | #10201A, #52625A | #E8F0EB, #A9B9B0 |
+| Main colour, text on it | #0B5C43, #FFFFFF | #6FCF9B, #00301F |
+| Safe to spend card | #0B5C43 | #0E4C39 |
+| Tint, line | #D3EADB, #E3EAE4 | #1D3B2E, #24332C |
+| Over budget, overdue | #A93A29 | #FFB4A5 |
+
+- **Shape.** Content sits on floating cards with corners of 26dp. Safe to spend is Gama-chan's pouch, with a silver frame and two clasp balls. A tap parts the balls and opens the sum.
+- **Letters.** Figtree, with digits of equal width. Text at least 12sp, touch targets at least 48dp. Money is written with the peso sign, as "₱1,250", and "−₱80" going out.
+- **Category colours,** on a pale tile of the same colour: Food #E08A2E, Transport #3B82C4, Bills #7C62C9, Home #8E7454, Family #D8607F, Health #2AA198, Shopping #C2569E, Fun #C99A12. Never the only sign of what something is.
+- **Accounts** are small purses in deep colours: #2F7345, #2B5C8A, #8A3B46, #9A5420. Gold is decoration only.
+- **Bottom bar.** The four tabs sit in a floating rounded rectangle, 16dp from the sides and the bottom, 70dp high, corners of 24dp. The highlight slides to the open tab. The log bar is a slimmer floating piece of its own just above it.
+- **Rubber band.** The tab bar can be dragged a little and springs back. Moved by `(1 - 1 / (0.55 * drag / limit + 1)) * limit`, with a limit of 26dp sideways and 22dp up or down. The log bar follows at 30%. It starts after 6dp, so a tap still changes tabs and a drag never does.
+- **Motion.** Cards rise in one after another, bars grow, amounts count up. On save a coin flies to the frog, then the number ticks down. Nothing waits for an animation, and with animations turned off on the phone there are none.
+- **Words.** No text for what the owner can see or guess, such as a hint in the log bar. Buttons with only an icon, and empty fields, keep a name for screen readers.
 
 Test phone: POCO F9 Pro (6.59 inch, 1156 x 2510, HyperOS 3 on Android 16). Keep the log bar and tabs in thumb reach. HyperOS may stop background work, so task 8 must test reminders with the app closed and after a restart, and explain the autostart setting if it is needed.
 
@@ -165,6 +184,7 @@ One fresh session and one commit each. Read only the sections listed. Every task
 | 7 | Log anything bar, confirm card, category guess | 3 | Sonnet |
 | 7b | Log bar extras: highlighted words, usual entries, Undo, more words | 3 | Sonnet |
 | 8 | Bills, paydays, reminders, Sweldo Day | 2, 3 | Sonnet |
+| L | New look on the screens built so far, with the floating bar and motion | 3, 5 | Sonnet |
 | 9 | Cards and installments | 1, 2, 3 | Sonnet |
 | 10 | Utang and paluwagan | 1, 2, 3 | Sonnet |
 | 11 | Budgets, goals, Home | 2, 3 | Sonnet |

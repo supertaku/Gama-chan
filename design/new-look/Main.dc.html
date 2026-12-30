@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gama-chan new look</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&display=swap">
+<style>
+body{margin:0}
+.gc{--page:#EAF0EA;--card:#FFFFFF;--ink:#10201A;--soft:#52625A;--line:#E3EAE4;--hero:#0B5C43;--main:#0B5C43;--on:#FFFFFF;--tint:#D3EADB;--bad:#A93A29;--sh:0 1px 2px rgba(7,33,26,.05),0 12px 30px rgba(7,33,26,.08);--lift:0 0 0 1px rgba(7,33,26,.05),0 3px 8px rgba(7,33,26,.08),0 16px 36px rgba(7,33,26,.18);color:var(--ink);background:var(--page);font-family:Figtree,"Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.gc.dark{--page:#0A120F;--card:#15201B;--ink:#E8F0EB;--soft:#A9B9B0;--line:#24332C;--hero:#0E4C39;--main:#6FCF9B;--on:#00301F;--tint:#1D3B2E;--bad:#FFB4A5;--sh:0 0 0 1px #1F2D27;--lift:0 0 0 1px #2C3F36,0 16px 36px rgba(0,0,0,.55)}
+.gc button,.gc input{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0}
+.gc button{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .16s cubic-bezier(.3,1.6,.5,1)}
+.gc button:active{transform:scale(.965)}
+.gc :focus-visible{outline:3px solid #58B98A;outline-offset:2px}
+.gc svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
+.gc .scr::-webkit-scrollbar{display:none}
+.ka .rise{animation:riseA .52s cubic-bezier(.2,.9,.25,1) backwards}.kb .rise{animation:riseB .52s cubic-bezier(.2,.9,.25,1) backwards}
+.ka .grow{animation:growA .8s .16s cubic-bezier(.2,.9,.25,1) backwards}.kb .grow{animation:growB .8s .16s cubic-bezier(.2,.9,.25,1) backwards}
+.fresh{animation:fresh 1.5s .5s ease-out backwards}.pop{animation:pop .34s cubic-bezier(.3,1.5,.5,1) backwards}.up{animation:up .42s cubic-bezier(.2,.95,.25,1) backwards}.fade{animation:fade .25s ease-out backwards}
+.beat{animation:beat 2.4s ease-in-out infinite}.cx{animation:cx .72s linear both}.cy{animation:cy .72s both}
+@keyframes riseA{from{opacity:0;transform:translateY(22px)}}@keyframes riseB{from{opacity:0;transform:translateY(22px)}}
+@keyframes growA{from{transform:scaleX(0)}}@keyframes growB{from{transform:scaleX(0)}}
+@keyframes fresh{from{background:var(--tint);transform:translateX(-10px);opacity:0}25%{background:var(--tint);transform:none;opacity:1}}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.9)}}@keyframes up{from{transform:translateY(100%)}}@keyframes fade{from{opacity:0}}
+@keyframes beat{50%{box-shadow:0 0 0 6px rgba(191,232,210,.22)}}
+@keyframes cx{to{transform:translateX(-262px)}}@keyframes cy{0%{transform:none;opacity:1;animation-timing-function:cubic-bezier(.2,.7,.4,1)}72%{transform:translateY(-650px) rotate(420deg);animation-timing-function:ease-in}92%{opacity:1}100%{transform:translateY(-585px) rotate(540deg) scale(.6);opacity:0}}
+@media (prefers-reduced-motion:reduce){.gc *,.gc{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="{{ rootClass }}" style="position: relative; width: 412px; height: 894px; overflow: hidden">
+<div class="scr" ref="{{ scrRef }}" style="position: absolute; inset: 0; overflow-y: auto; scrollbar-width: none; padding: 40px 20px 210px; box-sizing: border-box">
+<div class="{{ paneClass }}">
+
+<sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; align-items: center; justify-content: space-between; height: 48px">
+<h1 style="margin: 0; font-size: 17px; font-weight: 600; color: var(--soft)">Thursday, January 7</h1>
+<button aria-label="Settings" style="width: 48px; height: 48px; display: grid; place-items: center; margin-right: -10px; color: var(--soft)"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></button>
+</div>
+<div style="display: flex; align-items: center; gap: 10px; height: 128px; position: relative; z-index: 2; pointer-events: none">
+<img src="{{ frog }}" alt="Gama-chan, a round green frog coin purse" style="width: 152px; height: 152px; flex: none; margin: 0 0 -4px -4px">
+<p class="rise" style="margin: 0 0 12px; flex: 1; background: var(--card); box-shadow: var(--sh); border-radius: 20px 20px 20px 6px; padding: 13px 16px; font-size: 16px; line-height: 1.35; font-weight: 500">{{ line }}</p>
+</div>
+<section class="rise" style="position: relative; background: var(--hero); color: #FFFFFF; border-radius: 30px; border-top: 9px solid #A9B7B2; box-shadow: 0 -1.5px 0 #5F716A, 0 18px 36px rgba(7,48,34,.26)">
+<span aria-hidden="true" style="position: absolute; z-index: 1; top: -18px; left: 50%; width: 24px; height: 24px; margin-left: -21px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #FFFFFF 0 16%, #D3DCD9 42%, #84958F); box-shadow: 0 0 0 1.5px #4C5E57; transition: transform .5s cubic-bezier(.3,1.5,.5,1); transform: {{ ballL }}"></span>
+<span aria-hidden="true" style="position: absolute; z-index: 1; top: -23px; left: 50%; width: 24px; height: 24px; margin-left: -3px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #FFFFFF 0 16%, #D3DCD9 42%, #84958F); box-shadow: 0 0 0 1.5px #4C5E57; transition: transform .5s cubic-bezier(.3,1.5,.5,1); transform: {{ ballR }}"></span>
+<button onClick="{{ toggle }}" aria-expanded="{{ open }}" style="display: block; width: 100%; text-align: left; padding: 20px 24px 22px; box-sizing: border-box">
+<span style="display: flex; justify-content: space-between; align-items: center; font-size: 16px; font-weight: 600; color: #C4EAD5"><span>{{ heroLabel }}</span><span style="display: flex; align-items: center; gap: 4px; font-size: 14px">{{ openLabel }}<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="transition: transform .4s cubic-bezier(.3,1.5,.5,1); transform: {{ chev }}"><path d="M6 9l6 6 6-6"/></svg></span></span>
+<span style="display: block; font-size: {{ bigSize }}; line-height: 1.12; font-weight: 700; letter-spacing: -2px; margin-top: 2px">{{ big }}</span>
+<span style="display: block; font-size: 18px; font-weight: 600">{{ per }}</span>
+<span aria-hidden="true" style="display: flex; align-items: center; gap: 6px; margin-top: 18px"><span class="beat" style="width: 12px; height: 12px; border-radius: 6px; background: #BFE8D2"></span><sc-for list="{{ days }}" as="d" hint-placeholder-count="7"><span style="flex: 1; height: 6px; border-radius: 3px; background: rgba(255,255,255,.24)"></span></sc-for><span style="width: 24px; height: 24px; border-radius: 50%; background: #E2BE6A; color: #5B4310; display: grid; place-items: center; font-size: 14px; font-weight: 800">₱</span></span>
+<span style="display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; font-size: 14px; font-weight: 500; color: #C4EAD5"><span>{{ lasts }}</span><span style="white-space: nowrap">8 days</span></span>
+</button>
+<div style="display: grid; grid-template-rows: {{ openRows }}; transition: grid-template-rows .5s cubic-bezier(.2,.9,.25,1)">
+<div style="overflow: hidden">
+<sc-if value="{{ open }}" hint-placeholder-val="{{ false }}">
+<div style="margin: 0 24px; padding: 16px 0 20px; border-top: 2px dashed rgba(196,234,213,.5)">
+<div style="display: flex; gap: 3px; height: 14px; margin-bottom: 10px"><sc-for list="{{ parts }}" as="p" hint-placeholder-count="6"><span class="pop" style="flex: {{ p.v }} 0 0; border-radius: 4px; background: {{ p.c }}; animation-delay: {{ p.d }}"></span></sc-for></div>
+<sc-for list="{{ sums }}" as="p" hint-placeholder-count="7"><div class="pop" style="display: flex; align-items: center; gap: 10px; min-height: 34px; font-size: 16px; font-weight: {{ p.w }}; animation-delay: {{ p.d }}"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 3px; background: {{ p.c }}"></span><span style="flex: 1">{{ p.name }}</span><span>{{ p.t }}</span></div></sc-for>
+</div>
+</sc-if>
+</div>
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{ isAccounts }}" hint-placeholder-val="{{ false }}">
+<h1 style="margin: 12px 0 0; font-size: 30px; font-weight: 700; letter-spacing: -.6px">Accounts</h1>
+<div class="rise" style="margin-top: 14px"><span style="font-size: 16px; font-weight: 600; color: var(--soft)">Net worth</span><div style="font-size: 46px; font-weight: 700; letter-spacing: -1.4px; line-height: 1.1">{{ net }}</div>
+<div class="grow" style="display: flex; gap: 4px; height: 12px; margin-top: 12px; transform-origin: left"><span style="flex: {{ ownV }} 0 0; background: #2F8449; border-radius: 6px"></span><span style="flex: 4500 0 0; background: #C4694F; border-radius: 6px"></span></div>
+<div style="display: flex; justify-content: space-between; margin-top: 8px; font-size: 15px; font-weight: 500; color: var(--soft)"><span>Owned {{ own }}</span><span>Owed ₱4,500</span></div></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 22px">
+<sc-for list="{{ purses }}" as="a" hint-placeholder-count="4"><button class="rise" style="text-align: left; background: {{ a.c }}; color: #FFFFFF; border-radius: 22px; border-top: 5px solid #C9D3D0; padding: 14px 16px 16px; animation-delay: {{ a.d }}; box-shadow: var(--sh)"><span style="display: block; font-size: 16px; font-weight: 600">{{ a.name }}</span><span style="display: block; font-size: 13px; font-weight: 500; opacity: .88">{{ a.kind }}</span><span aria-hidden="true" style="display: block; border-top: 2px dashed rgba(255,255,255,.34); margin: 14px 0 10px"></span><span style="display: block; font-size: 23px; font-weight: 700; letter-spacing: -.5px">{{ a.bal }}</span></button></sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ isPlan }}" hint-placeholder-val="{{ false }}">
+<h1 style="margin: 12px 0 14px; font-size: 30px; font-weight: 700; letter-spacing: -.6px">Plan</h1>
+<div style="position: relative; display: flex; background: var(--card); border-radius: 26px; padding: 4px; box-shadow: var(--sh)"><span aria-hidden="true" style="position: absolute; top: 4px; bottom: 4px; left: 4px; width: 91px; border-radius: 22px; background: var(--main); transition: transform .42s cubic-bezier(.3,1.25,.5,1); transform: {{ segX }}"></span>
+<sc-for list="{{ segs }}" as="g" hint-placeholder-count="4"><button onClick="{{ g.go }}" aria-pressed="{{ g.on }}" style="position: relative; flex: 1; height: 44px; font-size: 15px; font-weight: 600; color: {{ g.c }}; transition: color .25s">{{ g.name }}</button></sc-for></div>
+</sc-if>
+
+<sc-if value="{{ isHistory }}" hint-placeholder-val="{{ false }}">
+<h1 style="margin: 12px 0 14px; font-size: 30px; font-weight: 700; letter-spacing: -.6px">History</h1>
+<section class="rise" style="background: var(--card); border-radius: 26px; box-shadow: var(--sh); padding: 18px 20px 14px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 16px; font-weight: 600; color: var(--soft)">Spent in January</h2><span style="font-size: 24px; font-weight: 700; letter-spacing: -.5px">{{ spent }}</span></div>
+<div style="display: flex; align-items: flex-end; gap: 8px; height: 118px; margin-top: 10px"><sc-for list="{{ week }}" as="d" hint-placeholder-count="7"><div style="flex: 1; text-align: center"><div style="height: 88px; display: flex; align-items: flex-end"><div style="width: 100%; height: {{ d.h }}; border-radius: 8px; background: {{ d.c }}; transition: height .6s cubic-bezier(.2,.9,.25,1)"></div></div><span style="display: block; margin-top: 6px; font-size: 13px; font-weight: 600; color: var(--soft)">{{ d.n }}</span></div></sc-for></div>
+</section>
+</sc-if>
+
+<sc-for list="{{ cards }}" as="k" hint-placeholder-count="2">
+<section class="rise" style="margin-top: 16px; border-radius: 26px; padding: 16px 20px 8px; box-shadow: var(--sh); background: {{ k.bg }}; color: {{ k.fg }}; animation-delay: {{ k.d }}">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-bottom: 6px"><h2 style="margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -.2px">{{ k.title }}</h2><span style="font-size: 16px; font-weight: 600; white-space: nowrap; opacity: .82">{{ k.total }}</span></div>
+<sc-for list="{{ k.rows }}" as="r" hint-placeholder-count="3">
+<div class="{{ r.cls }}" style="display: flex; align-items: center; gap: 14px; min-height: 62px; border-radius: 14px">
+<sc-if value="{{ r.day }}" hint-placeholder-val="{{ true }}"><span style="flex: none; width: 46px; height: 46px; border-radius: 15px; background: {{ r.tile }}; color: {{ r.tone }}; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1"><span style="font-size: 12px; font-weight: 600">{{ r.mon }}</span><span style="font-size: 18px; font-weight: 700">{{ r.day }}</span></span></sc-if>
+<sc-if value="{{ r.icon }}" hint-placeholder-val="{{ false }}"><span style="flex: none; width: 46px; height: 46px; border-radius: 15px; background: {{ r.tile }}; color: {{ r.tone }}; display: grid; place-items: center"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ r.icon }}"/></svg></span></sc-if>
+<div style="flex: 1; min-width: 0; padding: 9px 0"><div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 17px; font-weight: 600"><span>{{ r.name }}</span><span style="white-space: nowrap; font-weight: 700; color: {{ r.ac }}">{{ r.amt }}</span></div>
+<sc-if value="{{ r.bar }}" hint-placeholder-val="{{ false }}"><div style="height: 9px; border-radius: 5px; background: var(--line); margin: 7px 0 5px; overflow: hidden"><div class="grow" style="height: 100%; width: {{ r.bar }}; border-radius: 5px; background: {{ r.c }}; transform-origin: left; transition: width .6s cubic-bezier(.2,.9,.25,1)"></div></div></sc-if>
+<sc-if value="{{ r.sub }}" hint-placeholder-val="{{ true }}"><span style="display: block; font-size: 14px; font-weight: 500; opacity: .78">{{ r.sub }}</span></sc-if></div>
+</div>
+</sc-for>
+</section>
+</sc-for>
+<sc-if value="{{ addLabel }}" hint-placeholder-val="{{ false }}"><button class="rise" style="width: 100%; height: 54px; margin-top: 16px; border-radius: 27px; background: var(--tint); color: var(--ink); font-size: 17px; font-weight: 700">{{ addLabel }}</button></sc-if>
+</div>
+</div>
+
+<div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: -24px; height: 200px; z-index: 1; pointer-events: none; background: linear-gradient(transparent, var(--page) 78%)"></div>
+
+<div style="position: absolute; left: 14px; right: 14px; z-index: 2; bottom: 168px; display: flex; gap: 8px; justify-content: center">
+<sc-if value="{{ quick }}" hint-placeholder-val="{{ false }}"><sc-for list="{{ usual }}" as="u" hint-placeholder-count="3"><button class="pop" onClick="{{ u.go }}" style="height: 48px; padding: 0 16px; border-radius: 24px; background: var(--card); box-shadow: var(--sh); font-size: 15px; font-weight: 600; animation-delay: {{ u.d }}">{{ u.t }}</button></sc-for></sc-if>
+<sc-if value="{{ peek }}" hint-placeholder-val="{{ false }}"><span class="pop" style="height: 40px; padding: 0 16px; border-radius: 20px; background: var(--tint); display: flex; align-items: center; font-size: 15px; font-weight: 700">{{ peek }}</span></sc-if>
+<sc-if value="{{ snack }}" hint-placeholder-val="{{ false }}"><div class="pop" role="status" style="flex: 1; height: 52px; border-radius: 26px; background: #10201A; color: #FFFFFF; display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 22px; font-size: 16px; font-weight: 500">Saved.<button onClick="{{ undo }}" style="height: 48px; padding: 0 16px; font-weight: 700; color: #8FE0B4">Undo</button></div></sc-if>
+</div>
+
+<div style="position: absolute; left: 16px; right: 16px; bottom: 96px; z-index: 2; height: 60px; box-sizing: border-box; padding: 6px; display: flex; gap: 6px; align-items: center; background: var(--card); border-radius: 22px; box-shadow: var(--lift); transform: {{ logT }}; transition: {{ logTr }}">
+<button onClick="{{ plus }}" aria-label="Usual entries" aria-expanded="{{ quick }}" style="flex: none; width: 48px; height: 48px; border-radius: 16px; background: var(--tint); display: grid; place-items: center"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" style="transition: transform .35s cubic-bezier(.3,1.5,.5,1); transform: {{ plusR }}"><path d="M12 5v14M5 12h14"/></svg></button>
+<input aria-label="Log anything" value="{{ text }}" onChange="{{ typed }}" onKeyDown="{{ key }}" style="flex: 1; min-width: 0; height: 48px; font-size: 16px; font-weight: 500; padding: 0 6px; outline-offset: -2px; border-radius: 16px">
+<button onClick="{{ send }}" aria-label="Check this entry" style="flex: none; width: 48px; height: 48px; border-radius: 16px; background: var(--main); color: var(--on); display: grid; place-items: center"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+</div>
+
+<nav aria-label="Main" onPointerDown="{{ navDown }}" onPointerMove="{{ navMove }}" onPointerUp="{{ navUp }}" onPointerCancel="{{ navUp }}" style="position: absolute; left: 16px; right: 16px; bottom: 16px; z-index: 2; height: 70px; box-sizing: border-box; padding: 6px; background: var(--card); border-radius: 24px; box-shadow: var(--lift); touch-action: none; user-select: none; cursor: grab; transform: {{ navT }}; transition: {{ navTr }}">
+<div style="position: relative; display: flex; height: 100%"><span aria-hidden="true" style="position: absolute; top: 0; bottom: 0; left: 0; width: 25%; border-radius: 18px; background: var(--tint); transition: transform .42s cubic-bezier(.3,1.25,.5,1); transform: {{ tabX }}"></span>
+<sc-for list="{{ tabs }}" as="t" hint-placeholder-count="4"><button onClick="{{ t.go }}" aria-current="{{ t.cur }}" style="position: relative; flex: 1; height: 58px; border-radius: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 13px; font-weight: 600; color: {{ t.c }}"><svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ t.icon }}"/></svg>{{ t.name }}</button></sc-for></div>
+</nav>
+
+<sc-if value="{{ sheet }}" hint-placeholder-val="{{ false }}">
+<button class="fade" onClick="{{ close }}" aria-label="Close" style="position: absolute; inset: 0; width: 100%; background: rgba(4,20,14,.5); transform: none; z-index: 3"></button>
+<section class="up" aria-label="Check before saving" style="position: absolute; left: 0; right: 0; z-index: 4; bottom: 0; background: var(--card); border-radius: 32px 32px 0 0; border-top: 8px solid #C9D3D0; padding: 22px 20px 26px">
+<div style="font-size: 17px; font-weight: 600; color: var(--soft)">{{ dName }}</div>
+<div style="font-size: 52px; font-weight: 700; letter-spacing: -1.6px; line-height: 1.15">{{ dAmt }}</div>
+<h2 style="margin: 16px 0 8px; font-size: 15px; font-weight: 600; color: var(--soft)">Category</h2>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px"><sc-for list="{{ cats }}" as="c" hint-placeholder-count="8"><button onClick="{{ c.go }}" aria-pressed="{{ c.on }}" style="height: 72px; border-radius: 18px; background: {{ c.bg }}; color: {{ c.fg }}; box-shadow: {{ c.ring }}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 13px; font-weight: 600"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ c.icon }}"/></svg>{{ c.name }}</button></sc-for></div>
+<h2 style="margin: 16px 0 8px; font-size: 15px; font-weight: 600; color: var(--soft)">Paid from</h2>
+<div style="display: flex; gap: 8px"><sc-for list="{{ froms }}" as="c" hint-placeholder-count="3"><button onClick="{{ c.go }}" aria-pressed="{{ c.on }}" style="flex: 1; height: 48px; border-radius: 24px; background: {{ c.bg }}; box-shadow: {{ c.ring }}; font-size: 16px; font-weight: 600">{{ c.name }}</button></sc-for></div>
+<button onClick="{{ save }}" disabled="{{ cantSave }}" style="width: 100%; height: 56px; margin-top: 20px; border-radius: 28px; background: var(--main); color: var(--on); font-size: 18px; font-weight: 700; opacity: {{ saveO }}">{{ saveLabel }}</button>
+</section>
+</sc-if>
+
+<sc-if value="{{ coin }}" hint-placeholder-val="{{ false }}"><span class="cx" aria-hidden="true" style="position: absolute; z-index: 5; left: 326px; top: 744px; pointer-events: none"><span class="cy" style="width: 36px; height: 36px; border-radius: 50%; background: #E2BE6A; border: 3px solid #B08A35; box-sizing: border-box; color: #5B4310; display: grid; place-items: center; font-size: 18px; font-weight: 800">₱</span></span></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"day":{"editor":"enum","options":["usual","short"],"default":"usual"},"show":{"editor":"enum","options":["home","sum","log","accounts","budgets","upcoming","goals","utang","history"],"default":"home"},"$preview":{"width":412,"height":894}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.C = {
+      Food: { c: '#E08A2E', cap: 4000, used: 1120, i: 'M7 3v6a2.5 2.5 0 0 0 5 0V3M9.500 11.500V21M17 21V3c-2 1.500-3 4-3 8h3' },
+      Transport: { c: '#3B82C4', cap: 1500, used: 360, i: 'M5 17V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v11zM5 11.500h14M8 17v3M16 17v3' },
+      Bills: { c: '#7C62C9', i: 'M13 3 5 14h6l-1 7 8-11h-6z' },
+      Home: { c: '#8E7454', i: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z' },
+      Family: { c: '#D8607F', i: 'M12 20s-7.500-4.600-7.500-10A4 4 0 0 1 12 7.800 4 4 0 0 1 19.500 10c0 5.400-7.500 10-7.500 10z' },
+      Health: { c: '#2AA198', cap: 500, used: 150, i: 'M9 4h6v5h5v6h-5v5H9v-5H4V9h5z' },
+      Shopping: { c: '#C2569E', cap: 1000, used: 1250, i: 'M6 8h12l1 12H5zM9 10V7a3 3 0 0 1 6 0v3' },
+      Fun: { c: '#C99A12', cap: 800, used: 0, i: 'M12 4l2.400 5 5.600.700-4.100 3.800 1.100 5.500L12 16.300 7 19l1.100-5.500L4 9.700 9.600 9z' }
+    };
+    this.words = { coffee: 'Food', kape: 'Food', lunch: 'Food', dinner: 'Food', grocer: 'Food', milk: 'Food', jeep: 'Transport', grab: 'Transport', bus: 'Transport', gas: 'Transport', load: 'Bills', kuryente: 'Bills', netflix: 'Fun', movie: 'Fun', shirt: 'Shopping', shoes: 'Shopping', gamot: 'Health', padala: 'Family' };
+    this.state = { tab: 0, seg: 0, k: 0, open: false, quick: false, text: '', draft: null, added: [], snack: false, coin: false, drag: null, clip: 'idle', note: '', n: this.safe([]), ...({ sum: { open: true }, log: { draft: this.read('coffee 80') }, accounts: { tab: 1 }, budgets: { tab: 2 }, upcoming: { tab: 2, seg: 1 }, goals: { tab: 2, seg: 2 }, utang: { tab: 2, seg: 3 }, history: { tab: 3 } }[(props && props.show) || 'home'] || {}) };
+  }
+  isShort() { return (this.props.day ?? 'usual') === 'short'; }
+  sum(a) { return a.reduce((t, e) => t + e.amt, 0); }
+  safe(a) { return (this.isShort() ? 8000 : 14000) - 10000 - this.sum(a); }
+  still() { return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  componentDidMount() { this.count(0, this.state.n, 1000); }
+  componentDidUpdate(prev) { if (prev.day !== this.props.day) this.count(this.state.n, this.safe(this.state.added), 600); }
+  componentWillUnmount() { cancelAnimationFrame(this.raf); clearTimeout(this.t1); clearTimeout(this.t2); clearTimeout(this.t3); }
+  count(from, to, ms) {
+    cancelAnimationFrame(this.raf);
+    if (this.still()) { this.setState({ n: to }); return; }
+    const t0 = performance.now();
+    const step = (t) => {
+      const p = Math.min(1, Math.max(0, (t - t0) / ms));
+      this.setState({ n: Math.round(from + (to - from) * (1 - Math.pow(1 - p, 4))) });
+      if (p < 1) this.raf = requestAnimationFrame(step);
+    };
+    this.raf = requestAnimationFrame(step);
+  }
+  pull(d, limit) { const x = Math.abs(d); return Math.sign(d) * (1 - 1 / (x * 0.55 / limit + 1)) * limit; }
+  navDown(e) { this.grab = { x: e.clientX, y: e.clientY }; this.skip = false; }
+  navMove(e) {
+    if (!this.grab) return;
+    const x = e.clientX - this.grab.x, y = e.clientY - this.grab.y;
+    if (!this.skip) {
+      if (Math.hypot(x, y) < 6) return;
+      this.skip = true;
+      if (e.currentTarget.setPointerCapture) e.currentTarget.setPointerCapture(e.pointerId);
+    }
+    this.setState({ drag: { x: this.pull(x, 26), y: this.pull(y, 22) } });
+  }
+  navUp() { this.grab = null; setTimeout(() => { this.skip = false; }, 0); if (this.state.drag) this.setState({ drag: null }); }
+  read(text) {
+    const m = text.match(/(\d[\d,]*(?:\.\d+)?)\s*(k\b)?/i);
+    if (!m) return null;
+    const amt = Math.round(parseFloat(m[1].replace(/,/g, '')) * (m[2] ? 1000 : 1));
+    if (!amt || amt > 999999) return null;
+    const name = text.replace(m[0], ' ').replace(/[₱]/g, '').trim().replace(/\s+/g, ' ') || 'Expense';
+    const hit = Object.keys(this.words).find((w) => name.toLowerCase().includes(w));
+    return { name: name[0].toUpperCase() + name.slice(1), amt, cat: hit ? this.words[hit] : '', from: 'Cash' };
+  }
+  check(text) { const d = this.read(text); if (d) this.setState({ draft: d, quick: false, snack: false }); }
+  save() {
+    const d = this.state.draft;
+    if (!d || !d.cat) return;
+    const added = [{ ...d, id: Date.now() }, ...this.state.added];
+    const home = this.state.tab === 0, fly = home && !this.still(), c = this.C[d.cat];
+    const left = c.cap ? c.cap - c.used - this.sum(added.filter((e) => e.cat === d.cat)) : null;
+    const note = left === null ? 'Noted!' : left < 0 ? 'Noted. ' + this.p(-left) + ' over na sa ' + d.cat + '.' : 'Noted. ' + this.p(left) + ' na lang sa ' + d.cat + ' budget.';
+    if (home && this.scr) this.scr.scrollTop = 0;
+    this.setState({ draft: null, text: '', coin: fly, added, snack: true });
+    clearTimeout(this.t1); clearTimeout(this.t2); clearTimeout(this.t3);
+    this.t1 = setTimeout(() => { this.setState({ coin: false, clip: 'logged', note }); this.count(this.state.n, this.safe(added), 700); }, fly ? 640 : 0);
+    this.t2 = setTimeout(() => this.setState({ clip: 'idle' }), 2900);
+    this.t3 = setTimeout(() => this.setState({ snack: false }), 6000);
+  }
+  undo() {
+    const added = this.state.added.slice(1);
+    clearTimeout(this.t1); clearTimeout(this.t2); clearTimeout(this.t3);
+    this.setState({ added, snack: false, coin: false, clip: 'idle', note: '' });
+    this.count(this.state.n, this.safe(added), 500);
+  }
+  p(n) { return '₱' + Math.abs(n).toLocaleString('en-US'); }
+  go(tab) { if (this.scr) this.scr.scrollTop = 0; this.setState({ tab, k: this.state.k + 1, open: false, quick: false }); }
+  renderVals() {
+    const s = this.state, C = this.C, p = (n) => this.p(n), short = this.isShort(), dark = !!(this.props.dark ?? false);
+    const extra = this.sum(s.added), real = this.safe(s.added), neg = (n) => '−' + p(n);
+    const tone = (c) => ({ c, tile: 'color-mix(in srgb, ' + c + ' 17%, var(--card))', tone: 'color-mix(in srgb, ' + c + ' 62%, var(--ink))' });
+    const row = (cat, name, sub, amt, more) => ({ ...tone(C[cat].c), icon: C[cat].i, day: '', name, sub, amt: neg(amt), ac: 'inherit', bar: '', cls: '', ...more });
+    const due = (day, cat, name, sub, amt, more) => ({ ...row(cat, name, sub, amt), icon: '', mon: 'Jan', day, ...more });
+    const card = (title, total, rows, more) => ({ title, total, rows, bg: 'var(--card)', fg: 'var(--ink)', ...more });
+    const mine = s.added.map((e) => row(e.cat, e.name, e.cat + ', ' + e.from, e.amt, { cls: 'fresh' }));
+    const today = [...mine, row('Food', 'Lunch', 'Food, GCash', 120), row('Food', 'Coffee', 'Food, Cash', 80), row('Transport', 'Jeep', 'Transport, Cash', 26)];
+    const used = (k) => C[k].used + this.sum(s.added.filter((e) => e.cat === k));
+    const bud = ['Shopping', 'Food', 'Transport', 'Health', 'Fun'].map((k) => {
+      const u = used(k), left = C[k].cap - u;
+      return row(k, k, p(u) + ' of ' + p(C[k].cap), 0, { amt: left < 0 ? p(left) + ' over' : p(left) + ' left', ac: left < 0 ? 'var(--bad)' : 'inherit', c: left < 0 ? '#C4503B' : C[k].c, bar: (u ? Math.max(2, Math.min(100, u / C[k].cap * 100)) : 0) + '%' });
+    });
+    const budLeft = 7800 - ['Shopping', 'Food', 'Transport', 'Health', 'Fun'].reduce((t, k) => t + used(k), 0);
+    const plan = [
+      [card('January', p(budLeft) + (budLeft < 0 ? ' over' : ' left'), bud)],
+      [card('Before payday', '−₱7,000', [due(8, 'Bills', 'Electricity', 'Tomorrow', 2100), due(10, 'Family', 'Padala kay Mama', '', 2000), due(12, 'Bills', 'Internet', '', 1500), due(13, 'Bills', 'Water', '', 400), due(14, 'Bills', 'Phone plan', '', 1000)]),
+        card('Payday', '8 days', [due(15, 'Bills', 'Sweldo', 'Counts once you confirm it', 0, { amt: '+₱18,000', tile: '#E2BE6A', tone: '#4A360B' })], { bg: 'var(--hero)', fg: '#FFFFFF' }),
+        card('After payday', '−₱7,500', [due(16, 'Fun', 'Paluwagan', '', 500), due(20, 'Transport', 'BPI card', 'Already held back, not in this total', 1500), due(25, 'Family', 'Ate Liza, utang', '', 1000), due(28, 'Home', 'Rent', '', 6000)])],
+      [card('Goals', '₱1,000 set aside', [row('Health', 'Emergency fund', '₱9,300 to go, of ₱10,000', 0, { amt: '₱700', bar: '7%' }), row('Fun', 'Boracay', '₱7,700 to go, of ₱8,000', 0, { amt: '₱300', bar: '3.75%' })])],
+      [card('I owe', '₱3,000', [row('Family', 'Ate Liza', 'Next: ₱1,000 on Jan 25', 0, { amt: '₱3,000' })]), card('Owed to me', '₱1,000', [row('Transport', 'Marco', 'Not counted until paid', 0, { amt: '₱1,000' })]), card('Paluwagan', '', [row('Fun', 'Office group', '₱500 each time, next on Jan 16', 0, { amt: '₱1,500 in' })])]
+    ][s.seg];
+    const cards = [
+      [card('Next due', '', [due(8, 'Bills', 'Electricity', 'Tomorrow', 2100), due(10, 'Family', 'Padala kay Mama', 'In 3 days', 2000), due(12, 'Bills', 'Internet', 'In 5 days', 1500)]), card('Today', neg(226 + extra), today)],
+      [card('Credit card', '', [due(20, 'Transport', 'BPI card', 'Due Jan 20', 0, { amt: '₱1,500 due' })]), card('People', '', [row('Family', 'Ate Liza', 'I owe', 0, { amt: '₱3,000' }), row('Transport', 'Marco', 'Owes me', 0, { amt: '₱1,000' }), row('Fun', 'Office group', 'Paluwagan', 0, { amt: '₱1,500' })])],
+      plan,
+      [card('Today', neg(226 + extra), today), card('Yesterday', '−₱640', [row('Food', 'Groceries', 'Food, BPI', 640)]), card('Tuesday, January 5', '−₱214', [row('Transport', 'Grab', 'Transport, GCash', 214)]), card('Monday, January 4', '−₱280', [row('Food', 'Dinner', 'Food, Cash', 280)]), card('Sunday, January 3', '−₱150', [row('Health', 'Vitamins', 'Health, GCash', 150)]), card('Saturday, January 2', '−₱1,370', [row('Shopping', 'Shoes', 'Shopping, BPI', 1250), row('Transport', 'Bus', 'Transport, Cash', 120)])]
+    ][s.tab].map((k, i) => ({ ...k, d: 60 + i * 70 + 'ms' }));
+    const from = (a) => this.sum(s.added.filter((e) => e.from === a));
+    const own = (short ? 33000 : 39000) - extra, money = (short ? 8000 : 14000) - extra;
+    const off = [['Bills before Jan 15', 5000, '#B9A6F2'], ['Family before Jan 15', 2000, '#F4A3B8'], ['Card spending to pay', 1500, '#8FC1EE'], ['Set aside for goals', 1000, '#F0CF7A'], ['Cushion', 500, '#C9D3D0']];
+    const parts = [...off.map(([name, v, c], i) => ({ v, c, d: 80 + i * 60 + 'ms' })), { v: Math.max(0, real), c: '#7FE0AE', d: '380ms' }];
+    const sums = [{ name: 'Money for spending', t: p(money), c: 'transparent' }, ...off.map(([name, v, c]) => ({ name, t: neg(v), c })), { name: real < 0 ? 'Short' : 'Safe to spend', t: (real < 0 ? '−' : '') + p(real), c: real < 0 ? 'transparent' : '#7FE0AE' }].map((r, i, a) => ({ ...r, w: i === 0 || i === a.length - 1 ? 700 : 500, d: 60 + i * 55 + 'ms' }));
+    const blob = { idle: '2fa03666a7182e564c840f4d6da0f83d', logged: 'f18d31aa448af85c62b2d753ebc8c737', quiet: '53e6084dab3db7ec6fd476c6b6a08074', idleStill: 'a8a592400ab82c9ca3b38e0cd34e9a88', quietStill: '0b80e2cefedbd683e4b975c01b6f7dfb' };
+    const frog = this.still() ? (short ? blob.quietStill : blob.idleStill) : short ? blob.quiet : blob[s.clip];
+    const seen = s.text && !s.draft ? this.read(s.text) : null, d = s.draft;
+    const pick = (on, c) => ({ on, bg: on ? 'color-mix(in srgb, ' + c + ' 20%, var(--card))' : 'var(--page)', fg: on ? 'color-mix(in srgb, ' + c + ' 55%, var(--ink))' : 'var(--soft)', ring: on ? 'inset 0 0 0 2px ' + c : 'none' });
+    const spend = [0, 1370, 150, 280, 214, 640, 226 + extra], top = Math.max(1400, ...spend);
+    const n = s.n;
+    return {
+      rootClass: 'gc' + (dark ? ' dark' : ''), paneClass: s.k % 2 ? 'kb' : 'ka', scrRef: (el) => { this.scr = el; },
+      isHome: s.tab === 0, isAccounts: s.tab === 1, isPlan: s.tab === 2, isHistory: s.tab === 3,
+      frog: '/_blob/' + frog, line: s.note || (short ? 'Dahan-dahan muna. Unahin natin ang bills.' : 'Busog ako! ₱226 pa lang today. Kuryente na bukas.'),
+      open: s.open, toggle: () => this.setState({ open: !s.open }), openRows: s.open ? '1fr' : '0fr', openLabel: s.open ? 'Close' : 'See how', chev: s.open ? 'rotate(180deg)' : 'none',
+      ballL: s.open ? 'translate(-15px, 3px) rotate(-60deg)' : 'none', ballR: s.open ? 'translate(15px, 7px) rotate(60deg)' : 'none',
+      heroLabel: n < 0 ? 'Until payday' : 'Safe to spend', big: n < 0 ? p(n) + ' short' : p(n), bigSize: n < 0 ? '46px' : '62px',
+      per: n < 0 ? 'until Jan 15' : p(Math.floor(n / 8)) + ' a day until Jan 15', lasts: real < 0 ? 'Sweldo on Jan 15' : 'At your usual pace, lasts until Jan ' + (7 + Math.floor(real / 400)),
+      days: [1, 2, 3, 4, 5, 6, 7], parts, sums, cards,
+      net: p(own - 4500), own: p(own), ownV: own,
+      purses: [['Cash', 'For spending', 1850 - from('Cash'), '#2F7345'], ['GCash', 'For spending', 3150 - from('GCash'), '#2B5C8A'], ['BPI', 'For spending', (short ? 3000 : 9000) - from('BPI'), '#8A3B46'], ['MariBank', 'Savings', 22500, '#9A5420']].map(([name, kind, b, c], i) => ({ name, kind, bal: (b < 0 ? '−' : '') + p(b), c, d: 60 + i * 60 + 'ms' })),
+      segX: 'translateX(' + s.seg * 91 + 'px)', segs: ['Budgets', 'Upcoming', 'Goals', 'Utang'].map((name, i) => ({ name, on: s.seg === i, c: s.seg === i ? 'var(--on)' : 'var(--soft)', go: () => this.setState({ seg: i, k: s.k + 1 }) })),
+      addLabel: s.tab === 2 ? ['Add a budget', 'Add a bill or payday', 'Add a goal', 'Add utang or paluwagan'][s.seg] : '',
+      spent: p(2880 + extra), week: spend.map((v, i) => ({ n: i + 1, h: Math.max(4, v / top * 88) + 'px', c: i === 6 ? 'var(--main)' : 'var(--tint)' })),
+      quick: s.quick, plus: () => this.setState({ quick: !s.quick, snack: false }), plusR: s.quick ? 'rotate(135deg)' : 'none',
+      usual: ['Coffee 80', 'Lunch 120', 'Jeep 26'].map((t, i) => ({ t, d: i * 45 + 'ms', go: () => this.check(t) })),
+      text: s.text, typed: (e) => this.setState({ text: e.target.value, quick: false }), key: (e) => { if (e.key === 'Enter') this.check(s.text); }, send: () => this.check(s.text),
+      peek: !s.quick && !s.snack && seen ? p(seen.amt) + (seen.cat ? '  ' + seen.cat : '') : '',
+      snack: s.snack, undo: () => this.undo(), coin: s.coin,
+      tabX: 'translateX(' + s.tab * 100 + '%)', tabs: [['Home', C.Home.i], ['Accounts', 'M4 8V6.500A1.500 1.500 0 0 1 5.500 5H17v3M4 8h15a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM16 13.500h.01'], ['Plan', 'M4 6.500l1.500 1.500L8 5M12 6.500h8M4 12.500l1.500 1.500L8 11M12 12.500h8M4 18.500l1.500 1.500L8 17M12 18.500h8'], ['History', 'M12 4a8 8 0 1 1-7.400 5M4 4.500V9h4.500M12 8v4.500l3 2']].map(([name, icon], i) => ({ name, icon, cur: s.tab === i ? 'page' : 'false', c: s.tab === i ? 'var(--ink)' : 'var(--soft)', go: () => { if (this.skip) { this.skip = false; return; } this.go(i); } })),
+      navDown: (e) => this.navDown(e), navMove: (e) => this.navMove(e), navUp: () => this.navUp(),
+      navT: s.drag ? 'translate(' + s.drag.x.toFixed(1) + 'px, ' + s.drag.y.toFixed(1) + 'px) scale(' + (1 + Math.abs(s.drag.x) / 1400).toFixed(4) + ', ' + (1 - Math.abs(s.drag.x) / 700).toFixed(4) + ')' : 'none',
+      navTr: s.drag ? 'none' : 'transform .6s cubic-bezier(.2,1.9,.35,1)',
+      logT: s.drag ? 'translate(' + (s.drag.x * 0.3).toFixed(1) + 'px, ' + (s.drag.y * 0.3).toFixed(1) + 'px)' : 'none',
+      logTr: s.drag ? 'none' : 'transform .7s cubic-bezier(.2,1.7,.35,1)',
+      sheet: !!d, close: () => this.setState({ draft: null }), dName: d ? d.name : '', dAmt: d ? p(d.amt) : '',
+      cats: Object.keys(C).map((k) => ({ name: k, icon: C[k].i, ...pick(!!d && d.cat === k, C[k].c), go: () => this.setState({ draft: { ...d, cat: k } }) })),
+      froms: ['Cash', 'GCash', 'BPI'].map((k) => ({ name: k, ...pick(!!d && d.from === k, '#2F8449'), go: () => this.setState({ draft: { ...d, from: k } }) })),
+      save: () => this.save(), cantSave: !d || !d.cat, saveO: d && d.cat ? 1 : 0.55, saveLabel: d && d.cat ? 'Save' : 'Choose a category'
+    };
+  }
+}
+</script>
+</body>
+</html>

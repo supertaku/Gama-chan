@@ -33,29 +33,37 @@ Read this first, then only the parts of [SPEC.md](SPEC.md) that a task names. Ag
 | 6 | Accounts, entry form, History | `1969451` | yes |
 | 7 | Log anything bar, confirm card, category guess | `8494b1b` | yes |
 | 7b | Log bar extras | `13cb330` | yes, lighter review |
+| 8 | Bills, paydays, reminders, Sweldo Day | `da389ab`, fixes `ad93353` | read in full; **never built or tested** |
 | M | Mascot and his animations | `b3fdf59` | files checked; the owner approved his look and all 17 animations. Not tried on a phone yet |
 
 At `13cb330` all 318 tests pass (133 money engine, 185 app), the app builds, and it has no internet permission. The database is version 2.
+
+Task 8 came after that and has not been built. It moves the database to version 3; the first build writes `app/schemas/.../3.json`, which must be committed. No phone or emulator has version 3 yet, so tasks before the first build can add to the same step from 2 to 3.
 
 Not tried by hand yet: Undo of an edit, Undo of several entries at once, and the app with a screen reader. Tests cover the first two.
 
 ## Next
 
-1. **Task 8:** bills, paydays, reminders, Sweldo Day.
-2. Then 9, 10, 11, 12, 13, 14, 15 and 16, in the order of the table in `SPEC.md` section 7.
-
-Notes to read for task 8: `task-3-payday`, `task-5-database`, `task-6-screens` and `task-7b`.
+1. **Task L:** the new look on the screens that exist: colours, letters, cards, bottom bar with rubber band, motion. `SPEC.md` section 5 and `design/new-look/Main.dc.html`.
+2. Then 9, 10, 11, 12, 13, 14 and 15, in the order of the table in `SPEC.md` section 7.
+3. **One build,** all tests, and a test on the emulator. Start with the list at the end of `notes/task-8-bills-and-paydays-handover.md`.
+4. Task 16 on the phone.
 
 **Waiting for the owner**
 
 1. Should changes to an account have Undo? They have none now. Recommended: no, because an account can simply be edited again.
+2. Should a card's payment show in Upcoming by itself once the card has a due day? Recommended: yes, in task 9.
+3. Should "Savings" on Sweldo Day feed a savings goal? Recommended: yes, in task 11.
+4. Should reminders show amounts? Recommended: no, as now.
+5. Which other text to cut from the screens.
+6. Permission to download the Figtree font for task L.
 
 ## How we work
 
 - One planning and review session on Opus 5.6. Every build task is a fresh session on Sonnet 5.6 with a short brief that names only the spec sections and notes it needs. The mascot art was the one build task on Opus.
 - One build session at a time in the project folder. While it works, the planning session only reads.
 - One task, one commit. A build session never edits `SPEC.md` or `DECISIONS.md`; it reports open questions.
-- A build session's report is not proof. The planning session runs all the tests and the build before calling a task done. Full code review for tasks that touch money or saved data (8, 9, 10, 14); a lighter one for the rest.
+- A build session's report is not proof. Until the one build at the end, the planning session can only read the code, and a task counts as written, not done. Full code review for tasks that touch money or saved data (8, 9, 10, 14); a lighter one for the rest.
 - Pushing to GitHub needs the owner's yes each time.
 - The repository is public: no personal details, machine paths or real amounts in any commit.
 - Each build session leaves a short hand-over note in `notes/`.
