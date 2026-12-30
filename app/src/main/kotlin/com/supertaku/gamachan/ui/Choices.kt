@@ -133,6 +133,8 @@ private fun CategoryOption(name: String, selected: Boolean, onClick: () -> Unit,
     val card = MaterialTheme.colorScheme.surfaceContainer
     val page = MaterialTheme.colorScheme.background
     val color = if (selected) look.color.copy(alpha = 0.2f).compositeOver(card) else page
+    // Only the one picked has its own colour, so that it stands out among the others.
+    val onColor = if (selected) look.onTile() else MaterialTheme.colorScheme.onSurfaceVariant
     val touch = remember { MutableInteractionSource() }
     val picked = playedWhen(selected)
 
@@ -157,12 +159,12 @@ private fun CategoryOption(name: String, selected: Boolean, onClick: () -> Unit,
                 scaleX = size
                 scaleY = size
             },
-            tint = look.onTile(),
+            tint = onColor,
         )
         Text(
             name,
             style = MaterialTheme.typography.labelMedium,
-            color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+            color = onColor,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
         )

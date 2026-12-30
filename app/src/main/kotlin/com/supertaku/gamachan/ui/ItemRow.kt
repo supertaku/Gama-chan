@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.supertaku.gamachan.ui.theme.CategoryLook
 import java.time.LocalDate
 import java.time.format.TextStyle
@@ -42,7 +43,7 @@ fun CategoryLook.tile(): Color = color.copy(alpha = 0.17f).compositeOver(Materia
 
 /** What is drawn on that tile: the colour, darker in light mode and lighter in dark. */
 @Composable
-fun CategoryLook.onTile(): Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f).compositeOver(color)
+fun CategoryLook.onTile(): Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f).compositeOver(color)
 
 /** The icon of a category. It says nothing by itself: the name stands beside it. */
 @Composable
@@ -86,6 +87,7 @@ fun ItemRow(
     noteColor: Color = softer(),
     tile: @Composable () -> Unit,
 ) {
+    val line = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp)
     Row(
         modifier
             .fillMaxWidth()
@@ -102,14 +104,14 @@ fun ItemRow(
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(
                     name,
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = line,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(end = 10.dp),
                 )
                 if (amount.isNotEmpty()) {
                     Text(
                         amount,
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = line,
                         fontWeight = FontWeight.Bold,
                         color = amountColor,
                     )
