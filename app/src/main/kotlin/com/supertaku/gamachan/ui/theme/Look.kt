@@ -27,12 +27,12 @@ internal val LightLook = Look(
     hero = Pine,
     cardEdge = Color.Transparent,
     cardShadows = listOf(
-        Shadow(radius = 28.dp, color = Color(0x1407211A), offset = DpOffset(0.dp, 12.dp)),
+        Shadow(radius = 30.dp, color = Color(0x1407211A), offset = DpOffset(0.dp, 12.dp)),
         Shadow(radius = 2.dp, color = Color(0x0D07211A), offset = DpOffset(0.dp, 1.dp)),
     ),
     barEdge = Color(0x0D07211A),
     barShadows = listOf(
-        Shadow(radius = 34.dp, color = Color(0x2E07211A), offset = DpOffset(0.dp, 16.dp)),
+        Shadow(radius = 36.dp, color = Color(0x2E07211A), offset = DpOffset(0.dp, 16.dp)),
         Shadow(radius = 8.dp, color = Color(0x1407211A), offset = DpOffset(0.dp, 3.dp)),
     ),
 )
@@ -42,7 +42,7 @@ internal val DarkLook = Look(
     cardEdge = Color(0xFF1F2D27),
     cardShadows = emptyList(),
     barEdge = Color(0xFF2C3F36),
-    barShadows = listOf(Shadow(radius = 34.dp, color = Color(0x8C000000), offset = DpOffset(0.dp, 16.dp))),
+    barShadows = listOf(Shadow(radius = 36.dp, color = Color(0x8C000000), offset = DpOffset(0.dp, 16.dp))),
 )
 
 val LocalLook = staticCompositionLocalOf { LightLook }
@@ -76,5 +76,27 @@ enum class CategoryLook(val color: Color, @DrawableRes val icon: Int) {
 
 private val PURSES = listOf(Color(0xFF2F7345), Color(0xFF2B5C8A), Color(0xFF8A3B46), Color(0xFF9A5420))
 
+/** The starting categories take the first ids, so this is the one of the first account. */
+private const val FIRST_ACCOUNT = 10L
+
 /** An account's purse colour. It comes from the id, which never changes, so neither does the colour. */
-fun purseColor(accountId: Long): Color = PURSES[accountId.mod(PURSES.size)]
+fun purseColor(accountId: Long): Color = PURSES[(accountId - FIRST_ACCOUNT).mod(PURSES.size)]
+
+/** The colour of a card's date and of who owes me, and of whom I owe. */
+val CardLook = CategoryLook.TRANSPORT
+val OwedToMeLook = CategoryLook.TRANSPORT
+val IOweLook = CategoryLook.FAMILY
+
+/** The colour and icon of a goal, found by a word in its name. Any other is a star. */
+fun goalLook(name: String): CategoryLook {
+    val said = name.lowercase().split(Regex("[^a-z]+")).toSet()
+    return GOAL_WORDS.entries.find { (_, words) -> words.any { it in said } }?.key ?: CategoryLook.FUN
+}
+
+private val GOAL_WORDS = mapOf(
+    CategoryLook.HEALTH to listOf("emergency", "health", "medical", "hospital", "gamot"),
+    CategoryLook.HOME to listOf("house", "home", "bahay", "condo", "rent"),
+    CategoryLook.TRANSPORT to listOf("car", "motor", "bike", "kotse"),
+    CategoryLook.SHOPPING to listOf("phone", "laptop", "shoes", "gadget"),
+    CategoryLook.FAMILY to listOf("wedding", "family", "baby", "gift", "kasal"),
+)

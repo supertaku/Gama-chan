@@ -56,9 +56,9 @@ class LinesTest {
 
     @Test
     fun theLinesOfTheSpec() {
-        assertEquals("Busog ako! ₱226.00 pa lang today. Kuryente na bukas.", lines().say(comfortable).line)
+        assertEquals("Busog ako! ₱226 pa lang today. Kuryente na bukas.", lines().say(comfortable).line)
         assertEquals(
-            "Dahan-dahan muna. ₱226.00 na today. Kuryente na bukas.",
+            "Dahan-dahan muna. ₱226 na today. Kuryente na bukas.",
             lines().say(comfortable.copy(feel = Feel.TIGHT)).line,
         )
         assertEquals("Dahan-dahan muna. Unahin natin ang bills.", lines().say(Mood.Short).line)
@@ -67,11 +67,11 @@ class LinesTest {
             lines().say(Mood.BillsSoon(3, TODAY.plusDays(2))).line,
         )
         assertEquals(
-            "Aray ko poo! ₱2,400.00 sa Shopping. ₱310.00 a day pa rin tayo hanggang Jan 15.",
+            "Aray ko poo! ₱2,400 sa Shopping. ₱310 a day pa rin tayo hanggang Jan 15.",
             lines().say(reactions[0]).line,
         )
-        assertEquals("Kaeru! Bumalik ang ₱1,000.00.", lines().say(reactions[1]).line)
-        assertEquals("Noted. ₱180.00 na lang sa Food budget.", lines().say(reactions[7]).line)
+        assertEquals("Kaeru! Bumalik ang ₱1,000.", lines().say(reactions[1]).line)
+        assertEquals("Noted. ₱180 na lang sa Food budget.", lines().say(reactions[7]).line)
         assertEquals("Sweldo Day! Hatiin na natin?", lines().say(Reaction.PayArrived).line)
         assertEquals("Welcome back! I-type lang ang balances, tuloy tayo.", lines().say(Reaction.BackAfterGap).line)
     }
@@ -91,13 +91,13 @@ class LinesTest {
     @Test
     fun mutedHeStillSaysTheUsefulPart() {
         val muted = lines(jokes = false)
-        assertEquals("₱226.00 pa lang today. Kuryente na bukas.", muted.say(comfortable).line)
+        assertEquals("₱226 pa lang today. Kuryente na bukas.", muted.say(comfortable).line)
         assertEquals(
-            "₱2,400.00 sa Shopping. ₱310.00 a day pa rin tayo hanggang Jan 15.",
+            "₱2,400 sa Shopping. ₱310 a day pa rin tayo hanggang Jan 15.",
             muted.say(reactions[0]).line,
         )
         assertEquals(Clip.ENTRY_LOGGED, muted.say(reactions[0]).clip)
-        assertEquals("Noted. Bumalik ang ₱1,000.00.", muted.say(reactions[1]).line)
+        assertEquals("Noted. Bumalik ang ₱1,000.", muted.say(reactions[1]).line)
         val jokes = listOf("Aray", "Kaeru", "Busog", "bulsa", "Kampante", "Sweldo Day")
         assertEquals(emptyList<String>(), all(jokes = false).filter { line -> jokes.any { it in line } })
     }
@@ -105,10 +105,10 @@ class LinesTest {
     @Test
     fun aSeriousDayAndASeriousRefundAreNotJokedAbout() {
         assertEquals(
-            "₱226.00 pa lang today. Kuryente na bukas.",
+            "₱226 pa lang today. Kuryente na bukas.",
             lines().say(comfortable.copy(serious = true)).line,
         )
-        assertEquals("Noted. Bumalik ang ₱1,000.00.", lines().say(reactions[2]).line)
+        assertEquals("Noted. Bumalik ang ₱1,000.", lines().say(reactions[2]).line)
     }
 
     @Test

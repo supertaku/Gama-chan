@@ -1,5 +1,18 @@
 package com.supertaku.gamachan.home
 
+import com.supertaku.gamachan.ui.CoinInk
+import com.supertaku.gamachan.ui.oneLine
+import com.supertaku.gamachan.ui.wholePesos
+import com.supertaku.gamachan.ui.popIn
+import com.supertaku.gamachan.ui.stitched
+import com.supertaku.gamachan.ui.rimmed
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -81,9 +94,12 @@ import com.supertaku.gamachan.ui.theme.SettleEasing
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
-private val CardShape = RoundedCornerShape(30.dp)
+private val CORNER = 30.dp
+private val CardShape = RoundedCornerShape(CORNER)
 private val Rim = Color(0xFFA9B7B2)
 private val RimEdge = Color(0xFF5F716A)
+
+/** The peso sign on the coin of payday. */
 
 /** Small words on the dark green card. */
 private val PaleMint = Color(0xFFC4EAD5)
@@ -91,8 +107,11 @@ private val PaleMint = Color(0xFFC4EAD5)
 /** What is left at the end of the sum. */
 private val LeftGreen = Color(0xFF7FE0AE)
 
-/** How far the clasp stands above the card. */
-private val CLASP_ROOM = 24.dp
+/** Today, on the way to payday. */
+private val TodayMint = Color(0xFFBFE8D2)
+
+private val HeroShadow =
+    Shadow(radius = 36.dp, color = Color(0x42073022), offset = DpOffset(0.dp, 18.dp))
 
 /** More days than this until payday are too many to draw one by one. */
 private const val MOST_DAYS = 31L
@@ -112,14 +131,11 @@ internal fun SafeToSpendCard(home: Home, today: LocalDate, onAddPayDate: () -> U
         CompositionLocalProvider(LocalContentColor provides Color.White) {
             Column(
                 Modifier
-                    .padding(top = CLASP_ROOM)
                     .fillMaxWidth()
-                    .floating(CardShape, LocalLook.current.hero)
+                    .dropShadow(CardShape, HeroShadow)
+                    .rimmed(LocalLook.current.hero, CORNER, Rim, 9.dp, RimEdge)
                     .clip(CardShape)
-                    .drawBehind {
-                        drawRect(Rim, size = Size(size.width, 9.dp.toPx()))
-                        drawRect(RimEdge, Offset(0f, 9.dp.toPx()), Size(size.width, 1.dp.toPx()))
-                    },
+                    .padding(top = 9.dp),
             ) {
                 if (parts == null) {
                     NoPayday(onAddPayDate)
@@ -128,7 +144,7 @@ internal fun SafeToSpendCard(home: Home, today: LocalDate, onAddPayDate: () -> U
                     AnimatedVisibility(
                         open,
                         enter = if (motion) {
-                            expandVertically(tween(420, easing = SettleEasing)) + fadeIn(tween(300))
+                            expandVertically(tween(500, easing = SettleEasing))
                         } else {
                             EnterTransition.None
                         },
@@ -151,19 +167,24 @@ private fun Summary(home: Home, parts: SafeToSpendParts, today: LocalDate, open:
     val state = stringResource(if (open) R.string.sum_open else R.string.sum_closed)
     val payday = shortDay(parts.payday, today)
     val days = ChronoUnit.DAYS.between(today, parts.payday)
+    val guide = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp)
     Column(
         Modifier
             .fillMaxWidth()
             .clickable(role = Role.Button, onClick = onToggle)
             .semantics { stateDescription = state }
             .testTag("safe_to_spend")
-            .padding(start = 22.dp, top = 26.dp, end = 22.dp, bottom = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+            .padding(start = 24.dp, top = 20.dp, end = 24.dp, bottom = 22.dp),
     ) {
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        FlowRow(
+            Modifier.fillMaxWidth().padding(bottom = 2.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
                 stringResource(if (home.safe is SafeToSpend.Short) R.string.until_payday else R.string.safe_to_spend),
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold,
                 color = PaleMint,
                 modifier = Modifier.padding(end = 12.dp),
             )
@@ -172,17 +193,21 @@ private fun Summary(home: Home, parts: SafeToSpendParts, today: LocalDate, open:
         when (val safe = home.safe) {
             is SafeToSpend.Enough -> {
                 val exact = formatPesos(safe.amount)
-                Fitted(exact, MaterialTheme.typography.displayLarge) { CountingAmount(safe.amount, it) }
-                Text(stringResource(R.string.per_day, formatPesos(safe.perDay), payday))
+                Fitted(exact, MaterialTheme.typography.displayLarge) {
+                    CountingAmount(safe.amount, it, Modifier.oneLine(it.fontSize))
+                }
+                Text(stringResource(R.string.per_day, formatPesos(wholePesos(safe.perDay)), payday), Modifier.padding(top = 2.dp), style = guide)
             }
             is SafeToSpend.Short -> {
                 val short = stringResource(R.string.short_by, formatPesos(safe.amount))
-                Fitted(short, MaterialTheme.typography.displaySmall) { Text(short, style = it) }
-                Text(stringResource(R.string.until_day, payday))
+                Fitted(short, MaterialTheme.typography.displaySmall) {
+                    Text(short, Modifier.oneLine(it.fontSize), style = it)
+                }
+                Text(stringResource(R.string.until_day, payday), style = guide)
             }
             SafeToSpend.NoPayday -> {}
         }
-        DayTrack(days, Modifier.padding(top = 12.dp, bottom = 4.dp))
+        DayTrack(days, Modifier.padding(top = 18.dp, bottom = 8.dp))
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(
                 when (val pace = home.pace) {
@@ -207,16 +232,17 @@ private fun Summary(home: Home, parts: SafeToSpendParts, today: LocalDate, open:
 private fun SeeHow(open: Boolean) {
     val turn by animateFloatAsState(
         if (open) 180f else 0f,
-        if (LocalMotion.current) tween(320, easing = SettleEasing) else snap(),
+        if (LocalMotion.current) tween(400, easing = PopEasing) else snap(),
         label = "chevron",
     )
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             stringResource(if (open) R.string.close else R.string.see_how),
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.SemiBold,
             color = PaleMint,
         )
-        LiveIcon(LiveIcons.Chevron, { 1f }, PaleMint, Modifier.graphicsLayer { rotationZ = turn }, size = 18.dp)
+        LiveIcon(LiveIcons.Chevron, { 1f }, PaleMint, Modifier.graphicsLayer { rotationZ = turn }, size = 20.dp)
     }
 }
 
@@ -236,16 +262,34 @@ private fun Fitted(text: String, largest: TextStyle, content: @Composable (TextS
     }
 }
 
+/** Swells to 1 and back, slowly and over and over, or stays at 0 with animations turned off. */
+@Composable
+private fun heartbeat(): () -> Float {
+    if (!LocalMotion.current) return { 0f }
+    val beat = rememberInfiniteTransition(label = "today")
+        .animateFloat(0f, 1f, infiniteRepeatable(tween(1_200), RepeatMode.Reverse), label = "today")
+    return { beat.value }
+}
+
 /** Today, a mark for each day in between, and the coin of payday. The words under it say the same. */
 @Composable
 private fun DayTrack(days: Long, modifier: Modifier = Modifier) {
     Row(
         modifier.fillMaxWidth().clearAndSetSemantics {},
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Spacer(Modifier.size(12.dp).drawBehind { drawCircle(Color.White) })
-        val marks = if (days in 1..MOST_DAYS) days.toInt() else 1
+        val beat = heartbeat()
+        Spacer(
+            Modifier.size(12.dp).drawBehind {
+                val now = beat()
+                if (now > 0f) {
+                    drawCircle(TodayMint.copy(alpha = 0.22f * now), size.minDimension / 2 + 6.dp.toPx() * now)
+                }
+                drawCircle(TodayMint)
+            },
+        )
+        val marks = if (days in 1..MOST_DAYS) (days - 1).toInt().coerceAtLeast(1) else 1
         repeat(marks) {
             Spacer(
                 Modifier.weight(1f).height(6.dp).background(Color.White.copy(alpha = 0.24f), RoundedCornerShape(3.dp)),
@@ -254,7 +298,7 @@ private fun DayTrack(days: Long, modifier: Modifier = Modifier) {
         val sign = stringResource(R.string.peso_prefix)
         val measurer = rememberTextMeasurer()
         // A picture of a coin, so it does not grow with the letters.
-        val letter = MaterialTheme.typography.labelLarge.copy(color = OnGold)
+        val letter = MaterialTheme.typography.labelLarge.copy(color = CoinInk, fontWeight = FontWeight.ExtraBold)
         Spacer(
             Modifier.size(24.dp).drawBehind {
                 drawCircle(Gold)
@@ -272,33 +316,25 @@ private fun Sum(parts: SafeToSpendParts, today: LocalDate) {
     val lines = parts.lines()
     val payday = shortDay(parts.payday, today)
     Column(
-        Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, bottom = 22.dp).testTag("safe_sum"),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 20.dp).testTag("safe_sum"),
     ) {
-        Spacer(
-            Modifier.fillMaxWidth().height(1.dp).drawBehind {
-                drawLine(
-                    Color.White.copy(alpha = 0.34f),
-                    Offset.Zero,
-                    Offset(size.width, 0f),
-                    strokeWidth = 1.5.dp.toPx(),
-                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx())),
-                )
-            },
-        )
+        Spacer(Modifier.fillMaxWidth().height(2.dp).stitched(PaleMint.copy(alpha = 0.5f)))
+        Spacer(Modifier.height(16.dp))
         val pieces = lines.map { it.first.color to it.second } +
             listOfNotNull((LeftGreen to parts.left).takeIf { parts.left > 0 })
         Stacked(pieces)
-        SumLine(null, stringResource(R.string.sum_money), formatPesos(parts.money), "sum_money", strong = true)
-        lines.forEach { (part, amount) ->
+        Spacer(Modifier.height(10.dp))
+        SumLine(null, stringResource(R.string.sum_money), formatPesos(parts.money), "sum_money", 0, strong = true)
+        lines.forEachIndexed { index, (part, amount) ->
             val label = if (part.dated) stringResource(part.label, payday) else stringResource(part.label)
-            SumLine(part.color, label, formatPesos(-amount), "sum_${part.name.lowercase()}")
+            SumLine(part.color, label, formatPesos(-amount), "sum_${part.name.lowercase()}", index + 1)
         }
         SumLine(
             LeftGreen.takeIf { parts.left >= 0 },
             stringResource(if (parts.left < 0) R.string.sum_short else R.string.safe_to_spend),
             formatPesos(if (parts.left < 0) -parts.left else parts.left),
             "sum_left",
+            lines.size + 1,
             strong = true,
         )
     }
@@ -310,22 +346,30 @@ private fun Stacked(pieces: List<Pair<Color, Long>>) {
     val total = pieces.sumOf { it.second.toDouble() }
     if (total <= 0.0) return
     Spacer(
-        Modifier.fillMaxWidth().height(14.dp).clip(RoundedCornerShape(7.dp)).drawBehind {
+        Modifier.fillMaxWidth().height(14.dp).popIn().drawBehind {
+            val shown = pieces.filter { it.second > 0 }
+            val gap = 3.dp.toPx()
+            val room = size.width - gap * (shown.size - 1)
             var left = 0f
-            pieces.forEach { (color, amount) ->
-                val width = (size.width * (amount / total)).toFloat()
-                drawRect(color, Offset(left, 0f), Size(width, size.height))
-                left += width
+            shown.forEach { (color, amount) ->
+                val width = (room * (amount / total)).toFloat()
+                drawRoundRect(color, Offset(left, 0f), Size(width, size.height), CornerRadius(4.dp.toPx()))
+                left += width + gap
             }
         },
     )
 }
 
 @Composable
-private fun SumLine(color: Color?, label: String, amount: String, tag: String, strong: Boolean = false) {
+private fun SumLine(color: Color?, label: String, amount: String, tag: String, turn: Int, strong: Boolean = false) {
     val weight = if (strong) FontWeight.Bold else FontWeight.Medium
     Row(
-        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.testTag(tag),
+        Modifier
+            .fillMaxWidth()
+            .popIn(turn)
+            .heightIn(min = 34.dp)
+            .semantics(mergeDescendants = true) {}
+            .testTag(tag),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -349,7 +393,7 @@ private fun NoPayday(onAddPayDate: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .testTag("safe_no_payday")
-            .padding(start = 22.dp, top = 26.dp, end = 22.dp, bottom = 16.dp),
+            .padding(start = 24.dp, top = 20.dp, end = 24.dp, bottom = 14.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(
@@ -375,28 +419,29 @@ private fun Clasp(open: Boolean, modifier: Modifier = Modifier) {
         label = "clasp",
     )
     Spacer(
-        modifier.size(width = 96.dp, height = CLASP_ROOM + 20.dp).drawBehind {
+        // It stands out above the card without taking any room there.
+        modifier.size(width = 96.dp, height = 24.dp).drawBehind {
             val middle = size.width / 2
-            val rim = CLASP_ROOM.toPx()
-            ball(Offset(middle + (-9f - 15f * apart).dp.toPx(), rim + (-6f + 3f * apart).dp.toPx()))
-            ball(Offset(middle + (9f + 15f * apart).dp.toPx(), rim + (-11f + 7f * apart).dp.toPx()))
+            ball(Offset(middle + (-9f - 15f * apart).dp.toPx(), (3f + 3f * apart).dp.toPx()))
+            ball(Offset(middle + (9f + 15f * apart).dp.toPx(), (-2f + 7f * apart).dp.toPx()))
         },
     )
 }
 
 private fun DrawScope.ball(center: Offset) {
     val radius = 12.dp.toPx()
-    val shine = Offset(center.x - radius * 0.35f, center.y - radius * 0.4f)
+    val shine = Offset(center.x - radius * 0.3f, center.y - radius * 0.4f)
+    drawCircle(Color(0xFF4C5E57), radius + 1.5.dp.toPx(), center)
     drawCircle(
         Brush.radialGradient(
             0f to Color.White,
-            0.45f to Color(0xFFD3DCD9),
+            0.16f to Color.White,
+            0.42f to Color(0xFFD3DCD9),
             1f to Color(0xFF84958F),
             center = shine,
-            radius = radius * 1.5f,
+            radius = radius * 1.9f,
         ),
         radius,
         center,
     )
-    drawCircle(Color(0xFF4C5E57), radius, center, style = Stroke(1.dp.toPx()))
 }

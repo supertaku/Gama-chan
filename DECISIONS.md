@@ -86,6 +86,7 @@ Streaks, live prices, multiple currencies, multiple profiles, tax/invoice/warran
 3. **Widget and notifications** get the same quality, with animations from Gama-chan.
 4. **Receipt reader:** its internet permission and usage sender are taken out. A screenshot of money received is read as an expense for now.
 5. **Pushing to `main` and putting the APK on GitHub** come last, after everything else.
+6. **The app matches the drawing exactly,** down to spaces and small details. Gama-chan sits on the safe to spend card.
 
 ## Working style
 

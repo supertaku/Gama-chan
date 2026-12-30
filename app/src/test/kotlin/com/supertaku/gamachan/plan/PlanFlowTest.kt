@@ -70,7 +70,7 @@ class PlanFlowTest {
             store.changePayday(next.scheduled, LocalDate.now().plusDays(1))
             next.scheduled
         }
-        test.waitFor("log_bar")
+        test.openBar()
         test.node("log_bar").performTextInput("sweldo 15000 BDO")
         test.click("log_send")
         test.waitFor("screen_Confirm")

@@ -1,5 +1,7 @@
 package com.supertaku.gamachan.receipt
 
+import java.lang.reflect.Proxy
+import androidx.core.content.FileProvider
 import android.net.Uri
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
@@ -38,8 +40,22 @@ class ReceiptControllerTest {
         receipts.today = { LocalDate.of(2026, 12, 30) }
     }
 
-    // As the camera app would leave it. Its address is only asked for in one test: Android's file provider
-    // remembers the folder from the first time, and every test has another.
+    // Android's file provider remembers the folder from the first time, and every test has another.
+    @Before
+    fun forgetFolders() {
+        val field = FileProvider::class.java.getDeclaredField("sCache").apply { isAccessible = true }
+        @Suppress("UNCHECKED_CAST")
+        val cache = field.get(null) as MutableMap<String, Any>
+        cache.clear()
+        if (File.separatorChar == '/') return
+        // It looks for "/" between folders, so on Windows it finds no file at all and is stood in for.
+        val strategy = Class.forName("androidx.core.content.FileProvider\$PathStrategy")
+        cache["${app.packageName}.camera"] = Proxy.newProxyInstance(strategy.classLoader, arrayOf(strategy)) { _, _, file ->
+            Uri.parse("content://${app.packageName}.camera/camera/${(file.single() as File).name}")
+        }
+    }
+
+    // As the camera app would leave it.
     private fun writePhoto() {
         photo.parentFile?.mkdirs()
         photo.writeText("picture")

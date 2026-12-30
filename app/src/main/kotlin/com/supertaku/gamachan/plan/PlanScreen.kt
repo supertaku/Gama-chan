@@ -1,5 +1,10 @@
 package com.supertaku.gamachan.plan
 
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.zIndex
+import com.supertaku.gamachan.ui.theme.IOweLook
+import com.supertaku.gamachan.ui.theme.CardLook
+import com.supertaku.gamachan.ui.WideButton
 import android.Manifest
 import android.app.NotificationManager
 import android.content.Intent
@@ -101,7 +106,8 @@ fun PlanScreen(
     onAddGoal: () -> Unit,
     onChangeGoal: (GoalState) -> Unit,
     onGoalMoney: (GoalState, GoalWay) -> Unit,
-    /** Left free after the last row, for the bars that float over it. */
+    /** Left free before the first row and after the last, for the phone's bar and the tabs. */
+    top: Dp,
     bottom: Dp,
     modifier: Modifier = Modifier,
 ) {
@@ -110,7 +116,7 @@ fun PlanScreen(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .testTag("screen_Plan")
-            .padding(start = 20.dp, top = 16.dp, end = 20.dp, bottom = bottom),
+            .padding(start = 20.dp, top = top + 12.dp, end = 20.dp, bottom = bottom),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(
@@ -124,6 +130,12 @@ fun PlanScreen(
             name = { stringResource(it.label) },
             tag = { "section_${it.name}" },
             onPick = onSection,
+            // 14dp under the title, and its shadow falls on the card below.
+            modifier = Modifier.zIndex(1f).layout { measurable, constraints ->
+                val placed = measurable.measure(constraints)
+                val up = 2.dp.roundToPx()
+                layout(placed.width, placed.height - up) { placed.place(0, -up) }
+            },
         )
         // Each section makes an entrance of its own.
         key(section) {
@@ -176,8 +188,7 @@ private fun UpcomingList(
                 }
             }
             if (next != null) {
-                val note = if (lastPay == null) R.string.pay_counts else R.string.pay_last
-                PayRow(next, note, lastPay, today, "payday_next") { onPayday(next) }
+                PayRow(next, R.string.pay_counts, lastPay, today, "payday_next") { onPayday(next) }
             }
         }
     }
@@ -189,13 +200,6 @@ private fun UpcomingList(
         }
     }
 
-    val canLookAhead = remember(book, today) { book.canLookAhead(today) }
-    if (canLookAhead) {
-        FilledTonalButton(onAhead, Modifier.rise(2).fillMaxWidth().heightIn(min = 54.dp).testTag("balance_ahead")) {
-            Text(stringResource(R.string.ahead_title))
-        }
-    }
-
     if (upcoming.later.isNotEmpty()) {
         FloatingCard(Modifier.rise(3)) {
             CardHeading(stringResource(R.string.later_header))
@@ -204,11 +208,10 @@ private fun UpcomingList(
     }
 
     var adding by rememberSaveable { mutableStateOf(false) }
-    FilledTonalButton(
-        { adding = true },
-        Modifier.rise(4).fillMaxWidth().heightIn(min = 54.dp).testTag("add_planned"),
-    ) {
-        Text(stringResource(R.string.add_planned))
+    WideButton(stringResource(R.string.add_planned), { adding = true }, Modifier.rise(4).testTag("add_planned"))
+    val canLookAhead = remember(book, today) { book.canLookAhead(today) }
+    if (canLookAhead) {
+        WideButton(stringResource(R.string.ahead_title), onAhead, Modifier.rise(4).testTag("balance_ahead"))
     }
     if (adding) {
         val irregular = book.settings.paySchedule is PaySchedule.Irregular
@@ -270,7 +273,11 @@ internal fun Bills(
             },
             if (due.item.cardId != null && !inDays) resources.getString(R.string.held_back) else null,
         )
-        val look = due.item.categoryId?.let { looks[it] } ?: CategoryLook.OTHER
+        val look = when {
+            due.item.cardId != null -> CardLook
+            due.item.lenderId != null -> IOweLook
+            else -> due.item.categoryId?.let { looks[it] } ?: CategoryLook.OTHER
+        }
         ItemRow(
             name = due.item.name,
             note = notes.joinToString(" · "),

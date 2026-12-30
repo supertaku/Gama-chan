@@ -7,6 +7,9 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+/** What was typed as "coffee" is shown as "Coffee". */
+fun String.capitalized(): String = replaceFirstChar { it.uppercaseChar() }
+
 private val THIS_YEAR = DateTimeFormatter.ofPattern("EEE, MMM d", Locale.ENGLISH)
 private val OTHER_YEAR = DateTimeFormatter.ofPattern("EEE, MMM d, yyyy", Locale.ENGLISH)
 
@@ -27,6 +30,15 @@ fun longDay(date: LocalDate): String = date.format(LONG_DAY)
 
 private val SHORT = DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH)
 private val SHORT_YEAR = DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.ENGLISH)
+
+private val LONG_DAY_YEAR = DateTimeFormatter.ofPattern("EEEE, MMMM d, yyyy", Locale.ENGLISH)
+
+/** "Today", "Yesterday", "Tuesday, January 5", with the year when it is not this one. For a heading. */
+fun headingDay(resources: Resources, date: LocalDate, today: LocalDate): String = when {
+    date == today || date == today.minusDays(1) -> formatDay(resources, date, today)
+    date.year == today.year -> longDay(date)
+    else -> date.format(LONG_DAY_YEAR)
+}
 
 /** So far off that a date without its year would mislead. */
 internal fun needsYear(date: LocalDate, today: LocalDate): Boolean =

@@ -1,18 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <path
-        android:fillColor="#FF2F8449"
-        android:pathData="M54,40C70,40 80,50 80,62C80,74 68,80 54,80C40,80 28,74 28,62C28,50 38,40 54,40Z" />
-    <path
-        android:pathData="M38,44Q54,34 70,44"
-        android:strokeColor="#FFD9DEE2"
-        android:strokeLineCap="round"
-        android:strokeWidth="5" />
-    <path
-        android:fillColor="#FFD9DEE2"
-        android:pathData="M49,36A5,5 0,1 1,49 36.01ZM59,36A5,5 0,1 1,59 36.01Z" />
-</vector>
+<!-- Gama-chan himself, the same picture as in the app. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/gama_idle_normal_still"
+    android:insetLeft="14%"
+    android:insetTop="11%"
+    android:insetRight="14%"
+    android:insetBottom="17%" />

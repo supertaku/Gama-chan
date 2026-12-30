@@ -141,7 +141,7 @@ Original art: round dark green cloth pouch, ringed eyes, silver clasp mouth, sma
 
 ## 5. Look
 
-Simple, rounded and calm, with motion that explains what changed. The drawing in [design/new-look/Main.dc.html](design/new-look/Main.dc.html) is the reference: read its styles and markup as text, since the file does not open by itself in a browser.
+Simple, rounded and calm, with motion that explains what changed. The drawing in [design/new-look/Main.dc.html](design/new-look/Main.dc.html) is the reference, and the app matches it exactly, down to the spaces: read its styles and markup as text, since the file does not open by itself in a browser.
 
 | | Light | Dark |
 |---|---|---|
@@ -154,7 +154,7 @@ Simple, rounded and calm, with motion that explains what changed. The drawing in
 | Over budget, overdue | #A93A29 | #FFB4A5 |
 
 - **Shape.** Content sits on floating cards with corners of 26dp. Safe to spend is Gama-chan's pouch, with a silver frame and two clasp balls. A tap parts the balls and opens the sum.
-- **Letters.** Figtree, with digits of equal width. It has no peso sign, so the phone's own font draws that one. Text at least 12sp, touch targets at least 48dp. Money is written with the peso sign, as "₱1,250", and "−₱80" going out.
+- **Letters.** Figtree, with digits of equal width. It has no peso sign, so the phone's own font draws that one. Text at least 12sp, touch targets at least 48dp. Money is written with the peso sign, as "₱1,250", and "−₱80" going out. Centavos show only when there are any.
 - **Category colours,** on a pale tile of the same colour: Food #E08A2E, Transport #3B82C4, Bills #7C62C9, Home #8E7454, Family #D8607F, Health #2AA198, Shopping #C2569E, Fun #C99A12. Never the only sign of what something is.
 - **Accounts** are small purses in deep colours: #2F7345, #2B5C8A, #8A3B46, #9A5420. Gold is decoration only.
 - **Bottom bar.** The four tabs sit in a floating rounded rectangle, 16dp from the sides and the bottom, 70dp high, corners of 24dp. The highlight slides to the open tab.

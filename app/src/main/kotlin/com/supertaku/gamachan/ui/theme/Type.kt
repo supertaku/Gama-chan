@@ -37,8 +37,8 @@ private fun style(size: Int, line: Int, weight: FontWeight, spacing: Double = 0.
 // SPEC.md section 5: text is at least 12sp.
 internal val GamachanTypography = Typography(
     displayLarge = style(62, 70, FontWeight.Bold, -2.0),
-    displayMedium = style(52, 60, FontWeight.Bold, -1.6),
-    displaySmall = style(46, 52, FontWeight.Bold, -1.4),
+    displayMedium = style(52, 58, FontWeight.Bold, -1.6),
+    displaySmall = style(46, 51, FontWeight.Bold, -1.4),
     headlineLarge = style(34, 40, FontWeight.Bold, -0.8),
     headlineMedium = style(30, 36, FontWeight.Bold, -0.6),
     headlineSmall = style(26, 32, FontWeight.Bold, -0.5),

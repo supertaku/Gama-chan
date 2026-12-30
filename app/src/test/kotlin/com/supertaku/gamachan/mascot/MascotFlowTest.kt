@@ -47,7 +47,7 @@ class MascotFlowTest {
     }
 
     private fun log(text: String) {
-        test.waitFor("log_bar")
+        test.openBar()
         test.node("log_bar").performTextInput(text)
         test.click("log_send")
         test.waitFor("screen_Confirm")
@@ -71,7 +71,7 @@ class MascotFlowTest {
     @Test
     fun anEntryIsAnsweredAndUndoTakesTheAnswerBack() {
         log("coffee 80 Cash")
-        waitForLine("₱80.00 sa Food")
+        waitForLine("₱80 sa Food")
 
         test.click("undo")
         waitForLine("gastos today")

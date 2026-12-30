@@ -1,5 +1,9 @@
 package com.supertaku.gamachan.loans
 
+import com.supertaku.gamachan.ui.theme.OwedToMeLook
+import com.supertaku.gamachan.ui.theme.IOweLook
+import com.supertaku.gamachan.ui.CategoryTile
+import com.supertaku.gamachan.ui.WideButton
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -72,9 +76,7 @@ fun LoansList(
             loans.owedToMe.forEach { row -> PersonRow(row, today) { person = row.person.id } }
         }
     }
-    FilledTonalButton({ adding = true }, Modifier.rise(2).fillMaxWidth().heightIn(min = 54.dp).testTag("add_loan")) {
-        Text(stringResource(R.string.loans_add))
-    }
+    WideButton(stringResource(R.string.loans_add), { adding = true }, Modifier.rise(2).testTag("add_loan"))
 
     fun entry(type: EntryType, personId: Long? = null, amount: String = "") {
         adding = false
@@ -164,5 +166,5 @@ private fun PersonRow(row: PersonLoan, today: LocalDate, onClick: () -> Unit) {
         onClick = onClick,
         modifier = Modifier.testTag("loan_row_${row.person.id}"),
         noteColor = if (overdue) MaterialTheme.colorScheme.error else softer(),
-    ) { LetterTile(row.person.name) }
+    ) { CategoryTile(if (row.person.kind == AccountKind.I_OWE) IOweLook else OwedToMeLook) }
 }

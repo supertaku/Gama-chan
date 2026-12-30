@@ -29,7 +29,7 @@ class StatisticsFlowTest {
         test.press("statistics")
 
         test.waitFor("screen_Statistics")
-        test.field("stats_out").assertTextContains("₱0.00")
+        test.field("stats_out").assertTextContains("₱0")
         test.field("stats_nothing")
         // Records began this month, so there is nowhere else to go.
         test.node("month_previous").assertIsNotEnabled()

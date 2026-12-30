@@ -1,5 +1,6 @@
 package com.supertaku.gamachan.ui
 
+import androidx.compose.ui.text.font.FontWeight
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -72,6 +73,8 @@ fun FormScreen(
         )
     }
 
+    // With nothing at the bottom, the content scrolls on behind the phone's own bar.
+    val bar = message != null || onSave != null
     Scaffold(
         topBar = {
             // Stays put, so that a long form can be closed from anywhere in it.
@@ -91,7 +94,7 @@ fun FormScreen(
             }
         },
         bottomBar = {
-            Column(
+            if (bar) Column(
                 Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
@@ -117,10 +120,17 @@ fun FormScreen(
         Column(
             Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .then(
+                    if (bar) {
+                        Modifier.padding(innerPadding)
+                    } else {
+                        Modifier.padding(top = innerPadding.calculateTopPadding()).imePadding()
+                    },
+                )
                 .verticalScroll(rememberScrollState())
                 .testTag(tag)
-                .padding(start = 20.dp, top = 8.dp, end = 20.dp, bottom = 16.dp),
+                .padding(start = 20.dp, top = 8.dp, end = 20.dp)
+                .padding(bottom = if (bar) 16.dp else 24.dp + innerPadding.calculateBottomPadding()),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             if (carded) {
@@ -177,8 +187,8 @@ fun SwitchRow(
             .then(modifier),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(title)
+        Column(Modifier.weight(1f).padding(end = 14.dp)) {
+            Text(title, fontWeight = FontWeight.SemiBold)
             if (note != null) {
                 Text(
                     note,

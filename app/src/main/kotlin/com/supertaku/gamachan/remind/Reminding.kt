@@ -24,6 +24,14 @@ data class Reminding(val name: String, val due: LocalDate, val pay: Boolean = fa
         day == due -> R.string.reminder_today
         else -> R.string.reminder_overdue
     }
+
+    /** What Gama-chan adds to it when it is the only one. */
+    fun said(day: LocalDate): Int = when {
+        pay -> if (day == due) R.string.gama_remind_pay_today else R.string.gama_remind_pay_late
+        day < due -> R.string.gama_remind_tomorrow
+        day == due -> R.string.gama_remind_today
+        else -> R.string.gama_remind_late
+    }
 }
 
 fun remindersOn(items: List<Reminding>, day: LocalDate): List<Reminding> = items.filter { day in it.days() }

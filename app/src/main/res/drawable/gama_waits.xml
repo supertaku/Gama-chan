@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gama-chan breathing and blinking on the widget. The picture is copied from art/mascot by the build. -->
+<animated-image xmlns:android="http://schemas.android.com/apk/res/android"
+    android:autoStart="true"
+    android:repeatCount="infinite"
+    android:src="@drawable/gama_idle_normal" />

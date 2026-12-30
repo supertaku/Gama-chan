@@ -1,5 +1,23 @@
 package com.supertaku.gamachan.log
 
+import com.supertaku.gamachan.ui.PESO
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.LocalIndication
+import com.supertaku.gamachan.ui.floating
+import com.supertaku.gamachan.ui.capitalized
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -79,12 +97,11 @@ import java.time.LocalDate
 private val ButtonShape = RoundedCornerShape(16.dp)
 
 /**
- * "Log anything": type an entry and send it to the confirm card. The button on the left opens the full
- * form, for picking instead of typing, and the camera fills one from a receipt. Enter starts a new line, for
- * another entry.
+ * "Log anything": type an entry and send it to be checked. The + that opened it stands at its left end as the
+ * × that closes it, and the camera fills in a form from a receipt. Enter starts a new line, for another entry.
  *
  * A row above the bar shows the words that were understood, each to be tapped to make it plain text, or
- * with nothing typed the usual entries. The words are highlighted in the field too.
+ * with nothing typed the full form and the usual entries. The words are highlighted in the field too.
  */
 @Composable
 fun LogBar(
@@ -96,7 +113,11 @@ fun LogBar(
     onUsual: (EntryDraft) -> Unit,
     onSend: () -> Unit,
     onForm: () -> Unit,
-    /** The widget was pressed: take the cursor and bring the keyboard up. */
+    /** The keyboard was put away with nothing typed. */
+    onClose: () -> Unit = {},
+    /** How far the bar has unfolded from under the +, from 0 to 1. */
+    unfolded: () -> Float = { 1f },
+    /** It was just opened: take the cursor and bring the keyboard up. */
     ready: Boolean = false,
     onReady: () -> Unit = {},
     onTakePhoto: () -> Unit = {},
@@ -107,8 +128,9 @@ fun LogBar(
     val inFront = LocalWindowInfo.current.isWindowFocused
     LaunchedEffect(ready, inFront) {
         if (!ready) return@LaunchedEffect
-        // The field can take the cursor only once it has been laid out.
+        // The field can take the cursor only once it has been laid out. The bar is let unfold a little first.
         withFrameNanos {}
+        snapshotFlow { unfolded() }.first { it > 0.6f }
         typingField.requestFocus()
         // The keyboard comes up only for the window in front, so this runs again when it is.
         if (inFront) {
@@ -120,12 +142,14 @@ fun LogBar(
     val focus = LocalFocusManager.current
     var focused by remember { mutableStateOf(false) }
 
-    // Closing the keyboard closes the bar. Without this the field would keep the focus, and the usual
-    // entries would stay on Home.
+    // Closing the keyboard closes the bar, unless there is something in it still to be sent.
     val keyboardUp = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     var keyboardWasUp by remember { mutableStateOf(false) }
     LaunchedEffect(keyboardUp) {
-        if (keyboardWasUp && !keyboardUp && focused) focus.clearFocus()
+        if (keyboardWasUp && !keyboardUp && focused) {
+            focus.clearFocus()
+            if (typed.text.isBlank()) onClose()
+        }
         keyboardWasUp = keyboardUp
     }
 
@@ -145,7 +169,7 @@ fun LogBar(
         ),
     )
 
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // The understood words, and the plain ones so that they can be read again.
         val words = (marks.map { it.span to it.meaning } + typed.plain.map { it to null })
             .sortedBy { it.first.start }
@@ -157,48 +181,60 @@ fun LogBar(
                     }
                 }
             }
-        } else if (focused && typed.text.isBlank() && book != null && usual.isNotEmpty()) {
+        } else if (typed.text.isBlank() && book != null) {
             ChipRow {
-                usual.forEachIndexed { index, draft ->
-                    SuggestionChip(
-                        onClick = {
+                val touch = remember { MutableInteractionSource() }
+                Box(
+                    Modifier
+                        .popIn()
+                        .floating(CircleShape)
+                        .clip(CircleShape)
+                        .clickable(touch, LocalIndication.current, role = Role.Button) {
                             focus.clearFocus()
-                            onUsual(draft)
-                        },
-                        label = { Text(usualLabel(draft, book.accounts), style = MaterialTheme.typography.titleSmall) },
-                        modifier = Modifier.popIn(index).heightIn(min = 48.dp).testTag("usual_$index"),
-                        shape = CircleShape,
-                        colors = SuggestionChipDefaults.suggestionChipColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                            labelColor = MaterialTheme.colorScheme.onSurface,
-                        ),
+                            onForm()
+                        }
+                        .size(48.dp)
+                        .testTag("open_form"),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    LiveIcon(
+                        LiveIcons.Form,
+                        playedByPress(touch),
+                        MaterialTheme.colorScheme.onSurface,
+                        description = stringResource(R.string.log_form),
                     )
+                }
+                usual.forEachIndexed { index, draft ->
+                    val (short, whole) = usualLabel(draft, book.accounts)
+                    Box(
+                        Modifier
+                            .popIn(index + 1)
+                            .floating(CircleShape)
+                            .clip(CircleShape)
+                            .clickable(role = Role.Button) {
+                                focus.clearFocus()
+                                onUsual(draft)
+                            }
+                            .heightIn(min = 48.dp)
+                            .padding(horizontal = 16.dp)
+                            .semantics { contentDescription = whole }
+                            .testTag("usual_$index"),
+                        contentAlignment = Alignment.Center,
+                    ) { Text(short, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleSmall) }
                 }
             }
         }
         Row(
             Modifier
                 .padding(horizontal = 16.dp)
+                .unfolds(unfolded)
                 .floatingBar(RoundedCornerShape(22.dp))
                 .fillMaxWidth()
-                .padding(6.dp),
+                // The × stands in the room at its start.
+                .padding(start = 60.dp, top = 6.dp, end = 6.dp, bottom = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.Bottom,
         ) {
-            val touch = remember { MutableInteractionSource() }
-            FilledTonalIconButton(
-                onForm,
-                Modifier.size(48.dp).testTag("add_entry"),
-                shape = ButtonShape,
-                interactionSource = touch,
-            ) {
-                LiveIcon(
-                    LiveIcons.Add,
-                    playedByPress(touch),
-                    LocalContentColor.current,
-                    description = stringResource(R.string.log_form),
-                )
-            }
             // Empty, it shows no hint. A screen reader still says what it is for.
             val label = stringResource(R.string.log_label)
             BasicTextField(
@@ -230,6 +266,10 @@ fun LogBar(
                 },
                 enabled = ready,
                 shape = ButtonShape,
+                colors = IconButtonDefaults.filledIconButtonColors(
+                    disabledContainerColor = MaterialTheme.colorScheme.outlineVariant,
+                    disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
                 modifier = Modifier.size(48.dp).testTag("log_send"),
             ) {
                 // It jumps when there is something to send.
@@ -289,15 +329,17 @@ private fun ReceiptButton(onOpen: () -> Unit, onTakePhoto: () -> Unit, onChooseP
 /** One row, scrolled sideways, so the bar never grows by more than this. */
 @Composable
 private fun ChipRow(content: @Composable RowScope.() -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .testTag("chip_row")
-            .padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        content = content,
-    )
+    // In the middle when they all fit.
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Row(
+            Modifier
+                .horizontalScroll(rememberScrollState())
+                .testTag("chip_row")
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            content = content,
+        )
+    }
 }
 
 /** A word and what it was read as, in words. [meaning] is null when the owner made it plain text. */
@@ -324,9 +366,36 @@ private fun WordChip(text: String, meaning: Meaning?, tag: String, onClick: () -
     )
 }
 
-/** Such as "coffee ₱80.00 · Cash". */
+/** Rises and spreads out to both sides from under the +. */
 @Composable
-private fun usualLabel(draft: EntryDraft, accounts: List<AccountRow>): String {
+private fun Modifier.unfolds(progress: () -> Float): Modifier {
+    val shape = remember { Path() }
+    return graphicsLayer {
+        translationY = 46.dp.toPx() * (1f - progress())
+        alpha = (progress() * 2.5f).coerceIn(0f, 1f)
+        compositingStrategy = CompositingStrategy.ModulateAlpha
+    }.drawWithContent {
+        val shown = progress()
+        if (shown >= 1f) {
+            drawContent()
+            return@drawWithContent
+        }
+        // Past its edges at the end, where its shadow is.
+        val beyond = -60.dp.toPx()
+        val folded = (size.width - 60.dp.toPx()) / 2
+        val side = folded + (beyond - folded) * shown
+        val upright = beyond * shown
+        shape.rewind()
+        shape.addRoundRect(
+            RoundRect(side, upright, size.width - side, size.height - upright, CornerRadius(22.dp.toPx())),
+        )
+        clipPath(shape) { this@drawWithContent.drawContent() }
+    }
+}
+
+/** "Coffee 80", and in full for a screen reader: "Coffee ₱80, Cash". */
+@Composable
+private fun usualLabel(draft: EntryDraft, accounts: List<AccountRow>): Pair<String, String> {
     fun find(id: Long?) = accounts.find { it.id == id }
 
     val to = find(draft.toId)
@@ -349,7 +418,9 @@ private fun usualLabel(draft: EntryDraft, accounts: List<AccountRow>): String {
     } else {
         name
     }
-    return stringResource(R.string.usual_entry, what, formatPesos(parseCentavos(draft.amount) ?: 0), account)
+    val shown = what.capitalized()
+    val amount = formatPesos(parseCentavos(draft.amount) ?: 0)
+    return "$shown ${amount.removePrefix(PESO)}" to stringResource(R.string.usual_entry, shown, amount, account)
 }
 
 /** Tinted and underlined, so that it is not by colour alone. */

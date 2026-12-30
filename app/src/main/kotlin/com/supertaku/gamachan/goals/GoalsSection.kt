@@ -1,5 +1,8 @@
 package com.supertaku.gamachan.goals
 
+import com.supertaku.gamachan.ui.theme.goalLook
+import com.supertaku.gamachan.ui.CategoryTile
+import com.supertaku.gamachan.ui.WideButton
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -65,9 +68,7 @@ fun GoalsList(
             finished.forEach { goal -> GoalLine(goal, today) { onChange(goal) } }
         }
     }
-    FilledTonalButton(onAdd, Modifier.rise(2).fillMaxWidth().heightIn(min = 54.dp).testTag("add_goal")) {
-        Text(stringResource(R.string.goal_add))
-    }
+    WideButton(stringResource(R.string.goal_add), onAdd, Modifier.rise(2).testTag("add_goal"))
 
     val goal = open.find { it.goal.id == picked }
     if (goal != null) {
@@ -94,6 +95,7 @@ fun GoalsList(
 
 @Composable
 private fun GoalLine(goal: GoalState, today: LocalDate, onClick: () -> Unit) {
+    val look = goalLook(goal.goal.name)
     val target = formatPesos(goal.goal.target)
     val finishedOn = goal.goal.finishedOn?.let(LocalDate::ofEpochDay)
     val plannedDate = goal.plannedDate
@@ -114,9 +116,9 @@ private fun GoalLine(goal: GoalState, today: LocalDate, onClick: () -> Unit) {
         onClick = onClick,
         modifier = Modifier.testTag("goal_${goal.goal.id}"),
         bar = if (goal.open) {
-            { GrowBar(maxOf(0.02f, goal.reached), Gold) }
+            { GrowBar(if (goal.saved > 0) maxOf(0.02f, goal.reached) else 0f, look.color) }
         } else {
             null
         },
-    ) { LetterTile(goal.goal.name, Gold, OnGold) }
+    ) { CategoryTile(look) }
 }

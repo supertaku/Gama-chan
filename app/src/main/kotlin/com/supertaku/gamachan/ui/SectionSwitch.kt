@@ -80,7 +80,7 @@ fun <T> SectionSwitch(
                             .weight(1f)
                             .clip(RoundedCornerShape(22.dp))
                             .selectable(selected = on, role = Role.Tab, onClick = { onPick(option) })
-                            .heightIn(min = 48.dp)
+                            .heightIn(min = 44.dp)
                             .testTag(tag(option)),
                         contentAlignment = Alignment.Center,
                     ) {

@@ -1,5 +1,6 @@
 package com.supertaku.gamachan.ui
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -47,7 +48,7 @@ fun CategoryLook.tile(): Color = color.copy(alpha = 0.17f).compositeOver(Materia
 
 /** What is drawn on that tile: the colour, darker in light mode and lighter in dark. */
 @Composable
-fun CategoryLook.onTile(): Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f).compositeOver(color)
+fun CategoryLook.onTile(): Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f).compositeOver(color)
 
 /** By which starting category it is, so that it keeps its icon and colour under another name. */
 val AccountRow.look: CategoryLook get() = CategoryLook.of(starter ?: name)
@@ -61,6 +62,14 @@ fun Book.looks(): Map<Long, CategoryLook> =
 fun CategoryTile(look: CategoryLook, modifier: Modifier = Modifier) {
     Box(modifier.size(46.dp).background(look.tile(), TileShape), contentAlignment = Alignment.Center) {
         Icon(painterResource(look.icon), contentDescription = null, Modifier.size(24.dp), tint = look.onTile())
+    }
+}
+
+/** A tile with one of the moving icons, at rest. */
+@Composable
+fun LiveTile(icon: LiveIcon, look: CategoryLook) {
+    Box(Modifier.size(46.dp).background(look.tile(), TileShape), contentAlignment = Alignment.Center) {
+        LiveIcon(icon, { 1f }, look.onTile())
     }
 }
 
@@ -89,12 +98,17 @@ fun DateTile(date: LocalDate, today: LocalDate, color: Color, onColor: Color, mo
             .background(color, TileShape)
             .padding(horizontal = 6.dp, vertical = 4.dp)
             .clearAndSetSemantics { text = AnnotatedString(spoken) },
-        verticalArrangement = Arrangement.Center,
+        // The two lines stand a little closer than the font would have them.
+        verticalArrangement = Arrangement.spacedBy((-1.4).dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val month = date.month.getDisplayName(TextStyle.SHORT, Locale.ENGLISH)
-        Text(month, style = MaterialTheme.typography.labelSmall, color = onColor)
-        Text(date.dayOfMonth.toString(), style = MaterialTheme.typography.titleMedium, color = onColor)
+        Text(month, style = MaterialTheme.typography.labelSmall.copy(lineHeight = 13.2.sp), color = onColor)
+        Text(
+            date.dayOfMonth.toString(),
+            style = MaterialTheme.typography.titleMedium.copy(lineHeight = 19.8.sp, letterSpacing = 0.sp),
+            color = onColor,
+        )
         if (needsYear(date, today)) {
             Text(date.year.toString(), style = MaterialTheme.typography.labelSmall, color = onColor)
         }
@@ -103,7 +117,7 @@ fun DateTile(date: LocalDate, today: LocalDate, color: Color, onColor: Color, mo
 
 /**
  * One line of a card, tapped to act on it: a tile, a name with its amount, and a note under them. [bar] is a
- * `GrowBar` under all that, for a budget or a goal. With no [onClick] it is only read.
+ * `GrowBar` between the two, for a budget or a goal. With no [onClick] it is only read.
  */
 @Composable
 fun ItemRow(
@@ -129,13 +143,13 @@ fun ItemRow(
                     Modifier.clickable(onClick = onClick)
                 },
             )
-            .heightIn(min = 62.dp)
-            .padding(vertical = 8.dp),
+            .heightIn(min = 62.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         tile()
-        Column(Modifier.weight(1f)) {
+        val room = if (bar == null) PaddingValues(top = 10.dp, bottom = 8.dp) else PaddingValues(top = 11.dp, bottom = 9.dp)
+        Column(Modifier.weight(1f).padding(room)) {
             // The amount moves to its own line when the name or the letters are too large for one.
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(
@@ -153,8 +167,8 @@ fun ItemRow(
                     )
                 }
             }
+            if (bar != null) Box(Modifier.padding(vertical = 7.dp)) { bar() }
             if (note.isNotEmpty()) Text(note, style = MaterialTheme.typography.bodySmall, color = noteColor)
-            if (bar != null) Box(Modifier.padding(top = 7.dp, bottom = 3.dp)) { bar() }
         }
     }
 }

@@ -8,21 +8,22 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.supertaku.gamachan.ui.theme.Silver
+
+/** Also the corners of the purse. */
+private val CORNER = 22.dp
 
 /** An account as a small purse with a silver rim and a stitched seam. [color] is from `purseColor`. */
 @Composable
@@ -36,37 +37,38 @@ fun Purse(
     /** A second figure under the balance, such as all that a card owes. */
     under: String? = null,
 ) {
-    val shape = MaterialTheme.shapes.medium
+    val shape = RoundedCornerShape(CORNER)
+    val small = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp)
     val touch = remember { MutableInteractionSource() }
     Column(
         modifier
             .givesWay(touch)
-            .floating(shape, color)
+            .floating(shape, Color.Transparent)
+            .rimmed(color, CORNER, Silver, 5.dp)
             .clip(shape)
-            .drawBehind { drawRect(Silver, size = Size(size.width, 5.dp.toPx())) }
             .clickable(touch, LocalIndication.current, role = Role.Button, onClick = onClick)
             .padding(start = 16.dp, top = 19.dp, end = 16.dp, bottom = 16.dp),
     ) {
         Text(name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = Color.White)
         if (note != null) {
-            Text(note, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.88f))
+            Text(note, style = small, color = Color.White.copy(alpha = 0.88f))
         }
         // Keeps the balances of two purses side by side on one line.
         Spacer(Modifier.weight(1f))
         Spacer(
-            Modifier.padding(top = 14.dp, bottom = 10.dp).fillMaxWidth().height(2.dp).drawBehind {
-                drawLine(
-                    color = Color.White.copy(alpha = 0.34f),
-                    start = Offset(0f, size.height / 2),
-                    end = Offset(size.width, size.height / 2),
-                    strokeWidth = size.height,
-                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx())),
-                )
-            },
+            Modifier
+                .padding(top = 14.dp, bottom = 13.dp)
+                .fillMaxWidth()
+                .height(2.dp)
+                .stitched(Color.White.copy(alpha = 0.34f)),
         )
-        Text(balance, style = MaterialTheme.typography.titleLarge, color = Color.White)
+        Text(
+            balance,
+            style = MaterialTheme.typography.titleLarge.copy(fontSize = 23.sp, letterSpacing = (-0.5).sp),
+            color = Color.White,
+        )
         if (under != null) {
-            Text(under, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.88f))
+            Text(under, style = small, color = Color.White.copy(alpha = 0.88f))
         }
     }
 }

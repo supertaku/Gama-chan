@@ -77,7 +77,7 @@ class LockFlowTest {
     fun afterTimeAwayNothingShowsUntilUnlockedAndTheFormIsKept() {
         start()
         turnOn()
-        test.click("add_entry")
+        test.openForm()
         test.waitFor("screen_Entry")
         test.field("amount").performTextInput("125")
 

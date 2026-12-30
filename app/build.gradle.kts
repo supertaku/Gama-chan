@@ -47,6 +47,33 @@ android {
     }
 }
 
+/** Gama-chan's clips for the widget and the reminders, which Android can only take from the resources. */
+abstract class MascotResources : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val clips: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val output: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        val folder = output.get().asFile
+        folder.deleteRecursively()
+        clips.forEach { it.copyTo(folder.resolve("drawable-nodpi/${it.name}")) }
+    }
+}
+
+val mascotResources = tasks.register<MascotResources>("mascotResources") {
+    listOf("idle", "bill_due", "payday").forEach { clip ->
+        clips.from("../art/mascot/export/gama_${clip}_normal.webp", "../art/mascot/export/gama_${clip}_normal_still.webp")
+    }
+}
+
+androidComponents {
+    onVariants { it.sources.res?.addGeneratedSourceDirectory(mascotResources, MascotResources::output) }
+}
+
 // The database layout of every version is kept in the repo, so a later change can be migrated and tested.
 room {
     schemaDirectory("$projectDir/schemas")

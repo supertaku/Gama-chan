@@ -1,5 +1,6 @@
 package com.supertaku.gamachan.history
 
+import com.supertaku.gamachan.ui.capitalized
 import android.content.res.Resources
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.AccountRow
@@ -19,6 +20,9 @@ enum class Way(val sign: String) {
     OUT(MINUS),
     NONE(""),
 }
+
+/** Entries whose kind need not be said. */
+private val PLAIN_KINDS = setOf(R.string.type_expense, R.string.type_income, R.string.kind_card_purchase)
 
 /** An entry in words. [amount] already carries its sign. */
 data class EntryText(val title: String, val detail: String, val amount: String, val way: Way)
@@ -102,13 +106,15 @@ fun describe(resources: Resources, entry: Entry, names: Map<Long, String>, today
     ): EntryText {
         val label = text(kind)
         val usual = heading ?: category?.let(::name) ?: label
-        val title = entry.note.ifBlank { usual }
+        val title = entry.note.ifBlank { usual }.capitalized()
+        val named = category?.let(::name)
         val detail = listOfNotNull(
-            label.takeIf { it != title },
-            category?.let(::name)?.takeIf { it != title },
+            // The sign and the category say that it is plain spending or income.
+            label.takeIf { it != title && (named == null || kind !in PLAIN_KINDS) },
+            named?.takeIf { it != title },
             where,
             more,
-        ).joinToString(" · ")
+        ).joinToString(", ")
         return EntryText(title, detail, way.sign + formatPesos(amount), way)
     }
 
@@ -141,7 +147,7 @@ fun describe(resources: Resources, entry: Entry, names: Map<Long, String>, today
             more = listOfNotNull(
                 resources.getQuantityString(R.plurals.months, event.months, event.months),
                 installmentEnd(event.endedOn),
-            ).joinToString(" · "),
+            ).joinToString(", "),
         )
         is Event.RunningInstallment -> say(
             R.string.kind_running_installment,
@@ -151,7 +157,7 @@ fun describe(resources: Resources, entry: Entry, names: Map<Long, String>, today
             more = listOfNotNull(
                 resources.getQuantityString(R.plurals.months_left, event.monthsLeft, event.monthsLeft),
                 installmentEnd(event.endedOn),
-            ).joinToString(" · "),
+            ).joinToString(", "),
         )
         is Event.Refund ->
             say(R.string.type_refund, event.amount, name(event.to), Way.IN, event.category)

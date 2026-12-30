@@ -59,28 +59,29 @@ class ReceiptFlowTest {
 
     @Test
     fun aPictureOpensACardToCheckThenSaves() {
-        test.waitFor("log_bar")
+        test.openBar()
         test.node("log_bar").performTextInput("lunch 50")
         choose("Acme Grocery", "TOTAL 125.00")
         test.waitFor("screen_Confirm")
 
         value("photo_note").assertTextEquals("Read from a photo. Check it before you save.")
         value("photo_no_date").assertTextEquals("No date was found, so it is set to today.")
-        test.node("amount").assertTextContains("125.00")
+        value("card_0_amount").assertTextEquals("₱125")
         assertEquals(emptyList<Any>(), added())
 
-        test.field("account_${test.id("Cash")}").performClick()
+        test.field("card_0_account_${test.id("Cash")}").performClick()
         test.click("save")
         test.waitForGone("screen_Confirm")
 
         assertEquals("Acme Grocery", added().single().note)
         // What was typed in the log bar was no part of the receipt.
+        test.openBar()
         test.node("log_bar").assertTextContains("lunch 50")
     }
 
     @Test
     fun closingThePhotoCardAsksFirstAndSavesNothing() {
-        test.waitFor("log_bar")
+        test.openBar()
         test.node("log_bar").performTextInput("lunch 50")
         choose("Acme Grocery", "TOTAL 125.00")
         test.waitFor("screen_Confirm")
@@ -90,6 +91,7 @@ class ReceiptFlowTest {
         test.waitForGone("screen_Confirm")
 
         assertEquals(emptyList<Any>(), added())
+        test.openBar()
         test.node("log_bar").assertTextContains("lunch 50")
     }
 
@@ -97,7 +99,7 @@ class ReceiptFlowTest {
     fun aDateThatCouldBeTwoIsAskedBeforeItCanBeSaved() {
         choose("Acme Grocery", "Date: 03/04/2026", "TOTAL 125.00")
         test.waitFor("screen_Confirm")
-        test.field("account_${test.id("Cash")}").performClick()
+        test.field("card_0_account_${test.id("Cash")}").performClick()
 
         test.node("save").assertIsNotEnabled()
         test.field("date_pick_1").performClick()
@@ -113,8 +115,8 @@ class ReceiptFlowTest {
         choose("You have sent", "Amount 500.00", "Fee 15.00")
         test.waitFor("screen_Confirm")
 
-        value("photo_fee").assertTextEquals("Includes a fee of ₱15.00.")
-        test.node("amount").assertTextContains("515.00")
+        value("photo_fee").assertTextEquals("Includes a fee of ₱15.")
+        value("card_0_amount").assertTextEquals("₱515")
     }
 
     @Test

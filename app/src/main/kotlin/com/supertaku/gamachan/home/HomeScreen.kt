@@ -1,5 +1,11 @@
 package com.supertaku.gamachan.home
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -68,6 +74,8 @@ fun HomeScreen(
     onOpen: (Entry) -> Unit,
     /** What Gama-chan has to say to the last save, if he has not yet. */
     answer: Answer?,
+    /** A coin is on its way to Gama-chan, who has to be in view for it. */
+    coming: Boolean,
     onAnswered: (Int) -> Unit,
     onCount: () -> Unit,
     onSkipCount: () -> Unit,
@@ -76,35 +84,44 @@ fun HomeScreen(
     onBackUp: () -> Unit,
     /** The app lock is on, but the phone has no screen lock to ask with. */
     lockPaused: Boolean,
-    /** Left free after the last row, for the bars that float over it. */
+    /** Left free before the first row and after the last, for the phone's bar and the tabs. */
+    top: Dp,
     bottom: Dp,
     modifier: Modifier = Modifier,
 ) {
     val today = LocalDate.now()
+    val scroll = rememberScrollState()
+    LaunchedEffect(coming) { if (coming) scroll.scrollTo(0) }
     Column(
         modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scroll)
             .testTag("screen_Home")
-            .padding(start = 20.dp, top = 8.dp, end = 20.dp, bottom = bottom),
+            .padding(start = 20.dp, top = top, end = 20.dp, bottom = bottom),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Header(today, onSettings, onHide)
-        // Said here, so that nobody goes on thinking the app is locked.
-        if (lockPaused) {
-            Text(
-                stringResource(R.string.lock_paused),
-                Modifier.padding(horizontal = 4.dp).testTag("lock_paused"),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        val home = remember(book, today) { book?.home(today) }
+        val back = remember(book, today) { book?.backAfterGap(today) == true }
+        // Over the card below, on which its shadow falls. Gama-chan sits right on the purse.
+        Column(Modifier.zIndex(1f)) {
+            Header(today, onSettings, onHide)
+            // Said here, so that nobody goes on thinking the app is locked.
+            if (lockPaused) {
+                Text(
+                    stringResource(R.string.lock_paused),
+                    Modifier.testTag("lock_paused"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (book != null && home != null) {
+                DayMascot(book, home, today, answer, onAnswered, back, Modifier.zIndex(1f))
+                SafeToSpendCard(home, today, onAddPayDate, Modifier.rise(0))
+            }
         }
-        if (book != null) {
-            val home = remember(book, today) { book.home(today) }
-            val back = remember(book, today) { book.backAfterGap(today) }
-            DayMascot(book, home, today, answer, onAnswered, back)
-            if (back) BackCard(onRetype, onSkipGap, Modifier.rise(0))
-            Contents(book, home, today, onAddPayDate, onDue, onOpen)
+        if (book != null && home != null) {
+            if (back) BackCard(onRetype, onSkipGap, Modifier.rise(1))
+            Contents(book, home, today, onDue, onOpen)
             // One offer at a time: the line about a backup waits for both cards.
             if (!back) {
                 if (remember(book, today) { book.coinCountOffered(today) }) {
@@ -122,12 +139,10 @@ private fun Contents(
     book: Book,
     home: Home,
     today: LocalDate,
-    onAddPayDate: () -> Unit,
     onDue: (Due) -> Unit,
     onOpen: (Entry) -> Unit,
 ) {
     val looks = remember(book) { book.looks() }
-    SafeToSpendCard(home, today, onAddPayDate, Modifier.rise(0))
     if (remember(book, today) { book.isQuiet(today) }) FirstThings(Modifier.rise(1))
 
     FloatingCard(Modifier.rise(1)) {
@@ -153,29 +168,34 @@ private fun Contents(
 
 @Composable
 private fun Header(today: LocalDate, onSettings: () -> Unit, onHide: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
             longDay(today),
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, fontWeight = FontWeight.SemiBold),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f).semantics { heading() },
         )
         val eye = remember { MutableInteractionSource() }
         val hidden = amountsHidden
-        IconButton({ onHide(!hidden) }, Modifier.size(48.dp).testTag("hide_amounts"), interactionSource = eye) {
+        IconButton({ onHide(!hidden) }, Modifier.offset(x = 10.dp).size(48.dp).testTag("hide_amounts"), interactionSource = eye) {
             LiveIcon(
                 if (hidden) LiveIcons.EyeShut else LiveIcons.Eye,
                 playedByPress(eye),
-                MaterialTheme.colorScheme.onSurface,
+                MaterialTheme.colorScheme.onSurfaceVariant,
                 description = stringResource(if (hidden) R.string.amounts_show else R.string.amounts_hide),
             )
         }
         val touch = remember { MutableInteractionSource() }
-        IconButton(onSettings, Modifier.size(48.dp).testTag("settings"), interactionSource = touch) {
+        IconButton(
+            onSettings,
+            // The icon, not the round button, lines up with the cards.
+            Modifier.offset(x = 10.dp).size(48.dp).testTag("settings"),
+            interactionSource = touch,
+        ) {
             LiveIcon(
                 LiveIcons.Settings,
                 playedByPress(touch),
-                MaterialTheme.colorScheme.onSurface,
+                MaterialTheme.colorScheme.onSurfaceVariant,
                 description = stringResource(R.string.settings),
             )
         }

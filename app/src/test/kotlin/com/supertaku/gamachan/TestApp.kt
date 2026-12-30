@@ -74,6 +74,19 @@ class TestApp(private val compose: AndroidComposeTestRule<*, MainActivity>) {
         node(tag).performClick()
     }
 
+    /** Opens the log bar with the +, if it is not open yet. */
+    fun openBar() {
+        if (!shown("log_bar")) click("add_entry")
+        waitFor("log_bar")
+    }
+
+    /** Opens the full form from the log bar. */
+    fun openForm() {
+        openBar()
+        click("open_form")
+        waitFor("screen_Entry")
+    }
+
     /** For something in the content of a tab, which may lie behind the bars where a finger would hit those. */
     fun press(tag: String) {
         waitFor(tag)

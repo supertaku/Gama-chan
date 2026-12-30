@@ -4,7 +4,6 @@ import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import android.view.View
-import android.view.ViewGroup
 import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import com.supertaku.gamachan.GamachanApplication
@@ -28,9 +27,9 @@ class QuickAddTest {
     fun itsButtonShowsNoAmountAndOpensTheQuickAddScreen() {
         val widgets = shadowOf(AppWidgetManager.getInstance(app))
         val id = widgets.createWidget(QuickAddWidget::class.java, R.layout.widget_quick_add)
-        val button = widgets.getViewFor(id).findViewById<View>(R.id.widget_add)
-        val words = (button as ViewGroup).getChildAt(0) as TextView
-        assertEquals("+ Add entry", words.text.toString())
+        val widget = widgets.getViewFor(id)
+        val button = widget.findViewById<View>(R.id.widget_add)
+        assertEquals("Add entry", widget.findViewById<TextView>(R.id.widget_text).text.toString())
 
         button.performClick()
 

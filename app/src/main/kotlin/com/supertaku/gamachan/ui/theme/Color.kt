@@ -21,5 +21,7 @@ internal val NightTint = Color(0xFF1D3B2E)
 internal val NightLine = Color(0xFF24332C)
 internal val NightBrick = Color(0xFFFFB4A5)
 
+internal val NightSnack = Color(0xFF2A4035)
+
 /** The word Undo, on the near-black line that says "Saved". */
 internal val SnackMint = Color(0xFF8FE0B4)

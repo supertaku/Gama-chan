@@ -1,5 +1,9 @@
 package com.supertaku.gamachan
 
+import kotlin.math.roundToInt
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.layout
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -42,10 +46,22 @@ import kotlin.math.abs
 /** Four names side by side have no room for letters larger than this. */
 private const val LARGEST_LETTERS = 1.3f
 
-/** The four tabs in a floating bar. A drag moves the bar a little on its [band]; only a tap changes tabs. */
+/** Between the second tab and the third, for the +. */
+private val PLUS_ROOM = 72.dp
+
+/**
+ * The four tabs in a floating bar. A drag moves the bar a little on its [band]; only a tap changes tabs. How much
+ * of the room for the + is there comes from [room], from 0 to 1.
+ */
 @Composable
-fun TabBar(selected: Tab, onSelect: (Tab) -> Unit, band: RubberBand, modifier: Modifier = Modifier) {
-    val place by animateFloatAsState(selected.ordinal.toFloat(), tween(420, easing = SlideEasing), label = "tab")
+fun TabBar(
+    selected: Tab,
+    onSelect: (Tab) -> Unit,
+    band: RubberBand,
+    modifier: Modifier = Modifier,
+    room: () -> Float = { 0f },
+) {
+    val place by animateFloatAsState(selected.ordinal.toFloat(), tween(460, easing = SlideEasing), label = "tab")
     val highlight = MaterialTheme.colorScheme.primaryContainer
     val density = LocalDensity.current
     val capped = Density(density.density, density.fontScale.coerceAtMost(LARGEST_LETTERS))
@@ -68,16 +84,28 @@ fun TabBar(selected: Tab, onSelect: (Tab) -> Unit, band: RubberBand, modifier: M
                 .padding(6.dp)
                 .selectableGroup()
                 .drawBehind {
-                    val tab = Size(size.width / Tab.entries.size, size.height)
+                    val gap = PLUS_ROOM.toPx() * room()
+                    val tab = Size((size.width - gap) / Tab.entries.size, size.height)
                     drawRoundRect(
                         highlight,
-                        topLeft = Offset(place * tab.width, 0f),
+                        topLeft = Offset(place * tab.width + gap * (place - 1f).coerceIn(0f, 1f), 0f),
                         size = tab,
                         cornerRadius = CornerRadius(18.dp.toPx()),
                     )
                 },
         ) {
-            Tab.entries.forEach { tab -> TabButton(tab, tab == selected, { onSelect(tab) }, Modifier.weight(1f)) }
+            Tab.entries.forEach { tab ->
+                if (tab == Tab.Plan) {
+                    Spacer(
+                        Modifier.layout { measurable, _ ->
+                            val wide = (PLUS_ROOM.toPx() * room()).roundToInt().coerceAtLeast(0)
+                            val none = measurable.measure(Constraints.fixed(wide, 0))
+                            layout(wide, 0) { none.place(0, 0) }
+                        },
+                    )
+                }
+                TabButton(tab, tab == selected, { onSelect(tab) }, Modifier.weight(1f))
+            }
         }
     }
 }
@@ -99,7 +127,10 @@ private fun TabButton(tab: Tab, selected: Boolean, onClick: () -> Unit, modifier
         LiveIcon(tab.icon, playedWhen(selected), color, size = 23.dp)
         Text(
             stringResource(tab.label),
-            style = MaterialTheme.typography.labelMedium,
+            // With very large letters it stops growing where the longest name would no longer fit.
+            style = MaterialTheme.typography.labelMedium.let {
+                it.copy(fontSize = it.fontSize * minOf(1f, 1.2f / LocalDensity.current.fontScale))
+            },
             color = color,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

@@ -237,11 +237,11 @@ class GoalsTest {
         setAside(id, 1_000_00)
 
         assertEquals(
-            "Only ₱1,000.00 is set aside there for this goal.",
+            "Only ₱1,000 is set aside there for this goal.",
             refused { store.takeFromGoal(id, cash.id, 1_000_01, today) },
         )
         assertEquals(
-            "Only ₱0.00 is set aside there for this goal.",
+            "Only ₱0 is set aside there for this goal.",
             refused { store.takeFromGoal(id, bank.id, 1, today) },
         )
         refused { store.takeFromGoal(other, cash.id, 1, today) }

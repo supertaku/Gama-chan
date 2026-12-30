@@ -1,19 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The home screen widget: one button, and no amounts. -->
+<!-- The home screen widget in one row: Gama-chan, what a tap does, and the + of the app. No amounts. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_add"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_background">
+    android:background="@drawable/widget_background"
+    android:contentDescription="@string/widget_label"
+    android:foreground="?android:attr/selectableItemBackground">
+
+    <!-- Drawn with room around him, which goes past the edges. -->
+    <ImageView
+        android:id="@+id/widget_gama"
+        android:layout_width="72dp"
+        android:layout_height="72dp"
+        android:layout_gravity="bottom|start"
+        android:layout_marginStart="6dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/gama_idle_normal_still" />
 
     <TextView
-        android:layout_width="wrap_content"
+        android:id="@+id/widget_text"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="center"
+        android:layout_gravity="center_vertical"
+        android:layout_marginStart="84dp"
+        android:layout_marginTop="2dp"
+        android:layout_marginEnd="64dp"
+        android:ellipsize="end"
+        android:fontFamily="sans-serif-medium"
         android:maxLines="1"
-        android:padding="8dp"
-        android:text="@string/widget_add"
-        android:textColor="#FFFFFF"
-        android:textSize="16sp"
-        android:textStyle="bold" />
+        android:text="@string/widget_label"
+        android:textColor="@color/widget_ink"
+        android:textSize="17sp" />
+
+    <ImageView
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_gravity="center_vertical|end"
+        android:layout_marginTop="2dp"
+        android:layout_marginEnd="12dp"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_plus" />
 </FrameLayout>

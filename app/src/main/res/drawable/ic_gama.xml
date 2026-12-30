@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gama-chan in one colour, for the status bar: two eyes over a purse with its clasp. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M4.6,6.6a3,3 0,1 1,6 0a3,3 0,1 1,-6 0zM6.500,6.6a1.1,1.1 0,1 0,2.200 0a1.1,1.1 0,1 0,-2.200 0z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M13.400,6.6a3,3 0,1 1,6 0a3,3 0,1 1,-6 0zM15.300,6.6a1.1,1.1 0,1 0,2.200 0a1.1,1.1 0,1 0,-2.200 0z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M3.200,11.6Q4.300,9.8 6.200,9.9Q12,10.900 17.800,9.9Q19.700,9.8 20.800,11.6Q12,15.200 3.200,11.6z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M2.700,13.200Q7,15 10.500,15.200A1.600,1.600 0,0 0,13.500 15.200Q17,15 21.300,13.200Q21.700,20.600 12,20.600Q2.300,20.600 2.700,13.200z" />
+</vector>

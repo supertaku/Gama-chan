@@ -47,14 +47,18 @@
 
     <string name="net_worth">Net worth</string>
     <string name="net_worth_note">Counts all debt in full, installments too.</string>
-    <string name="group_cash">Cash</string>
-    <string name="group_bank">Bank</string>
-    <string name="group_ewallet">E-wallet</string>
-    <string name="group_cards">Cards</string>
     <string name="card_owed">Owed %1$s</string>
     <string name="card_paid_ahead">Paid ahead %1$s</string>
     <string name="due_day_line">Due on day %1$d</string>
-    <string name="for_spending_off">Not for spending</string>
+    <string name="savings">Savings</string>
+    <string name="people">People</string>
+    <string name="owes_me">Owes me</string>
+    <string name="sum_due">%1$s due</string>
+    <string name="sum_owed">%1$s owed</string>
+    <plurals name="credit_cards">
+        <item quantity="one">Credit card</item>
+        <item quantity="other">Credit cards</item>
+    </plurals>
     <string name="add_account_button">Add account</string>
     <string name="account_new">New account</string>
     <string name="account_edit">Account</string>
@@ -114,6 +118,7 @@
     <string name="add_charge">Add fee or interest</string>
 
     <string name="search">Search</string>
+    <string name="search_close">Close search</string>
     <string name="filter_account">Account</string>
     <string name="filter_category">Category</string>
     <string name="filter_type">Type</string>
@@ -234,7 +239,8 @@
     <string name="log_label">Log anything</string>
     <string name="log_send">Check this entry</string>
     <string name="log_form">Open the full form</string>
-    <string name="saved">Saved</string>
+    <string name="saved">Saved.</string>
+    <string name="add_entry">Add an entry</string>
     <string name="undo">Undo</string>
     <!-- A highlighted word under the log bar, and what it was read as. -->
     <string name="word_chip">%1$s · %2$s</string>
@@ -248,7 +254,8 @@
     <string name="word_read">Read. Tap to make it plain text.</string>
     <string name="word_plain">Plain text. Tap to have it read.</string>
     <!-- A button for an entry logged often: what it was, the amount and the account. -->
-    <string name="usual_entry">%1$s %2$s · %3$s</string>
+    <string name="usual_entry">%1$s %2$s, %3$s</string>
+    <string name="choose_category">Choose a category</string>
     <string name="usual_typed">%1$s: %2$s</string>
     <string name="usual_transfer">%1$s to %2$s</string>
     <plurals name="confirm_title">
@@ -296,7 +303,6 @@
     <string name="held_back">Already held back, not in this total</string>
     <string name="sweldo">Salary</string>
     <string name="pay_counts">Counts once you confirm it</string>
-    <string name="pay_last">Last pay. Counts once you confirm it</string>
     <string name="pay_late">Late. Confirm it when it arrives</string>
     <string name="pay_due_today">Due today. Confirm it when it arrives</string>
     <string name="add_planned">Add a bill or payday</string>
@@ -363,6 +369,10 @@
     <string name="reminders_autostart">On Xiaomi, Redmi and POCO phones, reminders can stop when the app is closed or the phone restarts. In the app settings, turn on Autostart.</string>
     <string name="reminders_settings">Open app settings</string>
     <string name="reminder_channel">Bills and paydays</string>
+    <plurals name="reminder_count">
+        <item quantity="one">%1$d reminder</item>
+        <item quantity="other">%1$d reminders</item>
+    </plurals>
     <string name="reminder_tomorrow">%1$s is due tomorrow.</string>
     <string name="reminder_today">%1$s is due today.</string>
     <string name="reminder_overdue">%1$s was due yesterday.</string>
@@ -628,7 +638,6 @@
     <string name="amounts_show">Show amounts</string>
 
     <string name="widget_label">Add entry</string>
-    <string name="widget_add">+ Add entry</string>
     <string name="widget_description">A button that opens Gama-chan ready for typing. It shows no amounts.</string>
 
     <!-- The camera button at the log bar, for a screen reader, and its two choices. -->

@@ -1,5 +1,6 @@
 package com.supertaku.gamachan.count
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -124,7 +125,10 @@ fun CoinCountCard(onCount: () -> Unit, onNotNow: () -> Unit, modifier: Modifier 
     FloatingCard(modifier.testTag("count_card")) {
         CardHeading(stringResource(R.string.count_title))
         Text(stringResource(R.string.count_card_note))
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(
+            Modifier.fillMaxWidth().padding(top = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             Button(onCount, Modifier.heightIn(min = 48.dp).testTag("count_now")) {
                 Text(stringResource(R.string.count_now))
             }

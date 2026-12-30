@@ -1,5 +1,8 @@
 package com.supertaku.gamachan.accounts
 
+import java.time.LocalDate
+import com.supertaku.gamachan.engine.nextDueDate
+import com.supertaku.gamachan.ui.shortDay
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
@@ -45,9 +48,9 @@ class AccountFlowTest {
 
     @Test
     fun showsNetWorthAndWhatACardOwes() {
-        test.field("net_worth").assertTextEquals("₱5,700.00")
+        test.field("net_worth").assertTextEquals("₱5,700")
         compose.onNodeWithText("Counts all debt in full, installments too.").assertExists()
-        waitForText("Owed ₱300.00")
+        waitForText("Owed ₱300")
     }
 
     @Test
@@ -65,7 +68,7 @@ class AccountFlowTest {
         test.click("save")
         test.waitForGone("screen_Account")
 
-        waitForText("₱5,950.00")
+        waitForText("₱5,950")
         val wallet = test.book().accounts.last()
         assertEquals(AccountKind.EWALLET, wallet.kind)
         assertEquals(true, wallet.forSpending)
@@ -102,7 +105,7 @@ class AccountFlowTest {
         test.click("save")
         test.waitForGone("screen_Account")
 
-        waitForText("Due on day 5")
+        waitForText("Due " + shortDay(nextDueDate(5, LocalDate.now()), LocalDate.now()))
         compose.onNodeWithText("BPI card", substring = true).performScrollTo().assertIsDisplayed()
         assertEquals(AccountKind.CREDIT_CARD, test.book().accounts.first { it.id == visa }.kind)
     }

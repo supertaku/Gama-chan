@@ -1,5 +1,9 @@
 package com.supertaku.gamachan.mascot
 
+import com.supertaku.gamachan.ui.rise
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
@@ -44,9 +48,16 @@ import kotlinx.coroutines.delay
 /** With nothing happening for this long, he falls asleep. */
 private const val AWAKE_MILLIS = 60_000L
 
-/** The room he takes, as parts of his square picture. Above his head it is mostly empty. */
-private const val WIDE = 0.95f
-private const val HIGH = 0.8f
+/** The side of his square picture, and of one on a very narrow screen. */
+private val SIDE = 152.dp
+private val SMALL_SIDE = 116.dp
+
+/** The room he takes, as parts of that picture. Above his head it is mostly empty. */
+private const val WIDE = 148f / 152f
+private const val HIGH = 128f / 152f
+
+/** How far the picture reaches below its room when he is seated, so that his feet are on what is under him. */
+private const val SEAT = 14f / 152f
 
 /** Keeps the [stage] of one mascot on one screen. */
 class MascotPlayer(size: MascotSize, rest: Clip = Clip.IDLE) {
@@ -80,6 +91,8 @@ fun MascotSays(
     player: MascotPlayer,
     line: String,
     modifier: Modifier = Modifier,
+    /** He sits on what comes right after this, with his feet on its rim. */
+    seated: Boolean = false,
     /** Has a screen reader say the line when it changes, as for an answer to what was just done. */
     aloud: Boolean = false,
     color: Color = MaterialTheme.colorScheme.surfaceContainer,
@@ -115,38 +128,41 @@ fun MascotSays(
         .testTag("mascot")
 
     if (largeLetters()) {
-        // The line gets the whole width, and he stands on it.
-        Column(whole, horizontalAlignment = Alignment.CenterHorizontally) {
-            Figure(player)
-            Bubble(line, color, touch, RoundedCornerShape(20.dp), Modifier.fillMaxWidth())
+        // The line gets the whole width, over his head.
+        Column(whole) {
+            Bubble(line, color, touch, BubbleShape, Modifier.fillMaxWidth())
+            Figure(player, seated)
         }
     } else {
-        Row(whole, verticalAlignment = Alignment.Bottom) {
-            Figure(player)
-            Bubble(
-                line,
-                color,
-                touch,
-                RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomEnd = 20.dp, bottomStart = 6.dp),
-                Modifier.weight(1f).padding(bottom = 14.dp),
-            )
+        Row(
+            whole,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Figure(player, seated, Modifier.align(Alignment.Bottom))
+            Bubble(line, color, touch, BubbleShape, Modifier.weight(1f).padding(bottom = 12.dp))
         }
     }
 }
 
 @Composable
-private fun Figure(player: MascotPlayer) {
+private fun Figure(player: MascotPlayer, seated: Boolean, modifier: Modifier = Modifier) {
     val screen = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
-    val side = if (screen < 340.dp) 116.dp else 152.dp
-    Box(Modifier.size(side * WIDE, side * HIGH)) {
+    val side = if (screen < 340.dp) SMALL_SIDE else SIDE
+    Box(modifier.size(side * WIDE, side * HIGH)) {
         MascotPicture(
             player.stage,
             player::ended,
             // The rest of the picture reaches out above, so that nothing in it is cut off.
-            Modifier.wrapContentSize(Alignment.BottomCenter, unbounded = true).size(side),
+            Modifier
+                .wrapContentSize(Alignment.BottomEnd, unbounded = true)
+                .offset(y = if (seated) side * SEAT else 0.dp)
+                .size(side),
         )
     }
 }
+
+private val BubbleShape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomEnd = 20.dp, bottomStart = 6.dp)
 
 @Composable
 private fun Bubble(
@@ -158,13 +174,13 @@ private fun Bubble(
 ) {
     Box(
         modifier
+            .rise(0)
             .floating(shape, color)
             .clip(shape)
             .indication(touch, LocalIndication.current)
-            .heightIn(min = 52.dp)
-            .padding(horizontal = 14.dp, vertical = 11.dp),
+            .padding(horizontal = 16.dp, vertical = 13.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
-        Text(line, style = MaterialTheme.typography.bodyLarge, color = contentColorFor(color))
+        Text(line, style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 21.6.sp), color = contentColorFor(color))
     }
 }

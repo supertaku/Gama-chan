@@ -8,9 +8,9 @@ class MoneyTest {
     @Test
     fun pesosHaveTheirSignInFront() {
         assertEquals("₱1,250.50", formatPesos(1_250_50))
-        assertEquals("₱0.00", formatPesos(0))
+        assertEquals("₱0", formatPesos(0))
         // The real minus, not a hyphen.
-        assertEquals("\u2212₱80.00", formatPesos(-80_00))
+        assertEquals("\u2212₱80", formatPesos(-80_00))
         assertEquals("−₱0.05", formatPesos(-5))
     }
 

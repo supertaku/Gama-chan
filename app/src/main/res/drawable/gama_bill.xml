@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- He holds out a bill, a few times over, on a notification. -->
+<animated-image xmlns:android="http://schemas.android.com/apk/res/android"
+    android:autoStart="true"
+    android:repeatCount="2"
+    android:src="@drawable/gama_bill_due_normal" />

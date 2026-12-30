@@ -1,5 +1,6 @@
 package com.supertaku.gamachan
 
+import com.supertaku.gamachan.log.needsFields
 import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -186,8 +187,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         val book = book.value ?: return
         val result = readLog(typed.text, book.accounts, book.entries, today, typed.plain)
         if (result.cards.isEmpty()) return
-        // The first card with something missing starts open.
-        val incomplete = result.cards.indexOfFirst { it.missing(book.accounts).isNotEmpty() }
+        // The first card that needs more than a tap or two starts open.
+        val incomplete = result.cards.indexOfFirst { it.needsFields(book.accounts) }
         show(Form.Confirm(result.cards, incomplete.takeIf { it >= 0 }))
     }
 
@@ -203,7 +204,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             return
         }
         val card = receiptCard(receipt, book.accounts, book.entries, today)
-        show(Form.Confirm(listOf(card), open = 0.takeIf { card.missing(book.accounts).isNotEmpty() }))
+        show(Form.Confirm(listOf(card), open = 0.takeIf { card.needsFields(book.accounts) }))
     }
 
     /** The confirm card for a usual entry. Nothing is saved without it. */

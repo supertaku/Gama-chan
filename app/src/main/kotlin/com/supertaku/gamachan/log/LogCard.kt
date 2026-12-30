@@ -50,6 +50,18 @@ data class LogResult(val cards: List<LogCard>)
  */
 enum class Missing { DIRECTION, AMOUNT, PERSON, ACCOUNT, DESTINATION, CATEGORY, DATE }
 
+/** Whether something is missing that cannot be picked on the card at a glance. */
+fun LogCard.needsFields(accounts: List<AccountRow>): Boolean = missing(accounts).any {
+    when (it) {
+        Missing.ACCOUNT, Missing.DESTINATION, Missing.CATEGORY -> false
+        // The numbers to pick from are on it.
+        Missing.AMOUNT -> amounts.isEmpty()
+        // So are the days a receipt's date could be.
+        Missing.DATE -> photo?.dateOpen != true
+        Missing.DIRECTION, Missing.PERSON -> true
+    }
+}
+
 private const val NOTE_LIMIT = 100
 
 fun readLog(

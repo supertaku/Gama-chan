@@ -1,5 +1,13 @@
 package com.supertaku.gamachan
 
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.SideEffect
+import com.supertaku.gamachan.ui.theme.LocalMotion
+import com.supertaku.gamachan.ui.LocalHold
+import com.supertaku.gamachan.ui.LocalFresh
+import com.supertaku.gamachan.ui.FreshRows
+import com.supertaku.gamachan.data.Change
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
@@ -174,14 +182,21 @@ fun GamachanApp(
         if (saved != null) model.noticeMascot(saved, today)
     }
 
-    // The widget asks for the log bar. While the app is locked the asking waits, as this is not on screen.
+    // Whether the log bar is open, and whether it still has to take the cursor.
+    var adding by rememberSaveable { mutableStateOf(false) }
     var typing by remember { mutableStateOf(false) }
+    fun add(open: Boolean) {
+        adding = open
+        typing = open
+    }
+    // The widget asks for the log bar. While the app is locked the asking waits, as this is not on screen.
     LaunchedEffect(app.quickAdd) {
         if (app.quickAdd) {
             app.quickAdd = false
-            typing = model.showLogBar()
+            if (model.showLogBar()) add(true)
         }
     }
+    LaunchedEffect(model.form == null) { if (model.form != null) add(false) }
 
     fun open(entry: Entry) {
         val draft = entry.toDraft()
@@ -198,106 +213,147 @@ fun GamachanApp(
     }
     ReceiptDialogs(app.receipts)
 
-    when (val form = model.form) {
-        null -> Tabs(
-            selected,
-            onSelect = { selected = it },
-            unsaved = model.typed.text.isNotBlank(),
-            onDiscard = { model.type("") },
-            snack = model.snack,
-            onUndo = model::undo,
-            onDismiss = model::dismiss,
-            logBar = {
-                LogBar(
-                    typed = model.typed,
-                    book = book,
-                    onType = model::type,
-                    onToggle = model::toggle,
-                    onUsual = model::openUsual,
-                    onSend = { model.read() },
-                    onForm = { model.open(Form.Entry(EntryDraft(date = LocalDate.now().toEpochDay()))) },
-                    ready = typing,
-                    onReady = { typing = false },
-                    onTakePhoto = onTakePhoto,
-                    onChoosePicture = onChoosePicture,
-                )
-            },
-        ) { modifier, bottom ->
-            val saved = book
-            CompositionLocalProvider(LocalEntrance provides (risen != view)) {
-                when {
-                    selected == Tab.Accounts && saved != null -> AccountsScreen(
-                        book = saved,
-                        onOpen = { model.open(Form.Account(it.toDetails())) },
-                        onAdd = { model.open(Form.Account(AccountDetails())) },
-                        onCount = model::openCount,
-                        bottom = bottom,
-                        modifier = modifier,
+    val form = model.form
+    // What was just added flies to Gama-chan as a coin when it was added on Home, and its row is pointed out.
+    val justSaved = model.snack as? Snack.Saved
+    val fresh = remember(justSaved?.number) {
+        FreshRows(justSaved?.changes.orEmpty().filterIsInstance<Change>().filter { it.isNew }.map { it.id }.toSet())
+    }
+    val motion = LocalMotion.current
+    val throws = remember { Throws() }
+    val coin = remember(form == null, justSaved?.number) {
+        justSaved?.number?.takeIf {
+            form == null && throws.isNext(it) && motion && selected == Tab.Home && fresh.ids.isNotEmpty()
+        }
+    }
+    SideEffect { throws.from = form }
+    var caught by remember { mutableIntStateOf(0) }
+    val coming = coin != null && coin != caught
+
+    // An entry to check slides up over the tab it was typed on.
+    if (form == null || form is Form.Confirm) {
+        CompositionLocalProvider(LocalFresh provides fresh, LocalHold provides (coming || form != null)) {
+            Tabs(
+                selected,
+                onSelect = { selected = it },
+                adding = adding,
+                onAdding = ::add,
+                // What lies behind the sheet is not there for a screen reader.
+                modifier = if (form == null) Modifier else Modifier.clearAndSetSemantics {},
+                unsaved = model.typed.text.isNotBlank(),
+                onDiscard = { model.type("") },
+                snack = model.snack,
+                onUndo = model::undo,
+                onDismiss = model::dismiss,
+                coin = coin,
+                onCaught = { caught = coin ?: 0 },
+                logBar = { unfolded ->
+                    LogBar(
+                        typed = model.typed,
+                        book = book,
+                        onType = model::type,
+                        onToggle = model::toggle,
+                        onUsual = model::openUsual,
+                        onSend = { model.read() },
+                        onForm = { model.open(Form.Entry(EntryDraft(date = LocalDate.now().toEpochDay()))) },
+                        onClose = { add(false) },
+                        unfolded = unfolded,
+                        ready = typing,
+                        onReady = { typing = false },
+                        onTakePhoto = onTakePhoto,
+                        onChoosePicture = onChoosePicture,
                     )
-                    selected == Tab.History && saved != null -> HistoryScreen(
-                        book = saved,
-                        filter = filter,
-                        onFilter = { filter = it },
-                        scroll = historyScroll,
-                        view = historyView,
-                        onView = { historyView = it },
-                        onOpen = ::open,
-                        onStatistics = {
-                            // The month being looked at in the calendar, or the current one.
-                            val month = historyView.month.takeIf { historyView.calendar }
-                            model.open(Form.Statistics(month ?: YearMonth.now().toString()))
-                        },
-                        bottom = bottom,
-                        modifier = modifier,
-                    )
-                    selected == Tab.Plan -> PlanScreen(
-                        book = saved,
-                        section = section,
-                        onSection = { section = it },
-                        onDue = model::openDue,
-                        onPayday = model::openPayday,
-                        onAddBill = { model.openPlanned() },
-                        onAddPayDate = { model.openPayDate() },
-                        onChangePayday = { model.openPayDate(it.scheduled, it.date) },
-                        onAhead = { model.open(Form.Ahead) },
-                        onLoanEntry = { model.open(Form.Entry(it)) },
-                        onPlanRepayment = model::openRepayment,
-                        onChangePlanned = { model.openPlanned(it) },
-                        onRenamePerson = { model.open(Form.Person(it.id, it.name)) },
-                        onAddBudget = { model.open(Form.Budget(BudgetDraft())) },
-                        onChangeBudget = { model.open(Form.Budget(it.toDraft())) },
-                        onAddGoal = {
-                            model.open(Form.Goal(GoalDraft(plannedDate = LocalDate.now().toEpochDay())))
-                        },
-                        onChangeGoal = { model.open(Form.Goal(it.goal.toDraft(LocalDate.now()))) },
-                        onGoalMoney = { goal, way ->
-                            saved?.let { model.open(Form.GoalMoney(it.goalMoneyDraft(goal, way))) }
-                        },
-                        bottom = bottom,
-                        modifier = modifier,
-                    )
-                    selected == Tab.Home -> HomeScreen(
-                        book = saved,
-                        onSettings = { model.open(Form.Settings) },
-                        onHide = model::hideAmounts,
-                        onAddPayDate = { model.openPayDate() },
-                        onDue = model::openDue,
-                        onOpen = ::open,
-                        answer = model.answer,
-                        onAnswered = model::answered,
-                        onCount = model::openCount,
-                        onSkipCount = model::skipCount,
-                        onRetype = model::openRetype,
-                        onSkipGap = model::skipGap,
-                        onBackUp = { app.files.show(FilesPage.BACKUP) },
-                        lockPaused = lockPaused,
-                        bottom = bottom,
-                        modifier = modifier,
-                    )
-                    else -> EmptyTab(selected, modifier)
+                },
+            ) { modifier, top, bottom ->
+                val saved = book
+                CompositionLocalProvider(LocalEntrance provides (risen != view)) {
+                    when {
+                        selected == Tab.Accounts && saved != null -> AccountsScreen(
+                            book = saved,
+                            onOpen = { model.open(Form.Account(it.toDetails())) },
+                            onAdd = { model.open(Form.Account(AccountDetails())) },
+                            onCount = model::openCount,
+                            onPeople = {
+                                section = PlanSection.LOANS
+                                selected = Tab.Plan
+                            },
+                            top = top,
+                            bottom = bottom,
+                            modifier = modifier,
+                        )
+                        selected == Tab.History && saved != null -> HistoryScreen(
+                            book = saved,
+                            filter = filter,
+                            onFilter = { filter = it },
+                            scroll = historyScroll,
+                            view = historyView,
+                            onView = { historyView = it },
+                            onOpen = ::open,
+                            onStatistics = {
+                                // The month being looked at in the calendar, or the current one.
+                                val month = historyView.month.takeIf { historyView.calendar }
+                                model.open(Form.Statistics(month ?: YearMonth.now().toString()))
+                            },
+                            top = top,
+                            bottom = bottom,
+                            modifier = modifier,
+                        )
+                        selected == Tab.Plan -> PlanScreen(
+                            book = saved,
+                            section = section,
+                            onSection = { section = it },
+                            onDue = model::openDue,
+                            onPayday = model::openPayday,
+                            onAddBill = { model.openPlanned() },
+                            onAddPayDate = { model.openPayDate() },
+                            onChangePayday = { model.openPayDate(it.scheduled, it.date) },
+                            onAhead = { model.open(Form.Ahead) },
+                            onLoanEntry = { model.open(Form.Entry(it)) },
+                            onPlanRepayment = model::openRepayment,
+                            onChangePlanned = { model.openPlanned(it) },
+                            onRenamePerson = { model.open(Form.Person(it.id, it.name)) },
+                            onAddBudget = { model.open(Form.Budget(BudgetDraft())) },
+                            onChangeBudget = { model.open(Form.Budget(it.toDraft())) },
+                            onAddGoal = {
+                                model.open(Form.Goal(GoalDraft(plannedDate = LocalDate.now().toEpochDay())))
+                            },
+                            onChangeGoal = { model.open(Form.Goal(it.goal.toDraft(LocalDate.now()))) },
+                            onGoalMoney = { goal, way ->
+                                saved?.let { model.open(Form.GoalMoney(it.goalMoneyDraft(goal, way))) }
+                            },
+                            top = top,
+                            bottom = bottom,
+                            modifier = modifier,
+                        )
+                        selected == Tab.Home -> HomeScreen(
+                            book = saved,
+                            onSettings = { model.open(Form.Settings) },
+                            onHide = model::hideAmounts,
+                            onAddPayDate = { model.openPayDate() },
+                            onDue = model::openDue,
+                            onOpen = ::open,
+                            // He speaks once he has the coin.
+                            answer = model.answer.takeUnless { coming },
+                            coming = coming,
+                            onAnswered = model::answered,
+                            onCount = model::openCount,
+                            onSkipCount = model::skipCount,
+                            onRetype = model::openRetype,
+                            onSkipGap = model::skipGap,
+                            onBackUp = { app.files.show(FilesPage.BACKUP) },
+                            lockPaused = lockPaused,
+                            top = top,
+                            bottom = bottom,
+                            modifier = modifier,
+                        )
+                        else -> EmptyTab(selected, modifier.padding(top = top))
+                    }
                 }
             }
         }
+    }
+    when (form) {
+        null -> Unit
         is Form.Entry -> book?.let {
             EntryScreen(
                 draft = form.draft,
@@ -452,125 +508,6 @@ fun GamachanApp(
     }
 }
 
-/** The four tabs, with the log bar within reach of a thumb on all of them. */
-@Composable
-private fun Tabs(
-    selected: Tab,
-    onSelect: (Tab) -> Unit,
-    /** Something is typed in the log bar, so leaving the app asks first. */
-    unsaved: Boolean,
-    onDiscard: () -> Unit,
-    /** What to say for a few seconds, above the log bar. */
-    snack: Snack?,
-    onUndo: () -> Unit,
-    onDismiss: (Int) -> Unit,
-    logBar: @Composable () -> Unit,
-    /** Is told how much of its bottom the bars float over, to be left free after its last row. */
-    content: @Composable (modifier: Modifier, bottom: Dp) -> Unit,
-) {
-    var asking by rememberSaveable { mutableStateOf(false) }
-    // Back from another tab returns to Home; back on Home leaves the app.
-    BackHandler(enabled = selected != Tab.Home) { onSelect(Tab.Home) }
-    BackHandler(enabled = selected == Tab.Home && unsaved) { asking = true }
-    if (asking) {
-        DiscardDialog(
-            onDiscard = {
-                asking = false
-                onDiscard()
-            },
-            onKeep = { asking = false },
-        )
-    }
-
-    val accessibility = LocalAccessibilityManager.current
-    LaunchedEffect(snack?.number) {
-        if (snack == null) return@LaunchedEffect
-        // Longer for someone who has asked the phone for more time.
-        val wait = accessibility?.calculateRecommendedTimeoutMillis(
-            SNACK_MILLIS,
-            containsText = true,
-            containsControls = true,
-        ) ?: SNACK_MILLIS
-        delay(wait)
-        onDismiss(snack.number)
-    }
-
-    val page = MaterialTheme.colorScheme.background
-    // Up here, so that a bar taken away by the keyboard while it is dragged still comes to rest.
-    val band = rememberRubberBand()
-    Scaffold(
-        snackbarHost = { if (snack != null) key(snack.number) { SnackLine(snack, onUndo) } },
-        bottomBar = {
-            // With the keyboard up, the log bar sits right on it and the tabs make way.
-            val keyboardUp = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    // What scrolls behind the bars fades into the page.
-                    .background(Brush.verticalGradient(0f to page.copy(alpha = 0f), 0.78f to page))
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                    .navigationBarsPadding()
-                    .imePadding()
-                    .padding(top = 20.dp, bottom = if (keyboardUp) 8.dp else 16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Box(
-                    // It follows the tab bar a little.
-                    Modifier.graphicsLayer {
-                        translationX = band.offset.x * 0.3f
-                        translationY = band.offset.y * 0.3f
-                    },
-                ) { logBar() }
-                if (!keyboardUp) TabBar(selected, onSelect, band, Modifier.padding(horizontal = 16.dp))
-            }
-        },
-    ) { innerPadding ->
-        val direction = LocalLayoutDirection.current
-        content(
-            Modifier.padding(
-                start = innerPadding.calculateStartPadding(direction),
-                top = innerPadding.calculateTopPadding(),
-                end = innerPadding.calculateEndPadding(direction),
-            ),
-            innerPadding.calculateBottomPadding(),
-        )
-    }
-}
-
-/** "Saved" with "Undo", or why Undo was refused. */
-@Composable
-private fun SnackLine(snack: Snack, onUndo: () -> Unit) {
-    Row(
-        Modifier
-            .padding(horizontal = 16.dp)
-            .fillMaxWidth()
-            .popIn()
-            .floatingBar(RoundedCornerShape(26.dp), MaterialTheme.colorScheme.inverseSurface)
-            .heightIn(min = 52.dp)
-            .padding(start = 22.dp, end = 8.dp)
-            .testTag("snack")
-            .semantics { liveRegion = LiveRegionMode.Polite },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            when (snack) {
-                is Snack.Saved -> stringResource(R.string.saved)
-                is Snack.NotUndone -> snack.why
-            },
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.inverseOnSurface,
-            modifier = Modifier.weight(1f).padding(vertical = 10.dp),
-        )
-        if (snack is Snack.Saved) {
-            TextButton(
-                onUndo,
-                Modifier.heightIn(min = 48.dp).testTag("undo"),
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.inversePrimary),
-            ) { Text(stringResource(R.string.undo)) }
-        }
-    }
-}
-
 /** Shown for the moment it takes to read the database. */
 @Composable
 private fun EmptyTab(tab: Tab, modifier: Modifier = Modifier) {
@@ -585,5 +522,17 @@ private fun EmptyTab(tab: Tab, modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.headlineMedium,
             modifier = Modifier.semantics { heading() },
         )
+    }
+}
+
+/** Whether a save is one to throw a coin for: once, and only from the screens that add an entry. */
+private class Throws {
+    var from: Form? = null
+    private var last = 0
+
+    fun isNext(number: Int): Boolean {
+        val next = number > last && (from is Form.Confirm || from is Form.Entry)
+        last = maxOf(last, number)
+        return next
     }
 }

@@ -6,6 +6,13 @@
     health and debt. When each one is said: Mood.kt and Reaction.kt.
 -->
 <resources>
+    <!-- Under a reminder of one thing. -->
+    <string name="gama_remind_tomorrow">Ihanda na natin para bukas.</string>
+    <string name="gama_remind_today">Bayaran na natin para tapos na.</string>
+    <string name="gama_remind_late">Tingnan natin? Kaya pa \'yan.</string>
+    <string name="gama_remind_pay_today">I-confirm lang natin pag dumating na.</string>
+    <string name="gama_remind_pay_late">I-confirm lang natin sa Plan.</string>
+
     <!-- The day, on Home. -->
     <string-array name="gama_pay_today">
         <item>Sweldo Day! I-confirm lang natin pag dumating na.</item>

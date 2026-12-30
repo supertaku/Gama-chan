@@ -1,5 +1,6 @@
 package com.supertaku.gamachan.log
 
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -46,11 +47,14 @@ class LogFlowTest {
     private fun added() = test.book().entries.drop(3)
 
     private fun send(text: String) {
-        test.waitFor("log_bar")
+        test.openBar()
         test.node("log_bar").performTextInput(text)
         test.click("log_send")
         test.waitFor("screen_Confirm")
     }
+
+    /** The account picked on the card. */
+    private fun picked(tag: String, account: String) = test.node("card_0_${tag}_${test.id(account)}").assertIsSelected()
 
     private fun value(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true)
 
@@ -63,26 +67,29 @@ class LogFlowTest {
     private fun barText(text: String) = test.node("log_bar").assertTextContains(text)
 
     @Test
-    fun theBarIsOnEveryTabWithTheFullFormOneTapAway() {
+    fun theButtonOpensTheBarOnEveryTabWithTheFullFormOneTapAway() {
         for (name in listOf("Accounts", "Plan", "History", "Home")) {
             compose.onNodeWithText(name).performClick()
+            test.node("log_bar").assertDoesNotExist()
+            test.click("add_entry")
+            test.waitFor("log_bar")
             test.node("log_bar").assertIsDisplayed()
-            test.node("add_entry").assertIsDisplayed()
+            // The same button closes it.
+            test.click("add_entry")
+            test.waitForGone("log_bar")
         }
-        test.click("add_entry")
+        test.openForm()
         test.waitFor("screen_Entry")
     }
 
     @Test
     fun aLineIsCheckedOnTheCardThenSaved() {
         send("coffee 80 Cash")
-        value("card_0_type").assertTextEquals("Expense")
-        value("card_0_amount").assertTextEquals("₱80.00")
-        value("card_0_account").assertTextEquals("Cash")
-        value("card_0_category").assertTextEquals("Food")
-        value("card_0_category_suggested").assertTextEquals("Suggested")
-        value("card_0_date").assertTextEquals("Today")
-        value("card_0_note").assertTextEquals("coffee")
+        value("card_0_title").assertTextEquals("Coffee")
+        value("card_0_amount").assertTextEquals("₱80")
+        picked("account", "Cash")
+        test.node("category_${test.id("Food")}").assertIsSelected()
+        value("card_0_category_suggested").assertExists()
         // The card alone saves nothing.
         assertEquals(emptyList<Any>(), added())
 
@@ -93,7 +100,9 @@ class LogFlowTest {
         assertEquals("coffee", saved.note)
         assertEquals(LocalDate.now(), saved.transaction.date)
         assertEquals(80_00L, (saved.transaction.event as Event.Expense).amount)
-        // The bar is empty for the next one.
+        // The bar is closed, and empty for the next one.
+        test.node("log_bar").assertDoesNotExist()
+        test.openBar()
         test.node("log_send").assertIsNotEnabled()
     }
 
@@ -103,8 +112,10 @@ class LogFlowTest {
         compose.onNodeWithText("Still needed: account, category").assertIsDisplayed()
         test.node("save").assertIsNotEnabled()
 
-        // The card with something missing is already open.
-        test.field("account_${test.id("Cash")}").performClick()
+        // Both are picked on the card itself.
+        test.node("amount").assertDoesNotExist()
+        test.field("card_0_account_${test.id("Cash")}").performClick()
+        compose.onNodeWithText("Choose a category").assertIsDisplayed()
         test.node("save").assertIsNotEnabled()
         test.field("category_${test.id("Shopping")}").performClick()
         test.node("save").assertIsEnabled()
@@ -123,8 +134,8 @@ class LogFlowTest {
 
         send("coffee 95")
 
-        value("card_0_account").assertTextEquals("Cash")
-        value("card_0_account_suggested").assertTextEquals("Suggested")
+        picked("account", "Cash")
+        value("card_0_account_suggested").assertExists()
         test.click("save")
         test.waitForGone("screen_Confirm")
         assertEquals(2, added().size)
@@ -151,9 +162,9 @@ class LogFlowTest {
     @Test
     fun aCardPaymentIsSavedAsOne() {
         send("bayad Visa 200 galing BDO")
-        value("card_0_type").assertTextEquals("Card payment")
-        value("card_0_account").assertTextEquals("BDO")
-        value("card_0_to").assertTextEquals("Visa")
+        value("card_0_title").assertTextEquals("Card payment")
+        picked("account", "BDO")
+        picked("to", "Visa")
 
         test.click("save")
         test.waitForGone("screen_Confirm")
@@ -186,36 +197,43 @@ class LogFlowTest {
         test.click("keep")
         test.waitFor("screen_Confirm")
 
-        test.click("close")
+        test.press("close")
         test.click("discard")
         test.waitForGone("screen_Confirm")
+        test.openBar()
         test.node("log_send").assertIsNotEnabled()
         assertEquals(emptyList<Any>(), added())
     }
 
     @Test
-    fun backWithSomethingInTheBarAsksFirst() {
-        test.waitFor("log_bar")
+    fun backClosesTheBarAndLeavingWithSomethingInItAsksFirst() {
+        test.openBar()
         test.node("log_bar").performTextInput("coffee 80")
 
         back()
+        test.waitForGone("log_bar")
+        back()
         test.click("keep")
+        test.openBar()
         barText("coffee 80")
 
         back()
+        test.waitForGone("log_bar")
+        back()
         test.click("discard")
+        test.openBar()
         test.node("log_send").assertIsNotEnabled()
     }
 
     @Test
     fun theFullFormAsksOnlyIfSomethingWasChanged() {
-        test.click("add_entry")
+        test.openForm()
         back()
         test.waitForGone("screen_Entry")
 
-        test.click("add_entry")
+        test.openForm()
         test.field("amount").performTextInput("80")
-        test.click("close")
+        test.press("close")
         test.waitFor("discard")
         test.click("discard")
         test.waitForGone("screen_Entry")
@@ -224,18 +242,19 @@ class LogFlowTest {
 
     @Test
     fun theBarSurvivesRotation() {
-        test.waitFor("log_bar")
+        test.openBar()
         test.node("log_bar").performTextInput("coffee 80")
 
         compose.activityRule.scenario.recreate()
 
-        test.waitFor("log_bar")
+        test.openBar()
         barText("coffee 80")
     }
 
     @Test
     fun theCardSurvivesRotation() {
         send("80 zzz")
+        test.click("change_0")
         test.field("account_${test.id("Cash")}").performClick()
 
         compose.activityRule.scenario.recreate()
@@ -243,7 +262,7 @@ class LogFlowTest {
         test.waitFor("screen_Confirm")
         test.field("amount").assertTextContains("80.00")
         test.field("done_0").performClick()
-        value("card_0_account").assertTextEquals("Cash")
+        picked("account", "Cash")
         assertEquals(emptyList<Any>(), added())
     }
 
@@ -261,7 +280,7 @@ class LogFlowTest {
 
     @Test
     fun theWordsUnderstoodAreHighlightedAndShownAsButtons() {
-        test.waitFor("log_bar")
+        test.openBar()
         test.node("log_bar").performTextInput("bayad lunch 150 Visa")
 
         assertEquals(listOf("bayad", "150", "Visa"), highlighted())
@@ -272,7 +291,7 @@ class LogFlowTest {
 
     @Test
     fun aTappedWordIsPlainTextUntilTappedAgain() {
-        test.waitFor("log_bar")
+        test.openBar()
         test.node("log_bar").performTextInput("bayad lunch 150 Visa")
 
         test.click("word_0")
@@ -284,8 +303,7 @@ class LogFlowTest {
 
         test.click("log_send")
         test.waitFor("screen_Confirm")
-        value("card_0_type").assertTextEquals("Expense")
-        value("card_0_note").assertTextEquals("bayad lunch")
+        value("card_0_title").assertTextEquals("Bayad lunch")
     }
 
     @Test
@@ -293,23 +311,22 @@ class LogFlowTest {
         repeat(3) { save("kape 80 Cash") }
         test.node("usual_0").assertDoesNotExist()
 
-        test.click("log_bar")
+        test.openBar()
 
         test.waitFor("usual_0")
-        test.node("usual_0").assertTextEquals("kape ₱80.00 · Cash")
+        test.node("usual_0").assertContentDescriptionEquals("Kape ₱80, Cash")
         test.node("usual_1").assertDoesNotExist()
 
         test.click("usual_0")
         test.waitFor("screen_Confirm")
-        value("card_0_amount").assertTextEquals("₱80.00")
-        value("card_0_date").assertTextEquals("Today")
+        value("card_0_amount").assertTextEquals("₱80")
         // Nothing is saved without the card, and closing it untouched has nothing to ask.
         assertEquals(3, added().size)
-        test.click("close")
+        test.press("close")
         test.waitForGone("screen_Confirm")
         assertEquals(3, added().size)
 
-        test.click("log_bar")
+        test.openBar()
         test.click("usual_0")
         test.click("save")
         test.waitForGone("screen_Confirm")
@@ -319,7 +336,7 @@ class LogFlowTest {
     @Test
     fun typingPutsTheUsualEntriesAway() {
         repeat(3) { save("kape 80 Cash") }
-        test.click("log_bar")
+        test.openBar()
         test.waitFor("usual_0")
 
         test.node("log_bar").performTextInput("jeep")
@@ -331,7 +348,7 @@ class LogFlowTest {
     fun undoRemovesWhatWasJustSaved() {
         save("coffee 80 Cash; kape 50 Cash")
         test.waitFor("undo")
-        compose.onNodeWithText("Saved").assertIsDisplayed()
+        compose.onNodeWithText("Saved.").assertIsDisplayed()
 
         test.click("undo")
 

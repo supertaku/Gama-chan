@@ -1,5 +1,14 @@
 package com.supertaku.gamachan.ui
 
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.rememberUpdatedState
+import kotlin.math.roundToInt
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.layout.LastBaseline
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.AlignmentLine
+import androidx.compose.ui.layout.layout
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.tween
@@ -25,6 +34,30 @@ private val CountEasing = Easing { 1f - (1f - it).pow(4) }
 internal fun counted(from: Long, to: Long, progress: Float): Long =
     if (progress >= 1f) to else from + ((to - from) * progress.toDouble()).roundToLong()
 
+/** Counts in whole pesos on the way to a whole amount, so that no centavos flicker past. */
+private fun steady(shown: Long, to: Long): Long = if (to % 100 == 0L) shown - shown % 100 else shown
+
+/** Where the letters of Figtree stand in a line of their own height. */
+private const val ASCENT = 0.95f
+private const val DESCENT = 0.25f
+
+/**
+ * Gives one line of large text exactly [line] times its size, with the letters in the middle. The peso sign comes
+ * from the phone's own font, which would otherwise make the line higher on one phone than on another.
+ */
+fun Modifier.oneLine(size: TextUnit, line: Float = 1.12f): Modifier = layout { measurable, constraints ->
+    val text = measurable.measure(constraints)
+    val em = size.toPx()
+    val stands = text[FirstBaseline]
+    if (stands == AlignmentLine.Unspecified || stands != text[LastBaseline]) {
+        return@layout layout(text.width, text.height) { text.place(0, 0) }
+    }
+    val baseline = (((line - ASCENT - DESCENT) / 2 + ASCENT) * em).roundToInt()
+    layout(text.width, (line * em).roundToInt(), mapOf(FirstBaseline to baseline, LastBaseline to baseline)) {
+        text.place(0, baseline - stands)
+    }
+}
+
 /** Counts up when its screen is opened, and from the old amount to the new one when it changes. */
 @Composable
 fun CountingAmount(centavos: Long, style: TextStyle, modifier: Modifier = Modifier) {
@@ -34,8 +67,10 @@ fun CountingAmount(centavos: Long, style: TextStyle, modifier: Modifier = Modifi
     var to by remember { mutableLongStateOf(centavos) }
     val progress = remember { Animatable(if (entering) 0f else 1f) }
 
+    val held by rememberUpdatedState(LocalHold.current)
     LaunchedEffect(centavos) {
         if (centavos != to) {
+            snapshotFlow { held }.first { !it }
             from = counted(from, to, progress.value)
             to = centavos
             progress.snapTo(0f)
@@ -46,7 +81,7 @@ fun CountingAmount(centavos: Long, style: TextStyle, modifier: Modifier = Modifi
     // A screen reader is told the amount itself, never one on the way to it.
     val exact = formatPesos(centavos)
     Text(
-        if (motion) formatPesos(counted(from, to, progress.value)) else exact,
+        if (motion) formatPesos(steady(counted(from, to, progress.value), to)) else exact,
         style = style,
         modifier = modifier.semantics { contentDescription = exact },
     )

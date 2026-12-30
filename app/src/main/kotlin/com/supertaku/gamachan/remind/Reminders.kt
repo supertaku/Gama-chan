@@ -1,5 +1,6 @@
 package com.supertaku.gamachan.remind
 
+import android.animation.ValueAnimator
 import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationChannel
@@ -9,6 +10,7 @@ import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.widget.RemoteViews
 import com.supertaku.gamachan.GamachanApplication
 import com.supertaku.gamachan.MainActivity
 import com.supertaku.gamachan.R
@@ -52,14 +54,20 @@ object Reminders {
     fun remind(context: Context, book: Book, today: LocalDate = LocalDate.now()) {
         val due = remindersOn(book.reminding(today), today)
         if (due.isNotEmpty()) {
-            show(context, due.joinToString("\n") { context.getString(it.message(today), it.name) })
+            show(context, due, today)
             // Noted even if notifications are off, or the alarm would ring again at once.
             preferences(context).edit().putLong(SHOWN, today.toEpochDay()).apply()
         }
         schedule(context, book, today)
     }
 
-    private fun show(context: Context, text: String) {
+    private fun show(context: Context, due: List<Reminding>, today: LocalDate) {
+        val lines = due.map { context.getString(it.message(today), it.name) }
+        // One thing is its own title, with a word from Gama-chan under it. Several are counted and listed.
+        val title = lines.singleOrNull()
+            ?: context.resources.getQuantityString(R.plurals.reminder_count, lines.size, lines.size)
+        val text = due.singleOrNull()?.let { context.getString(it.said(today)) } ?: lines.joinToString("\n")
+        val pay = due.all { it.pay }
         val notifications = context.getSystemService(NotificationManager::class.java)
         notifications.createNotificationChannel(
             NotificationChannel(
@@ -75,15 +83,33 @@ object Reminders {
         notifications.notify(
             NOTIFICATION,
             Notification.Builder(context, CHANNEL)
-                .setSmallIcon(R.drawable.ic_plan)
-                .setContentTitle(context.getString(R.string.reminder_channel))
+                .setSmallIcon(R.drawable.ic_gama)
+                .setColor(context.getColor(R.color.pine))
+                // Read by a watch, a car or a screen reader, which do not show the layouts below.
+                .setContentTitle(title)
                 .setContentText(text)
-                .setStyle(Notification.BigTextStyle().bigText(text))
+                .setStyle(Notification.DecoratedCustomViewStyle())
+                .setCustomContentView(views(context, R.layout.reminder, title, text.replace('\n', ' '), pay))
+                .setCustomBigContentView(views(context, R.layout.reminder_open, title, text, pay))
                 .setContentIntent(PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE))
                 .setVisibility(Notification.VISIBILITY_PRIVATE)
                 .setAutoCancel(true)
                 .build(),
         )
+    }
+
+    private fun views(context: Context, layout: Int, title: String, text: String, pay: Boolean): RemoteViews {
+        // He keeps still on a phone that shows no animations.
+        val moving = ValueAnimator.areAnimatorsEnabled()
+        val gama = when {
+            pay -> if (moving) R.drawable.gama_pay else R.drawable.gama_payday_normal_still
+            else -> if (moving) R.drawable.gama_bill else R.drawable.gama_bill_due_normal_still
+        }
+        return RemoteViews(context.packageName, layout).apply {
+            setTextViewText(R.id.reminder_title, title)
+            setTextViewText(R.id.reminder_text, text)
+            setImageViewResource(R.id.reminder_gama, gama)
+        }
     }
 
     private fun preferences(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

@@ -44,6 +44,7 @@ import kotlin.math.sin
 /** Drawn on a 24 by 24 grid. `progress` runs from 0 to 1, and at 1 the icon is at rest. */
 class LiveIcon internal constructor(internal val draw: DrawScope.(progress: Float, tint: Color) -> Unit)
 
+private val BOLD = Stroke(width = 2.4f, cap = StrokeCap.Round, join = StrokeJoin.Round)
 private val LINE = Stroke(width = 2f, cap = StrokeCap.Round, join = StrokeJoin.Round)
 
 private fun path(data: String): Path = PathParser().parsePathString(data).toPath()
@@ -124,21 +125,64 @@ object LiveIcons {
         }
     }
 
-    /** Makes a quarter turn, after which it looks the same again. */
-    val Add = path("M12 5v14M5 12h14").let { plus ->
-        LiveIcon { progress, tint -> rotate(90f * progress, pivot = Offset(12f, 12f)) { line(plus, tint) } }
+    /** A little bolder than the rest. Its button turns it. */
+    val Plus = path("M12 5v14M5 12h14").let { plus ->
+        LiveIcon { _, tint -> drawPath(plus, tint, style = BOLD) }
     }
 
     /** The arrow jumps up: there is something to send. */
     val Send = path("M12 19V5M6 11l6-6 6 6").let { arrow ->
-        LiveIcon { progress, tint -> translate(top = -3f * swing(progress)) { line(arrow, tint) } }
+        LiveIcon { progress, tint ->
+            translate(top = -3f * swing(progress)) { drawPath(arrow, tint, style = BOLD) }
+        }
     }
 
     /** The lens closes a little and opens again. */
-    val Camera = path("M4 8h3.5L9 5.5h6L16.5 8H20v11H4z").let { body ->
+    val Camera = path(
+        "M4 8.500A1.500 1.500 0 0 1 5.500 7H8l1.500-2.500h5L16 7h2.500A1.500 1.500 0 0 1 20 8.500v9" +
+            "a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 17.500z",
+    ).let { body ->
         LiveIcon { progress, tint ->
             line(body, tint)
-            drawCircle(tint, 3.4f - 1.4f * swing(progress), Offset(12f, 13f), style = LINE)
+            drawCircle(tint, 3.3f - 1.4f * swing(progress), Offset(12f, 13f), style = LINE)
+        }
+    }
+
+    /** The glass leans in for a closer look. */
+    val Search = path("M10.5 4.5a6 6 0 1 0 0 12a6 6 0 1 0 0-12zM15 15l4.500 4.500").let { glass ->
+        LiveIcon { progress, tint ->
+            rotate(-16f * swing(progress), pivot = Offset(19.5f, 19.5f)) { line(glass, tint) }
+        }
+    }
+
+    /** The page of the month lifts. */
+    val Calendar = run {
+        val sheet = path("M5.500 6h13A1.500 1.500 0 0 1 20 7.500v11a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 18.500v-11A1.500 1.500 0 0 1 5.500 6zM4 10.500h16")
+        val rings = path("M8.500 3.500v4M15.500 3.500v4")
+        val day = path("M9 15h.010M15 15h.010M12 15h.010")
+        LiveIcon { progress, tint ->
+            line(sheet, tint)
+            line(rings, tint)
+            translate(top = -1.6f * swing(progress)) { line(day, tint) }
+        }
+    }
+
+    /** The three bars take turns to jump. */
+    val Statistics = LiveIcon { progress, tint ->
+        listOf(5.5f to 8f, 12f to 14f, 18.5f to 11f).forEachIndexed { index, (x, tall) ->
+            val part = (progress * 1.5f - index * 0.25f).coerceIn(0f, 1f)
+            val top = 20f - tall - 2.4f * swing(part)
+            drawLine(tint, Offset(x, 20f), Offset(x, top), strokeWidth = 2f, cap = StrokeCap.Round)
+        }
+    }
+
+    /** Lines to fill in, with a pencil that writes a little. */
+    val Form = run {
+        val lines = path("M5 6h14M5 11h8M5 16h5")
+        val pencil = path("M13 18.500l.600-2.600 5.400-5.400 2 2-5.400 5.400z")
+        LiveIcon { progress, tint ->
+            line(lines, tint)
+            translate(left = 1.6f * swing(progress), top = -1.6f * swing(progress)) { line(pencil, tint) }
         }
     }
 

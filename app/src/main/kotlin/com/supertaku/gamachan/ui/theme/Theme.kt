@@ -72,8 +72,8 @@ private val DarkColors = darkColorScheme(
     surfaceVariant = NightLine,
     onSurfaceVariant = NightSoftInk,
     surfaceTint = Mint,
-    // The "Saved" line is near-black in dark mode too, set apart by its outline.
-    inverseSurface = Ink,
+    // Lighter than the cards, so that the "Saved" line stands out from them.
+    inverseSurface = NightSnack,
     inverseOnSurface = Color.White,
     surfaceBright = NightLine,
     surfaceDim = NightPage,

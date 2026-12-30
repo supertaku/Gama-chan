@@ -44,7 +44,7 @@ class EntryFlowTest {
     private fun added() = test.book().entries.drop(3)
 
     private fun typeCoffee() {
-        test.click("add_entry")
+        test.openForm()
         test.field("amount").performTextInput("80")
         test.field("account_${test.id("Cash")}").performClick()
         test.field("category_${test.id("Food")}").performClick()
@@ -76,10 +76,12 @@ class EntryFlowTest {
         assertEquals(80_00L, (saved.transaction.event as Event.Expense).amount)
 
         openHistory()
+        test.click("search_open")
+        test.waitFor("search")
         test.node("search").performTextInput("coff")
         test.waitFor("entry_${saved.transaction.id}")
         // The entry itself: the total of its day reads the same.
-        test.node("entry_${saved.transaction.id}").assertTextContains("−₱80.00")
+        test.node("entry_${saved.transaction.id}").assertTextContains("−₱80")
 
         test.press("entry_${saved.transaction.id}")
         test.field("amount").assertTextContains("80.00")
@@ -103,7 +105,7 @@ class EntryFlowTest {
 
     @Test
     fun aRefusalIsShownAndWhatWasTypedStays() {
-        test.click("add_entry")
+        test.openForm()
         test.field("amount").performTextInput("80")
         test.click("save")
 
@@ -208,6 +210,7 @@ class EntryFlowTest {
         openHistory()
         val opening = test.book().entries.map { it.transaction.id }
 
+        test.click("search_open")
         test.click("filter_account")
         test.click("filter_account_${test.id("BDO")}")
 

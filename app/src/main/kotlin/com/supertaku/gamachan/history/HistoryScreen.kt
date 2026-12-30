@@ -1,5 +1,32 @@
 package com.supertaku.gamachan.history
 
+import com.supertaku.gamachan.ui.fresh
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.Alignment
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconButton
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.AnimatedVisibility
+import com.supertaku.gamachan.ui.theme.SettleEasing
+import com.supertaku.gamachan.ui.theme.LocalMotion
+import com.supertaku.gamachan.ui.headingDay
+import com.supertaku.gamachan.ui.playedByPress
+import com.supertaku.gamachan.ui.LiveIcons
+import com.supertaku.gamachan.ui.LiveIcon
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -73,7 +100,8 @@ fun HistoryScreen(
     onView: (HistoryView) -> Unit,
     onOpen: (Entry) -> Unit,
     onStatistics: () -> Unit,
-    /** Left free after the last row, for the bars that float over it. */
+    /** Left free before the first row and after the last, for the phone's bar and the tabs. */
+    top: Dp,
     bottom: Dp,
     modifier: Modifier = Modifier,
 ) {
@@ -89,50 +117,70 @@ fun HistoryScreen(
     // A chart with nothing in it says nothing, so it is left out until something is spent.
     val charted = remember(inMonth) { inMonth.entries.keys.any { inMonth.spent(it) != 0L } }
 
+    var asked by rememberSaveable { mutableStateOf(false) }
+    val searching = asked || !filter.isEmpty
+
     // Search and the filters scroll with the list, so a phone on its side still has room for entries.
     LazyColumn(
         state = scroll,
         modifier = modifier.fillMaxSize().testTag("screen_History"),
-        contentPadding = PaddingValues(start = 20.dp, top = 16.dp, end = 20.dp, bottom = bottom),
+        contentPadding = PaddingValues(start = 20.dp, top = top + 12.dp, end = 20.dp, bottom = bottom),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item(key = "header") {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                // The button moves under the title when the letters are too large for both.
-                FlowRow(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
+            // 14dp from the title to the first card.
+            Column(
+                Modifier.layout { measurable, constraints ->
+                    val whole = measurable.measure(constraints)
+                    layout(whole.width, whole.height - 2.dp.roundToPx()) { whole.place(0, 0) }
+                },
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         stringResource(R.string.tab_history),
                         style = MaterialTheme.typography.headlineMedium,
-                        modifier = Modifier.padding(end = 12.dp).semantics { heading() },
+                        modifier = Modifier.weight(1f).semantics { heading() },
                     )
-                    FilledTonalButton(onStatistics, Modifier.heightIn(min = 48.dp).testTag("statistics")) {
-                        Text(stringResource(R.string.statistics))
+                    HeaderButton(
+                        LiveIcons.Search,
+                        stringResource(if (searching) R.string.search_close else R.string.search),
+                        "search_open",
+                        on = searching,
+                    ) {
+                        if (searching) onFilter(HistoryFilter())
+                        asked = !searching
+                    }
+                    HeaderButton(
+                        LiveIcons.Calendar,
+                        stringResource(if (view.calendar) R.string.history_by_day else R.string.history_calendar),
+                        if (view.calendar) "history_by_day" else "history_calendar",
+                        on = view.calendar,
+                    ) { onView(view.copy(calendar = !view.calendar)) }
+                    HeaderButton(LiveIcons.Statistics, stringResource(R.string.statistics), "statistics", onClick = onStatistics)
+                }
+                val motion = LocalMotion.current
+                AnimatedVisibility(
+                    searching,
+                    enter = if (motion) expandVertically(tween(420, easing = SettleEasing)) + fadeIn(tween(260)) else EnterTransition.None,
+                    exit = if (motion) shrinkVertically(tween(320, easing = SettleEasing)) + fadeOut(tween(180)) else ExitTransition.None,
+                ) {
+                    Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        OutlinedTextField(
+                            value = filter.query,
+                            onValueChange = { onFilter(filter.copy(query = it)) },
+                            label = { Text(stringResource(R.string.search)) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            shape = MaterialTheme.shapes.large,
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            ),
+                            modifier = Modifier.fillMaxWidth().testTag("search"),
+                        )
+                        Filters(book, names, filter, onFilter)
                     }
                 }
-                OutlinedTextField(
-                    value = filter.query,
-                    onValueChange = { onFilter(filter.copy(query = it)) },
-                    label = { Text(stringResource(R.string.search)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    shape = MaterialTheme.shapes.large,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    ),
-                    modifier = Modifier.fillMaxWidth().testTag("search"),
-                )
-                Filters(book, names, filter, onFilter)
-                SectionSwitch(
-                    options = listOf(false, true),
-                    selected = view.calendar,
-                    name = { stringResource(if (it) R.string.history_calendar else R.string.history_by_day) },
-                    tag = { if (it) "history_calendar" else "history_by_day" },
-                    onPick = { onView(view.copy(calendar = it)) },
-                )
             }
         }
         if (view.calendar) {
@@ -158,7 +206,7 @@ fun HistoryScreen(
                             val entries = inMonth.entries[picked].orEmpty()
                             val spent = inMonth.spent(picked)
                             CardHeading(
-                                formatDay(resources, picked, today),
+                                headingDay(resources, picked, today),
                                 if (entries.isEmpty()) null else stringResource(R.string.calendar_spent, spentText(spent)),
                                 "picked_spent",
                             )
@@ -180,7 +228,7 @@ fun HistoryScreen(
         }
         if (charted) {
             item(key = "chart") {
-                SpendingChart(inMonth, today, today, !filter.isEmpty, Modifier.rise(0))
+                WeekChart(inMonth, today, !filter.isEmpty, Modifier.rise(0))
             }
         }
         if (days.isEmpty()) {
@@ -192,7 +240,7 @@ fun HistoryScreen(
             item(key = "day_${date.toEpochDay()}") {
                 FloatingCard(Modifier.rise(index)) {
                     val total = remember(entries) { dayTotal(entries) }?.let(::signedPesos)
-                    CardHeading(formatDay(resources, date, today), total, "day_total_${date.toEpochDay()}")
+                    CardHeading(headingDay(resources, date, today), total, "day_total_${date.toEpochDay()}")
                     entries.forEach { entry ->
                         key(entry.transaction.id) {
                             EntryRow(entry, describe(resources, entry, names, today), looks) { onOpen(entry) }
@@ -200,6 +248,42 @@ fun HistoryScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+/** An icon beside the title. One that is [on] is tinted, and says so to a screen reader by its name. */
+@Composable
+private fun HeaderButton(
+    icon: LiveIcon,
+    description: String,
+    tag: String,
+    on: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val touch = remember { MutableInteractionSource() }
+    // The title keeps its height: the round button reaches out above and below it.
+    Box(
+        Modifier
+            .offset(x = 10.dp)
+            .width(48.dp)
+            .height(36.dp)
+            .wrapContentHeight(unbounded = true),
+    ) {
+        IconButton(
+            onClick,
+            Modifier.size(48.dp).testTag(tag),
+            interactionSource = touch,
+            colors = IconButtonDefaults.iconButtonColors(
+                containerColor = if (on) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+            ),
+        ) {
+            LiveIcon(
+                icon,
+                playedByPress(touch),
+                if (on) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                description = description,
+            )
         }
     }
 }
@@ -218,7 +302,7 @@ internal fun EntryRow(
         note = words.detail,
         amount = words.amount,
         onClick = onClick,
-        modifier = Modifier.testTag(tag),
+        modifier = Modifier.fresh(entry.transaction.id).testTag(tag),
         amountColor = words.way.color(),
     ) { CategoryTile(entry.transaction.event.category()?.let { looks[it.id] } ?: CategoryLook.OTHER) }
 }

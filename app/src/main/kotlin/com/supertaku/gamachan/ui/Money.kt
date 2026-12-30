@@ -46,11 +46,18 @@ fun compactPesos(centavos: Long): String {
     }
 }
 
-private fun peso(centavos: Long): String = if (centavos < 0) "${MINUS}₱" else "₱"
+/** The sign by itself, as on a coin. */
+const val PESO = "₱"
 
-/** Centavos as "₱1,250.50" or "−₱50.00", or "₱•••" while amounts are hidden. */
+private fun peso(centavos: Long): String = if (centavos < 0) "$MINUS$PESO" else PESO
+
+/** Centavos as "₱1,250.50", "₱1,250" when it is whole, or "₱•••" while amounts are hidden. */
 fun formatPesos(centavos: Long): String =
     if (amountsHidden) peso(centavos) + COVERED else formatTypedPesos(centavos)
 
 /** For what is being typed into a form, which stays in view while amounts are hidden. Nowhere else. */
-fun formatTypedPesos(centavos: Long): String = peso(centavos) + plainAmount(centavos)
+fun formatTypedPesos(centavos: Long): String =
+    peso(centavos) + plainAmount(centavos).removeSuffix(".00")
+
+/** The whole pesos in an amount, rounded down, for "a day" and other guides. Less than a peso stays as it is. */
+fun wholePesos(centavos: Long): Long = if (centavos >= 100) centavos - centavos % 100 else centavos

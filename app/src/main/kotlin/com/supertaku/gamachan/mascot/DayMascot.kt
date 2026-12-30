@@ -37,6 +37,7 @@ fun DayMascot(
     answer: Answer?,
     onAnswered: (Int) -> Unit,
     back: Boolean = false,
+    modifier: Modifier = Modifier,
 ) {
     val resources = LocalResources.current
     val mood = remember(home, today) { book.mood(home, today) }
@@ -94,7 +95,8 @@ fun DayMascot(
     MascotSays(
         player = player,
         line = (aside ?: day).line,
-        modifier = Modifier.rise(0),
+        modifier = modifier,
+        seated = true,
         aloud = aside != null,
         onTap = {
             why = lines.why(book.reach(today), player.stage.size)

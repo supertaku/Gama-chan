@@ -1,5 +1,10 @@
 package com.supertaku.gamachan.settings
 
+import com.supertaku.gamachan.ui.LiveIcons
+import com.supertaku.gamachan.ui.LiveIcon
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -96,7 +101,7 @@ fun SettingsScreen(
                 ),
                 checked = on,
                 onChange = onLock,
-                modifier = Modifier.testTag("settings_lock"),
+                modifier = Modifier.testTag("settings_lock").padding(vertical = 9.dp),
             )
         }
         FloatingCard {
@@ -118,7 +123,7 @@ fun SettingsScreen(
                 note = stringResource(R.string.settings_jokes_note),
                 checked = !book.settings.jokesMuted,
                 onChange = { onMute(!it) },
-                modifier = Modifier.testTag("settings_jokes"),
+                modifier = Modifier.testTag("settings_jokes").padding(vertical = 9.dp),
             )
         }
     }
@@ -128,7 +133,7 @@ private val AccountRow.isCategory: Boolean get() = kind == AccountKind.EXPENSE |
 
 @Composable
 private fun SettingRow(title: Int, value: String, tag: String, onClick: () -> Unit) {
-    Column(
+    Row(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
@@ -136,9 +141,13 @@ private fun SettingRow(title: Int, value: String, tag: String, onClick: () -> Un
             .heightIn(min = 62.dp)
             .padding(vertical = 9.dp)
             .testTag(tag),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(stringResource(title), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-        Text(value, style = MaterialTheme.typography.bodySmall, color = softer())
+        Column(Modifier.weight(1f).padding(end = 14.dp)) {
+            Text(stringResource(title), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+            Text(value, style = MaterialTheme.typography.bodySmall, color = softer())
+        }
+        LiveIcon(LiveIcons.Chevron, { 1f }, softer(), Modifier.graphicsLayer { rotationZ = -90f }, size = 20.dp)
     }
 }
 

@@ -51,17 +51,17 @@ class HomeFlowTest {
 
     @Test
     fun aTapShowsHowSafeToSpendWasWorkedOut() {
-        test.node("safe_to_spend").assertContentDescriptionContains("₱200.00")
+        test.node("safe_to_spend").assertContentDescriptionContains("₱200")
         test.node("safe_to_spend").assertTextContains("Learning your usual pace: day 1 of 14")
         test.node("safe_sum").assertDoesNotExist()
 
         test.press("safe_to_spend")
 
         test.waitFor("sum_left")
-        test.node("sum_money").assertTextContains("₱1,000.00")
-        test.node("sum_cards").assertTextContains("−₱300.00")
-        test.node("sum_cushion").assertTextContains("−₱500.00")
-        test.node("sum_left").assertTextContains("₱200.00")
+        test.node("sum_money").assertTextContains("₱1,000")
+        test.node("sum_cards").assertTextContains("−₱300")
+        test.node("sum_cushion").assertTextContains("−₱500")
+        test.node("sum_left").assertTextContains("₱200")
         test.node("sum_bills").assertDoesNotExist()
 
         test.press("safe_to_spend")
@@ -78,10 +78,10 @@ class HomeFlowTest {
 
         // Back in the settings, and from there to Home.
         test.waitFor("screen_Settings")
-        waitForText("₱600.00")
+        waitForText("₱600")
         test.click("close")
         compose.waitUntil(10_000) {
-            compose.onAllNodes(hasContentDescription("₱100.00")).fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodes(hasContentDescription("₱100")).fetchSemanticsNodes().isNotEmpty()
         }
     }
 
@@ -115,8 +115,8 @@ class HomeFlowTest {
         test.click("save")
 
         test.waitFor("budget_$food")
-        test.node("budget_$food").assertTextContains("₱1,000.00 left")
-        test.node("budget_$food").assertTextContains("₱0.00 of ₱1,000.00")
+        test.node("budget_$food").assertTextContains("₱1,000 left")
+        test.node("budget_$food").assertTextContains("₱0 of ₱1,000")
 
         test.click("undo")
         test.waitFor("budgets_empty")
@@ -139,7 +139,7 @@ class HomeFlowTest {
         test.field("goal_amount").performTextInput("150")
         test.field("account_${test.id("Cash")}").performClick()
         test.click("save")
-        waitForText("₱150.00 set aside")
+        waitForText("₱150 set aside")
         // Only the goal knows about it: no entry was made.
         assertEquals(3, test.book().entries.size)
 

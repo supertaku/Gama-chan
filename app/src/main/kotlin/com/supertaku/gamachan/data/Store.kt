@@ -68,7 +68,9 @@ sealed interface Undoable
  * What one save did to an entry. [before] is null for a new one, and [removed] is true if the save took the
  * entry away. Goal money saved with a new entry goes with it.
  */
-data class Change(val id: Long, val before: Entry? = null, val removed: Boolean = false) : Undoable
+data class Change(val id: Long, val before: Entry? = null, val removed: Boolean = false) : Undoable {
+    val isNew: Boolean get() = before == null && !removed
+}
 
 /** A budget that was set, changed or removed. [before] is what it was, or null if there was none. */
 data class BudgetChange(val categoryId: Long, val before: Long?) : Undoable

@@ -1,7 +1,6 @@
 package com.supertaku.gamachan.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -15,9 +14,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
@@ -33,8 +37,21 @@ fun Modifier.floating(shape: Shape, color: Color = MaterialTheme.colorScheme.sur
     val look = LocalLook.current
     return look.cardShadows
         .fold(this) { modifier, shadow -> modifier.dropShadow(shape, shadow) }
+        .edged(look.cardEdge, shape)
         .background(color, shape)
-        .border(1.dp, look.cardEdge, shape)
+}
+
+/** A line of 1dp just outside [shape]. */
+private fun Modifier.edged(color: Color, shape: Shape): Modifier = if (color.alpha == 0f) {
+    this
+} else {
+    drawWithCache {
+        val wide = 1.dp.toPx()
+        val outline = shape.createOutline(Size(size.width + wide, size.height + wide), layoutDirection, this)
+        onDrawBehind {
+            translate(-wide / 2, -wide / 2) { drawOutline(outline, color, style = Stroke(wide)) }
+        }
+    }
 }
 
 /** The background of a bar that floats over the content. What it covers cannot be tapped through it. */
@@ -43,8 +60,8 @@ fun Modifier.floatingBar(shape: Shape, color: Color = MaterialTheme.colorScheme.
     val look = LocalLook.current
     return look.barShadows
         .fold(this) { modifier, shadow -> modifier.dropShadow(shape, shadow) }
+        .edged(look.barEdge, shape)
         .background(color, shape)
-        .border(1.dp, look.barEdge, shape)
         .pointerInput(Unit) {}
 }
 
@@ -54,7 +71,7 @@ fun FloatingCard(
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.surfaceContainer,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
-    padding: PaddingValues = PaddingValues(start = 20.dp, top = 16.dp, end = 20.dp, bottom = 10.dp),
+    padding: PaddingValues = PaddingValues(start = 20.dp, top = 16.dp, end = 20.dp, bottom = 8.dp),
     spacing: Dp = 0.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -78,15 +95,15 @@ fun CardHeading(title: String, total: String? = null, totalTag: String = "") {
         Text(
             title,
             style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(end = 12.dp).semantics { heading() },
+            modifier = Modifier.padding(end = 12.dp).alignByBaseline().semantics { heading() },
         )
         if (total != null) {
             Text(
                 total,
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = softer(),
-                modifier = Modifier.testTag(totalTag),
+                color = LocalContentColor.current.copy(alpha = 0.82f),
+                modifier = Modifier.alignByBaseline().testTag(totalTag),
             )
         }
     }
@@ -94,4 +111,4 @@ fun CardHeading(title: String, total: String? = null, totalTag: String = "") {
 
 /** For the second line of something, on whatever colour of card it is. */
 @Composable
-internal fun softer(): Color = LocalContentColor.current.copy(alpha = 0.8f)
+internal fun softer(): Color = LocalContentColor.current.copy(alpha = 0.78f)

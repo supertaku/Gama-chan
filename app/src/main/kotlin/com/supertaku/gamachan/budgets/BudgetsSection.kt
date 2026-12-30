@@ -1,5 +1,7 @@
 package com.supertaku.gamachan.budgets
 
+import androidx.compose.ui.graphics.Color
+import com.supertaku.gamachan.ui.WideButton
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -33,7 +35,10 @@ import com.supertaku.gamachan.ui.softer
 import java.time.LocalDate
 import kotlin.math.abs
 
-/** "₱250.00 left", or "₱250.00 over": the word says it as well as the colour. */
+/** The bar of a budget that is used up. */
+private val OverBar = Color(0xFFC4503B)
+
+/** "₱250 left", or "₱250 over": the word says it as well as the colour. */
 @Composable
 private fun leftText(left: Long): String =
     stringResource(if (left < 0) R.string.budget_over else R.string.budget_left, formatPesos(abs(left)))
@@ -62,23 +67,16 @@ fun BudgetsList(book: Book, onAdd: () -> Unit, onChange: (BudgetState) -> Unit) 
                     onClick = { onChange(budget) },
                     modifier = Modifier.testTag("budget_${budget.category.id}"),
                     amountColor = if (budget.over) bad else MaterialTheme.colorScheme.onSurface,
-                    // A sliver even when nothing is spent, so that it is seen to be a bar.
-                    bar = { GrowBar(maxOf(0.02f, budget.used), if (budget.over) bad else look.color) },
+                    // A sliver as soon as anything is spent.
+                    bar = {
+                        val used = if (budget.spent > 0) maxOf(0.02f, budget.used) else 0f
+                        GrowBar(used, if (budget.over) OverBar else look.color)
+                    },
                 ) { CategoryTile(look) }
             }
-            Text(
-                stringResource(R.string.budgets_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = softer(),
-                modifier = Modifier.padding(top = 6.dp, bottom = 8.dp),
-            )
         }
     }
-    if (canAdd) {
-        FilledTonalButton(onAdd, Modifier.rise(1).fillMaxWidth().heightIn(min = 54.dp).testTag("add_budget")) {
-            Text(stringResource(R.string.budget_add))
-        }
-    }
+    if (canAdd) WideButton(stringResource(R.string.budget_add), onAdd, Modifier.rise(1).testTag("add_budget"))
 }
 
 /** Setting the budget of a category, or changing or removing it. */

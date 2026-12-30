@@ -1,5 +1,25 @@
 package com.supertaku.gamachan.accounts
 
+import com.supertaku.gamachan.ui.oneLine
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
+import com.supertaku.gamachan.engine.nextDueDate
+import com.supertaku.gamachan.loans.loans
+import com.supertaku.gamachan.ui.shortDay
+import com.supertaku.gamachan.ui.onTile
+import com.supertaku.gamachan.ui.tile
+import com.supertaku.gamachan.ui.WideButton
+import com.supertaku.gamachan.ui.LiveIcons
+import com.supertaku.gamachan.ui.LiveTile
+import com.supertaku.gamachan.ui.DateTile
+import com.supertaku.gamachan.ui.CategoryTile
+import com.supertaku.gamachan.ui.CardHeading
+import com.supertaku.gamachan.ui.FloatingCard
+import com.supertaku.gamachan.ui.ItemRow
+import com.supertaku.gamachan.ui.theme.OwedToMeLook
+import com.supertaku.gamachan.ui.theme.IOweLook
+import com.supertaku.gamachan.ui.theme.CardLook
 import android.content.res.Resources
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -57,13 +77,6 @@ import com.supertaku.gamachan.ui.theme.SettleEasing
 import com.supertaku.gamachan.ui.theme.purseColor
 import java.time.LocalDate
 
-private val GROUPS = listOf(
-    AccountKind.CASH to R.string.group_cash,
-    AccountKind.BANK to R.string.group_bank,
-    AccountKind.EWALLET to R.string.group_ewallet,
-    AccountKind.CREDIT_CARD to R.string.group_cards,
-)
-
 /** What is in an account. A card shows what is owed, never how much credit is left. */
 fun balanceText(resources: Resources, kind: AccountKind, balance: Long): String = when {
     kind != AccountKind.CREDIT_CARD -> formatPesos(balance)
@@ -71,83 +84,138 @@ fun balanceText(resources: Resources, kind: AccountKind, balance: Long): String 
     else -> resources.getString(R.string.card_owed, formatPesos(-balance))
 }
 
+/** What is owned and owed, then every account as a purse, each card with what is due, and people with loans. */
 @Composable
 fun AccountsScreen(
     book: Book,
     onOpen: (AccountRow) -> Unit,
     onAdd: () -> Unit,
     onCount: () -> Unit,
-    /** Left free after the last row, for the bars that float over it. */
+    /** Opens the loans in Plan. */
+    onPeople: () -> Unit,
+    /** Left free before the first row and after the last, for the phone's bar and the tabs. */
+    top: Dp,
     bottom: Dp,
     modifier: Modifier = Modifier,
 ) {
-    val groups = GROUPS.map { (kind, title) -> title to book.accounts.filter { it.kind == kind } }
-        .filter { (_, accounts) -> accounts.isNotEmpty() }
+    val today = LocalDate.now()
+    val purses = book.accounts.filter { it.kind.isMoney }.sortedBy { it.id }
+    val cards = book.accounts.filter { it.kind == AccountKind.CREDIT_CARD }
+    val loans = remember(book, today) { book.loans(today) }
 
     Column(
         modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .testTag("screen_Accounts")
-            .padding(start = 20.dp, top = 16.dp, end = 20.dp, bottom = bottom),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+            .padding(start = 20.dp, top = top + 12.dp, end = 20.dp, bottom = bottom),
     ) {
         Text(
             stringResource(R.string.tab_accounts),
             style = MaterialTheme.typography.headlineMedium,
             modifier = Modifier.semantics { heading() },
         )
-        Column(Modifier.rise(0)) {
-            FieldLabel(stringResource(R.string.net_worth))
+        Column(Modifier.padding(top = 14.dp, bottom = 22.dp).rise(0)) {
+            Text(
+                stringResource(R.string.net_worth),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             CountingAmount(
                 book.ledger.netWorth(),
                 MaterialTheme.typography.displaySmall,
-                Modifier.testTag("net_worth"),
-            )
-            Text(
-                stringResource(R.string.net_worth_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Modifier.oneLine(MaterialTheme.typography.displaySmall.fontSize, 1.1f).testTag("net_worth"),
             )
             OwnedAndOwed(book.ledger.owned(), book.ledger.owed())
         }
-        groups.forEachIndexed { index, (title, accounts) ->
-            Column(Modifier.rise(index + 1), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    stringResource(title),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.semantics { heading() },
-                )
-                // Two in a row, or one when it is alone or the letters are large.
-                accounts.chunked(if (largeLetters()) 1 else 2).forEach { pair ->
-                    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        pair.forEach { account ->
-                            val sum = if (account.kind == AccountKind.CREDIT_CARD) {
-                                book.cardSum(account, LocalDate.now())
-                            } else {
-                                null
-                            }
-                            AccountPurse(account, book.balance(account), sum, Modifier.weight(1f).fillMaxHeight()) {
-                                onOpen(account)
-                            }
-                        }
+        // Two in a row, or one when the letters are large.
+        val columns = if (largeLetters()) 1 else 2
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            purses.chunked(columns).forEachIndexed { line, pair ->
+                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    pair.forEachIndexed { index, account ->
+                        Purse(
+                            name = account.name,
+                            note = stringResource(if (account.forSpending) R.string.for_spending else R.string.savings),
+                            balance = formatPesos(book.balance(account)),
+                            color = purseColor(account.id),
+                            onClick = { onOpen(account) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .rise(line * columns + index)
+                                .testTag("account_row_${account.id}"),
+                        )
                     }
+                    repeat(columns - pair.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }
-        if (book.accounts.any { it.kind == AccountKind.CASH }) {
-            OutlinedButton(
-                onCount,
-                Modifier.rise(groups.size + 1).fillMaxWidth().heightIn(min = 54.dp).testTag("count_cash"),
-            ) {
-                Text(stringResource(R.string.count_cash))
+        Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            if (cards.isNotEmpty()) {
+                FloatingCard(Modifier.rise(1)) {
+                    CardHeading(pluralStringResource(R.plurals.credit_cards, cards.size))
+                    cards.forEach { card -> CardLine(card, book, today) { onOpen(card) } }
+                }
             }
+            val people = (loans.iOwe + loans.owedToMe).filter { it.left > 0 }
+            if (people.isNotEmpty()) {
+                FloatingCard(Modifier.rise(2)) {
+                    CardHeading(stringResource(R.string.people))
+                    people.forEach { row ->
+                        val mine = row.person.kind == AccountKind.I_OWE
+                        ItemRow(
+                            name = row.person.name,
+                            note = stringResource(if (mine) R.string.loans_i_owe else R.string.owes_me),
+                            amount = formatPesos(row.left),
+                            onClick = onPeople,
+                            modifier = Modifier.testTag("person_row_${row.person.id}"),
+                        ) { CategoryTile(if (mine) IOweLook else OwedToMeLook) }
+                    }
+                }
+            }
+            WideButton(stringResource(R.string.add_account_button), onAdd, Modifier.rise(3).testTag("new_account"))
+            if (book.accounts.any { it.kind == AccountKind.CASH }) {
+                WideButton(stringResource(R.string.count_cash), onCount, Modifier.rise(3).testTag("count_cash"))
+            }
+            Text(
+                stringResource(R.string.net_worth_note),
+                Modifier.rise(4).fillMaxWidth(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
         }
-        FilledTonalButton(
-            onAdd,
-            Modifier.rise(groups.size + 1).fillMaxWidth().heightIn(min = 54.dp).testTag("new_account"),
-        ) {
-            Text(stringResource(R.string.add_account_button))
+    }
+}
+
+/** A card with the day it is due and what is due then, and all that is owed when that is more. */
+@Composable
+private fun CardLine(card: AccountRow, book: Book, today: LocalDate, onClick: () -> Unit) {
+    val sum = remember(book, card, today) { book.cardSum(card, today) }
+    val balance = book.balance(card)
+    val next = card.dueDay?.let { nextDueDate(it, today) }
+    val amount = when {
+        balance > 0 -> stringResource(R.string.card_paid_ahead, formatPesos(balance))
+        sum.due > 0 -> stringResource(R.string.sum_due, formatPesos(sum.due))
+        else -> stringResource(R.string.sum_owed, formatPesos(sum.owed))
+    }
+    val notes = listOfNotNull(
+        next?.let { stringResource(R.string.card_due, shortDay(it, today)) },
+        if (sum.due in 1 until sum.owed) stringResource(R.string.sum_owed, formatPesos(sum.owed)) else null,
+    )
+    ItemRow(
+        name = card.name,
+        note = notes.joinToString(", "),
+        amount = amount,
+        onClick = onClick,
+        modifier = Modifier.testTag("account_row_${card.id}"),
+    ) {
+        if (next != null) {
+            DateTile(next, today, CardLook.tile(), CardLook.onTile())
+        } else {
+            LiveTile(LiveIcons.Accounts, CardLook)
         }
     }
 }
@@ -166,7 +234,7 @@ private fun OwnedAndOwed(owned: Long, owed: Long) {
     }
     val share = (owned.toDouble() / (owned.toDouble() + owed)).toFloat()
 
-    Column(Modifier.padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Spacer(
             Modifier.fillMaxWidth().height(12.dp).drawBehind {
                 val corner = CornerRadius(6.dp.toPx())
@@ -184,45 +252,18 @@ private fun OwnedAndOwed(owned: Long, owed: Long) {
             },
         )
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            BarName(OwnedColor, stringResource(R.string.owned, formatPesos(owned)), "owned")
-            BarName(OwedColor, stringResource(R.string.card_owed, formatPesos(owed)), "owed")
+            BarName(stringResource(R.string.owned, formatPesos(owned)), "owned")
+            BarName(stringResource(R.string.card_owed, formatPesos(owed)), "owed")
         }
     }
 }
 
 @Composable
-private fun BarName(color: Color, text: String, tag: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Spacer(Modifier.size(10.dp).drawBehind { drawRoundRect(color, cornerRadius = CornerRadius(3.dp.toPx())) })
-        Text(text, style = MaterialTheme.typography.titleSmall, modifier = Modifier.testTag(tag))
-    }
-}
-
-@Composable
-private fun AccountPurse(
-    account: AccountRow,
-    balance: Long,
-    /** Null unless it is a card. */
-    sum: CardSum?,
-    modifier: Modifier,
-    onClick: () -> Unit,
-) {
-    val note = when {
-        account.kind.isMoney ->
-            stringResource(if (account.forSpending) R.string.for_spending else R.string.for_spending_off)
-        account.dueDay != null -> stringResource(R.string.due_day_line, account.dueDay)
-        else -> null
-    }
-    val all = balanceText(LocalResources.current, account.kind, balance)
-    // The amount due comes first. All that is owed is said too when it is more than that.
-    val due = sum?.takeIf { it.owed > 0 && it.due != it.owed }?.due
-    Purse(
-        name = account.name,
-        note = note,
-        balance = due?.let { stringResource(R.string.card_due, formatPesos(it)) } ?: all,
-        under = all.takeIf { due != null },
-        color = purseColor(account.id),
-        onClick = onClick,
-        modifier = modifier.testTag("account_row_${account.id}"),
+private fun BarName(text: String, tag: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.testTag(tag),
     )
 }

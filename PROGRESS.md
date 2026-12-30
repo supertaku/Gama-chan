@@ -1,6 +1,6 @@
 # Gama-chan: where we are and what is next
 
-Written 30 December 2026, for continuing on another computer. Update it only when work moves again or the owner asks.
+Written 31 December 2026, for continuing on another computer. Update it only when work moves again or the owner asks.
 
 Read this first, then only the parts of [SPEC.md](SPEC.md) that a task names. Agreed choices are in [DECISIONS.md](DECISIONS.md). Notes from the finished tasks are in [notes/](notes/). They were written at the time, so "not pushed" or "not merged" in them is out of date.
 
@@ -33,35 +33,30 @@ Read this first, then only the parts of [SPEC.md](SPEC.md) that a task names. Ag
 | 6 | Accounts, entry form, History | `1969451` | yes |
 | 7 | Log anything bar, confirm card, category guess | `8494b1b` | yes |
 | 7b | Log bar extras | `13cb330` | yes, lighter review |
-| 8 | Bills, paydays, reminders, splitting pay | `da389ab`, fixes `ad93353` | read in full; **never built or tested** |
-| L | The new look, floating bar, moving icons | `31b385f`, `4fdb95c` | read; **never built or tested** |
-| 9 | Cards and installments | `3426479`, fix after it | read, money parts closely; **never built or tested** |
-| 10 | Loans, both ways; paluwagan removed | `3d0ad79`, fixes after it | read, money parts closely; **never built or tested** |
-| 11 | Home, budgets, goals, categories, settings | `6ffec5d` | read, money parts closely; **never built or tested** |
-| 12 | Gama-chan in the app | `86396a0` | read, rules and saved data closely; **never built or tested** |
-| 13 | Statistics, calendar, balance ahead, coin count, missed days | `29ce8c5` | read, sums and saved data closely; **never built or tested** |
-| 14 | Lock, hidden amounts, backup, export, widget | `45b6c39` | read, backup, restore and lock line by line; **never built or tested** |
-| 15 | Receipt reader | `c9be1b7` | read, amounts, permissions and photo deletion closely; **never built or tested** |
-| M | Mascot and his animations | `b3fdf59` | files checked; the owner approved his look and all 17 animations. Not tried on a phone yet |
+| 8 | Bills, paydays, reminders, splitting pay | `da389ab`, fixes `ad93353` | read in full; built and tested in R |
+| L | The new look, floating bar, moving icons | `31b385f`, `4fdb95c` | read; built and tested in R |
+| 9 | Cards and installments | `3426479`, fix after it | read, money parts closely; built and tested in R |
+| 10 | Loans, both ways; paluwagan removed | `3d0ad79`, fixes after it | read, money parts closely; built and tested in R |
+| 11 | Home, budgets, goals, categories, settings | `6ffec5d` | read, money parts closely; built and tested in R |
+| 12 | Gama-chan in the app | `86396a0` | read, rules and saved data closely; built and tested in R |
+| 13 | Statistics, calendar, balance ahead, coin count, missed days | `29ce8c5` | read, sums and saved data closely; built and tested in R |
+| 14 | Lock, hidden amounts, backup, export, widget | `45b6c39` | read, backup, restore and lock line by line; built and tested in R |
+| 15 | Receipt reader | `c9be1b7` | read, amounts, permissions and photo deletion closely; built and tested in R |
+| M | Mascot and his animations | `b3fdf59` | files checked; the owner approved his look and all 17 animations |
+| R | First build, all tests, review and polish | `eaf3185` and the one after it | on the emulator, beside the drawing |
 
-At `13cb330` all 318 tests pass (133 money engine, 185 app), the app builds, and it has no internet permission. The database is version 2.
+All 701 tests pass (164 money engine, 537 app) and the app builds. The app has no internet permission. The database is version 3. What changed and what to know is in [notes/review-polish-handover.md](notes/review-polish-handover.md).
 
-Tasks 8 to 15 and L came after that and have not been built. Task 8 moves the database to version 3; the first build writes `app/schemas/.../3.json`, which must be committed. No phone or emulator has version 3 yet, so tasks before the first build can add to the same step from 2 to 3.
-
-Not tried by hand yet: Undo of an edit, Undo of several entries at once, and the app with a screen reader. Tests cover the first two.
+Covered by tests but not tried by hand yet: Undo of an edit or of several entries, backup and restore, the app lock, a restart, and split pay. The app with a screen reader has not been tried at all. Do these in task 16.
 
 ## Next
 
-Every task is written. What is left:
+1. **Task 16** on the owner's phone.
+2. **Last of all:** push to `main` and put the APK on GitHub. It needs a signing key, made only with the owner's yes, kept safe and never in the repository.
 
-1. **The one build and all tests.** Start with the "first build" lists in the notes of tasks 8 to 15 and L.
-2. **Look at every screen on the emulator,** light, dark and with large letters, then review and polish all of it on Opus: features, looks, the + button (SPEC section 5), widget and notifications.
-3. Task 16 on the phone.
-4. **Last of all:** push to `main` and put the APK on GitHub. It needs a signing key, made only with the owner's yes, kept safe and never in the repository.
+**Settled:** the receipt library does try to hand usage figures to Google Play services. The app refuses it, and the reader works without.
 
-**Waiting for the owner:** the yes to download what the first build needs.
-
-**Open:** whether the receipt library also hands usage figures to Google Play services, which has internet access of its own. Look for it once it is downloaded. If it does and cannot be taken out, the owner chooses between keeping and dropping the reader.
+**Tests as Android 16** need Java 21, as in Android Studio. On the computer of this build, with Java 17, they ran as Android 13, and by hand on Android 14. Ask the owner before downloading Java.
 
 **To look at after two weeks of real use:** a weekly grocery run can count as "Aray ko poo!", because "the usual" is all daily spending together. Balance ahead adds the whole pay on payday, so it looks too high afterwards if part of it always goes to savings.
 
