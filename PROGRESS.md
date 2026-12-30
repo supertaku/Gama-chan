@@ -37,27 +37,26 @@ Read this first, then only the parts of [SPEC.md](SPEC.md) that a task names. Ag
 | L | The new look, floating bar, moving icons | `31b385f`, `4fdb95c` | read; **never built or tested** |
 | 9 | Cards and installments | `3426479`, fix after it | read, money parts closely; **never built or tested** |
 | 10 | Loans, both ways; paluwagan removed | `3d0ad79`, fixes after it | read, money parts closely; **never built or tested** |
+| 11 | Home, budgets, goals, categories, settings | `6ffec5d` | read, money parts closely; **never built or tested** |
 | M | Mascot and his animations | `b3fdf59` | files checked; the owner approved his look and all 17 animations. Not tried on a phone yet |
 
 At `13cb330` all 318 tests pass (133 money engine, 185 app), the app builds, and it has no internet permission. The database is version 2.
 
-Tasks 8, L, 9 and 10 came after that and have not been built. Task 8 moves the database to version 3; the first build writes `app/schemas/.../3.json`, which must be committed. No phone or emulator has version 3 yet, so tasks before the first build can add to the same step from 2 to 3.
+Tasks 8, L, 9, 10 and 11 came after that and have not been built. Task 8 moves the database to version 3; the first build writes `app/schemas/.../3.json`, which must be committed. No phone or emulator has version 3 yet, so tasks before the first build can add to the same step from 2 to 3.
 
 Not tried by hand yet: Undo of an edit, Undo of several entries at once, and the app with a screen reader. Tests cover the first two.
 
 ## Next
 
-1. **Task 11:** budgets, goals, Home.
-2. Then 12, 13, 14 and 15, in the order of the table in `SPEC.md` section 7.
-3. **One review of everything,** one build, all tests, and a test on the emulator. Start with the "first build" lists in the notes of tasks 8, L, 9 and 10.
+1. **Task 12:** the mascot in the app.
+2. Then 13, 14 and 15, in the order of the table in `SPEC.md` section 7.
+3. **One review of everything,** one build, all tests, and a test on the emulator. Start with the "first build" lists in the notes of tasks 8, L, 9, 10 and 11.
 4. Task 16 on the phone.
 
 **Waiting for the owner**
 
 1. Should changes to an account have Undo? They have none now. Recommended: no, because an account can simply be edited again.
-2. Should "Savings" in Split your pay feed a savings goal? Recommended: yes, in task 11.
-3. Should reminders show amounts? Recommended: no, as now.
-4. Add the day totals in History and the Owned/Owed bar in Accounts, which are in the drawing but not in the app yet? Recommended: yes.
+2. Should reminders show amounts? Recommended: no, as now.
 
 ## How we work
 

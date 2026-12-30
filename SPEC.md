@@ -106,7 +106,7 @@ What Home and Plan hold: [design/home-and-plan.html](design/home-and-plan.html).
 
 **Receipt reader.** Take a photo; the text is read on the phone and fills in the entry form. Always confirmed before saving. The photo is not kept.
 
-**Split your pay.** After confirming pay: bills, family, savings, spending. Remembers the last split.
+**Split your pay.** After confirming pay: bills, family, savings, spending. Remembers the last split. The savings can be set aside for a goal.
 
 **Weekly coin count.** Type the cash you hold. A difference becomes a visible correction.
 

@@ -75,6 +75,7 @@ Streaks, live prices, multiple currencies, multiple profiles, tax/invoice/warran
 7. **Icons** move a little when tapped.
 8. **No paluwagan.** The owner does not need it. Loans (utang), both ways, stay.
 9. **English on every screen,** except Gama-chan's own lines, which stay Taglish. "Loans" for utang, "Salary" for sweldo, "Split your pay" for Sweldo Day. Typed Tagalog words are still understood.
+10. **Savings** in Split your pay can go to a goal. **History** shows a total for each day, and **Accounts** a bar of what is owned and owed.
 8. **One task at a time,** not several side by side.
 
 ## Working style
