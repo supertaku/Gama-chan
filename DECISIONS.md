@@ -68,7 +68,7 @@ Streaks, live prices, multiple currencies, multiple profiles, tax/invoice/warran
 
 1. **New look approved,** as drawn in [design/new-look/Main.dc.html](design/new-look/Main.dc.html) and described in `SPEC.md` section 5. It replaces the plain look, the paper colour and "few cards" from before. What each screen holds stays as agreed in round 4.
 2. **Bottom bar:** a floating rectangle with round corners that can be dragged slightly and springs back.
-3. **Fewer words:** no text for what the owner will know anyway. The log bar has no hint.
+3. **Text:** the log bar has no hint. All other text stays until the owner says to remove it.
 4. **One build at the end:** the remaining tasks are written first, then built and tested together on the emulator.
 
 ## Working style

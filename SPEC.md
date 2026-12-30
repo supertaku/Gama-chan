@@ -156,7 +156,7 @@ Simple, rounded and calm, with motion that explains what changed. The drawing in
 - **Bottom bar.** The four tabs sit in a floating rounded rectangle, 16dp from the sides and the bottom, 70dp high, corners of 24dp. The highlight slides to the open tab. The log bar is a slimmer floating piece of its own just above it.
 - **Rubber band.** The tab bar can be dragged a little and springs back. Moved by `(1 - 1 / (0.55 * drag / limit + 1)) * limit`, with a limit of 26dp sideways and 22dp up or down. The log bar follows at 30%. It starts after 6dp, so a tap still changes tabs and a drag never does.
 - **Motion.** Cards rise in one after another, bars grow, amounts count up. On save a coin flies to the frog, then the number ticks down. Nothing waits for an animation, and with animations turned off on the phone there are none.
-- **Words.** No text for what the owner can see or guess, such as a hint in the log bar. Buttons with only an icon, and empty fields, keep a name for screen readers.
+- **Words.** The log bar shows no hint, only a name for screen readers. All other text stays as it is: the owner says when something should go.
 
 Test phone: POCO F9 Pro (6.59 inch, 1156 x 2510, HyperOS 3 on Android 16). Keep the log bar and tabs in thumb reach. HyperOS may stop background work, so task 8 must test reminders with the app closed and after a restart, and explain the autostart setting if it is needed.
 

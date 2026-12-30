@@ -55,8 +55,7 @@ Not tried by hand yet: Undo of an edit, Undo of several entries at once, and the
 2. Should a card's payment show in Upcoming by itself once the card has a due day? Recommended: yes, in task 9.
 3. Should "Savings" on Sweldo Day feed a savings goal? Recommended: yes, in task 11.
 4. Should reminders show amounts? Recommended: no, as now.
-5. Which other text to cut from the screens.
-6. Permission to download the Figtree font for task L.
+5. Permission to download the Figtree font for task L.
 
 ## How we work
 
