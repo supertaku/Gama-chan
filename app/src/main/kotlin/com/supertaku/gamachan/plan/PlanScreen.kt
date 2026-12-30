@@ -11,7 +11,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -36,16 +35,23 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.R
+import com.supertaku.gamachan.budgets.BudgetState
+import com.supertaku.gamachan.budgets.BudgetsList
+import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.engine.PaySchedule
 import com.supertaku.gamachan.engine.Payday
 import com.supertaku.gamachan.entry.EntryDraft
+import com.supertaku.gamachan.goals.GoalState
+import com.supertaku.gamachan.goals.GoalWay
+import com.supertaku.gamachan.goals.GoalsList
 import com.supertaku.gamachan.loans.LoansList
 import com.supertaku.gamachan.ui.CardHeading
 import com.supertaku.gamachan.ui.DateTile
@@ -53,6 +59,7 @@ import com.supertaku.gamachan.ui.FloatingCard
 import com.supertaku.gamachan.ui.ItemRow
 import com.supertaku.gamachan.ui.SectionSwitch
 import com.supertaku.gamachan.ui.formatPesos
+import com.supertaku.gamachan.ui.looks
 import com.supertaku.gamachan.ui.onTile
 import com.supertaku.gamachan.ui.rise
 import com.supertaku.gamachan.ui.softer
@@ -62,8 +69,9 @@ import com.supertaku.gamachan.ui.theme.LocalLook
 import com.supertaku.gamachan.ui.theme.OnGold
 import com.supertaku.gamachan.ui.tile
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 
-/** The four parts of the Plan tab, one shown at a time. Upcoming and Loans are built so far. */
+/** The four parts of the Plan tab, one shown at a time. */
 enum class PlanSection(@StringRes val label: Int) {
     BUDGETS(R.string.plan_budgets),
     UPCOMING(R.string.plan_upcoming),
@@ -85,6 +93,12 @@ fun PlanScreen(
     onLoanEntry: (EntryDraft) -> Unit,
     onPlanRepayment: (Long) -> Unit,
     onChangePlanned: (Long) -> Unit,
+    onRenamePerson: (AccountRow) -> Unit,
+    onAddBudget: () -> Unit,
+    onChangeBudget: (BudgetState) -> Unit,
+    onAddGoal: () -> Unit,
+    onChangeGoal: (GoalState) -> Unit,
+    onGoalMoney: (GoalState, GoalWay) -> Unit,
     /** Left free after the last row, for the bars that float over it. */
     bottom: Dp,
     modifier: Modifier = Modifier,
@@ -116,12 +130,10 @@ fun PlanScreen(
                     UpcomingList(book, onDue, onPayday, onAddBill, onAddPayDate, onChangePayday)
                 }
                 PlanSection.LOANS -> if (book != null) {
-                    LoansList(book, onLoanEntry, onDue, onPlanRepayment, onChangePlanned)
+                    LoansList(book, onLoanEntry, onDue, onPlanRepayment, onChangePlanned, onRenamePerson)
                 }
-                PlanSection.BUDGETS, PlanSection.GOALS ->
-                    FloatingCard(Modifier.rise(0), padding = PaddingValues(20.dp)) {
-                        Text(stringResource(R.string.plan_later_update))
-                    }
+                PlanSection.BUDGETS -> if (book != null) BudgetsList(book, onAddBudget, onChangeBudget)
+                PlanSection.GOALS -> if (book != null) GoalsList(book, onAddGoal, onChangeGoal, onGoalMoney)
             }
         }
     }
@@ -139,19 +151,21 @@ private fun UpcomingList(
     val today = LocalDate.now()
     val upcoming = remember(book, today) { book.upcoming(today) }
     val lastPay = remember(book) { book.lastPay() }
-    val names = remember(book) { book.accounts.associate { it.id to it.name } }
+    val looks = remember(book) { book.looks() }
     val next = upcoming.payday
 
     if (next == null) Text(stringResource(R.string.no_pay_date), modifier = Modifier.testTag("no_pay_date"))
     FloatingCard(Modifier.rise(0)) {
         val title = if (next == null) R.string.coming_up else R.string.before_payday
         CardHeading(stringResource(title), formatPesos(-upcoming.beforeTotal), "total_before")
-        Bills(upcoming.before, names, today, onDue)
+        Bills(upcoming.before, looks, today, onDue)
     }
 
     if (next != null || upcoming.late.isNotEmpty()) {
         FloatingCard(Modifier.rise(1), color = LocalLook.current.hero, contentColor = Color.White) {
-            CardHeading(stringResource(R.string.payday_header))
+            val days = next?.let { ChronoUnit.DAYS.between(today, it.date).toInt() }
+            val left = days?.let { pluralStringResource(R.plurals.days, it, it) }
+            CardHeading(stringResource(R.string.payday_header), left, "days_to_payday")
             upcoming.late.forEach { late ->
                 val note = if (late.date == today) R.string.pay_due_today else R.string.pay_late
                 PayRow(late, note, amount = null, today, "payday_late_${late.scheduled.toEpochDay()}") {
@@ -168,14 +182,14 @@ private fun UpcomingList(
     if (next != null) {
         FloatingCard(Modifier.rise(2)) {
             CardHeading(stringResource(R.string.after_payday), formatPesos(-upcoming.afterTotal), "total_after")
-            Bills(upcoming.after, names, today, onDue)
+            Bills(upcoming.after, looks, today, onDue)
         }
     }
 
     if (upcoming.later.isNotEmpty()) {
         FloatingCard(Modifier.rise(3)) {
             CardHeading(stringResource(R.string.later_header))
-            Bills(upcoming.later, names, today, onDue)
+            Bills(upcoming.later, looks, today, onDue)
         }
     }
 
@@ -220,24 +234,36 @@ private fun Choose(@StringRes label: Int, tag: String, onClick: () -> Unit) {
     }
 }
 
+/**
+ * What is due, a row each. [looks] comes from `Book.looks`. With [inDays] a row says how far off it is, and
+ * not whether a total counts it.
+ */
 @Composable
-private fun Bills(dues: List<Due>, names: Map<Long, String>, today: LocalDate, onDue: (Due) -> Unit) {
+internal fun Bills(
+    dues: List<Due>,
+    looks: Map<Long, CategoryLook>,
+    today: LocalDate,
+    onDue: (Due) -> Unit,
+    inDays: Boolean = false,
+) {
     if (dues.isEmpty()) Text(stringResource(R.string.nothing_due), Modifier.padding(bottom = 8.dp))
     val resources = LocalResources.current
     dues.forEach { due ->
+        val days = ChronoUnit.DAYS.between(today, due.date).toInt()
         val notes = listOfNotNull(
             when {
-                due.date < today -> R.string.due_overdue
-                due.date == today -> R.string.due_today
-                due.date == today.plusDays(1) -> R.string.due_tomorrow
+                days < 0 -> resources.getString(R.string.due_overdue)
+                days == 0 -> resources.getString(R.string.due_today)
+                days == 1 -> resources.getString(R.string.due_tomorrow)
+                inDays -> resources.getQuantityString(R.plurals.in_days, days, days)
                 else -> null
             },
-            R.string.held_back.takeIf { due.item.cardId != null },
+            if (due.item.cardId != null && !inDays) resources.getString(R.string.held_back) else null,
         )
-        val look = CategoryLook.of(due.item.categoryId?.let { names[it] })
+        val look = due.item.categoryId?.let { looks[it] } ?: CategoryLook.OTHER
         ItemRow(
             name = due.item.name,
-            note = notes.joinToString(" · ") { resources.getString(it) },
+            note = notes.joinToString(" · "),
             amount = formatPesos(-due.item.amount),
             onClick = { onDue(due) },
             modifier = Modifier.testTag("due_${due.item.id}_${due.date.toEpochDay()}"),

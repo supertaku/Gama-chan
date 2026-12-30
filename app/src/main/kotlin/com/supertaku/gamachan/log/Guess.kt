@@ -92,7 +92,7 @@ fun guessCategory(
     if (votes.isNotEmpty()) return most(votes)
 
     val name = words.mapNotNull { STARTER[it] }.distinct().singleOrNull() ?: return null
-    return categories.find { it.name.equals(name, ignoreCase = true) }?.id
+    return categories.find { it.isStarter(name) }?.id
 }
 
 /**

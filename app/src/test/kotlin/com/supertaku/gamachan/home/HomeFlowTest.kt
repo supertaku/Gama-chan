@@ -1,0 +1,170 @@
+package com.supertaku.gamachan.home
+
+import androidx.compose.ui.test.assertContentDescriptionContains
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import com.supertaku.gamachan.MainActivity
+import com.supertaku.gamachan.TestApp
+import com.supertaku.gamachan.engine.AccountKind
+import com.supertaku.gamachan.engine.Event
+import java.time.LocalDate
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** Home, its settings, and the Budgets and Goals sections, through the whole app. */
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w411dp-h891dp")
+class HomeFlowTest {
+
+    @get:Rule
+    val compose = createAndroidComposeRule<MainActivity>()
+
+    private val test by lazy { TestApp(compose) }
+
+    /** 1,000 in cash, less 300 on the card and the cushion of 500. */
+    @Before
+    fun setUp() {
+        test.setUp()
+        test.waitFor("safe_to_spend")
+    }
+
+    // What is on screen follows a moment after what is saved.
+    private fun waitForText(text: String) = compose.waitUntil(10_000) {
+        compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    private fun openSection(name: String) {
+        compose.onNodeWithText("Plan").performClick()
+        test.press("section_$name")
+    }
+
+    @Test
+    fun aTapShowsHowSafeToSpendWasWorkedOut() {
+        test.node("safe_to_spend").assertContentDescriptionContains("₱200.00")
+        test.node("safe_to_spend").assertTextContains("Learning your usual pace: day 1 of 14")
+        test.node("safe_sum").assertDoesNotExist()
+
+        test.press("safe_to_spend")
+
+        test.waitFor("sum_left")
+        test.node("sum_money").assertTextContains("₱1,000.00")
+        test.node("sum_cards").assertTextContains("−₱300.00")
+        test.node("sum_cushion").assertTextContains("−₱500.00")
+        test.node("sum_left").assertTextContains("₱200.00")
+        test.node("sum_bills").assertDoesNotExist()
+
+        test.press("safe_to_spend")
+        test.waitForGone("safe_sum")
+    }
+
+    @Test
+    fun theCushionIsChangedFromTheGear() {
+        test.press("settings")
+        test.field("settings_cushion").performClick()
+        test.waitFor("screen_Cushion")
+        test.field("cushion").performTextReplacement("600")
+        test.click("save")
+
+        // Back in the settings, and from there to Home.
+        test.waitFor("screen_Settings")
+        waitForText("₱600.00")
+        test.click("close")
+        compose.waitUntil(10_000) {
+            compose.onAllNodes(hasContentDescription("₱100.00")).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    @Test
+    fun aCategoryIsAddedAndHidden() {
+        test.press("settings")
+        test.field("settings_categories").performClick()
+        test.waitFor("screen_Categories")
+        test.field("add_category").performClick()
+        test.field("category_name").performTextInput("Pets")
+        test.click("save")
+        test.waitFor("screen_Categories")
+        val pets = test.id("Pets")
+
+        test.waitFor("category_row_$pets")
+        test.field("category_row_$pets").performClick()
+        test.field("hide_category").performClick()
+        test.waitFor("screen_Categories")
+
+        assertEquals(true, test.book().accounts.first { it.id == pets }.hidden)
+    }
+
+    @Test
+    fun aBudgetIsSetAndUndone() {
+        val food = test.id("Food")
+        openSection("BUDGETS")
+        test.press("add_budget")
+        test.waitFor("screen_Budget")
+        test.field("category_$food").performClick()
+        test.field("budget_amount").performTextInput("1000")
+        test.click("save")
+
+        test.waitFor("budget_$food")
+        test.node("budget_$food").assertTextContains("₱1,000.00 left")
+        test.node("budget_$food").assertTextContains("₱0.00 of ₱1,000.00")
+
+        test.click("undo")
+        test.waitFor("budgets_empty")
+    }
+
+    @Test
+    fun moneyIsSetAsideForAGoalAndUndone() {
+        openSection("GOALS")
+        test.press("add_goal")
+        test.waitFor("screen_Goal")
+        test.field("goal_name").performTextInput("Laptop")
+        test.field("goal_target").performTextInput("10000")
+        test.click("save")
+        test.waitForGone("screen_Goal")
+        val goal = test.book().plans.goals.single().id
+
+        test.press("goal_$goal")
+        test.click("goal_set_aside")
+        test.waitFor("screen_GoalMoney")
+        test.field("goal_amount").performTextInput("150")
+        test.field("account_${test.id("Cash")}").performClick()
+        test.click("save")
+        waitForText("₱150.00 set aside")
+        // Only the goal knows about it: no entry was made.
+        assertEquals(3, test.book().entries.size)
+
+        test.click("undo")
+        compose.waitUntil(10_000) { test.book().plans.goalMoves.isEmpty() }
+    }
+
+    @Test
+    fun aPersonIsRenamedFromTheirLoan() {
+        val ben = test.read {
+            val store = test.app.store
+            val cash = store.ledger().transactions.first().event as Event.OpeningBalance
+            store.person(AccountKind.I_OWE, "Ben").also {
+                store.add(LocalDate.now(), Event.Borrow(cash.account, it, 100_00))
+            }
+        }
+        openSection("LOANS")
+        test.press("loan_row_${ben.id}")
+        test.click("person_rename")
+        test.waitFor("screen_Person")
+        test.field("person_name").performTextReplacement("Benjie")
+        test.click("save")
+        test.waitForGone("screen_Person")
+
+        test.waitFor("loan_row_${ben.id}")
+        compose.waitUntil(10_000) { test.book().accounts.any { it.name == "Benjie" } }
+    }
+}

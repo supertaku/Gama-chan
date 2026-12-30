@@ -1,0 +1,133 @@
+package com.supertaku.gamachan.home
+
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.supertaku.gamachan.R
+import com.supertaku.gamachan.data.Book
+import com.supertaku.gamachan.data.Entry
+import com.supertaku.gamachan.history.EntryRow
+import com.supertaku.gamachan.history.accountNames
+import com.supertaku.gamachan.history.describe
+import com.supertaku.gamachan.history.signedPesos
+import com.supertaku.gamachan.plan.Bills
+import com.supertaku.gamachan.plan.Due
+import com.supertaku.gamachan.ui.CardHeading
+import com.supertaku.gamachan.ui.FloatingCard
+import com.supertaku.gamachan.ui.LiveIcon
+import com.supertaku.gamachan.ui.LiveIcons
+import com.supertaku.gamachan.ui.longDay
+import com.supertaku.gamachan.ui.looks
+import com.supertaku.gamachan.ui.playedByPress
+import com.supertaku.gamachan.ui.rise
+import java.time.LocalDate
+
+/** The first tab: what is safe to spend, what is due next, and what was recorded today. */
+@Composable
+fun HomeScreen(
+    /** Null while the database is being read. */
+    book: Book?,
+    onSettings: () -> Unit,
+    onAddPayDate: () -> Unit,
+    onDue: (Due) -> Unit,
+    onOpen: (Entry) -> Unit,
+    /** Left free after the last row, for the bars that float over it. */
+    bottom: Dp,
+    modifier: Modifier = Modifier,
+) {
+    val today = LocalDate.now()
+    Column(
+        modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .testTag("screen_Home")
+            .padding(start = 20.dp, top = 8.dp, end = 20.dp, bottom = bottom),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Header(today, onSettings)
+        if (book != null) Contents(book, today, onAddPayDate, onDue, onOpen)
+    }
+}
+
+@Composable
+private fun Contents(
+    book: Book,
+    today: LocalDate,
+    onAddPayDate: () -> Unit,
+    onDue: (Due) -> Unit,
+    onOpen: (Entry) -> Unit,
+) {
+    val home = remember(book, today) { book.home(today) }
+    val looks = remember(book) { book.looks() }
+    MascotPlace()
+    SafeToSpendCard(home, today, onAddPayDate, Modifier.rise(0))
+
+    FloatingCard(Modifier.rise(1)) {
+        CardHeading(stringResource(R.string.next_due))
+        Bills(home.dues, looks, today, onDue, inDays = true)
+    }
+
+    FloatingCard(Modifier.rise(2)) {
+        val resources = LocalResources.current
+        val names = remember(book, resources) { accountNames(resources, book.accounts) }
+        CardHeading(stringResource(R.string.today), home.total?.let(::signedPesos), "today_total")
+        if (home.entries.isEmpty()) {
+            Text(stringResource(R.string.today_empty), Modifier.padding(bottom = 8.dp).testTag("today_empty"))
+        }
+        home.entries.forEach { entry ->
+            val id = entry.transaction.id
+            key(id) {
+                EntryRow(entry, describe(resources, entry, names, today), looks, "today_$id") { onOpen(entry) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Header(today: LocalDate, onSettings: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            longDay(today),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f).semantics { heading() },
+        )
+        val touch = remember { MutableInteractionSource() }
+        IconButton(onSettings, Modifier.size(48.dp).testTag("settings"), interactionSource = touch) {
+            LiveIcon(
+                LiveIcons.Settings,
+                playedByPress(touch),
+                MaterialTheme.colorScheme.onSurface,
+                description = stringResource(R.string.settings),
+            )
+        }
+    }
+}
+
+/** Kept free for Gama-chan and his line, which come in task 12. Nothing stands in for them until then. */
+@Composable
+private fun MascotPlace() = Spacer(Modifier.height(112.dp))

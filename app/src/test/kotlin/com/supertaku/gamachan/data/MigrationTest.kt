@@ -65,6 +65,7 @@ class MigrationTest {
             val book = store.book.first()
             assertEquals(listOf(Entry(old, note = "")), book.entries)
             assertEquals(listOf("Cash", "Food"), book.accounts.map { it.name })
+            assertEquals(listOf(null, "Food"), book.accounts.map { it.starter })
             assertEquals(true, store.settings().setupFinished)
 
             val added = store.add(day, Event.Expense(cash, food, 1_00), note = "coffee", today = day)
@@ -96,6 +97,10 @@ class MigrationTest {
             val book = store.book.first()
             assertEquals(listOf(Entry(old, note = "coffee")), book.entries)
             assertEquals(Plans(), book.plans)
+            assertEquals(listOf(false, false), book.accounts.map { it.hidden })
+            // What a category was from the start is kept, so that it can be renamed.
+            assertEquals(listOf(null, "Food"), book.accounts.map { it.starter })
+            assertEquals(null, store.settings().scheduleSince)
 
             // Each new table takes what is saved in it.
             val id = store.savePlanned(
@@ -131,6 +136,26 @@ class MigrationTest {
             )
             val planned = store.savePlanned(repayment)
             assertEquals(repayment.copy(id = planned), store.plans().planned.last())
+
+            store.setBudget(food.id, 1_000_00)
+            assertEquals(listOf(BudgetRow(food.id, 1_000_00)), store.plans().budgets)
+            val wanted = GoalRow(
+                name = "Trip",
+                target = 5_000_00,
+                plannedAmount = 100_00,
+                plannedDate = day.toEpochDay(),
+            )
+            val goal = store.saveGoal(wanted)
+            store.setAside(goal, cash.id, 50_00, day)
+            store.finishGoal(goal, day)
+            assertEquals(
+                wanted.copy(id = goal, finishedOn = day.toEpochDay()),
+                store.plans().goals.single(),
+            )
+            assertEquals(
+                GoalMoveRow(1, goal, day.toEpochDay(), 50_00, toId = cash.id),
+                store.plans().goalMoves.single(),
+            )
         }
         database.close()
     }

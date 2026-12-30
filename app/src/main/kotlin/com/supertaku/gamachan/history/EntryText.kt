@@ -61,6 +61,27 @@ fun Event.named(): List<Account> = when (this) {
 fun Event.category(): Account? = named().find { it.kind == AccountKind.EXPENSE || it.kind == AccountKind.INCOME }
 
 /**
+ * What came in less what was spent in these entries, fees and interest included. Money that only moved does
+ * not count, and with nothing else there it is null.
+ */
+fun dayTotal(entries: List<Entry>): Long? = entries.flatMap { it.transaction.postings }
+    .filter {
+        it.account.kind == AccountKind.INCOME || it.account.kind == AccountKind.EXPENSE ||
+            it.account.kind == AccountKind.CORRECTION
+    }
+    .map { it.amount }
+    .ifEmpty { null }
+    // Spending adds to its category, so the sign is turned round.
+    ?.let { -it.sum() }
+
+/** "+₱80.00", "−₱80.00", or an empty text when there is no total. */
+fun signedPesos(total: Long?): String = when {
+    total == null -> ""
+    total > 0 -> "+" + formatPesos(total)
+    else -> formatPesos(total)
+}
+
+/**
  * [names] comes from [accountNames]. Money that only moves (transfers, loans, opening balances) has no
  * sign: it is neither income nor spending.
  */

@@ -56,6 +56,7 @@ import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryType
+import com.supertaku.gamachan.history.category
 import com.supertaku.gamachan.setup.parseCentavos
 import com.supertaku.gamachan.ui.LiveIcon
 import com.supertaku.gamachan.ui.LiveIcons
@@ -100,7 +101,11 @@ fun LogBar(
 
     val today = LocalDate.now()
     val marks = remember(typed, book, today) { highlights(typed.text, typed.plain, book?.accounts.orEmpty(), today) }
-    val usual = remember(book, today) { usualEntries(book?.entries.orEmpty(), today) }
+    val usual = remember(book, today) {
+        // One with a hidden category is not offered: that is what hiding it means.
+        val hidden = book?.accounts.orEmpty().filter { it.hidden }.map { it.id }.toSet()
+        usualEntries(book?.entries.orEmpty().filter { it.transaction.event.category()?.id !in hidden }, today)
+    }
     val highlight = Highlight(
         marks.map { it.span },
         SpanStyle(

@@ -13,6 +13,8 @@ import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.engine.Payday
 import com.supertaku.gamachan.engine.Paydays
 import com.supertaku.gamachan.engine.PlannedItem
+import com.supertaku.gamachan.goals.goalMoneySetAside
+import com.supertaku.gamachan.goals.goalPlans
 import java.time.LocalDate
 
 /** A payday that has passed unconfirmed this long ago or less is still asked about. */
@@ -37,10 +39,10 @@ fun Book.isReceived(paydays: Paydays, scheduled: LocalDate, today: LocalDate): B
 
 /**
  * Paydays whose money should be in and is not confirmed, today's included, oldest first. Only ones after
- * the day records started: what came before is in the opening balances.
+ * the day records started, as what came before is in the opening balances, or the pay schedule was changed.
  */
 fun Book.latePaydays(today: LocalDate): List<Payday> {
-    val since = settings.recordsSince ?: return emptyList()
+    val since = settings.paydaysSince ?: return emptyList()
     val paydays = paydays()
     return paydays.between(today.minusDays(LATE_DAYS), today)
         .filter { it.date > since && !isReceived(paydays, it.scheduled, today) }
@@ -105,10 +107,7 @@ private fun CardBill.due() = Due(
     auto = true,
 )
 
-/**
- * The engine's [Budget], from what is stored, for safe to spend and usual spending. Money set aside for
- * goals comes in a later task.
- */
+/** The engine's [Budget], from what is stored, for safe to spend and usual spending. */
 fun Book.budget(today: LocalDate): Budget {
     val paydays = paydays()
     // The engine takes off only what is due before the next payday, so nothing later is needed.
@@ -135,6 +134,11 @@ fun Book.budget(today: LocalDate): Budget {
         fixedCategories = accounts.filter { it.kind == AccountKind.EXPENSE && it.neverFlexible }
             .map { account(it.id, it.kind) }.toSet(),
         recordsSince = settings.recordsSince,
+        setAside = goalMoneySetAside(),
+        goalPlans = goalPlans(),
         cushion = settings.cushion,
+        familyCategories = accounts
+            .filter { it.kind == AccountKind.EXPENSE && it.isStarter("Family") }
+            .map { account(it.id, it.kind) }.toSet(),
     )
 }

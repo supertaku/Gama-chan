@@ -1,15 +1,23 @@
 package com.supertaku.gamachan
 
 import com.supertaku.gamachan.accounts.AccountDetails
+import com.supertaku.gamachan.budgets.BudgetDraft
 import com.supertaku.gamachan.entry.EntryDraft
+import com.supertaku.gamachan.goals.GoalDraft
+import com.supertaku.gamachan.goals.GoalMoneyDraft
 import com.supertaku.gamachan.log.LogCard
 import com.supertaku.gamachan.plan.PayDateDraft
 import com.supertaku.gamachan.plan.PlannedDraft
 import com.supertaku.gamachan.plan.SplitDraft
+import com.supertaku.gamachan.settings.CategoryDraft
+import com.supertaku.gamachan.setup.SetupDraft
 import java.io.Serializable
 
 /** What is open on top of the tabs. It is kept through a rotation, with what was typed. */
 sealed interface Form : Serializable {
+    /** What closing it goes back to: the form it was opened from, or null for the tabs. */
+    val under: Form? get() = null
+
     /** [start] is the form as it was opened, so that closing knows whether anything was changed. */
     data class Entry(val draft: EntryDraft, val start: EntryDraft = draft) : Form
 
@@ -42,4 +50,35 @@ sealed interface Form : Serializable {
 
     /** A date of irregular pay being added, or a payday being moved. */
     data class PayDate(val draft: PayDateDraft, val start: PayDateDraft = draft) : Form
+
+    /** The monthly budget of a category, new or being changed. */
+    data class Budget(val draft: BudgetDraft, val start: BudgetDraft = draft) : Form
+
+    /** A goal, new or being changed. */
+    data class Goal(val draft: GoalDraft, val start: GoalDraft = draft) : Form
+
+    /** Money being set aside for a goal, taken back or moved. */
+    data class GoalMoney(val draft: GoalMoneyDraft, val start: GoalMoneyDraft = draft) : Form
+
+    /** Another name for the person on a loan with this id. */
+    data class Person(val id: Long, val name: String, val start: String = name) : Form
+
+    data object Settings : Form
+
+    data class PaySetting(val draft: SetupDraft, val start: SetupDraft = draft) : Form {
+        override val under: Form get() = Settings
+    }
+
+    data class Cushion(val amount: String, val start: String = amount) : Form {
+        override val under: Form get() = Settings
+    }
+
+    data object Categories : Form {
+        override val under: Form get() = Settings
+    }
+
+    /** A category, new or being changed. */
+    data class Category(val draft: CategoryDraft, val start: CategoryDraft = draft) : Form {
+        override val under: Form get() = Categories
+    }
 }

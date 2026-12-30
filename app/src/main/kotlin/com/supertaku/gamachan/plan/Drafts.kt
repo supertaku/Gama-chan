@@ -4,9 +4,11 @@ import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.PlannedRow
 import com.supertaku.gamachan.data.SplitRow
+import com.supertaku.gamachan.data.Store
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryType
+import com.supertaku.gamachan.goals.goals
 import com.supertaku.gamachan.log.guessAccount
 import com.supertaku.gamachan.setup.parseCentavos
 import com.supertaku.gamachan.ui.formatPesos
@@ -61,7 +63,7 @@ data class PlannedDraft(
         accounts.filter { it.kind == AccountKind.CREDIT_CARD }
 
     fun categoryChoices(accounts: List<AccountRow>): List<AccountRow> =
-        accounts.filter { it.kind == AccountKind.EXPENSE }
+        accounts.filter { it.kind == AccountKind.EXPENSE && (!it.hidden || it.id == categoryId) }
 
     /** Another kind of payment, keeping an account only if it still fits. */
     fun asKind(kind: PlannedKind, accounts: List<AccountRow>): PlannedDraft {
@@ -109,7 +111,7 @@ data class PlannedDraft(
 /** A new bill. The category starts on Bills, and an account is filled in only when there is one. */
 fun newPlanned(accounts: List<AccountRow>, today: LocalDate) = PlannedDraft(
     due = today.toEpochDay(),
-    categoryId = accounts.find { it.kind == AccountKind.EXPENSE && it.name.equals("Bills", ignoreCase = true) }?.id,
+    categoryId = accounts.find { it.kind == AccountKind.EXPENSE && !it.hidden && it.isStarter("Bills") }?.id,
     accountId = accounts.singleOrNull { it.kind.isMoney }?.id,
 )
 
@@ -169,7 +171,7 @@ fun Book.cardDraft(due: Due, today: LocalDate): EntryDraft {
  * one salaries usually go into, or the only one.
  */
 fun Book.payDraft(today: LocalDate): EntryDraft {
-    val salary = accounts.find { it.kind == AccountKind.INCOME && it.name.equals("Salary", ignoreCase = true) }
+    val salary = accounts.find { it.kind == AccountKind.INCOME && !it.hidden && it.isStarter("Salary") }
     val draft = EntryDraft(date = today.toEpochDay(), type = EntryType.INCOME, categoryId = salary?.id, note = "Salary")
     val choices = draft.accountChoices(accounts)
     val account = choices.singleOrNull()?.id
@@ -196,6 +198,8 @@ data class SplitDraft(
     /** What is planned before the next payday, to help fill it in. */
     val plannedBills: Long = 0,
     val plannedFamily: Long = 0,
+    /** The goal the savings are set aside for. Null keeps them a note, as everything else here is. */
+    val goalId: Long? = null,
 ) : Serializable {
 
     /** Below zero when more than the pay is named. Null if something typed is not an amount. */
@@ -216,6 +220,9 @@ data class SplitDraft(
             spending = rest,
         )
     }
+
+    /** Saves the split, and sets the savings aside if a goal was picked. */
+    fun save(store: Store) = store.saveSplit(toRow(), goalId)
 }
 
 /**
@@ -223,7 +230,7 @@ data class SplitDraft(
  * before the next payday.
  */
 fun Book.startSplit(transactionId: Long, pay: Long, today: LocalDate): SplitDraft {
-    val family = accounts.find { it.kind == AccountKind.EXPENSE && it.name.equals("Family", ignoreCase = true) }
+    val family = accounts.find { it.kind == AccountKind.EXPENSE && it.isStarter("Family") }
     val due = upcoming(today).before.filter { it.item.cardId == null }
     val (toFamily, toBills) = due.partition { family != null && it.item.categoryId == family.id }
     val plannedFamily = toFamily.sumOf { it.item.amount }
@@ -231,6 +238,9 @@ fun Book.startSplit(transactionId: Long, pay: Long, today: LocalDate): SplitDraf
 
     fun text(amount: Long) = if (amount == 0L) "" else plainAmount(amount)
     val last = plans.split
+    // The goal the last savings went to, while it is still open.
+    val lastGoal = plans.goalMoves.find { last != null && it.transactionId == last.transactionId }
+        ?.let { move -> goals().find { it.goal.id == move.goalId && it.open }?.goal?.id }
     return SplitDraft(
         transactionId = transactionId,
         pay = pay,
@@ -239,5 +249,6 @@ fun Book.startSplit(transactionId: Long, pay: Long, today: LocalDate): SplitDraf
         savings = text(last?.savings ?: 0L),
         plannedBills = plannedBills,
         plannedFamily = plannedFamily,
+        goalId = lastGoal,
     )
 }

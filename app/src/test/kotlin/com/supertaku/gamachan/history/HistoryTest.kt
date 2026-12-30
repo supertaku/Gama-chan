@@ -175,6 +175,42 @@ class HistoryTest {
         assertFalse(HistoryFilter(query = "a").isEmpty)
     }
 
+    private fun total(vararg events: Event) =
+        dayTotal(events.mapIndexed { index, event -> entry(index + 1L, today, event) })
+
+    @Test
+    fun aDayAddsUpWhatCameInLessWhatWasSpent() {
+        assertEquals(-640_00L, total(Event.Expense(cash, food, 140_00), Event.CardPurchase(card, food, 500_00)))
+        assertEquals(
+            9_930_00L,
+            total(
+                Event.Income(bank, salary, 10_000_00),
+                Event.Expense(cash, food, 80_00),
+                Event.Refund(cash, food, 10_00),
+            ),
+        )
+        // Fees and interest are spending too, and so is money that went missing.
+        assertEquals(-15_00L, total(Event.Transfer(bank, cash, 1_000_00, fee = 15_00)))
+        assertEquals(-5_00L, total(Event.Repay(cash, ben, principal = 100_00, interest = 5_00)))
+        assertEquals(-20_00L, total(Event.BalanceCorrection(cash, -20_00)))
+        assertEquals(20_00L, total(Event.BalanceCorrection(cash, 20_00)))
+    }
+
+    @Test
+    fun moneyThatOnlyMovedHasNoTotal() {
+        assertEquals(
+            null,
+            total(
+                Event.OpeningBalance(bank, 5_000_00),
+                Event.Transfer(bank, cash, 100_00),
+                Event.CardPayment(bank, card, 100_00),
+                Event.Lend(cash, ana, 300_00),
+                Event.RunningInstallment(card, shopping, 500_00, 1, YearMonth.of(2027, 1)),
+            ),
+        )
+        assertEquals(listOf("", "+₱1.00", "−₱1.00", "₱0.00"), listOf(null, 1_00L, -1_00L, 0L).map(::signedPesos))
+    }
+
     @Test
     fun anInstallmentIsFoundByItsCategory() {
         // A running installment's category is in none of its postings.

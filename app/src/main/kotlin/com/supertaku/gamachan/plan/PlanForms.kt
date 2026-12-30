@@ -36,6 +36,7 @@ import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.PaySchedule
 import com.supertaku.gamachan.entry.DeleteButton
 import com.supertaku.gamachan.entry.EntryFields
+import com.supertaku.gamachan.goals.goals
 import com.supertaku.gamachan.loans.knownPeople
 import com.supertaku.gamachan.loans.left
 import com.supertaku.gamachan.ui.CategoryChoice
@@ -340,6 +341,8 @@ fun PayDateScreen(
 @Composable
 fun SplitScreen(
     form: Form.Split,
+    /** Null while the database is being read. The goals are offered once it is there. */
+    book: Book?,
     message: String?,
     onChange: (Form.Split) -> Unit,
     onSave: () -> Unit,
@@ -375,6 +378,25 @@ fun SplitScreen(
         MoneyField(draft.bills, R.string.split_bills, "split_bills") { change(draft.copy(bills = it)) }
         MoneyField(draft.family, R.string.split_family, "split_family") { change(draft.copy(family = it)) }
         MoneyField(draft.savings, R.string.split_savings, "split_savings") { change(draft.copy(savings = it)) }
+        val goals = book?.goals().orEmpty().filter { it.open }
+        if (goals.isNotEmpty()) {
+            val none = stringResource(R.string.split_no_goal)
+            Choice(
+                label = stringResource(R.string.split_goal),
+                options = listOf(null) + goals.map { it.goal },
+                selected = goals.find { it.goal.id == draft.goalId }?.goal,
+                name = { it?.name ?: none },
+                tag = { "split_goal_${it?.id ?: "none"}" },
+                onPick = { change(draft.copy(goalId = it?.id)) },
+            )
+            if (draft.goalId != null) {
+                Text(
+                    stringResource(R.string.split_goal_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         Text(
             when {
                 left == null -> stringResource(R.string.split_bad)
@@ -398,7 +420,7 @@ fun SplitScreen(
 }
 
 @Composable
-private fun MoneyField(value: String, @StringRes label: Int, tag: String, onChange: (String) -> Unit) {
+internal fun MoneyField(value: String, @StringRes label: Int, tag: String, onChange: (String) -> Unit) {
     OutlinedTextField(
         value = value,
         onValueChange = { onChange(it.take(20)) },
@@ -413,7 +435,7 @@ private fun MoneyField(value: String, @StringRes label: Int, tag: String, onChan
 /** Unlike an entry's date, these may be ahead of today. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DateButton(
+internal fun DateButton(
     @StringRes label: Int,
     date: LocalDate,
     first: LocalDate,

@@ -184,8 +184,9 @@ private fun AccountFields(account: AccountDraft, onChange: (AccountDraft) -> Uni
     }
 }
 
+/** When pay is expected. Also a setting later on. */
 @Composable
-private fun PayFields(draft: SetupDraft, onChange: (SetupDraft) -> Unit) {
+internal fun PayFields(draft: SetupDraft, onChange: (SetupDraft) -> Unit) {
     FloatingCard(padding = PaddingValues(20.dp), spacing = 10.dp) {
         CardHeading(stringResource(R.string.pay_title))
         Text(stringResource(R.string.pay_weekend_note))

@@ -50,10 +50,14 @@ data class SetupDraft(
             names == NameProblem.BLANK -> R.string.problem_name
             names == NameProblem.REPEATED -> R.string.problem_same_name
             accounts.any { parseCentavos(it.balance) == null } -> R.string.problem_amount
-            pay == PayChoice.MONTHLY && monthDay.toIntOrNull() !in 1..31 -> R.string.problem_month_day
-            else -> null
+            else -> payProblem()
         }
     }
+
+    /** What to fix about the payday alone, or null. */
+    @StringRes
+    fun payProblem(): Int? =
+        R.string.problem_month_day.takeIf { pay == PayChoice.MONTHLY && monthDay.toIntOrNull() !in 1..31 }
 
     // The next two need [problem] to be null.
 

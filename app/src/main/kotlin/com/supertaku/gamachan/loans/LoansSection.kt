@@ -1,41 +1,34 @@
 package com.supertaku.gamachan.loans
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.R
+import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryType
 import com.supertaku.gamachan.plan.Due
+import com.supertaku.gamachan.ui.Action
+import com.supertaku.gamachan.ui.Actions
 import com.supertaku.gamachan.ui.CardHeading
 import com.supertaku.gamachan.ui.FloatingCard
 import com.supertaku.gamachan.ui.ItemRow
+import com.supertaku.gamachan.ui.LetterTile
 import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.plainAmount
 import com.supertaku.gamachan.ui.rise
@@ -45,7 +38,8 @@ import java.time.LocalDate
 
 /**
  * The Loans part of the Plan tab: who I owe and who owes me, with what is left. [onEntry] opens the entry
- * form, [onDue] pays a planned repayment, and [onPlan] and [onChangePlan] open the planned item's form.
+ * form, [onDue] pays a planned repayment, [onPlan] and [onChangePlan] open the planned item's form, and
+ * [onRename] the one for a person's name.
  */
 @Composable
 fun LoansList(
@@ -54,6 +48,7 @@ fun LoansList(
     onDue: (Due) -> Unit,
     onPlan: (Long) -> Unit,
     onChangePlan: (Long) -> Unit,
+    onRename: (AccountRow) -> Unit,
 ) {
     val today = LocalDate.now()
     val loans = remember(book, today) { book.loans(today) }
@@ -140,6 +135,10 @@ fun LoansList(
                     entry(EntryType.GIVE_UP, id, plainAmount(open.left))
                 }
             }
+            Action(stringResource(R.string.person_rename), "person_rename") {
+                person = null
+                onRename(open.person)
+            }
         }
     }
 }
@@ -165,41 +164,5 @@ private fun PersonRow(row: PersonLoan, today: LocalDate, onClick: () -> Unit) {
         onClick = onClick,
         modifier = Modifier.testTag("loan_row_${row.person.id}"),
         noteColor = if (overdue) MaterialTheme.colorScheme.error else softer(),
-    ) { PersonTile(row.person.name) }
-}
-
-/** The first letter of the name. It says nothing by itself: the name stands beside it. */
-@Composable
-private fun PersonTile(name: String) {
-    Box(
-        Modifier
-            .size(46.dp)
-            .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(15.dp))
-            .clearAndSetSemantics {},
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            name.take(1).uppercase(),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onPrimaryContainer,
-        )
-    }
-}
-
-/** A short list of things to do, one to be tapped. */
-@Composable
-private fun Actions(title: String, onDismiss: () -> Unit, content: @Composable () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = { Column(Modifier.verticalScroll(rememberScrollState())) { content() } },
-        confirmButton = {
-            TextButton(onDismiss) { Text(stringResource(R.string.cancel)) }
-        },
-    )
-}
-
-@Composable
-private fun Action(text: String, tag: String, onClick: () -> Unit) {
-    TextButton(onClick, Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(tag)) { Text(text) }
+    ) { LetterTile(row.person.name) }
 }

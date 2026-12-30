@@ -45,6 +45,7 @@ import com.supertaku.gamachan.ui.FloatingCard
 import com.supertaku.gamachan.ui.ItemRow
 import com.supertaku.gamachan.ui.PillChip
 import com.supertaku.gamachan.ui.formatDay
+import com.supertaku.gamachan.ui.looks
 import com.supertaku.gamachan.ui.rise
 import com.supertaku.gamachan.ui.theme.CategoryLook
 import java.time.LocalDate
@@ -71,6 +72,7 @@ fun HistoryScreen(
     val resources = LocalResources.current
     val today = LocalDate.now()
     val names = remember(book, resources) { accountNames(resources, book.accounts) }
+    val looks = remember(book) { book.looks() }
     val days = remember(book, filter, names) {
         history(book.entries, filter, names).groupBy { it.transaction.date }
     }
@@ -113,10 +115,11 @@ fun HistoryScreen(
         days.entries.forEachIndexed { index, (date, entries) ->
             item(key = "day_${date.toEpochDay()}") {
                 FloatingCard(Modifier.rise(index)) {
-                    CardHeading(formatDay(resources, date, today))
+                    val total = remember(entries) { dayTotal(entries) }?.let(::signedPesos)
+                    CardHeading(formatDay(resources, date, today), total, "day_total_${date.toEpochDay()}")
                     entries.forEach { entry ->
                         key(entry.transaction.id) {
-                            EntryRow(entry, describe(resources, entry, names, today), names) { onOpen(entry) }
+                            EntryRow(entry, describe(resources, entry, names, today), looks) { onOpen(entry) }
                         }
                     }
                 }
@@ -125,16 +128,23 @@ fun HistoryScreen(
     }
 }
 
+/** [looks] comes from `Book.looks`. */
 @Composable
-private fun EntryRow(entry: Entry, words: EntryText, names: Map<Long, String>, onClick: () -> Unit) {
+internal fun EntryRow(
+    entry: Entry,
+    words: EntryText,
+    looks: Map<Long, CategoryLook>,
+    tag: String = "entry_${entry.transaction.id}",
+    onClick: () -> Unit,
+) {
     ItemRow(
         name = words.title,
         note = words.detail,
         amount = words.amount,
         onClick = onClick,
-        modifier = Modifier.testTag("entry_${entry.transaction.id}"),
+        modifier = Modifier.testTag(tag),
         amountColor = words.way.color(),
-    ) { CategoryTile(CategoryLook.of(entry.transaction.event.category()?.let { names[it.id] })) }
+    ) { CategoryTile(entry.transaction.event.category()?.let { looks[it.id] } ?: CategoryLook.OTHER) }
 }
 
 @Composable

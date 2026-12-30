@@ -74,8 +74,8 @@ fun Book.offers(draft: EntryDraft, today: LocalDate): List<Offer> {
 
 // Only for a salary. The payday nearest the date of the entry, late or just ahead.
 private fun Book.paydayOffers(draft: EntryDraft, date: LocalDate, today: LocalDate): List<Offer> {
-    val salary = accounts.find { it.kind == AccountKind.INCOME && it.name.equals("Salary", ignoreCase = true) }
-    val since = settings.recordsSince ?: return emptyList()
+    val salary = accounts.find { it.kind == AccountKind.INCOME && it.isStarter("Salary") }
+    val since = settings.paydaysSince ?: return emptyList()
     if (salary == null || draft.categoryId != salary.id) return emptyList()
     val paydays = paydays()
     return paydays.between(date.minusDays(31), date.plusDays(7))

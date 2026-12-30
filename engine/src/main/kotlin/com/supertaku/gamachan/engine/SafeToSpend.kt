@@ -43,6 +43,8 @@ data class Budget(
      */
     val recordsSince: LocalDate? = null,
     val cushion: Long = 500_00,
+    /** The expense categories shown as family support instead of bills. They change no total. */
+    val familyCategories: Set<Account> = emptySet(),
 ) {
     init {
         require(spendingAccounts.all { it.kind.isMoney }) { "Only cash, bank or e-wallet can be for spending" }
@@ -62,8 +64,40 @@ sealed interface SafeToSpend {
     data object NoPayday : SafeToSpend
 }
 
+/**
+ * How safe to spend was worked out: [money] in the accounts for spending, then each amount taken off it.
+ * Only [money] can be below zero.
+ */
+data class SafeToSpendParts(
+    val payday: LocalDate,
+    val money: Long,
+    val bills: Long,
+    val family: Long,
+    /** Planned loan repayments, with their interest. */
+    val loans: Long,
+    /** Unpaid card debt that is not part of an installment. */
+    val cardDebt: Long,
+    /** Unpaid installment shares, overdue or due before [payday]. */
+    val installments: Long,
+    /** Set aside for goals in the accounts for spending, and still planned for them before [payday]. */
+    val goals: Long,
+    val cushion: Long,
+) {
+    /** What is safe to spend. Below zero when short. */
+    val left: Long =
+        listOf(money, -bills, -family, -loans, -cardDebt, -installments, -goals, -cushion).total()
+}
+
 fun Ledger.safeToSpend(budget: Budget, today: LocalDate): SafeToSpend {
-    val payday = budget.paydays.next(this, today)?.date ?: return SafeToSpend.NoPayday
+    val parts = safeToSpendParts(budget, today) ?: return SafeToSpend.NoPayday
+    if (parts.left < 0) return SafeToSpend.Short(-parts.left, parts.payday)
+    val days = ChronoUnit.DAYS.between(today, parts.payday)
+    return SafeToSpend.Enough(parts.left, parts.left / days, days, parts.payday)
+}
+
+/** Null when there is no payday ahead to count up to. */
+fun Ledger.safeToSpendParts(budget: Budget, today: LocalDate): SafeToSpendParts? {
+    val payday = budget.paydays.next(this, today)?.date ?: return null
     // Anything dated after today has not happened yet.
     val soFar = transactions.filter { it.date <= today }
 
@@ -74,17 +108,31 @@ fun Ledger.safeToSpend(budget: Budget, today: LocalDate): SafeToSpend {
     val due = budget.commitments
         .filter { it.item.date < payday && !recorded(it.confirmedAs, today) }
         .map { it.item.event }
-    val commitments = due.map { it.moneyNeeded() }.total()
-    val principal = principalDue(due, soFar)
+    val (repayments, planned) = due.partition { it is Event.Repay }
+    val (family, bills) = planned.partition { it.plannedCategory() in budget.familyCategories }
     val cards = cardsDue(soFar, budget.cardDueDays, today, payday)
     // Goal money held outside the spending accounts is not in the total, so it is not taken off again.
     val setAside = budget.setAside.filter { it.account in budget.spendingAccounts }.map { it.amount }.total()
     val goalPlans = budget.goalPlans.filter { it.date < payday }.map { it.amount }.total()
 
-    val left = listOf(money, -commitments, -principal, -cards, -setAside, -goalPlans, -budget.cushion).total()
-    if (left < 0) return SafeToSpend.Short(-left, payday)
-    val days = ChronoUnit.DAYS.between(today, payday)
-    return SafeToSpend.Enough(left, left / days, days, payday)
+    return SafeToSpendParts(
+        payday = payday,
+        money = money,
+        bills = bills.map { it.moneyNeeded() }.total(),
+        family = family.map { it.moneyNeeded() }.total(),
+        loans = listOf(repayments.map { it.moneyNeeded() }.total(), principalDue(due, soFar)).total(),
+        cardDebt = cards.map { it.purchases }.total(),
+        installments = cards.map { it.shares }.total(),
+        goals = listOf(setAside, goalPlans).total(),
+        cushion = budget.cushion,
+    )
+}
+
+private fun Event.plannedCategory(): Account? = when (this) {
+    is Event.Expense -> category
+    is Event.CardPurchase -> category
+    is Event.CardCharge -> category
+    else -> null
 }
 
 /** True if transaction [id] is in the ledger and dated [today] or earlier. */
@@ -132,10 +180,9 @@ private fun cardsDue(
     dueDays: Map<Account, Int>,
     today: LocalDate,
     payday: LocalDate,
-): Long =
+): List<CardDebt> =
     soFar.flatMap { it.postings }
         .map { it.account }
         .filter { it.kind == AccountKind.CREDIT_CARD }
         .distinct()
-        .map { card -> dueOnCard(soFar, card, dueDays[card] ?: 1, today, payday.minusDays(1)) }
-        .total()
+        .map { card -> debtOnCard(soFar, card, dueDays[card] ?: 1, today, payday.minusDays(1)) }

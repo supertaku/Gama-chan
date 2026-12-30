@@ -540,6 +540,87 @@ class SafeToSpendTest {
         assertEquals(SafeToSpend.NoPayday, result())
     }
 
+    // The parts, after checking that they add up to the number shown.
+    private fun parts(on: LocalDate = today): SafeToSpendParts {
+        val parts = checkNotNull(ledger.safeToSpendParts(budget, on))
+        val sum = with(parts) { money - bills - family - loans - cardDebt - installments - goals - cushion }
+        val shown = when (val result = result(on)) {
+            is SafeToSpend.Enough -> result.amount
+            is SafeToSpend.Short -> -result.amount
+            SafeToSpend.NoPayday -> error("There is a payday")
+        }
+        assertEquals(shown, sum)
+        return parts
+    }
+
+    private fun oneOfEach(money: Long) {
+        open(money)
+        record(OpeningBalance(ben, 300_00))
+        record(InstallmentPurchase(card, gadgets, 12_000_00, months = 12), date(1, 5))
+        record(CardPurchase(card, gadgets, 1_500_00))
+        commit(
+            bill(1_000_00),
+            planned(Expense(bank, family, 2_000_00)),
+            planned(Repay(bank, ben, principal = 300_00, interest = 50_00)),
+        )
+        budget = budget.copy(
+            setAside = listOf(SetAside(bank, 400_00), SetAside(savings, 900_00)),
+            goalPlans = listOf(GoalPlan(date(1, 12), 100_00), GoalPlan(payday, 700_00)),
+            cardDueDays = mapOf(card to 10),
+            familyCategories = setOf(family),
+        )
+    }
+
+    @Test
+    fun everyPartIsShownApartAndTheyAddUp() {
+        oneOfEach(money = 20_000_00)
+
+        assertEquals(
+            SafeToSpendParts(
+                payday = payday,
+                money = 20_000_00,
+                bills = 1_000_00,
+                family = 2_000_00,
+                loans = 350_00,
+                cardDebt = 1_500_00,
+                installments = 1_000_00,
+                goals = 500_00,
+                cushion = 500_00,
+            ),
+            parts(),
+        )
+        assertSafe(13_150_00)
+    }
+
+    @Test
+    fun thePartsAddUpWhenShort() {
+        oneOfEach(money = 1_000_00)
+
+        assertEquals(-5_850_00L, parts().left)
+        assertEquals(SafeToSpend.Short(amount = 5_850_00, payday = payday), result())
+    }
+
+    @Test
+    fun aCardPaymentCountsForTheOldestDebtFirst() {
+        open(20_000_00)
+        budget = budget.copy(cardDueDays = mapOf(card to 10))
+        record(CardPurchase(card, gadgets, 1_500_00), date(1, 2))
+        record(InstallmentPurchase(card, gadgets, 12_000_00, months = 12), date(1, 5))
+
+        record(CardPayment(bank, card, 500_00))
+        assertEquals(1_000_00L to 1_000_00L, parts().let { it.cardDebt to it.installments })
+
+        record(CardPayment(bank, card, 1_200_00))
+        assertEquals(0L to 800_00L, parts().let { it.cardDebt to it.installments })
+    }
+
+    @Test
+    fun withoutAPaydayThereAreNoParts() {
+        budget = budget.copy(paydays = Paydays(PaySchedule.Irregular(emptySet())))
+
+        assertEquals(null, ledger.safeToSpendParts(budget, today))
+    }
+
     @Test
     fun aBudgetRefusesWrongSetUp() {
         assertThrows(IllegalArgumentException::class.java) { Budget(spendingAccounts = setOf(card)) }

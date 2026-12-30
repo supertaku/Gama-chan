@@ -22,6 +22,7 @@ import com.supertaku.gamachan.ui.CardHeading
 import com.supertaku.gamachan.ui.CategoryTile
 import com.supertaku.gamachan.ui.ItemRow
 import com.supertaku.gamachan.ui.formatPesos
+import com.supertaku.gamachan.ui.look
 import com.supertaku.gamachan.ui.theme.CategoryLook
 import java.time.LocalDate
 
@@ -40,10 +41,10 @@ fun CardSection(book: Book, card: AccountRow, onEntry: (EntryDraft) -> Unit) {
             val id = entry.transaction.id
             key(id) {
                 val categoryId = (entry.transaction.event as Event.Installment).category.id
-                val category = book.accounts.find { it.id == categoryId }?.name.orEmpty()
+                val category = book.accounts.find { it.id == categoryId }
                 val months = installment.left.months
                 ItemRow(
-                    name = entry.note.ifBlank { category },
+                    name = entry.note.ifBlank { category?.name.orEmpty() },
                     note = stringResource(
                         R.string.installment_line,
                         formatPesos(installment.share),
@@ -52,7 +53,7 @@ fun CardSection(book: Book, card: AccountRow, onEntry: (EntryDraft) -> Unit) {
                     amount = formatPesos(installment.left.amount),
                     onClick = { entry.toDraft()?.let(onEntry) },
                     modifier = Modifier.testTag("installment_$id"),
-                ) { CategoryTile(CategoryLook.of(category)) }
+                ) { CategoryTile(category?.look ?: CategoryLook.OTHER) }
             }
         }
 

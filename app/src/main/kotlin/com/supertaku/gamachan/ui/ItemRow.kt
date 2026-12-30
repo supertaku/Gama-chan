@@ -30,6 +30,9 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.supertaku.gamachan.data.AccountRow
+import com.supertaku.gamachan.data.Book
+import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.ui.theme.CategoryLook
 import java.time.LocalDate
 import java.time.format.TextStyle
@@ -45,11 +48,33 @@ fun CategoryLook.tile(): Color = color.copy(alpha = 0.17f).compositeOver(Materia
 @Composable
 fun CategoryLook.onTile(): Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f).compositeOver(color)
 
+/** By which starting category it is, so that it keeps its icon and colour under another name. */
+val AccountRow.look: CategoryLook get() = CategoryLook.of(starter ?: name)
+
+/** The look of every category, by id. */
+fun Book.looks(): Map<Long, CategoryLook> =
+    accounts.filter { it.kind == AccountKind.EXPENSE || it.kind == AccountKind.INCOME }.associate { it.id to it.look }
+
 /** The icon of a category. It says nothing by itself: the name stands beside it. */
 @Composable
 fun CategoryTile(look: CategoryLook, modifier: Modifier = Modifier) {
     Box(modifier.size(46.dp).background(look.tile(), TileShape), contentAlignment = Alignment.Center) {
         Icon(painterResource(look.icon), contentDescription = null, Modifier.size(24.dp), tint = look.onTile())
+    }
+}
+
+/** The first letter of a name. It says nothing by itself: the name stands beside it. */
+@Composable
+internal fun LetterTile(
+    name: String,
+    color: Color = MaterialTheme.colorScheme.primaryContainer,
+    onColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
+) {
+    Box(
+        Modifier.size(46.dp).background(color, TileShape).clearAndSetSemantics {},
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(name.trim().take(1).uppercase(), style = MaterialTheme.typography.titleMedium, color = onColor)
     }
 }
 
@@ -75,7 +100,10 @@ fun DateTile(date: LocalDate, today: LocalDate, color: Color, onColor: Color, mo
     }
 }
 
-/** One line of a card, tapped to act on it: a tile, a name with its amount, and a note under them. */
+/**
+ * One line of a card, tapped to act on it: a tile, a name with its amount, and a note under them. [bar] is a
+ * `GrowBar` under all that, for a budget or a goal.
+ */
 @Composable
 fun ItemRow(
     name: String,
@@ -85,6 +113,7 @@ fun ItemRow(
     modifier: Modifier = Modifier,
     amountColor: Color = LocalContentColor.current,
     noteColor: Color = softer(),
+    bar: (@Composable () -> Unit)? = null,
     tile: @Composable () -> Unit,
 ) {
     val line = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp)
@@ -118,6 +147,7 @@ fun ItemRow(
                 }
             }
             if (note.isNotEmpty()) Text(note, style = MaterialTheme.typography.bodySmall, color = noteColor)
+            if (bar != null) Box(Modifier.padding(top = 7.dp, bottom = 3.dp)) { bar() }
         }
     }
 }

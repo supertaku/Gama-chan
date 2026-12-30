@@ -62,12 +62,23 @@ import com.supertaku.gamachan.accounts.AccountDetails
 import com.supertaku.gamachan.accounts.AccountScreen
 import com.supertaku.gamachan.accounts.AccountsScreen
 import com.supertaku.gamachan.accounts.toDetails
+import com.supertaku.gamachan.budgets.BudgetDraft
+import com.supertaku.gamachan.budgets.BudgetScreen
+import com.supertaku.gamachan.budgets.toDraft
+import com.supertaku.gamachan.data.Entry
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryScreen
 import com.supertaku.gamachan.entry.ViewEntryScreen
 import com.supertaku.gamachan.entry.toDraft
+import com.supertaku.gamachan.goals.GoalDraft
+import com.supertaku.gamachan.goals.GoalMoneyScreen
+import com.supertaku.gamachan.goals.GoalScreen
+import com.supertaku.gamachan.goals.goalMoneyDraft
+import com.supertaku.gamachan.goals.toDraft
 import com.supertaku.gamachan.history.HistoryFilter
 import com.supertaku.gamachan.history.HistoryScreen
+import com.supertaku.gamachan.home.HomeScreen
+import com.supertaku.gamachan.loans.PersonScreen
 import com.supertaku.gamachan.log.ConfirmScreen
 import com.supertaku.gamachan.log.LogBar
 import com.supertaku.gamachan.plan.PayArrivedScreen
@@ -78,6 +89,11 @@ import com.supertaku.gamachan.plan.PlanSection
 import com.supertaku.gamachan.plan.PlannedScreen
 import com.supertaku.gamachan.plan.SplitScreen
 import com.supertaku.gamachan.remind.Reminders
+import com.supertaku.gamachan.settings.CategoriesScreen
+import com.supertaku.gamachan.settings.CategoryScreen
+import com.supertaku.gamachan.settings.CushionScreen
+import com.supertaku.gamachan.settings.PaySettingScreen
+import com.supertaku.gamachan.settings.SettingsScreen
 import com.supertaku.gamachan.ui.DiscardDialog
 import com.supertaku.gamachan.ui.LiveIcon
 import com.supertaku.gamachan.ui.LiveIcons
@@ -127,6 +143,11 @@ fun GamachanApp() {
         if (saved != null) Reminders.schedule(context, saved)
     }
 
+    fun open(entry: Entry) {
+        val draft = entry.toDraft()
+        model.open(if (draft == null) Form.View(entry.transaction.id) else Form.Entry(draft))
+    }
+
     when (val form = model.form) {
         null -> Tabs(
             selected,
@@ -163,10 +184,7 @@ fun GamachanApp() {
                         filter = filter,
                         onFilter = { filter = it },
                         scroll = historyScroll,
-                        onOpen = { entry ->
-                            val draft = entry.toDraft()
-                            model.open(if (draft == null) Form.View(entry.transaction.id) else Form.Entry(draft))
-                        },
+                        onOpen = ::open,
                         bottom = bottom,
                         modifier = modifier,
                     )
@@ -182,6 +200,25 @@ fun GamachanApp() {
                         onLoanEntry = { model.open(Form.Entry(it)) },
                         onPlanRepayment = model::openRepayment,
                         onChangePlanned = { model.openPlanned(it) },
+                        onRenamePerson = { model.open(Form.Person(it.id, it.name)) },
+                        onAddBudget = { model.open(Form.Budget(BudgetDraft())) },
+                        onChangeBudget = { model.open(Form.Budget(it.toDraft())) },
+                        onAddGoal = {
+                            model.open(Form.Goal(GoalDraft(plannedDate = LocalDate.now().toEpochDay())))
+                        },
+                        onChangeGoal = { model.open(Form.Goal(it.goal.toDraft(LocalDate.now()))) },
+                        onGoalMoney = { goal, way ->
+                            saved?.let { model.open(Form.GoalMoney(it.goalMoneyDraft(goal, way))) }
+                        },
+                        bottom = bottom,
+                        modifier = modifier,
+                    )
+                    selected == Tab.Home -> HomeScreen(
+                        book = saved,
+                        onSettings = { model.open(Form.Settings) },
+                        onAddPayDate = { model.openPayDate() },
+                        onDue = model::openDue,
+                        onOpen = ::open,
                         bottom = bottom,
                         modifier = modifier,
                     )
@@ -248,6 +285,7 @@ fun GamachanApp() {
         }
         is Form.Split -> SplitScreen(
             form = form,
+            book = book,
             message = model.message,
             onChange = model::change,
             onSave = model::save,
@@ -273,6 +311,51 @@ fun GamachanApp() {
                 onSave = model::save,
                 onUsualDate = model::resetPayday,
                 onRemove = model::removePayDate,
+                onClose = model::close,
+            )
+        }
+        is Form.Budget -> book?.let {
+            BudgetScreen(
+                form = form,
+                book = it,
+                message = model.message,
+                onChange = model::change,
+                onSave = model::save,
+                onRemove = model::removeBudget,
+                onClose = model::close,
+            )
+        }
+        is Form.Goal -> book?.let {
+            GoalScreen(
+                form = form,
+                book = it,
+                message = model.message,
+                onChange = model::change,
+                onSave = model::save,
+                onFinish = model::finishGoal,
+                onDelete = model::deleteGoal,
+                onClose = model::close,
+            )
+        }
+        is Form.GoalMoney -> book?.let {
+            GoalMoneyScreen(form, it, model.message, model::change, onSave = model::save, onClose = model::close)
+        }
+        is Form.Person ->
+            PersonScreen(form, model.message, model::change, onSave = model::save, onClose = model::close)
+        is Form.Settings -> book?.let { SettingsScreen(it, onOpen = model::open, onClose = model::close) }
+        is Form.PaySetting ->
+            PaySettingScreen(form, model.message, model::change, onSave = model::save, onClose = model::close)
+        is Form.Cushion ->
+            CushionScreen(form, model.message, model::change, onSave = model::save, onClose = model::close)
+        is Form.Categories -> book?.let { CategoriesScreen(it, onOpen = model::open, onClose = model::close) }
+        is Form.Category -> book?.let {
+            CategoryScreen(
+                form = form,
+                book = it,
+                message = model.message,
+                onChange = model::change,
+                onSave = model::save,
+                onHide = model::hideCategory,
                 onClose = model::close,
             )
         }
@@ -398,7 +481,7 @@ private fun SnackLine(snack: Snack, onUndo: () -> Unit) {
     }
 }
 
-/** Home gets its content in a later task. */
+/** Shown for the moment it takes to read the database. */
 @Composable
 private fun EmptyTab(tab: Tab, modifier: Modifier = Modifier) {
     Column(

@@ -41,6 +41,45 @@ internal fun dueOnCard(
     return maxOf(0L, owed - notDue)
 }
 
+/** What is due on a card, split into normal [purchases] and installment [shares]. */
+internal data class CardDebt(val purchases: Long, val shares: Long)
+
+/**
+ * [dueOnCard] in its two parts, which always add up to it. A payment is not marked for one or the other,
+ * so it counts for the oldest debt first and what is still due is the newest.
+ */
+internal fun debtOnCard(
+    soFar: List<Transaction>,
+    card: Account,
+    dueDay: Int,
+    today: LocalDate,
+    by: LocalDate,
+): CardDebt {
+    val (installments, others) = soFar.partition { (it.event as? Event.Installment)?.card == card }
+    val shares = installments.flatMap { transaction ->
+        val event = transaction.event as Event.Installment
+        val ended = event.endedOn?.takeIf { event.hasEnded(today) }
+        event.shareDates(transaction.date, dueDay)
+            .map { (date, share) -> Debt(if (ended != null) minOf(date, ended) else date, share, isShare = true) }
+    }.filter { it.date <= by }
+    val purchases = others.flatMap { transaction ->
+        transaction.postings.filter { it.account == card && it.amount < 0 }
+            .map { Debt(transaction.date, -it.amount, isShare = false) }
+    }
+
+    var left = dueOnCard(soFar, card, dueDay, today, by)
+    var unpaidShares = 0L
+    var unpaidPurchases = 0L
+    for (debt in (shares + purchases).sortedByDescending { it.date }) {
+        val unpaid = minOf(left, debt.amount)
+        if (debt.isShare) unpaidShares += unpaid else unpaidPurchases += unpaid
+        left -= unpaid
+    }
+    return CardDebt(unpaidPurchases + left, unpaidShares)
+}
+
+private data class Debt(val date: LocalDate, val amount: Long, val isShare: Boolean)
+
 /** The shares of an installment whose due date has not passed. */
 data class SharesLeft(val months: Int, val amount: Long)
 

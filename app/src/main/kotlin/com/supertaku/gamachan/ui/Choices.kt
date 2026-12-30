@@ -39,7 +39,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.data.AccountRow
-import com.supertaku.gamachan.ui.theme.CategoryLook
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -113,7 +112,7 @@ fun CategoryChoice(label: String, options: List<AccountRow>, selected: Long?, on
                 Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     line.forEach { category ->
                         CategoryOption(
-                            category.name,
+                            category,
                             category.id == selected,
                             { onPick(category.id) },
                             Modifier.weight(1f).fillMaxHeight().testTag("category_${category.id}"),
@@ -127,8 +126,8 @@ fun CategoryChoice(label: String, options: List<AccountRow>, selected: Long?, on
 }
 
 @Composable
-private fun CategoryOption(name: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier) {
-    val look = CategoryLook.of(name)
+private fun CategoryOption(category: AccountRow, selected: Boolean, onClick: () -> Unit, modifier: Modifier) {
+    val look = category.look
     val shape = RoundedCornerShape(18.dp)
     val card = MaterialTheme.colorScheme.surfaceContainer
     val page = MaterialTheme.colorScheme.background
@@ -162,7 +161,7 @@ private fun CategoryOption(name: String, selected: Boolean, onClick: () -> Unit,
             tint = onColor,
         )
         Text(
-            name,
+            category.name,
             style = MaterialTheme.typography.labelMedium,
             color = onColor,
             textAlign = TextAlign.Center,

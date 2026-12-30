@@ -15,6 +15,9 @@ data class Plans(
     val paydays: List<PaydayRow> = emptyList(),
     /** How the last Sweldo Day was split, or null before the first. */
     val split: SplitRow? = null,
+    val budgets: List<BudgetRow> = emptyList(),
+    val goals: List<GoalRow> = emptyList(),
+    val goalMoves: List<GoalMoveRow> = emptyList(),
 )
 
 /** Everything a screen shows, read in one go so that no part of it is older than another. */

@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Change
 import com.supertaku.gamachan.data.Store
+import com.supertaku.gamachan.data.Undoable
 import com.supertaku.gamachan.engine.Payday
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.log.LogCard
@@ -30,6 +31,8 @@ import com.supertaku.gamachan.plan.payDraft
 import com.supertaku.gamachan.plan.payingDraft
 import com.supertaku.gamachan.plan.startSplit
 import com.supertaku.gamachan.plan.toPlannedDraft
+import com.supertaku.gamachan.settings.saveCushion
+import com.supertaku.gamachan.settings.savePayday
 import com.supertaku.gamachan.setup.parseCentavos
 import java.time.LocalDate
 import kotlinx.coroutines.async
@@ -55,8 +58,8 @@ private fun Store.splitAfter(pay: Change, draft: EntryDraft, ids: List<Long>): F
 sealed interface Snack {
     val number: Int
 
-    /** Entries were saved, and Undo can take [changes] back. */
-    data class Saved(val changes: List<Change>, override val number: Int) : Snack
+    /** Something was saved, and Undo can take [changes] back. */
+    data class Saved(val changes: List<Undoable>, override val number: Int) : Snack
 
     /** Undo was refused, so nothing was undone. */
     data class NotUndone(val why: String, override val number: Int) : Snack
@@ -96,7 +99,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         if (busy) return
         val open = form
         if (open is Form.Confirm) keep(Typed())
-        show(null)
+        show(open?.under)
         // The pay was saved before the split was asked about, so it can still be taken back.
         if (open is Form.Split) offerUndo(open.ids.map { Change(it) })
     }
@@ -227,7 +230,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                 change?.let { store.splitAfter(it, draft, listOf(it.id)) }
             }
             is Form.Split -> write({ _: Unit -> offerUndo(open.ids.map { Change(it) }) }) {
-                it.saveSplit(open.draft.toRow())
+                open.draft.save(it)
             }
             is Form.Planned -> write { it.savePlanned(open.draft.toRow()) }
             is Form.PayDate -> write {
@@ -235,7 +238,14 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                 val date = LocalDate.ofEpochDay(open.draft.date)
                 if (scheduled == null) it.addPayDate(date) else it.changePayday(LocalDate.ofEpochDay(scheduled), date)
             }
-            is Form.View, null -> {}
+            is Form.Budget -> write({ change: Undoable -> offerUndo(listOf(change)) }) { open.draft.save(it) }
+            is Form.Goal -> write { it.saveGoal(open.draft.toRow()) }
+            is Form.GoalMoney -> write({ change: Undoable -> offerUndo(listOf(change)) }) { open.draft.save(it) }
+            is Form.Person -> write { it.renamePerson(open.id, open.name) }
+            is Form.PaySetting -> write(next = { _: Unit -> open.under }) { open.draft.savePayday(it) }
+            is Form.Cushion -> write(next = { _: Unit -> open.under }) { saveCushion(open.amount, it) }
+            is Form.Category -> write(next = { _: Unit -> open.under }) { open.draft.save(it) }
+            is Form.View, is Form.Settings, is Form.Categories, null -> {}
         }
     }
 
@@ -261,11 +271,34 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         write { it.changePayday(LocalDate.ofEpochDay(scheduled), null) }
     }
 
+    /** Takes away the budget in the open form. */
+    fun removeBudget() {
+        val category = (form as? Form.Budget)?.draft?.categoryId ?: return
+        write({ change: Undoable -> offerUndo(listOf(change)) }) { it.removeBudget(category) }
+    }
+
+    /** Marks the goal in the open form finished, or opens it again. */
+    fun finishGoal(finished: Boolean) {
+        val id = (form as? Form.Goal)?.draft?.id ?: return
+        write { it.finishGoal(id, LocalDate.now().takeIf { finished }) }
+    }
+
+    fun deleteGoal() {
+        val id = (form as? Form.Goal)?.draft?.id ?: return
+        write { it.deleteGoal(id) }
+    }
+
+    /** Stops offering the category in the open form, or offers it again. */
+    fun hideCategory(hidden: Boolean) {
+        val open = form as? Form.Category ?: return
+        write(next = { _: Unit -> open.under }) { it.hideCategory(open.draft.id, hidden) }
+    }
+
     fun delete(id: Long) {
         if (form != null) write { it.delete(id) }
     }
 
-    private fun offerUndo(changes: List<Change>) {
+    private fun offerUndo(changes: List<Undoable>) {
         snack = Snack.Saved(changes, ++snacks)
     }
 

@@ -112,6 +112,19 @@ object LiveIcons {
     val Send = path("M12 19V5M6 11l6-6 6 6").let { arrow ->
         LiveIcon { progress, tint -> translate(top = -3f * swing(progress)) { line(arrow, tint) } }
     }
+
+    /** The two knobs swell a little. */
+    val Settings = path("M4 7h9M17 7h3M4 17h3M11 17h9").let { lines ->
+        LiveIcon { progress, tint ->
+            line(lines, tint)
+            val radius = 2.2f + 0.9f * swing(progress)
+            drawCircle(tint, radius, Offset(15f, 7f), style = LINE)
+            drawCircle(tint, radius, Offset(9f, 17f), style = LINE)
+        }
+    }
+
+    /** Points down. Its place says which way it is turned. */
+    val Chevron = path("M6 9l6 6 6-6").let { chevron -> LiveIcon { _, tint -> line(chevron, tint) } }
 }
 
 /** [progress] is read while drawing, so a moving icon is only drawn again. */

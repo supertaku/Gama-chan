@@ -36,6 +36,7 @@ import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.engine.SystemAccounts
+import com.supertaku.gamachan.goals.goalsIn
 import com.supertaku.gamachan.ui.CategoryChoice
 import com.supertaku.gamachan.ui.Choice
 import com.supertaku.gamachan.ui.FieldLabel
@@ -189,6 +190,7 @@ fun EntryFields(
         if (toHint != null) Hint(toHint, "to_hint")
         if (draft.takesFee(accounts)) {
             AmountField(draft.fee, R.string.field_fee, "fee") { onChange(draft.copy(fee = it)) }
+            if (draft.id == null) GoalOfTransfer(draft, book, onChange)
         }
     }
     if (installments && draft.onCard(accounts)) {
@@ -229,6 +231,25 @@ fun EntryFields(
             modifier = Modifier.fillMaxWidth().testTag("note"),
         )
     }
+}
+
+/**
+ * Offered when money is set aside where a new transfer comes from. Unless it is said to be that money, the
+ * goal keeps its hold on the account the money left.
+ */
+@Composable
+private fun GoalOfTransfer(draft: EntryDraft, book: Book, onChange: (EntryDraft) -> Unit) {
+    val goals = book.goalsIn(draft.accountId).map { it.goal }
+    if (goals.isEmpty()) return
+    val none = stringResource(R.string.transfer_no_goal)
+    Choice(
+        label = stringResource(R.string.transfer_goal),
+        options = listOf(null) + goals,
+        selected = goals.find { it.id == draft.goalId },
+        name = { it?.name ?: none },
+        tag = { "goal_${it?.id ?: "none"}" },
+        onPick = { onChange(draft.copy(goalId = it?.id)) },
+    )
 }
 
 /** What the account of this type of entry is called. */

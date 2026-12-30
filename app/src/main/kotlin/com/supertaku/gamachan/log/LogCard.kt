@@ -148,7 +148,7 @@ private fun card(line: ReadLine, accounts: List<AccountRow>, entries: List<Entry
 
     val categories = draft.categoryChoices(accounts)
     val named = line.categories.map { it.id }.filter { id -> categories.any { it.id == id } }.distinct()
-    val salary = categories.find { line.salary && it.name.equals("Salary", ignoreCase = true) }
+    val salary = categories.find { line.salary && it.isStarter("Salary") }
     draft = draft.copy(categoryId = if (named.isNotEmpty()) named.singleOrNull() else salary?.id)
 
     val amounts = if (line.amounts.size > 1) {

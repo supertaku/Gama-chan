@@ -13,6 +13,7 @@ import com.supertaku.gamachan.engine.Ledger
 import com.supertaku.gamachan.engine.Shares
 import com.supertaku.gamachan.engine.SystemAccounts
 import com.supertaku.gamachan.engine.sharesOf
+import com.supertaku.gamachan.goals.goalsIn
 import com.supertaku.gamachan.setup.parseCentavos
 import com.supertaku.gamachan.ui.plainAmount
 import java.io.Serializable
@@ -108,6 +109,8 @@ data class EntryDraft(
     val interest: String = "",
     /** Kept so that changing a repayment does not move its interest to another category. */
     val interestCategoryId: Long = SystemAccounts.INTEREST.id,
+    /** For a new transfer: the goal whose money this is, so that it stays set aside where it goes. */
+    val goalId: Long? = null,
 ) : Serializable {
 
     /** The name of the person on a loan, typed or picked. Empty until there is one. */
@@ -142,10 +145,11 @@ data class EntryDraft(
         .filter { (it.kind.isMoney || it.kind == AccountKind.CREDIT_CARD) && it.id != accountId }
         .sortedBy { it.kind }
 
+    /** A hidden category is only there when it is the one already picked. */
     fun categoryChoices(accounts: List<AccountRow>): List<AccountRow> = when (type) {
         EntryType.EXPENSE, EntryType.REFUND, EntryType.RUNNING, EntryType.GIVE_UP ->
-            accounts.filter { it.kind == AccountKind.EXPENSE }
-        EntryType.INCOME -> accounts.filter { it.kind == AccountKind.INCOME }
+            accounts.filter { it.kind == AccountKind.EXPENSE && (!it.hidden || it.id == categoryId) }
+        EntryType.INCOME -> accounts.filter { it.kind == AccountKind.INCOME && (!it.hidden || it.id == categoryId) }
         // A card fee or interest has its own two choices, which are the app's own categories.
         EntryType.TRANSFER, EntryType.OPENING, EntryType.CHARGE, EntryType.LOAN, EntryType.BORROW,
         EntryType.REPAY, EntryType.LEND, EntryType.COLLECT, EntryType.CARD_FOR, EntryType.OWED_BY_ME,
@@ -303,6 +307,11 @@ data class EntryDraft(
         require(end == null || end <= today) { "The end date cannot be in the future" }
         if (id == null) {
             val added = Change(store.add(day, event, note, today).id)
+            // Only a goal the form still offered, which it does not once another account is picked.
+            if (goalId != null && event is Event.Transfer) {
+                val offered = store.snapshot().goalsIn(event.from.id).any { it.goal.id == goalId }
+                if (offered) store.tieToGoal(added.id, goalId)
+            }
             val lowered = if (lowerOpening && event is Event.RunningInstallment) {
                 store.lowerOpening(event.card.id, event.amountLeft, today)
             } else {

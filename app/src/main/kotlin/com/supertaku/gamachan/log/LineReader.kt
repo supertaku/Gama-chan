@@ -222,7 +222,7 @@ fun readLine(
     // Names before amounts, so that a number in one is never an amount.
     val named = takeAccounts(words, accounts, marks)
     val categories = accounts
-        .filter { it.kind == AccountKind.EXPENSE || it.kind == AccountKind.INCOME }
+        .filter { (it.kind == AccountKind.EXPENSE || it.kind == AccountKind.INCOME) && !it.hidden }
         .map { it to places(words, it.name) }
         .filter { it.second.isNotEmpty() }
     val date = takeDate(words, today, marks)

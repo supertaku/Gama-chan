@@ -7,6 +7,7 @@ import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.engine.Ledger
 import com.supertaku.gamachan.engine.PaySchedule
 import com.supertaku.gamachan.engine.Transaction
+import com.supertaku.gamachan.goals.lowestHeld
 import com.supertaku.gamachan.ui.formatPesos
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
@@ -21,16 +22,34 @@ data class Settings(
     /** The day records started, for `Budget.recordsSince`. Null until setup is finished. */
     val recordsSince: LocalDate?,
     val setupFinished: Boolean,
-)
+    /** The day the pay schedule was last changed, or null if it never was. */
+    val scheduleSince: LocalDate? = null,
+) {
+    /**
+     * Paydays are asked about only after this day. Those before it are in the opening balances, or belong to
+     * a schedule that is no longer used. Null until setup is finished.
+     */
+    val paydaysSince: LocalDate?
+        get() = recordsSince?.let { first -> scheduleSince?.takeIf { it > first } ?: first }
+}
 
 /** An account to make in setup. [balance] is what is in it, or what is owed on a card. */
 data class NewAccount(val name: String, val kind: AccountKind, val balance: Long, val forSpending: Boolean)
 
+/** One thing a save did, so that Undo can take it back. */
+sealed interface Undoable
+
 /**
- * What one save did to an entry, so that Undo can take it back. [before] is null for a new one, and
- * [removed] is true if the save took the entry away.
+ * What one save did to an entry. [before] is null for a new one, and [removed] is true if the save took the
+ * entry away. Goal money saved with a new entry goes with it.
  */
-data class Change(val id: Long, val before: Entry? = null, val removed: Boolean = false)
+data class Change(val id: Long, val before: Entry? = null, val removed: Boolean = false) : Undoable
+
+/** A budget that was set, changed or removed. [before] is what it was, or null if there was none. */
+data class BudgetChange(val categoryId: Long, val before: Long?) : Undoable
+
+/** Goal money set aside, taken back or moved, with no entry of its own. */
+data class GoalChange(val moveId: Long) : Undoable
 
 private data class Category(val name: String, val kind: AccountKind, val neverFlexible: Boolean = false)
 
@@ -59,7 +78,10 @@ class Store(private val database: GamachanDatabase) {
 
     /** The accounts, entries and plans, sent again after every change to them. */
     val book: Flow<Book> = database.invalidationTracker
-        .createFlow("accounts", "transactions", "settings", "planned", "settled", "paydays", "splits")
+        .createFlow(
+            "accounts", "transactions", "settings", "planned", "settled", "paydays", "splits", "budgets", "goals",
+            "goal_moves",
+        )
         .map { readBook() }
         .flowOn(Dispatchers.IO)
 
@@ -79,21 +101,30 @@ class Store(private val database: GamachanDatabase) {
 
     /**
      * Undoes what was just saved: new entries are removed, and changed or removed ones put back, all of them
-     * or none.
-     * Throws [IllegalArgumentException] with the engine's message if it refuses any part.
+     * or none. Budgets and goal money go back to what they were.
+     * Throws [IllegalArgumentException] with a message if any part is refused.
      */
-    fun takeBack(changes: List<Change>, today: LocalDate = LocalDate.now()) = together {
+    fun takeBack(changes: List<Undoable>, today: LocalDate = LocalDate.now()) = together {
         // The last one saved first, as it may depend on those before it.
         changes.asReversed().forEach { change ->
-            val before = change.before
-            if (before == null) {
-                delete(change.id)
-            } else if (change.removed) {
-                // The same id as before: it was given out already, so no new entry can have taken it.
-                dao.insert(savableRow(before.transaction, before.note))
-            } else {
-                edit(change.id, before.transaction.date, before.transaction.event, before.note, today)
+            when (change) {
+                is Change -> takeBack(change, today)
+                is BudgetChange -> putBudget(change.categoryId, change.before)
+                is GoalChange -> dao.deleteGoalMove(change.moveId)
             }
+        }
+        requireGoalsHold()
+    }
+
+    private fun takeBack(change: Change, today: LocalDate) {
+        val before = change.before
+        if (before == null) {
+            delete(change.id)
+        } else if (change.removed) {
+            // The same id as before: it was given out already, so no new entry can have taken it.
+            dao.insert(savableRow(before.transaction, before.note))
+        } else {
+            edit(change.id, before.transaction.date, before.transaction.event, before.note, today)
         }
     }
 
@@ -104,6 +135,7 @@ class Store(private val database: GamachanDatabase) {
         forSpending: Boolean = false,
         dueDay: Int? = null,
         neverFlexible: Boolean = false,
+        starter: String? = null,
     ): Account {
         requireFits(kind, forSpending, dueDay)
         val id = dao.insert(
@@ -113,6 +145,7 @@ class Store(private val database: GamachanDatabase) {
                 forSpending = forSpending,
                 dueDay = dueDay,
                 neverFlexible = neverFlexible,
+                starter = starter,
             ),
         )
         return Account(id, kind)
@@ -146,13 +179,175 @@ class Store(private val database: GamachanDatabase) {
         val wanted = name.trim()
         require(wanted.isNotEmpty()) { "Choose who, or type a name." }
         val rows = dao.accounts()
-        val saved = rows.find { it.kind == kind && it.name.trim().equals(wanted, ignoreCase = true) }
+        val saved = rows.find { it.kind == kind && it.isNamed(wanted) }
         if (saved != null) return@runInTransaction Account(saved.id, saved.kind)
-        val taken = rows.any {
-            (it.kind.isMoney || it.kind == AccountKind.CREDIT_CARD) && it.name.equals(wanted, ignoreCase = true)
-        }
-        require(!taken) { "An account already has that name. Give the person another one." }
+        requireNoAccountNamed(wanted, rows)
         addAccount(kind, wanted)
+    }
+
+    /**
+     * Gives the person with this [id] another name, by the rules of [person]. Someone who lends and borrows is
+     * renamed on both sides. The name of somebody else on the same side is refused: they would become one.
+     */
+    fun renamePerson(id: Long, name: String) {
+        database.runInTransaction {
+            val rows = dao.accounts()
+            val person = requireNotNull(rows.find { it.id == id && it.kind.isLoan }) { "That person is not saved" }
+            val wanted = name.trim()
+            require(wanted.isNotEmpty()) { "Type a name." }
+            requireNoAccountNamed(wanted, rows)
+
+            val people = rows.filter { it.kind.isLoan }
+            val same = people.filter { it.isNamed(person.name) }
+            val others = people.filter { other ->
+                other.isNamed(wanted) && same.none { it.id == other.id } && same.any { it.kind == other.kind }
+            }
+            val used = usedIds()
+            require(others.none { it.id in used }) { "Someone on your loans already has that name." }
+            // Nobody sees a person left over from an entry that was undone. They take the name given up.
+            others.forEach { dao.update(it.copy(name = person.name)) }
+            same.forEach { dao.update(it.copy(name = wanted)) }
+        }
+    }
+
+    /** Adds a category of the owner's own. [fixed] keeps it out of usual spending, like bills. */
+    fun addCategory(kind: AccountKind, name: String, fixed: Boolean): Account = database.runInTransaction<Account> {
+        requireCategoryKind(kind)
+        requireFreeCategoryName(name, except = null)
+        addAccount(kind, name.trim(), neverFlexible = fixed && kind == AccountKind.EXPENSE)
+    }
+
+    /** Renames a category or changes whether it is [fixed]. Its entries stay with it. */
+    fun changeCategory(id: Long, name: String, fixed: Boolean) {
+        database.runInTransaction {
+            val old = category(id)
+            requireFreeCategoryName(name, except = id)
+            dao.update(old.copy(name = name.trim(), neverFlexible = fixed && old.kind == AccountKind.EXPENSE))
+        }
+    }
+
+    /** Stops offering a category for new entries, or offers it again. Nothing recorded with it changes. */
+    fun hideCategory(id: Long, hidden: Boolean) {
+        database.runInTransaction {
+            val old = category(id)
+            // Without one left, a new entry could never be given a category.
+            require(!hidden || dao.accounts().any { it.kind == old.kind && !it.hidden && it.id != id }) {
+                "Keep at least one category showing."
+            }
+            dao.update(old.copy(hidden = hidden))
+        }
+    }
+
+    /** Sets the monthly budget of a category, or changes it. */
+    fun setBudget(categoryId: Long, amount: Long): BudgetChange = database.runInTransaction<BudgetChange> {
+        require(category(categoryId).kind == AccountKind.EXPENSE) { "Only spending has a budget." }
+        require(amount > 0) { "Type an amount more than zero." }
+        val before = budget(categoryId)
+        putBudget(categoryId, amount)
+        BudgetChange(categoryId, before)
+    }
+
+    /** The category and its entries stay. */
+    fun removeBudget(categoryId: Long): BudgetChange = database.runInTransaction<BudgetChange> {
+        val before = budget(categoryId)
+        putBudget(categoryId, null)
+        BudgetChange(categoryId, before)
+    }
+
+    /**
+     * Adds a goal, or changes the one with the same id. A new or changed plan counts from now: only what is set
+     * aside after this pays it. Returns the goal's id.
+     */
+    fun saveGoal(goal: GoalRow): Long = database.runInTransaction<Long> {
+        val row = goal.copy(name = goal.name.trim())
+        require(row.name.isNotEmpty()) { "Give it a name." }
+        require(row.target > 0) { "Type how much you need, more than zero." }
+        require((row.plannedAmount == null) == (row.plannedDate == null)) {
+            "Give the plan both an amount and a date, or neither."
+        }
+        require(row.plannedAmount == null || row.plannedAmount > 0) { "Plan an amount more than zero." }
+        val last = dao.goalMoves().maxOfOrNull { it.id } ?: 0
+        if (row.id == 0L) return@runInTransaction dao.insert(row.copy(plannedAfter = last, finishedOn = null))
+        val old = savedGoal(row.id)
+        val samePlan = old.plannedAmount == row.plannedAmount && old.plannedDate == row.plannedDate
+        dao.update(
+            row.copy(plannedAfter = if (samePlan) old.plannedAfter else last, finishedOn = old.finishedOn),
+        )
+        row.id
+    }
+
+    /**
+     * Marks a goal finished on [on], or with null opens it again. What was set aside stays on record, but a
+     * finished goal holds nothing back.
+     */
+    fun finishGoal(id: Long, on: LocalDate?) {
+        database.runInTransaction { dao.update(savedGoal(id).copy(finishedOn = on?.toEpochDay())) }
+    }
+
+    /** Forgets a goal and what was set aside for it. Every entry stays, transfers too. */
+    fun deleteGoal(id: Long) {
+        database.runInTransaction {
+            dao.deleteGoal(id)
+            dao.deleteMovesOfGoal(id)
+        }
+    }
+
+    /** Sets money in an account aside for a goal. It moves no money. */
+    fun setAside(goalId: Long, accountId: Long, amount: Long, today: LocalDate = LocalDate.now()): GoalChange =
+        saveGoalMove(GoalMoveRow(goalId = goalId, date = today.toEpochDay(), amount = amount, toId = accountId))
+
+    /** Frees money that was set aside in an account. It moves no money. */
+    fun takeFromGoal(goalId: Long, accountId: Long, amount: Long, today: LocalDate = LocalDate.now()): GoalChange =
+        saveGoalMove(GoalMoveRow(goalId = goalId, date = today.toEpochDay(), amount = amount, fromId = accountId))
+
+    /**
+     * Says that money of a goal is now kept in another account. With [record], the transfer that takes it there
+     * is saved too. Without it the owner has already recorded one.
+     */
+    fun moveGoalMoney(
+        goalId: Long,
+        fromId: Long,
+        toId: Long,
+        amount: Long,
+        record: Boolean,
+        today: LocalDate = LocalDate.now(),
+    ): Undoable = database.runInTransaction<Undoable> {
+        val move = GoalMoveRow(
+            goalId = goalId,
+            date = today.toEpochDay(),
+            amount = amount,
+            fromId = fromId,
+            toId = toId,
+        )
+        if (!record) return@runInTransaction saveGoalMove(move)
+        val event = Event.Transfer(moneyAccount(fromId), moneyAccount(toId), amount)
+        val transfer = add(today, event, savedGoal(goalId).name, today)
+        saveGoalMove(move.copy(transactionId = transfer.id))
+        Change(transfer.id)
+    }
+
+    /**
+     * Ties a transfer just saved to a goal, so that the goal's money moves with it and is not taken off safe to
+     * spend a second time. Moves no more than the goal has where the money came from.
+     */
+    fun tieToGoal(transactionId: Long, goalId: Long) {
+        database.runInTransaction {
+            val transaction = entry(transactionId).transaction
+            val event = transaction.event
+            require(event is Event.Transfer) { "Only a transfer can move a goal's money." }
+            val held = held(goalId, event.from.id, except = null)
+            require(held > 0) { "Nothing is set aside there for that goal." }
+            saveGoalMove(
+                GoalMoveRow(
+                    goalId = goalId,
+                    date = transaction.date.toEpochDay(),
+                    amount = minOf(event.amount, held),
+                    fromId = event.from.id,
+                    toId = event.to.id,
+                    transactionId = transactionId,
+                ),
+            )
+        }
     }
 
     /** Renames an account or changes its settings. The kind stays: saved events depend on it. */
@@ -185,10 +380,15 @@ class Store(private val database: GamachanDatabase) {
             requireNotLater(date, today)
             val transaction = load().edit(id, date, event)
             dao.update(savableRow(transaction, note))
+            dao.goalMoves().filter { it.transactionId == id }.forEach { dao.update(followed(it, transaction)) }
+            requireGoalsHold()
             transaction
         }
 
-    /** Also forgets whatever this entry confirmed, so that bill or payday is waiting again. */
+    /**
+     * Also forgets whatever this entry confirmed, so that bill or payday is waiting again, and the goal money
+     * saved with it.
+     */
     fun delete(id: Long) {
         database.runInTransaction {
             load().delete(id)
@@ -196,6 +396,8 @@ class Store(private val database: GamachanDatabase) {
             dao.unsettle(id)
             dao.unconfirm(id)
             dao.deleteSplit(id)
+            dao.deleteMovesOfEntry(id)
+            requireGoalsHold()
         }
     }
 
@@ -221,7 +423,15 @@ class Store(private val database: GamachanDatabase) {
         }
 
     fun plans(): Plans = database.runInTransaction<Plans> {
-        Plans(dao.planned(), dao.settled(), dao.paydays(), dao.lastSplit())
+        Plans(
+            dao.planned(),
+            dao.settled(),
+            dao.paydays(),
+            dao.lastSplit(),
+            dao.budgets(),
+            dao.goals(),
+            dao.goalMoves(),
+        )
     }
 
     /** Adds a planned item, or changes the one with the same id. Returns its id. */
@@ -323,14 +533,55 @@ class Store(private val database: GamachanDatabase) {
         Change(transaction.id)
     }
 
-    /** Remembers how a payday's money was split. It moves no money. */
-    fun saveSplit(split: SplitRow) {
+    /**
+     * Remembers how a payday's money was split, and sets the savings aside for [goalId] if one is given, in the
+     * account the pay went into. It moves no money. Removing the pay takes all of it back.
+     */
+    fun saveSplit(split: SplitRow, goalId: Long? = null) {
         database.runInTransaction {
             require(dao.transaction(split.transactionId) != null) { "That entry is not saved" }
             require(split.bills >= 0 && split.family >= 0 && split.savings >= 0 && split.spending >= 0) {
                 "No part of the split can be below zero"
             }
             dao.save(split)
+            // Saved a second time, it replaces the first.
+            dao.deleteMovesOfEntry(split.transactionId)
+            if (goalId != null && split.savings > 0) {
+                val pay = entry(split.transactionId).transaction
+                val event = pay.event
+                require(event is Event.Income) { "Only pay can be split" }
+                saveGoalMove(
+                    GoalMoveRow(
+                        goalId = goalId,
+                        date = pay.date.toEpochDay(),
+                        amount = split.savings,
+                        toId = event.to.id,
+                        transactionId = pay.id,
+                    ),
+                )
+            }
+            requireGoalsHold()
+        }
+    }
+
+    /** Changes when pay is expected, from [today] on. Irregular pay keeps the dates it already has. */
+    fun changeSchedule(schedule: PaySchedule, today: LocalDate = LocalDate.now()) {
+        database.runInTransaction {
+            val settings = row()
+            val old = PayScheduleText.read(settings.paySchedule)
+            val same = schedule == old || schedule is PaySchedule.Irregular && old is PaySchedule.Irregular
+            if (same) return@runInTransaction
+            dao.save(
+                settings.copy(paySchedule = PayScheduleText.write(schedule), scheduleSince = today.toEpochDay()),
+            )
+        }
+    }
+
+    /** What to always keep out of safe to spend. Zero for nothing. */
+    fun changeCushion(amount: Long) {
+        database.runInTransaction {
+            require(amount >= 0) { "The cushion cannot be below zero." }
+            dao.save(row().copy(cushion = amount))
         }
     }
 
@@ -340,6 +591,7 @@ class Store(private val database: GamachanDatabase) {
             cushion = it.cushion,
             recordsSince = it.recordsSince?.let(LocalDate::ofEpochDay),
             setupFinished = it.setupFinished,
+            scheduleSince = it.scheduleSince?.let(LocalDate::ofEpochDay),
         )
     }
 
@@ -351,7 +603,7 @@ class Store(private val database: GamachanDatabase) {
         database.runInTransaction {
             if (row().setupFinished) return@runInTransaction
             STARTING_CATEGORIES.forEach {
-                addAccount(it.kind, it.name, neverFlexible = it.neverFlexible)
+                addAccount(it.kind, it.name, neverFlexible = it.neverFlexible, starter = it.name)
             }
             accounts.forEach {
                 val account = addAccount(it.kind, it.name, forSpending = it.forSpending)
@@ -383,6 +635,84 @@ class Store(private val database: GamachanDatabase) {
         val entries = dao.transactions().map { Entry(it.toTransaction(byId), it.note.orEmpty()) }
         val ledger = Ledger.load(entries.map { it.transaction }, row().lastTransactionId)
         Book(accounts, entries, ledger, settings(), plans())
+    }
+
+    private fun category(id: Long): AccountRow {
+        val row = requireNotNull(dao.accounts().find { it.id == id }) { "Choose a category." }
+        requireCategoryKind(row.kind)
+        return row
+    }
+
+    private fun requireCategoryKind(kind: AccountKind) =
+        require(kind == AccountKind.EXPENSE || kind == AccountKind.INCOME) { "That is not a category" }
+
+    // One name to a category, whether it is spending or income, or a filter could not tell them apart.
+    private fun requireFreeCategoryName(name: String, except: Long?) {
+        require(name.isNotBlank()) { "Give the category a name." }
+        val other = dao.accounts().find {
+            (it.kind == AccountKind.EXPENSE || it.kind == AccountKind.INCOME) && it.id != except && it.isNamed(name)
+        } ?: return
+        require(!other.hidden) { "A hidden category has that name. Show that one again, or use another name." }
+        throw IllegalArgumentException("Another category has that name.")
+    }
+
+    private fun budget(categoryId: Long): Long? = dao.budgets().find { it.categoryId == categoryId }?.amount
+
+    private fun putBudget(categoryId: Long, amount: Long?) {
+        if (amount == null) dao.deleteBudget(categoryId) else dao.save(BudgetRow(categoryId, amount))
+    }
+
+    private fun savedGoal(id: Long): GoalRow = requireNotNull(dao.goals().find { it.id == id }) { "Choose a goal." }
+
+    private fun moneyAccount(id: Long): Account {
+        val row = requireNotNull(dao.accounts().find { it.id == id }) { "Choose an account." }
+        require(row.kind.isMoney) { "Goal money can only be in cash, a bank or an e-wallet." }
+        return Account(row.id, row.kind)
+    }
+
+    private fun saveGoalMove(move: GoalMoveRow): GoalChange = database.runInTransaction<GoalChange> {
+        require(savedGoal(move.goalId).finishedOn == null) { "That goal is finished. Open it again first." }
+        require(move.amount > 0) { "Type an amount more than zero." }
+        require(move.fromId != move.toId) { "Choose two different accounts." }
+        listOfNotNull(move.fromId, move.toId).forEach { moneyAccount(it) }
+        if (move.fromId != null) {
+            val held = held(move.goalId, move.fromId, except = null)
+            require(move.amount <= held) { "Only ${formatPesos(held)} is set aside there for this goal." }
+        }
+        GoalChange(dao.insert(move))
+    }
+
+    // What a goal has in one account, leaving out the move with the id [except].
+    private fun held(goalId: Long, accountId: Long, except: Long?): Long = dao.goalMoves()
+        .filter { it.goalId == goalId && it.id != except }
+        .sumOf { move ->
+            (if (move.toId == accountId) move.amount else 0L) - (if (move.fromId == accountId) move.amount else 0L)
+        }
+
+    // A move saved with an entry, after that entry was changed. It may not become another kind of entry, or
+    // Undo could not put the goal's money back.
+    private fun followed(move: GoalMoveRow, transaction: Transaction): GoalMoveRow {
+        val event = transaction.event
+        val date = transaction.date.toEpochDay()
+        if (move.fromId == null) {
+            require(event is Event.Income) {
+                "Savings from this pay are set aside for a goal, so it has to stay income."
+            }
+            return move.copy(date = date, toId = event.to.id)
+        }
+        require(event is Event.Transfer) { "This transfer moved money of a goal, so it has to stay a transfer." }
+        val held = maxOf(0L, held(move.goalId, event.from.id, except = move.id))
+        return move.copy(
+            date = date,
+            amount = minOf(event.amount, held),
+            fromId = event.from.id,
+            toId = event.to.id,
+        )
+    }
+
+    // No goal may have less than nothing in an account, or safe to spend would come out too high.
+    private fun requireGoalsHold() = require(lowestHeld(dao.goalMoves()) >= 0) {
+        "Money set aside with this entry was taken back or moved later. Change that in Plan, Goals first."
     }
 
     // Skipped, or paid by an entry that is still there.
@@ -448,15 +778,26 @@ class Store(private val database: GamachanDatabase) {
     private fun requireOwnKind(kind: AccountKind) =
         require(kind.isMoney || kind == AccountKind.CREDIT_CARD) { "Only cash, bank, e-wallet or a card" }
 
+    private fun AccountRow.isNamed(name: String): Boolean =
+        this.name.trim().equals(name.trim(), ignoreCase = true)
+
+    private fun requireNoAccountNamed(name: String, rows: List<AccountRow>) =
+        require(rows.none { (it.kind.isMoney || it.kind == AccountKind.CREDIT_CARD) && it.isNamed(name) }) {
+            "An account already has that name. Give the person another one."
+        }
+
+    // The accounts and people that some entry or plan is about.
+    private fun usedIds(): Set<Long> = buildSet {
+        dao.transactions().forEach {
+            add(it.accountId)
+            it.otherId?.let { other -> add(other) }
+        }
+        dao.planned().forEach { it.lenderId?.let { lender -> add(lender) } }
+    }
+
     // Categories have names of their own, so they are left out. So is a person no entry or plan is about.
     private fun requireFreeName(name: String, except: Long?) {
-        val used = buildSet {
-            dao.transactions().forEach {
-                add(it.accountId)
-                it.otherId?.let { other -> add(other) }
-            }
-            dao.planned().forEach { it.lenderId?.let { lender -> add(lender) } }
-        }
+        val used = usedIds()
         val (people, others) = dao.accounts()
             .filter { it.kind.countsInNetWorth && it.id != except }
             .partition { it.kind.isLoan }

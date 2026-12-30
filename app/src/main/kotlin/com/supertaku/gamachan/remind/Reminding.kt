@@ -47,7 +47,7 @@ fun Book.reminding(today: LocalDate): List<Reminding> {
         cardReminders(today).map { Reminding(it.name, it.date) }
 
     // Paydays from before the records started are in the opening balances.
-    val since = settings.recordsSince ?: return bills
+    val since = settings.paydaysSince ?: return bills
     val paydays = paydays()
     val pay = paydays.between(from, to)
         .filter { it.date > since && !isReceived(paydays, it.scheduled, today) }

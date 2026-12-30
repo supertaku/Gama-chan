@@ -1,6 +1,7 @@
 package com.supertaku.gamachan.data
 
 import android.content.Context
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -29,7 +30,17 @@ data class AccountRow(
     val dueDay: Int? = null,
     /** A category that is never flexible spending, such as bills. */
     val neverFlexible: Boolean = false,
-)
+    /** A category no longer offered for anything new. Its entries, plans and budget stay. */
+    @ColumnInfo(defaultValue = "0") val hidden: Boolean = false,
+    /**
+     * Which of the starting categories this is, such as "Family". It stays when the owner renames the
+     * category, so ask [isStarter] and never look for one by its name.
+     */
+    val starter: String? = null,
+) {
+    /** One of the starting categories, or one the owner gave the same name. */
+    fun isStarter(name: String): Boolean = (starter ?: this.name).trim().equals(name, ignoreCase = true)
+}
 
 /**
  * One transaction. It holds the event, never the postings: the engine works those out. Which columns an
@@ -71,6 +82,8 @@ data class SettingsRow(
     val setupFinished: Boolean = false,
     /** The highest transaction id ever given out, so a deleted one is not used again. */
     val lastTransactionId: Long = 0,
+    /** The day the pay schedule was last changed, as days since 1970-01-01. Null if it never was. */
+    val scheduleSince: Long? = null,
 )
 
 /**
@@ -129,6 +142,47 @@ data class SplitRow(
     val family: Long,
     val savings: Long,
     val spending: Long,
+)
+
+/** How much the owner means to spend on a category each month. */
+@Entity(tableName = "budgets")
+data class BudgetRow(
+    @PrimaryKey val categoryId: Long,
+    val amount: Long,
+)
+
+/** Something the owner saves for. What is set aside for it is worked out from its [GoalMoveRow]s. */
+@Entity(tableName = "goals")
+data class GoalRow(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val target: Long,
+    /** An amount to set aside by [plannedDate]. Both are there, or neither. */
+    val plannedAmount: Long? = null,
+    /** Days since 1970-01-01. */
+    val plannedDate: Long? = null,
+    /** The last [GoalMoveRow] from before the plan. What is set aside after it counts towards the plan. */
+    val plannedAfter: Long = 0,
+    /** The day the owner finished it, as days since 1970-01-01. From then on it holds no money back. */
+    val finishedOn: Long? = null,
+)
+
+/**
+ * Money of a goal set aside in [toId], taken back from [fromId], or with both, now kept in another account.
+ * It only says which money is spoken for: what really moved is always an ordinary entry.
+ */
+@Entity(tableName = "goal_moves")
+data class GoalMoveRow(
+    /** SQLite hands out 1 and up and never reuses one, so [GoalRow.plannedAfter] stays true. */
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val goalId: Long,
+    /** Days since 1970-01-01. */
+    val date: Long,
+    val amount: Long,
+    val fromId: Long? = null,
+    val toId: Long? = null,
+    /** The pay it was split from, or the transfer that moved it. Removing that entry removes this too. */
+    val transactionId: Long? = null,
 )
 
 @Dao
@@ -221,6 +275,45 @@ interface GamachanDao {
 
     @Query("DELETE FROM splits WHERE transactionId = :transactionId")
     fun deleteSplit(transactionId: Long)
+
+    @Query("SELECT * FROM budgets ORDER BY categoryId")
+    fun budgets(): List<BudgetRow>
+
+    @Upsert
+    fun save(budget: BudgetRow)
+
+    @Query("DELETE FROM budgets WHERE categoryId = :categoryId")
+    fun deleteBudget(categoryId: Long)
+
+    @Query("SELECT * FROM goals ORDER BY id")
+    fun goals(): List<GoalRow>
+
+    @Insert
+    fun insert(goal: GoalRow): Long
+
+    @Update
+    fun update(goal: GoalRow)
+
+    @Query("DELETE FROM goals WHERE id = :id")
+    fun deleteGoal(id: Long)
+
+    @Query("SELECT * FROM goal_moves ORDER BY id")
+    fun goalMoves(): List<GoalMoveRow>
+
+    @Insert
+    fun insert(move: GoalMoveRow): Long
+
+    @Update
+    fun update(move: GoalMoveRow)
+
+    @Query("DELETE FROM goal_moves WHERE id = :id")
+    fun deleteGoalMove(id: Long)
+
+    @Query("DELETE FROM goal_moves WHERE goalId = :goalId")
+    fun deleteMovesOfGoal(goalId: Long)
+
+    @Query("DELETE FROM goal_moves WHERE transactionId = :transactionId")
+    fun deleteMovesOfEntry(transactionId: Long)
 }
 
 /** A change of layout needs a new version and a migration. Never let Room wipe the data instead. */
@@ -233,6 +326,9 @@ interface GamachanDao {
         SettledRow::class,
         PaydayRow::class,
         SplitRow::class,
+        BudgetRow::class,
+        GoalRow::class,
+        GoalMoveRow::class,
     ],
     version = 3,
 )
@@ -249,7 +345,10 @@ abstract class GamachanDatabase : RoomDatabase() {
             }
         }
 
-        /** Version 3 adds planned payments and repayments, paydays and Sweldo Day. It only adds tables. */
+        /**
+         * Version 3 adds planned payments and repayments, paydays, Sweldo Day, budgets, goals and what can be
+         * changed about a category. It only adds tables and columns.
+         */
         private val ADD_PLANS = object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(
@@ -271,6 +370,25 @@ abstract class GamachanDatabase : RoomDatabase() {
                         "`family` INTEGER NOT NULL, `savings` INTEGER NOT NULL, `spending` INTEGER NOT NULL, " +
                         "PRIMARY KEY(`transactionId`))",
                 )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `budgets` (`categoryId` INTEGER NOT NULL, " +
+                        "`amount` INTEGER NOT NULL, PRIMARY KEY(`categoryId`))",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `goals` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`name` TEXT NOT NULL, `target` INTEGER NOT NULL, `plannedAmount` INTEGER, " +
+                        "`plannedDate` INTEGER, `plannedAfter` INTEGER NOT NULL, `finishedOn` INTEGER)",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `goal_moves` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`goalId` INTEGER NOT NULL, `date` INTEGER NOT NULL, `amount` INTEGER NOT NULL, " +
+                        "`fromId` INTEGER, `toId` INTEGER, `transactionId` INTEGER)",
+                )
+                db.execSQL("ALTER TABLE `settings` ADD COLUMN `scheduleSince` INTEGER")
+                db.execSQL("ALTER TABLE `accounts` ADD COLUMN `hidden` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `accounts` ADD COLUMN `starter` TEXT")
+                // Categories could not be renamed or added before, so every one there is a starting one.
+                db.execSQL("UPDATE `accounts` SET `starter` = `name` WHERE `kind` IN ('EXPENSE', 'INCOME')")
             }
         }
 
