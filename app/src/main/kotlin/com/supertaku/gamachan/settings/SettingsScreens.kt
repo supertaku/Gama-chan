@@ -30,6 +30,8 @@ import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.PaySchedule
+import com.supertaku.gamachan.files.FilesPage
+import com.supertaku.gamachan.files.lastBackupText
 import com.supertaku.gamachan.plan.MoneyField
 import com.supertaku.gamachan.setup.PayFields
 import com.supertaku.gamachan.ui.CardHeading
@@ -45,12 +47,18 @@ import com.supertaku.gamachan.ui.softer
 import java.time.format.TextStyle
 import java.util.Locale
 
-/**
- * What the gear on Home opens. Each card is one group of rows. The lock and backup get a card of their own once
- * they work: nothing is listed here before that.
- */
+/** What the gear on Home opens. Each card is one group of rows. */
 @Composable
-fun SettingsScreen(book: Book, onOpen: (Form) -> Unit, onMute: (Boolean) -> Unit, onClose: () -> Unit) {
+fun SettingsScreen(
+    book: Book,
+    onOpen: (Form) -> Unit,
+    onFiles: (FilesPage) -> Unit,
+    /** Whether the phone has a screen lock for the app lock to ask with. */
+    phoneSecured: Boolean,
+    onLock: (Boolean) -> Unit,
+    onMute: (Boolean) -> Unit,
+    onClose: () -> Unit,
+) {
     FormScreen(
         title = stringResource(R.string.settings),
         tag = "screen_Settings",
@@ -73,6 +81,35 @@ fun SettingsScreen(book: Book, onOpen: (Form) -> Unit, onMute: (Boolean) -> Unit
                 pluralStringResource(R.plurals.categories, showing, showing),
                 "settings_categories",
             ) { onOpen(Form.Categories) }
+        }
+        FloatingCard {
+            CardHeading(stringResource(R.string.settings_privacy))
+            val on = book.settings.appLock
+            SwitchRow(
+                title = stringResource(R.string.lock_title),
+                note = stringResource(
+                    when {
+                        phoneSecured -> R.string.lock_note
+                        on -> R.string.lock_note_paused
+                        else -> R.string.lock_note_none
+                    },
+                ),
+                checked = on,
+                onChange = onLock,
+                modifier = Modifier.testTag("settings_lock"),
+            )
+        }
+        FloatingCard {
+            CardHeading(stringResource(R.string.settings_backup))
+            SettingRow(R.string.backup_title, lastBackupText(book.settings.lastBackupOn), "settings_backup") {
+                onFiles(FilesPage.BACKUP)
+            }
+            SettingRow(R.string.settings_restore, stringResource(R.string.settings_restore_note), "settings_restore") {
+                onFiles(FilesPage.RESTORE)
+            }
+            SettingRow(R.string.export_title, stringResource(R.string.settings_export_note), "settings_export") {
+                onFiles(FilesPage.EXPORT)
+            }
         }
         FloatingCard {
             CardHeading(stringResource(R.string.app_name))

@@ -31,12 +31,17 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -86,7 +91,25 @@ fun LogBar(
     onUsual: (EntryDraft) -> Unit,
     onSend: () -> Unit,
     onForm: () -> Unit,
+    /** The widget was pressed: take the cursor and bring the keyboard up. */
+    ready: Boolean = false,
+    onReady: () -> Unit = {},
 ) {
+    val typingField = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val inFront = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(ready, inFront) {
+        if (!ready) return@LaunchedEffect
+        // The field can take the cursor only once it has been laid out.
+        withFrameNanos {}
+        typingField.requestFocus()
+        // The keyboard comes up only for the window in front, so this runs again when it is.
+        if (inFront) {
+            keyboard?.show()
+            onReady()
+        }
+    }
+
     val focus = LocalFocusManager.current
     var focused by remember { mutableStateOf(false) }
 
@@ -180,6 +203,7 @@ fun LogBar(
                 visualTransformation = highlight,
                 modifier = Modifier
                     .weight(1f)
+                    .focusRequester(typingField)
                     .onFocusChanged { focused = it.isFocused }
                     .semantics { if (typed.text.isEmpty()) contentDescription = label }
                     .testTag("log_bar"),

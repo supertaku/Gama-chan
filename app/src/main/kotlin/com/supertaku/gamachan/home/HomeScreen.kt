@@ -34,6 +34,8 @@ import com.supertaku.gamachan.count.backAfterGap
 import com.supertaku.gamachan.count.coinCountOffered
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Entry
+import com.supertaku.gamachan.files.BackupLine
+import com.supertaku.gamachan.files.backupDue
 import com.supertaku.gamachan.history.EntryRow
 import com.supertaku.gamachan.history.accountNames
 import com.supertaku.gamachan.history.describe
@@ -43,6 +45,7 @@ import com.supertaku.gamachan.mascot.isQuiet
 import com.supertaku.gamachan.plan.Bills
 import com.supertaku.gamachan.plan.Due
 import com.supertaku.gamachan.ui.CardHeading
+import com.supertaku.gamachan.ui.amountsHidden
 import com.supertaku.gamachan.ui.FloatingCard
 import com.supertaku.gamachan.ui.LiveIcon
 import com.supertaku.gamachan.ui.LiveIcons
@@ -58,6 +61,8 @@ fun HomeScreen(
     /** Null while the database is being read. */
     book: Book?,
     onSettings: () -> Unit,
+    /** Covers up every amount, or shows them again. */
+    onHide: (Boolean) -> Unit,
     onAddPayDate: () -> Unit,
     onDue: (Due) -> Unit,
     onOpen: (Entry) -> Unit,
@@ -68,6 +73,9 @@ fun HomeScreen(
     onSkipCount: () -> Unit,
     onRetype: () -> Unit,
     onSkipGap: () -> Unit,
+    onBackUp: () -> Unit,
+    /** The app lock is on, but the phone has no screen lock to ask with. */
+    lockPaused: Boolean,
     /** Left free after the last row, for the bars that float over it. */
     bottom: Dp,
     modifier: Modifier = Modifier,
@@ -81,16 +89,29 @@ fun HomeScreen(
             .padding(start = 20.dp, top = 8.dp, end = 20.dp, bottom = bottom),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Header(today, onSettings)
+        Header(today, onSettings, onHide)
+        // Said here, so that nobody goes on thinking the app is locked.
+        if (lockPaused) {
+            Text(
+                stringResource(R.string.lock_paused),
+                Modifier.padding(horizontal = 4.dp).testTag("lock_paused"),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         if (book != null) {
             val home = remember(book, today) { book.home(today) }
             val back = remember(book, today) { book.backAfterGap(today) }
             DayMascot(book, home, today, answer, onAnswered, back)
             if (back) BackCard(onRetype, onSkipGap, Modifier.rise(0))
             Contents(book, home, today, onAddPayDate, onDue, onOpen)
-            // One offer at a time.
-            if (!back && remember(book, today) { book.coinCountOffered(today) }) {
-                CoinCountCard(onCount, onSkipCount, Modifier.rise(2))
+            // One offer at a time: the line about a backup waits for both cards.
+            if (!back) {
+                if (remember(book, today) { book.coinCountOffered(today) }) {
+                    CoinCountCard(onCount, onSkipCount, Modifier.rise(2))
+                } else if (remember(book, today) { book.backupDue(today) }) {
+                    BackupLine(never = book.settings.lastBackupOn == null, onBackUp, Modifier.rise(2))
+                }
             }
         }
     }
@@ -131,7 +152,7 @@ private fun Contents(
 }
 
 @Composable
-private fun Header(today: LocalDate, onSettings: () -> Unit) {
+private fun Header(today: LocalDate, onSettings: () -> Unit, onHide: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
             longDay(today),
@@ -139,6 +160,16 @@ private fun Header(today: LocalDate, onSettings: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f).semantics { heading() },
         )
+        val eye = remember { MutableInteractionSource() }
+        val hidden = amountsHidden
+        IconButton({ onHide(!hidden) }, Modifier.size(48.dp).testTag("hide_amounts"), interactionSource = eye) {
+            LiveIcon(
+                if (hidden) LiveIcons.EyeShut else LiveIcons.Eye,
+                playedByPress(eye),
+                MaterialTheme.colorScheme.onSurface,
+                description = stringResource(if (hidden) R.string.amounts_show else R.string.amounts_hide),
+            )
+        }
         val touch = remember { MutableInteractionSource() }
         IconButton(onSettings, Modifier.size(48.dp).testTag("settings"), interactionSource = touch) {
             LiveIcon(

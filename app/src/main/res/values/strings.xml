@@ -548,4 +548,86 @@
     <string name="correction_missing">%1$s missing</string>
     <string name="correction_extra">%1$s extra</string>
     <string name="correction_none">nothing, and is removed</string>
+
+    <string name="settings_backup">Backup</string>
+    <string name="backup_title">Back up</string>
+    <string name="backup_intro">One file with all your records and settings, locked with a password. Keep a copy away from this phone, such as on a computer or a drive.</string>
+    <string name="backup_forgotten">A forgotten password cannot be recovered. Without it nobody can open the backup, not even you.</string>
+    <string name="backup_password">Password</string>
+    <string name="backup_password_again">Type the password again</string>
+    <string name="backup_password_note">At least %1$d characters.</string>
+    <string name="backup_password_short">Use at least %1$d characters.</string>
+    <string name="backup_password_differ">The two passwords are not the same.</string>
+    <string name="backup_save">Save backup</string>
+    <string name="backup_saved">Backup saved.</string>
+    <string name="backup_failed">The backup was not made, and nothing counts as backed up. Do not rely on a file left behind. Try again.</string>
+    <string name="backup_unsound">Your records did not pass the app\'s own check, so no backup was saved. Keep the app as it is and have this looked at.</string>
+    <string name="last_backup">Last backup: %1$s</string>
+    <string name="last_backup_never">Last backup: never</string>
+    <string name="backup_due">No backup for over a week.</string>
+    <string name="backup_due_never">Your records have no backup yet.</string>
+    <string name="files_working">Working…</string>
+    <string name="files_lost">The app was closed while you were choosing the place, so nothing was written. Delete the empty file and try again.</string>
+    <string name="files_no_picker">This phone has no file picker to use.</string>
+
+    <string name="settings_export_note">CSV or JSON, not encrypted</string>
+    <string name="export_title">Export</string>
+    <string name="export_warning">These files are not encrypted. Anyone who opens them can read your records.</string>
+    <string name="export_csv_note">CSV: your entries as a table, for a spreadsheet.</string>
+    <string name="export_csv">Save CSV</string>
+    <string name="export_json_note">JSON: every record and setting, for other programs.</string>
+    <string name="export_json">Save JSON</string>
+    <string name="export_no_restore">These cannot be restored into the app. For that, make a backup.</string>
+    <string name="export_saved">File saved. It is not encrypted.</string>
+    <string name="export_failed">The file was not written in full. Do not rely on it. Try again.</string>
+
+    <string name="settings_restore">Restore from a backup</string>
+    <string name="settings_restore_note">Replaces everything with a backup file</string>
+    <string name="restore_title">Restore</string>
+    <string name="restore_intro">Puts a backup back. It replaces everything in the app. Nothing changes until you confirm.</string>
+    <string name="restore_choose">Choose the backup file</string>
+    <string name="restore_password">Password of this backup</string>
+    <string name="restore_open">Open backup</string>
+    <string name="restore_found">Backup from %1$s</string>
+    <plurals name="restore_entries">
+        <item quantity="one">%1$d entry in it</item>
+        <item quantity="other">%1$d entries in it</item>
+    </plurals>
+    <plurals name="restore_now">
+        <item quantity="one">The app has %1$d entry now.</item>
+        <item quantity="other">The app has %1$d entries now.</item>
+    </plurals>
+    <string name="restore_replace">Replace everything</string>
+    <string name="restore_confirm_title">Replace everything?</string>
+    <string name="restore_confirm_text">All records and settings in the app are replaced with the backup from %1$s, which has %2$s. This cannot be undone.</string>
+    <string name="restore_keep">Keep what I have</string>
+    <string name="restore_done">Your backup is back in the app.</string>
+    <string name="restore_failed">Nothing was changed. The backup could not be put back.</string>
+    <string name="problem_not_a_backup">This is not a Gama-chan backup file.</string>
+    <string name="problem_cut_off">This backup file is cut off: part of it is missing. Try another copy.</string>
+    <string name="problem_damaged">This backup file is damaged and cannot be used. Try another copy.</string>
+    <string name="problem_newer">This backup was made by a newer Gama-chan. Update the app, then restore it.</string>
+    <string name="problem_password">That password does not open this backup.</string>
+    <string name="problem_unsound">This backup opens, but its entries do not add up, so it was not used.</string>
+    <string name="problem_too_large">This file is too large to be a Gama-chan backup.</string>
+    <string name="problem_unreadable">The file could not be read. Try again.</string>
+
+    <string name="settings_privacy">Privacy</string>
+    <string name="lock_title">App lock</string>
+    <string name="lock_note">Asks for your fingerprint or screen lock when the app opens, and after you have been away</string>
+    <string name="lock_note_none">Your phone has no screen lock. Set a PIN, pattern or password in the phone\'s settings first.</string>
+    <string name="lock_note_paused">Your phone has no screen lock, so the app opens without asking. Set one to lock it again.</string>
+    <string name="lock_paused">App lock is not working: your phone has no screen lock.</string>
+    <string name="lock_locked">Locked</string>
+    <string name="lock_unlock">Unlock</string>
+    <string name="lock_ask_unlock">Unlock Gama-chan</string>
+    <string name="lock_ask_on">Turn on app lock</string>
+    <string name="lock_ask_off">Turn off app lock</string>
+
+    <string name="amounts_hide">Hide amounts</string>
+    <string name="amounts_show">Show amounts</string>
+
+    <string name="widget_label">Add entry</string>
+    <string name="widget_add">+ Add entry</string>
+    <string name="widget_description">A button that opens Gama-chan ready for typing. It shows no amounts.</string>
 </resources>

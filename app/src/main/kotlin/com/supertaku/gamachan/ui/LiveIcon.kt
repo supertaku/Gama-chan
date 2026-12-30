@@ -54,6 +54,27 @@ private fun DrawScope.line(path: Path, tint: Color) = drawPath(path, tint, style
 private fun swing(progress: Float): Float = sin(progress * PI.toFloat())
 
 object LiveIcons {
+    /** The eye blinks. */
+    val Eye = run {
+        val lid = path("M3 12c2.3-4 5.3-6 9-6s6.7 2 9 6c-2.3 4-5.3 6-9 6s-6.7-2-9-6z")
+        val iris = path("M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z")
+        LiveIcon { progress, tint ->
+            scale(1f, 1f - 0.7f * swing(progress), pivot = Offset(12f, 12f)) {
+                line(lid, tint)
+                line(iris, tint)
+            }
+        }
+    }
+
+    /** An eye with a stroke through it, which blinks too. */
+    val EyeShut = run {
+        val stroke = path("M5 19L19 5")
+        LiveIcon { progress, tint ->
+            Eye.draw(this, progress, tint)
+            line(stroke, tint)
+        }
+    }
+
     /** The house hops. */
     val Home = path("M4 11l8-7 8 7v9h-5v-6H9v6H4z").let { house ->
         LiveIcon { progress, tint -> translate(top = -2.6f * swing(progress)) { line(house, tint) } }

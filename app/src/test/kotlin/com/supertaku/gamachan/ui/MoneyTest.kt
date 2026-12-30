@@ -36,4 +36,18 @@ class MoneyTest {
         // Too large for a float to hold exactly.
         assertEquals(999_999_999_999_99L, counted(0, 999_999_999_999_99, 1f))
     }
+
+    @Test
+    fun hiddenAmountsAreCoveredExceptWhereTheyAreTyped() {
+        amountsHidden = true
+        try {
+            assertEquals("₱•••", formatPesos(1_250_50))
+            assertEquals("−₱•••", formatPesos(-80_00))
+            assertEquals("•••", compactPesos(12_000_00))
+            assertEquals("₱1,250.50", formatTypedPesos(1_250_50))
+            assertEquals("1,250.50", plainAmount(1_250_50))
+        } finally {
+            amountsHidden = false
+        }
+    }
 }

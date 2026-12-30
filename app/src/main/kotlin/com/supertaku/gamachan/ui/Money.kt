@@ -1,12 +1,25 @@
 package com.supertaku.gamachan.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import java.util.Locale
 import kotlin.math.abs
 
 /** The real minus sign, as wide as a plus. */
 const val MINUS = "−"
 
-/** Centavos as "1,250.50", without a sign. Also what an amount field starts with. */
+/**
+ * Whether the amounts of the records are covered up. Every amount that is shown is written by [formatPesos] or
+ * [compactPesos], so the choice is made here and nowhere else; MoneyShownTest looks for screens that go
+ * around them. It is Compose state, so what shows an amount is drawn again when it changes. A text that a
+ * screen remembers needs it as a key.
+ */
+var amountsHidden by mutableStateOf(false)
+
+private const val COVERED = "•••"
+
+/** Centavos as "1,250.50", without a sign. Only for what an amount field starts with: it is never covered. */
 fun plainAmount(centavos: Long): String {
     val value = abs(centavos)
     return String.format(Locale.US, "%,d.%02d", value / 100, value % 100)
@@ -17,6 +30,7 @@ fun plainAmount(centavos: Long): String {
  * where the exact amount is said elsewhere.
  */
 fun compactPesos(centavos: Long): String {
+    if (amountsHidden) return COVERED
     val pesos = (abs(centavos) + 50) / 100
     // One place after the point, rounded, and none when it is a zero.
     fun tenths(unit: Long): String {
@@ -32,5 +46,11 @@ fun compactPesos(centavos: Long): String {
     }
 }
 
-/** Centavos as "₱1,250.50" or "−₱50.00". */
-fun formatPesos(centavos: Long): String = (if (centavos < 0) "${MINUS}₱" else "₱") + plainAmount(centavos)
+private fun peso(centavos: Long): String = if (centavos < 0) "${MINUS}₱" else "₱"
+
+/** Centavos as "₱1,250.50" or "−₱50.00", or "₱•••" while amounts are hidden. */
+fun formatPesos(centavos: Long): String =
+    if (amountsHidden) peso(centavos) + COVERED else formatTypedPesos(centavos)
+
+/** For what is being typed into a form, which stays in view while amounts are hidden. Nowhere else. */
+fun formatTypedPesos(centavos: Long): String = peso(centavos) + plainAmount(centavos)

@@ -16,6 +16,7 @@ import com.supertaku.gamachan.Answer
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.home.Home
 import com.supertaku.gamachan.ui.LocalEntrance
+import com.supertaku.gamachan.ui.amountsHidden
 import com.supertaku.gamachan.ui.rise
 import java.time.LocalDate
 import kotlinx.coroutines.delay
@@ -50,7 +51,8 @@ fun DayMascot(
     }
 
     val lines = remember(resources, today, jokes) { Lines(resources, today, jokes) }
-    val day = remember(lines, mood, back) { if (back) lines.say(Reaction.BackAfterGap) else lines.say(mood) }
+    // A line with an amount in it is written again when amounts are hidden or shown.
+    val day = remember(lines, mood, back, amountsHidden) { if (back) lines.say(Reaction.BackAfterGap) else lines.say(mood) }
     val fresh = answer?.takeIf { it.day == today }
     // The clip of the day plays when the tab is opened, and when he has something else to say about the day.
     // It does not play again when Home is seen again after a form, and an answer comes with a clip of its own.
@@ -61,13 +63,13 @@ fun DayMascot(
         played = mood.kind to back
     }
 
-    var why by remember { mutableStateOf<Speech?>(null) }
+    var why by remember(amountsHidden) { mutableStateOf<Speech?>(null) }
     var taps by remember { mutableIntStateOf(0) }
     val accessibility = LocalAccessibilityManager.current
     // Someone who needs more time to read gets it.
     fun time() = accessibility?.calculateRecommendedTimeoutMillis(ASIDE_MILLIS, containsText = true) ?: ASIDE_MILLIS
 
-    val said = remember(resources, fresh, jokes) {
+    val said = remember(resources, fresh, jokes, amountsHidden) {
         fresh?.let { Lines(resources, today, jokes, turn = it.number).say(it.reaction) }
     }
     LaunchedEffect(fresh?.number) {
@@ -107,7 +109,7 @@ fun DayMascot(
 fun PaydayMascot(book: Book) {
     val resources = LocalResources.current
     val today = LocalDate.now()
-    val speech = remember(resources, today) {
+    val speech = remember(resources, today, amountsHidden) {
         Lines(resources, today, book.mayJoke(today)).say(Reaction.PayArrived)
     }
     val player = remember { MascotPlayer(book.settings.mascot.size) }

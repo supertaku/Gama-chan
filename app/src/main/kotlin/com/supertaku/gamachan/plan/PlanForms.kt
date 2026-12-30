@@ -46,6 +46,7 @@ import com.supertaku.gamachan.ui.FieldLabel
 import com.supertaku.gamachan.ui.FormScreen
 import com.supertaku.gamachan.ui.formatDay
 import com.supertaku.gamachan.ui.formatPesos
+import com.supertaku.gamachan.ui.formatTypedPesos
 import com.supertaku.gamachan.ui.shortDay
 import java.time.LocalDate
 
@@ -364,7 +365,7 @@ fun SplitScreen(
     ) {
         if (book != null) PaydayMascot(book)
         Text(
-            stringResource(R.string.split_pay, formatPesos(draft.pay)),
+            stringResource(R.string.split_pay, formatTypedPesos(draft.pay)),
             style = MaterialTheme.typography.titleMedium,
         )
         if (draft.plannedBills > 0 || draft.plannedFamily > 0) {
@@ -402,8 +403,8 @@ fun SplitScreen(
         Text(
             when {
                 left == null -> stringResource(R.string.split_bad)
-                left < 0 -> stringResource(R.string.split_over, formatPesos(-left))
-                else -> stringResource(R.string.split_left, formatPesos(left))
+                left < 0 -> stringResource(R.string.split_over, formatTypedPesos(-left))
+                else -> stringResource(R.string.split_left, formatTypedPesos(left))
             },
             style = MaterialTheme.typography.titleMedium,
             color = if (left == null || left < 0) {

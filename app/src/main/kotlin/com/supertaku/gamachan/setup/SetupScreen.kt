@@ -59,7 +59,7 @@ private val ACCOUNT_TYPES = listOf(
 
 /** First run: account balances and payday, and nothing else. */
 @Composable
-fun SetupScreen(draft: SetupDraft, onChange: (SetupDraft) -> Unit, onFinish: () -> Unit) {
+fun SetupScreen(draft: SetupDraft, onChange: (SetupDraft) -> Unit, onFinish: () -> Unit, onRestore: () -> Unit) {
     var triedToFinish by rememberSaveable { mutableStateOf(false) }
     val problem = if (triedToFinish) draft.problem() else null
 
@@ -103,6 +103,10 @@ fun SetupScreen(draft: SetupDraft, onChange: (SetupDraft) -> Unit, onFinish: () 
                 modifier = Modifier.semantics { heading() },
             )
             Text(stringResource(R.string.setup_intro))
+            // On a new phone, a backup takes the place of all of this.
+            TextButton(onRestore, Modifier.heightIn(min = 48.dp).testTag("setup_restore")) {
+                Text(stringResource(R.string.settings_restore))
+            }
 
             draft.accounts.forEach { account ->
                 key(account.key) {

@@ -35,6 +35,12 @@ data class Settings(
     val coinsAskedOn: LocalDate? = null,
     /** The day balances were last typed again after days away, or that offer skipped. */
     val gapAnsweredOn: LocalDate? = null,
+    /** The day of the last good backup. Null before the first. */
+    val lastBackupOn: LocalDate? = null,
+    /** The app asks for a fingerprint or the phone's screen lock before it shows anything. */
+    val appLock: Boolean = false,
+    /** Every amount of the records is covered up. */
+    val hideAmounts: Boolean = false,
 ) {
     /**
      * Paydays are asked about only after this day. Those before it are in the opening balances, or belong to
@@ -43,6 +49,14 @@ data class Settings(
     val paydaysSince: LocalDate?
         get() = recordsSince?.let { first -> scheduleSince?.takeIf { it > first } ?: first }
 }
+
+/** The settings needed before any screen is drawn. */
+data class Gate(
+    val setupFinished: Boolean,
+    val lastBackupOn: LocalDate?,
+    val appLock: Boolean,
+    val hideAmounts: Boolean,
+)
 
 /** An account to make in setup. [balance] is what is in it, or what is owed on a card. */
 data class NewAccount(val name: String, val kind: AccountKind, val balance: Long, val forSpending: Boolean)
@@ -127,7 +141,16 @@ private val STARTING_CATEGORIES = listOf(
 class Store(private val database: GamachanDatabase) {
     private val dao = database.dao()
 
-    val setupFinished: Flow<Boolean> = dao.setupFinished().map { it == true }.distinctUntilChanged()
+    val gate: Flow<Gate> = dao.settingsChanges()
+        .map {
+            Gate(
+                setupFinished = it?.setupFinished == true,
+                lastBackupOn = it?.lastBackupOn?.let(LocalDate::ofEpochDay),
+                appLock = it?.appLock == true,
+                hideAmounts = it?.hideAmounts == true,
+            )
+        }
+        .distinctUntilChanged()
 
     /** The accounts, entries and plans, sent again after every change to them. */
     val book: Flow<Book> = database.invalidationTracker
@@ -419,6 +442,68 @@ class Store(private val database: GamachanDatabase) {
             requireFreeName(name, except = id)
             requireFits(old.kind, forSpending, dueDay)
             dao.update(old.copy(name = name.trim(), forSpending = forSpending, dueDay = dueDay))
+        }
+    }
+
+    /** Every record and setting, read in one go, for a backup or an export. */
+    fun contents(): Contents = database.runInTransaction<Contents> {
+        database.openHelper.writableDatabase.readContents()
+    }
+
+    /**
+     * Replaces every record and setting with [contents], as restoring a backup does, or nothing. What is
+     * written is read back the way the app reads it, and any problem with it throws and leaves everything as
+     * it was. [backedUpOn] becomes the day of the last backup. A backup can turn the app lock on, never off.
+     */
+    fun replaceAll(contents: Contents, backedUpOn: LocalDate? = null) {
+        database.runInTransaction {
+            val locked = dao.settings()?.appLock == true
+            database.openHelper.writableDatabase.writeContents(contents)
+            check(database.openHelper.writableDatabase.readContents() == contents) { "Not written as it was read" }
+            requireSensible(contents)
+            if (locked) dao.save(row().copy(appLock = true))
+            if (backedUpOn != null) dao.save(row().copy(lastBackupOn = backedUpOn.toEpochDay()))
+        }
+    }
+
+    fun setAppLock(on: Boolean) {
+        database.runInTransaction { dao.save(row().copy(appLock = on)) }
+    }
+
+    fun hideAmounts(hidden: Boolean) {
+        database.runInTransaction { dao.save(row().copy(hideAmounts = hidden)) }
+    }
+
+    /** Notes that a good backup was made [on] this day. Only for a file that is fully written. */
+    fun backedUp(on: LocalDate) {
+        database.runInTransaction { dao.save(row().copy(lastBackupOn = on.toEpochDay())) }
+    }
+
+    // The rules that saving keeps, asked of a whole database that came from a file.
+    private fun requireSensible(contents: Contents) {
+        require(contents.tables.getValue("settings").size == 1 && dao.settings()?.setupFinished == true) {
+            "The settings are not there"
+        }
+        // Reads every account, entry, plan and setting: a kind, type or date that is unknown fails here.
+        val book = readBook()
+        book.ledger.requireAllLoansHold()
+        book.ledger.netWorth()
+        requireGoalsHold()
+        val accounts = savedAccounts()
+        book.plans.planned.forEach {
+            require(it.repeats in REPEAT_CODES) { "A plan repeats in an unknown way" }
+            it.event(accounts)
+        }
+        val goals = book.plans.goals.map { it.id }.toSet()
+        book.plans.goalMoves.forEach { move ->
+            require(move.goalId in goals && move.amount > 0) { "Goal money without a goal" }
+            val places = listOfNotNull(move.fromId, move.toId)
+            require(places.isNotEmpty() && places.all { accounts[it]?.kind?.isMoney == true }) {
+                "Goal money in no account"
+            }
+        }
+        book.plans.budgets.forEach {
+            require(accounts[it.categoryId]?.kind == AccountKind.EXPENSE) { "A budget without a category" }
         }
     }
 
@@ -742,6 +827,9 @@ class Store(private val database: GamachanDatabase) {
             jokesMuted = it.jokesMuted,
             coinsAskedOn = it.coinsAskedOn?.let(LocalDate::ofEpochDay),
             gapAnsweredOn = it.gapAnsweredOn?.let(LocalDate::ofEpochDay),
+            lastBackupOn = it.lastBackupOn?.let(LocalDate::ofEpochDay),
+            appLock = it.appLock,
+            hideAmounts = it.hideAmounts,
             mascot = MascotMemory(
                 size = it.mascotSize ?: MascotSize.NORMAL,
                 sizedOn = it.mascotSizedOn?.let(LocalDate::ofEpochDay),

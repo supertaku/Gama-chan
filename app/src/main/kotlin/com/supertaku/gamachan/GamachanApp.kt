@@ -72,6 +72,7 @@ import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryScreen
 import com.supertaku.gamachan.entry.ViewEntryScreen
 import com.supertaku.gamachan.entry.toDraft
+import com.supertaku.gamachan.files.FilesPage
 import com.supertaku.gamachan.goals.GoalDraft
 import com.supertaku.gamachan.goals.GoalMoneyScreen
 import com.supertaku.gamachan.goals.GoalScreen
@@ -120,9 +121,15 @@ enum class Tab(@StringRes val label: Int, val icon: LiveIcon) {
 }
 
 @Composable
-fun GamachanApp() {
+fun GamachanApp(
+    /** The app lock was switched on or off in settings. */
+    onLock: (Boolean) -> Unit = {},
+    /** The lock is on, but the phone has no screen lock to ask with. */
+    lockPaused: Boolean = false,
+) {
     val activity = LocalActivity.current as ComponentActivity
     val model = remember(activity) { ViewModelProvider(activity)[AppViewModel::class.java] }
+    val app = activity.application as GamachanApplication
     val book by model.book.collectAsState()
 
     // Kept up here so they are still there after a form is closed.
@@ -162,6 +169,15 @@ fun GamachanApp() {
         if (saved != null) model.noticeMascot(saved, today)
     }
 
+    // The widget asks for the log bar. While the app is locked the asking waits, as this is not on screen.
+    var typing by remember { mutableStateOf(false) }
+    LaunchedEffect(app.quickAdd) {
+        if (app.quickAdd) {
+            app.quickAdd = false
+            typing = model.showLogBar()
+        }
+    }
+
     fun open(entry: Entry) {
         val draft = entry.toDraft()
         model.open(if (draft == null) Form.View(entry.transaction.id) else Form.Entry(draft))
@@ -185,6 +201,8 @@ fun GamachanApp() {
                     onUsual = model::openUsual,
                     onSend = { model.read() },
                     onForm = { model.open(Form.Entry(EntryDraft(date = LocalDate.now().toEpochDay()))) },
+                    ready = typing,
+                    onReady = { typing = false },
                 )
             },
         ) { modifier, bottom ->
@@ -244,6 +262,7 @@ fun GamachanApp() {
                     selected == Tab.Home -> HomeScreen(
                         book = saved,
                         onSettings = { model.open(Form.Settings) },
+                        onHide = model::hideAmounts,
                         onAddPayDate = { model.openPayDate() },
                         onDue = model::openDue,
                         onOpen = ::open,
@@ -253,6 +272,8 @@ fun GamachanApp() {
                         onSkipCount = model::skipCount,
                         onRetype = model::openRetype,
                         onSkipGap = model::skipGap,
+                        onBackUp = { app.files.show(FilesPage.BACKUP) },
+                        lockPaused = lockPaused,
                         bottom = bottom,
                         modifier = modifier,
                     )
@@ -384,7 +405,15 @@ fun GamachanApp() {
         is Form.Person ->
             PersonScreen(form, model.message, model::change, onSave = model::save, onClose = model::close)
         is Form.Settings -> book?.let {
-            SettingsScreen(it, onOpen = model::open, onMute = model::muteJokes, onClose = model::close)
+            SettingsScreen(
+                it,
+                onOpen = model::open,
+                onFiles = app.files::show,
+                phoneSecured = app.lock.phoneSecured,
+                onLock = onLock,
+                onMute = model::muteJokes,
+                onClose = model::close,
+            )
         }
         is Form.PaySetting ->
             PaySettingScreen(form, model.message, model::change, onSave = model::save, onClose = model::close)

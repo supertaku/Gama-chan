@@ -1,0 +1,102 @@
+package com.supertaku.gamachan.ui
+
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/**
+ * Looks through the source for screens that write money without [formatPesos] or [compactPesos], which cover
+ * it up when amounts are hidden. A failure means a new place: let it use one of those two. Only what fills a
+ * field, or shows what is being typed into a form, is added to the lists here.
+ */
+class MoneyShownTest {
+
+    // Unit tests run in the folder of the module.
+    private val main = File("src/main")
+    private val sources = File(main, "kotlin/com/supertaku/gamachan")
+
+    /** Every source file without its comments and imports, by its path under the package. */
+    private val code: Map<String, String> = sources.walk()
+        .filter { it.extension == "kt" }
+        .associate { file ->
+            file.relativeTo(sources).invariantSeparatorsPath to file.readText()
+                .replace(Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL), "")
+                .lines()
+                .filterNot { it.startsWith("import ") }
+                .joinToString("\n") { it.substringBefore("//") }
+        }
+
+    private fun uses(pattern: String): Map<String, Int> = code
+        .mapValues { Regex(pattern).findAll(it.value).count() }
+        .filterValues { it > 0 }
+
+    private fun files(pattern: String): Set<String> = uses(pattern).keys
+
+    @Test
+    fun amountsAreUncoveredOnlyWhereTheyAreBeingTyped() {
+        assertEquals(
+            mapOf(
+                "entry/InstallmentFields.kt" to 3,
+                "log/ConfirmScreen.kt" to 3,
+                "plan/PlanForms.kt" to 3,
+                "ui/Money.kt" to 2,
+            ),
+            uses("""\bformatTypedPesos\b"""),
+        )
+    }
+
+    @Test
+    fun amountsWithoutASignOnlyFillFields() {
+        assertEquals(
+            mapOf(
+                "budgets/Budgets.kt" to 1,
+                "entry/EntryDraft.kt" to 4,
+                "goals/Goals.kt" to 3,
+                "loans/LoansSection.kt" to 1,
+                "log/ConfirmScreen.kt" to 1,
+                "log/LogCard.kt" to 2,
+                "plan/Drafts.kt" to 5,
+                "settings/SettingsDrafts.kt" to 1,
+                "ui/Money.kt" to 2,
+            ),
+            uses("""\bplainAmount\b"""),
+        )
+    }
+
+    @Test
+    fun noScreenWritesMoneyByItself() {
+        // The two readers of typed text take the sign off; they write nothing.
+        assertEquals(
+            setOf("log/LineReader.kt", "setup/SetupDraft.kt", "ui/Money.kt"),
+            files("""₱|\\u20B1"""),
+        )
+        assertEquals(setOf("ui/Money.kt"), files("""NumberFormat|DecimalFormat|%,d|%\.2f|/ 100\b"""))
+        // The exported files hold the real amounts, hidden or not.
+        assertEquals(setOf("files/Export.kt"), files("""\bBigDecimal\b"""))
+    }
+
+    @Test
+    fun theBareSignIsOnlyBesideFields() {
+        assertEquals(
+            setOf(
+                "accounts/AccountScreen.kt",
+                "count/CountScreen.kt",
+                "entry/EntryScreen.kt",
+                // The picture of a coin.
+                "home/SafeToSpendCard.kt",
+                "plan/PlanForms.kt",
+                "setup/SetupScreen.kt",
+            ),
+            files("""\bpeso_prefix\b"""),
+        )
+    }
+
+    @Test
+    fun noTextHasAnAmountWrittenIntoIt() {
+        val signs = File(main, "res").walk()
+            .filter { it.extension == "xml" }
+            .flatMap { file -> file.readLines().filter { "₱" in it }.map { it.trim() } }
+            .toList()
+        assertEquals(listOf("<string name=\"peso_prefix\">₱</string>"), signs)
+    }
+}

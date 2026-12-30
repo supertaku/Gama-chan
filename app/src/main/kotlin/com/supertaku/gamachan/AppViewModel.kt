@@ -121,8 +121,36 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     private var snacks = 0
     private var answers = 0
     private var busy = false
+    private var seenRestores = app.files.restores
 
     fun open(next: Form) = show(next)
+
+    /**
+     * For the widget, which wants the log bar. A screen with nothing to lose is closed for it. A form is left
+     * as it is, with whatever is in it, and the answer is no.
+     */
+    fun showLogBar(): Boolean {
+        if (busy) return false
+        when (form) {
+            null -> Unit
+            is Form.Settings, is Form.Statistics, is Form.Ahead, is Form.View, is Form.Categories -> show(null)
+            else -> return false
+        }
+        return true
+    }
+
+    /**
+     * After a restore, the open form, what was typed, what Undo would take back and what he was about to say
+     * all belong to records that are gone.
+     */
+    fun follow(restores: Int) {
+        if (restores == seenRestores) return
+        seenRestores = restores
+        keep(Typed())
+        forgetAnswer()
+        snack = null
+        show(null)
+    }
 
     /** Closing the confirm card throws away what was typed: the screen has asked first. */
     fun close() {
@@ -401,6 +429,10 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     fun muteJokes(muted: Boolean) {
         app.saving.launch { app.store.muteJokes(muted) }
+    }
+
+    fun hideAmounts(hidden: Boolean) {
+        app.saving.launch { app.store.hideAmounts(hidden) }
     }
 
     /** Takes back what was just saved. */

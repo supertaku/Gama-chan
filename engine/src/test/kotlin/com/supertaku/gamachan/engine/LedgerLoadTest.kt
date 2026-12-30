@@ -40,6 +40,21 @@ class LedgerLoadTest {
     }
 
     @Test
+    fun aLoadedHistoryCanBeCheckedForALoanPaidPastZero() {
+        Ledger.load(listOf(borrow, repay), lastId = 5).requireAllLoansHold()
+
+        val twice = repay.copy(id = 3)
+        assertThrows(IllegalArgumentException::class.java) {
+            Ledger.load(listOf(borrow, repay, twice), lastId = 5).requireAllLoansHold()
+        }
+        // Paid the day before it was borrowed, though it comes to nothing in the end.
+        val early = repay.copy(date = today.minusDays(1))
+        assertThrows(IllegalArgumentException::class.java) {
+            Ledger.load(listOf(borrow, early), lastId = 5).requireAllLoansHold()
+        }
+    }
+
+    @Test
     fun refusesRepeatedOrImpossibleIds() {
         assertThrows(IllegalArgumentException::class.java) { Ledger.load(listOf(borrow, borrow), lastId = 5) }
         assertThrows(IllegalArgumentException::class.java) { Ledger.load(listOf(borrow), lastId = 4) }

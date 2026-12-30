@@ -108,6 +108,16 @@ class MigrationTest {
             // Cash was never counted, and no gap was answered.
             assertEquals(null, store.settings().coinsAskedOn)
             assertEquals(null, store.settings().gapAnsweredOn)
+            // No backup was ever made.
+            assertEquals(null, store.settings().lastBackupOn)
+            assertEquals(false, store.settings().appLock)
+            store.setAppLock(true)
+            assertEquals(true, store.settings().appLock)
+            assertEquals(false, store.settings().hideAmounts)
+            store.hideAmounts(true)
+            assertEquals(true, store.settings().hideAmounts)
+            store.backedUp(day)
+            assertEquals(day, store.settings().lastBackupOn)
             store.countAsked(day)
             assertEquals(day, store.settings().coinsAskedOn)
             store.muteJokes(true)

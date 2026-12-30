@@ -35,7 +35,7 @@ import com.supertaku.gamachan.ui.FloatingCard
 import com.supertaku.gamachan.ui.FormScreen
 import com.supertaku.gamachan.ui.PillChip
 import com.supertaku.gamachan.ui.formatDay
-import com.supertaku.gamachan.ui.formatPesos
+import com.supertaku.gamachan.ui.formatTypedPesos
 import com.supertaku.gamachan.ui.plainAmount
 import com.supertaku.gamachan.ui.shortDay
 import java.time.LocalDate
@@ -217,7 +217,7 @@ private fun Summary(card: LogCard, accounts: List<AccountRow>, tag: String) {
     val amount = when {
         draft.amount.isBlank() && card.amounts.isNotEmpty() -> null
         cents == null || draft.amount.isBlank() -> draft.amount.ifBlank { null }
-        else -> formatPesos(cents)
+        else -> formatTypedPesos(cents)
     }
     val whichAmount = if (card.amounts.isEmpty()) R.string.amount_type else R.string.amount_which
     Column {
@@ -244,14 +244,14 @@ private fun Summary(card: LogCard, accounts: List<AccountRow>, tag: String) {
         Line(accountLabel(draft.type), name(draft.accountId), "${tag}account", suggested = card.accountSuggested)
     }
     if (draft.type == EntryType.REPAY && draft.interest.isNotBlank()) {
-        val interest = parseCentavos(draft.interest)?.let(::formatPesos) ?: draft.interest
+        val interest = parseCentavos(draft.interest)?.let(::formatTypedPesos) ?: draft.interest
         Line(R.string.field_interest, interest, "${tag}interest")
     }
     if (draft.type == EntryType.TRANSFER) {
         Line(R.string.field_to, name(draft.toId), "${tag}to", suggested = card.toSuggested)
     }
     if (draft.takesFee(accounts) && draft.fee.isNotBlank()) {
-        Line(R.string.fee, parseCentavos(draft.fee)?.let(::formatPesos) ?: draft.fee, "${tag}fee")
+        Line(R.string.fee, parseCentavos(draft.fee)?.let(::formatTypedPesos) ?: draft.fee, "${tag}fee")
     }
     if (draft.categoryChoices(accounts).isNotEmpty()) {
         Line(R.string.field_category, name(draft.categoryId), "${tag}category", suggested = card.categorySuggested)

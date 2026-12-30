@@ -64,6 +64,17 @@ class Ledger {
         return transaction
     }
 
+    /**
+     * Throws [IllegalArgumentException] if a loan is below zero at the end of any day. [load] does not look,
+     * so this is for a history that comes from outside the app, such as a backup file.
+     */
+    fun requireAllLoansHold() {
+        val loans = byId.values.flatMap { it.postings }.map { it.account }.filter { it.kind.isLoan }.toSet()
+        require(loans.all { loan -> leftByDay(loan, byId.values).values.none { it < 0 } }) {
+            "A loan goes below zero"
+        }
+    }
+
     fun confirm(item: PlannedItem, on: LocalDate = item.date): Transaction = add(on, item.event)
 
     /** Swaps in the new version whole. If it is not valid, the old one stays. */

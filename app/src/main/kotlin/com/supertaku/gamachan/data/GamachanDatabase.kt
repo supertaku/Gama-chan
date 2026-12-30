@@ -97,6 +97,12 @@ data class SettingsRow(
     val coinsAskedOn: Long? = null,
     /** The day balances were last typed again, or that offer skipped, as days since 1970-01-01. */
     val gapAnsweredOn: Long? = null,
+    /** The day the last good backup was made, as days since 1970-01-01. Null before the first. */
+    val lastBackupOn: Long? = null,
+    /** The app asks for a fingerprint or the phone's screen lock before it shows anything. */
+    @ColumnInfo(defaultValue = "0") val appLock: Boolean = false,
+    /** Every amount of the records is covered up. */
+    @ColumnInfo(defaultValue = "0") val hideAmounts: Boolean = false,
 )
 
 /**
@@ -227,8 +233,8 @@ interface GamachanDao {
     @Query("SELECT * FROM settings WHERE id = 1")
     fun settings(): SettingsRow?
 
-    @Query("SELECT setupFinished FROM settings WHERE id = 1")
-    fun setupFinished(): Flow<Boolean?>
+    @Query("SELECT * FROM settings WHERE id = 1")
+    fun settingsChanges(): Flow<SettingsRow?>
 
     @Upsert
     fun save(settings: SettingsRow)
@@ -343,13 +349,14 @@ interface GamachanDao {
         GoalRow::class,
         GoalMoveRow::class,
     ],
-    version = 3,
+    version = GamachanDatabase.VERSION,
 )
 abstract class GamachanDatabase : RoomDatabase() {
     abstract fun dao(): GamachanDao
 
     companion object {
         const val FILE = "gamachan.db"
+        const val VERSION = 3
 
         /** Version 2 adds the note on a transaction. */
         private val ADD_NOTE = object : Migration(1, 2) {
@@ -404,6 +411,9 @@ abstract class GamachanDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE `settings` ADD COLUMN `jokesMuted` INTEGER NOT NULL DEFAULT 0")
                 db.execSQL("ALTER TABLE `settings` ADD COLUMN `coinsAskedOn` INTEGER")
                 db.execSQL("ALTER TABLE `settings` ADD COLUMN `gapAnsweredOn` INTEGER")
+                db.execSQL("ALTER TABLE `settings` ADD COLUMN `lastBackupOn` INTEGER")
+                db.execSQL("ALTER TABLE `settings` ADD COLUMN `appLock` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `settings` ADD COLUMN `hideAmounts` INTEGER NOT NULL DEFAULT 0")
                 db.execSQL("ALTER TABLE `accounts` ADD COLUMN `hidden` INTEGER NOT NULL DEFAULT 0")
                 db.execSQL("ALTER TABLE `accounts` ADD COLUMN `starter` TEXT")
                 // Categories could not be renamed or added before, so every one there is a starting one.

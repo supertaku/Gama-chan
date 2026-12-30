@@ -22,7 +22,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.ui.Choice
-import com.supertaku.gamachan.ui.formatPesos
+import com.supertaku.gamachan.ui.formatTypedPesos
 import com.supertaku.gamachan.ui.monthName
 import com.supertaku.gamachan.ui.shortDay
 import java.time.LocalDate
@@ -58,9 +58,9 @@ fun InstallmentFields(draft: EntryDraft, onChange: (EntryDraft) -> Unit) {
     draft.shares()?.let { shares ->
         Text(
             if (shares.each == shares.last) {
-                stringResource(R.string.share_month, formatPesos(shares.each))
+                stringResource(R.string.share_month, formatTypedPesos(shares.each))
             } else {
-                stringResource(R.string.share_last, formatPesos(shares.each), formatPesos(shares.last))
+                stringResource(R.string.share_last, formatTypedPesos(shares.each), formatTypedPesos(shares.last))
             },
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.testTag("share"),
