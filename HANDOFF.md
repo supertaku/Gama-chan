@@ -9,17 +9,34 @@ Everything discussed so far, in one file, as of 30 December 2026. It is written 
 **Where things stand.**
 
 - Research, two rounds of questions, the decisions and the version 1 spec are done.
-- **No app code exists yet.** The next step is task 1 in Part 2, section 7.
-- Work moved to this computer because the first one could not install Android Studio.
+- **Task 1 is done** (30 December 2026): project setup, theme and four empty tabs. The next step is task 2, the money engine, in Part 2, section 7.
+- Work moved to a second computer because the first one could not install Android Studio. Task 1 was built there.
 - The documents are also at https://github.com/supertaku/Gama-chan on `main`: `DECISIONS.md`, `SPEC.md`, `research/findings.md`, `research/expert-review.md`. The repo was public when this was written.
 
 **What to do first.**
 
 1. Confirm with the owner that this is still the plan. Do not redo the research or repeat the questions.
 2. Clone the repo, or work from this file alone. Both hold the same decisions.
-3. Check that Android Studio is installed and its first-run setup is finished. If it is missing, ask before installing: it is a download of about 1.4 GB, and Google's SDK license must be accepted by the owner or with their clear yes. Approval given on the first computer does not carry over.
+3. Check that you can build (see "Build and test" below). Ask before installing or downloading tools. Approval given on another computer does not carry over.
 4. Set the commit identity for this repo only: name `supertaku`, email `202580136+supertaku@users.noreply.github.com`.
-5. Start task 1.
+5. Start the next task.
+
+## Build and test
+
+Run from the repo folder, in PowerShell:
+
+```powershell
+.\gradlew.bat testDebugUnitTest assembleDebug
+```
+
+- Needs JDK 17 or newer and Android platform 37.0. If Java is not found, point `JAVA_HOME` at the `jbr` folder inside Android Studio.
+- A fresh clone has no `local.properties`. Android Studio creates it, or write `sdk.dir=` followed by the Android SDK folder.
+- Tests run on the computer (Robolectric), so no phone or emulator is needed for them.
+- The app file is `app/build/outputs/apk/debug/app-debug.apk`.
+- Compose stays at BOM 2026.09.00: newer versions need Android platform 37.1.
+- Package name: `com.supertaku.gamachan`. Changing it after real use would make Android treat it as a new app with no data.
+
+Task 1 was checked on an Android 14 emulator set to the POCO's screen size. It has not yet run on the POCO phone itself.
 
 **How the owner likes to work.**
 
