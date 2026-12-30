@@ -1,0 +1,162 @@
+package com.supertaku.gamachan.entry
+
+import com.supertaku.gamachan.data.AccountRow
+import com.supertaku.gamachan.data.Entry
+import com.supertaku.gamachan.engine.Account
+import com.supertaku.gamachan.engine.AccountKind
+import com.supertaku.gamachan.engine.Event
+import com.supertaku.gamachan.engine.SystemAccounts
+import com.supertaku.gamachan.engine.Transaction
+import java.time.LocalDate
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Test
+
+class EntryDraftTest {
+
+    private val accounts = listOf(
+        AccountRow(1, AccountKind.EXPENSE, "Food"),
+        AccountRow(2, AccountKind.INCOME, "Salary"),
+        AccountRow(3, AccountKind.CREDIT_CARD, "Card"),
+        AccountRow(4, AccountKind.BANK, "Bank"),
+        AccountRow(5, AccountKind.CASH, "Cash"),
+        AccountRow(6, AccountKind.EWALLET, "Wallet"),
+    )
+    private val food = Account(1, AccountKind.EXPENSE)
+    private val salary = Account(2, AccountKind.INCOME)
+    private val card = Account(3, AccountKind.CREDIT_CARD)
+    private val bank = Account(4, AccountKind.BANK)
+    private val cash = Account(5, AccountKind.CASH)
+
+    private val day = LocalDate.of(2026, 12, 30)
+    private val draft = EntryDraft(date = day.toEpochDay(), amount = "1,250.50")
+
+    private fun event(draft: EntryDraft) = draft.toEvent(accounts)
+
+    private fun refusal(draft: EntryDraft) =
+        assertThrows(IllegalArgumentException::class.java) { event(draft) }.message
+
+    @Test
+    fun aNewEntryHasNothingPicked() {
+        assertNull(draft.accountId)
+        assertNull(draft.toId)
+        assertNull(draft.categoryId)
+        assertEquals("Choose an account.", refusal(draft))
+        assertEquals("Choose a category.", refusal(draft.copy(accountId = 5)))
+        assertEquals("Choose where it goes.", refusal(draft.copy(type = EntryType.TRANSFER, accountId = 5)))
+    }
+
+    @Test
+    fun anExpenseFromACardIsACardPurchase() {
+        val expense = draft.copy(categoryId = 1)
+
+        assertEquals(Event.Expense(cash, food, 1_250_50), event(expense.copy(accountId = 5)))
+        assertEquals(Event.CardPurchase(card, food, 1_250_50), event(expense.copy(accountId = 3)))
+    }
+
+    @Test
+    fun aTransferToACardIsACardPaymentWithoutAFee() {
+        val transfer = draft.copy(type = EntryType.TRANSFER, accountId = 4, fee = "15")
+
+        assertEquals(Event.Transfer(bank, cash, 1_250_50, fee = 15_00), event(transfer.copy(toId = 5)))
+        assertEquals(Event.CardPayment(bank, card, 1_250_50), event(transfer.copy(toId = 3)))
+        assertEquals(true, transfer.copy(toId = 5).takesFee(accounts))
+        assertEquals(false, transfer.copy(toId = 3).takesFee(accounts))
+        // What was typed as a fee is not looked at when paying a card.
+        assertEquals(Event.CardPayment(bank, card, 1_250_50), event(transfer.copy(toId = 3, fee = "x")))
+    }
+
+    @Test
+    fun incomeAndRefundsGoWhereTheySay() {
+        assertEquals(
+            Event.Income(bank, salary, 1_250_50),
+            event(draft.copy(type = EntryType.INCOME, accountId = 4, categoryId = 2)),
+        )
+        val refund = draft.copy(type = EntryType.REFUND, categoryId = 1)
+        assertEquals(Event.Refund(cash, food, 1_250_50), event(refund.copy(accountId = 5)))
+        assertEquals(Event.Refund(card, food, 1_250_50), event(refund.copy(accountId = 3)))
+    }
+
+    @Test
+    fun onlyAccountsThatFitAreOffered() {
+        fun names(type: EntryType) = draft.copy(type = type).accountChoices(accounts).map { it.name }
+
+        assertEquals(listOf("Cash", "Bank", "Wallet", "Card"), names(EntryType.EXPENSE))
+        assertEquals(listOf("Cash", "Bank", "Wallet", "Card"), names(EntryType.REFUND))
+        assertEquals(listOf("Cash", "Bank", "Wallet"), names(EntryType.INCOME))
+        assertEquals(listOf("Cash", "Bank", "Wallet"), names(EntryType.TRANSFER))
+        assertEquals(
+            listOf("Bank", "Wallet", "Card"),
+            draft.copy(type = EntryType.TRANSFER, accountId = 5).toChoices(accounts).map { it.name },
+        )
+    }
+
+    @Test
+    fun anotherTypeDropsTheChoicesThatNoLongerFit() {
+        val expense = draft.copy(accountId = 3, categoryId = 1)
+
+        assertEquals(expense.copy(type = EntryType.REFUND), expense.withType(EntryType.REFUND, accounts))
+        assertEquals(
+            draft.copy(type = EntryType.INCOME),
+            expense.withType(EntryType.INCOME, accounts),
+        )
+    }
+
+    @Test
+    fun badAmountsAreRefused() {
+        val expense = draft.copy(accountId = 5, categoryId = 1)
+
+        assertEquals("Type the amount like 1,250.50.", refusal(expense.copy(amount = "12,50")))
+        assertEquals("The amount must be more than zero", refusal(expense.copy(amount = "")))
+        assertEquals("The amount must be more than zero", refusal(expense.copy(amount = "0")))
+        assertEquals(
+            "Type the fee like 15.00.",
+            refusal(draft.copy(type = EntryType.TRANSFER, accountId = 4, toId = 5, fee = "1.234")),
+        )
+        assertEquals(
+            "A transfer needs two different accounts",
+            refusal(draft.copy(type = EntryType.TRANSFER, accountId = 4, toId = 4)),
+        )
+    }
+
+    private fun entry(event: Event, note: String = "n") = Entry(Transaction(7, day, event), note)
+
+    @Test
+    fun anEntryFillsTheFormAndSavesBackTheSame() {
+        val events = listOf(
+            Event.Expense(cash, food, 1_250_50),
+            Event.CardPurchase(card, food, 5),
+            Event.Income(bank, salary, 1_000_000_00),
+            Event.Refund(card, food, 10_00),
+            Event.Transfer(bank, cash, 100_00),
+            Event.Transfer(bank, cash, 100_00, fee = 15_00),
+            // Its own fee category is not lost.
+            Event.Transfer(bank, cash, 100_00, fee = 15_00, feeCategory = food),
+            Event.CardPayment(bank, card, 100_00),
+            Event.OpeningBalance(card, 100_00),
+        )
+
+        for (event in events) {
+            val filled = entry(event).toDraft()!!
+            assertEquals(event, filled.toEvent(accounts))
+            assertEquals(7L, filled.id)
+            assertEquals(day.toEpochDay(), filled.date)
+            assertEquals("n", filled.note)
+        }
+    }
+
+    @Test
+    fun whatTheFormCannotChangeIsOnlyForLookingAt() {
+        val person = Account(8, AccountKind.OWES_ME)
+        val pool = Account(9, AccountKind.PALUWAGAN)
+
+        assertNull(entry(Event.CardCharge(card, SystemAccounts.FEES, 1_00)).toDraft())
+        assertNull(entry(Event.InstallmentPurchase(card, food, 1_000_00, 3)).toDraft())
+        assertNull(entry(Event.Lend(cash, person, 1_00)).toDraft())
+        assertNull(entry(Event.BalanceCorrection(cash, -1_00)).toDraft())
+        assertNull(entry(Event.OpeningBalance(pool, -1_00)).toDraft())
+        // The app's own categories cannot be picked in the form.
+        assertNull(entry(Event.Expense(cash, SystemAccounts.INTEREST, 1_00)).toDraft())
+    }
+}

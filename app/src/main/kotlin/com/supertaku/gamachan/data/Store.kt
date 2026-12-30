@@ -7,8 +7,10 @@ import com.supertaku.gamachan.engine.Ledger
 import com.supertaku.gamachan.engine.PaySchedule
 import com.supertaku.gamachan.engine.Transaction
 import java.time.LocalDate
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 
 data class Settings(
@@ -47,6 +49,11 @@ class Store(private val database: GamachanDatabase) {
 
     val setupFinished: Flow<Boolean> = dao.setupFinished().map { it == true }.distinctUntilChanged()
 
+    /** The accounts and entries, sent again after every change to them. */
+    val book: Flow<Book> = database.invalidationTracker.createFlow("accounts", "transactions")
+        .map { readBook() }
+        .flowOn(Dispatchers.IO)
+
     fun accounts(): List<AccountRow> = dao.accounts()
 
     /** Returns the new account as the engine knows it. There is no way to change its kind later. */
@@ -57,10 +64,7 @@ class Store(private val database: GamachanDatabase) {
         dueDay: Int? = null,
         neverFlexible: Boolean = false,
     ): Account {
-        require(!forSpending || kind.isMoney) { "Only cash, bank or e-wallet can be for spending" }
-        require(dueDay == null || kind == AccountKind.CREDIT_CARD && dueDay in 1..31) {
-            "Only a card has a due day, from 1 to 31"
-        }
+        requireFits(kind, forSpending, dueDay)
         val id = dao.insert(
             AccountRow(
                 kind = kind,
@@ -73,21 +77,57 @@ class Store(private val database: GamachanDatabase) {
         return Account(id, kind)
     }
 
+    /**
+     * Adds an account from the Accounts tab. [balance] is what is in it, or what is owed on a card, and
+     * becomes an opening balance dated [today] unless it is zero.
+     */
+    fun openAccount(
+        kind: AccountKind,
+        name: String,
+        balance: Long,
+        forSpending: Boolean,
+        dueDay: Int?,
+        today: LocalDate = LocalDate.now(),
+    ): Account = database.runInTransaction<Account> {
+        requireOwnKind(kind)
+        requireFreeName(name, except = null)
+        val account = addAccount(kind, name.trim(), forSpending, dueDay)
+        if (balance != 0L) add(today, Event.OpeningBalance(account, balance), today = today)
+        account
+    }
+
+    /** Renames an account or changes its settings. The kind stays: saved events depend on it. */
+    fun changeAccount(id: Long, name: String, forSpending: Boolean, dueDay: Int?) {
+        database.runInTransaction {
+            val old = requireNotNull(dao.accounts().find { it.id == id }) { "That account is not saved" }
+            requireOwnKind(old.kind)
+            requireFreeName(name, except = id)
+            requireFits(old.kind, forSpending, dueDay)
+            dao.update(old.copy(name = name.trim(), forSpending = forSpending, dueDay = dueDay))
+        }
+    }
+
     /** A copy of everything recorded. Changing it saves nothing: use [add], [edit] and [delete]. */
     fun ledger(): Ledger = database.runInTransaction<Ledger> { load() }
 
-    fun add(date: LocalDate, event: Event): Transaction = database.runInTransaction<Transaction> {
-        val transaction = load().add(date, event)
-        dao.insert(savableRow(transaction))
-        dao.save(row().copy(lastTransactionId = transaction.id))
-        transaction
-    }
+    /** Entries are for what has happened, so a date after [today] is refused. */
+    fun add(date: LocalDate, event: Event, note: String = "", today: LocalDate = LocalDate.now()): Transaction =
+        database.runInTransaction<Transaction> {
+            requireNotLater(date, today)
+            val transaction = load().add(date, event)
+            dao.insert(savableRow(transaction, note))
+            dao.save(row().copy(lastTransactionId = transaction.id))
+            transaction
+        }
 
-    fun edit(id: Long, date: LocalDate, event: Event): Transaction = database.runInTransaction<Transaction> {
-        val transaction = load().edit(id, date, event)
-        dao.update(savableRow(transaction))
-        transaction
-    }
+    /** [note] replaces the old one, so pass the old one to keep it. */
+    fun edit(id: Long, date: LocalDate, event: Event, note: String, today: LocalDate = LocalDate.now()): Transaction =
+        database.runInTransaction<Transaction> {
+            requireNotLater(date, today)
+            val transaction = load().edit(id, date, event)
+            dao.update(savableRow(transaction, note))
+            transaction
+        }
 
     fun delete(id: Long) {
         database.runInTransaction {
@@ -117,7 +157,7 @@ class Store(private val database: GamachanDatabase) {
             }
             accounts.forEach {
                 val account = addAccount(it.kind, it.name, forSpending = it.forSpending)
-                if (it.balance != 0L) add(today, Event.OpeningBalance(account, it.balance))
+                if (it.balance != 0L) add(today, Event.OpeningBalance(account, it.balance), today = today)
             }
             dao.save(
                 row().copy(
@@ -138,10 +178,37 @@ class Store(private val database: GamachanDatabase) {
         return Ledger.load(dao.transactions().map { it.toTransaction(accounts) }, row().lastTransactionId)
     }
 
+    // One database transaction, so no entry can name an account that is missing from the list.
+    private fun readBook(): Book = database.runInTransaction<Book> {
+        val accounts = dao.accounts()
+        val byId = accounts.associate { it.id to Account(it.id, it.kind) }
+        val entries = dao.transactions().map { Entry(it.toTransaction(byId), it.note.orEmpty()) }
+        Book(accounts, entries, Ledger.load(entries.map { it.transaction }, row().lastTransactionId))
+    }
+
     // An event naming an account that is not saved, or with the wrong kind, would stop everything loading.
-    private fun savableRow(transaction: Transaction): TransactionRow {
-        val row = transaction.toRow()
+    private fun savableRow(transaction: Transaction, note: String): TransactionRow {
+        val row = transaction.toRow(note.trim().ifEmpty { null })
         require(row.toTransaction(savedAccounts()) == transaction) { "That account is not saved" }
         return row
+    }
+
+    private fun requireNotLater(date: LocalDate, today: LocalDate) =
+        require(date <= today) { "The date cannot be in the future" }
+
+    private fun requireFits(kind: AccountKind, forSpending: Boolean, dueDay: Int?) {
+        require(!forSpending || kind.isMoney) { "Only cash, bank or e-wallet can be for spending" }
+        require(dueDay == null || kind == AccountKind.CREDIT_CARD && dueDay in 1..31) {
+            "Only a card has a due day, from 1 to 31"
+        }
+    }
+
+    private fun requireOwnKind(kind: AccountKind) =
+        require(kind.isMoney || kind == AccountKind.CREDIT_CARD) { "Only cash, bank, e-wallet or a card" }
+
+    // Categories have names of their own, so they are left out.
+    private fun requireFreeName(name: String, except: Long?) {
+        val others = dao.accounts().filter { it.kind.countsInNetWorth && it.id != except }.map { it.name }
+        nameProblem(others + name)?.let { throw IllegalArgumentException(it.message) }
     }
 }

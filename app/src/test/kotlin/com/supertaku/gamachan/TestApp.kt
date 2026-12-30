@@ -1,0 +1,60 @@
+package com.supertaku.gamachan
+
+import androidx.compose.ui.test.junit4.AndroidComposeTestRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.core.app.ApplicationProvider
+import com.supertaku.gamachan.data.Book
+import com.supertaku.gamachan.data.NewAccount
+import com.supertaku.gamachan.engine.AccountKind
+import com.supertaku.gamachan.engine.PaySchedule
+import java.time.LocalDate
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+
+/** Helpers for tests that drive the whole app. */
+class TestApp(private val compose: AndroidComposeTestRule<*, MainActivity>) {
+    val app: GamachanApplication get() = ApplicationProvider.getApplicationContext()
+
+    // The database refuses the main thread, which is where a test runs.
+    fun <T> read(block: () -> T): T = runBlocking(Dispatchers.IO) { block() }
+
+    fun book(): Book = read { runBlocking { app.store.book.first() } }
+
+    fun id(account: String): Long = book().accounts.first { it.name == account }.id
+
+    /** Skips first-run setup with P1,000 in cash, P5,000 in BDO and a card that is owed P300. */
+    fun setUp() {
+        read {
+            app.store.finishSetup(
+                listOf(
+                    NewAccount("Cash", AccountKind.CASH, 1_000_00, forSpending = true),
+                    NewAccount("BDO", AccountKind.BANK, 5_000_00, forSpending = false),
+                    NewAccount("Visa", AccountKind.CREDIT_CARD, 300_00, forSpending = false),
+                ),
+                PaySchedule.DEFAULT,
+                LocalDate.now(),
+            )
+        }
+        waitFor("screen_Home")
+    }
+
+    fun shown(tag: String) = compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+
+    fun waitFor(tag: String) = compose.waitUntil(10_000) { shown(tag) }
+
+    fun waitForGone(tag: String) = compose.waitUntil(10_000) { !shown(tag) }
+
+    fun node(tag: String) = compose.onNodeWithTag(tag)
+
+    /** For something inside a form, which may have to be scrolled to. */
+    fun field(tag: String) = compose.onNodeWithTag(tag).performScrollTo()
+
+    fun click(tag: String) {
+        waitFor(tag)
+        node(tag).performClick()
+    }
+}

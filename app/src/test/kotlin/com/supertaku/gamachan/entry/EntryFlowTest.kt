@@ -1,0 +1,234 @@
+package com.supertaku.gamachan.entry
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.lifecycle.ViewModelProvider
+import com.supertaku.gamachan.AppViewModel
+import com.supertaku.gamachan.Form
+import com.supertaku.gamachan.MainActivity
+import com.supertaku.gamachan.TestApp
+import com.supertaku.gamachan.engine.Account
+import com.supertaku.gamachan.engine.AccountKind
+import com.supertaku.gamachan.engine.Event
+import java.time.LocalDate
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+// The size of an ordinary phone, so lists show more than a row or two.
+@Config(qualifiers = "w411dp-h891dp")
+class EntryFlowTest {
+
+    @get:Rule
+    val compose = createAndroidComposeRule<MainActivity>()
+
+    private val test by lazy { TestApp(compose) }
+
+    @Before
+    fun setUp() = test.setUp()
+
+    /** Entries after the three opening balances of setup. */
+    private fun added() = test.book().entries.drop(3)
+
+    private fun typeCoffee() {
+        test.click("add_entry")
+        test.field("amount").performTextInput("80")
+        test.field("account_${test.id("Cash")}").performClick()
+        test.field("category_${test.id("Food")}").performClick()
+        test.field("note").performTextInput("coffee")
+    }
+
+    private fun openHistory() {
+        compose.onNodeWithText("History").performClick()
+        test.waitFor("screen_History")
+    }
+
+    @Test
+    fun theAddButtonIsOnEveryTab() {
+        for (name in listOf("Accounts", "Plan", "History", "Home")) {
+            compose.onNodeWithText(name).performClick()
+            test.node("add_entry").assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun anEntryIsAddedFoundChangedAndDeleted() {
+        typeCoffee()
+        test.click("save")
+        test.waitForGone("screen_Entry")
+
+        val saved = added().single()
+        assertEquals("coffee", saved.note)
+        assertEquals(LocalDate.now(), saved.transaction.date)
+        assertEquals(80_00L, (saved.transaction.event as Event.Expense).amount)
+
+        openHistory()
+        test.node("search").performTextInput("coff")
+        test.waitFor("entry_${saved.transaction.id}")
+        compose.onNodeWithText("-P80.00").assertIsDisplayed()
+
+        test.click("entry_${saved.transaction.id}")
+        test.field("amount").assertTextContains("80.00")
+        test.field("amount").performTextReplacement("95.50")
+        test.click("save")
+        test.waitForGone("screen_Entry")
+
+        // Back on History, still searching, with the list already up to date.
+        test.node("search").assertTextContains("coff")
+        compose.waitUntil(10_000) { countOf("-P95.50") == 1 }
+        assertEquals("coffee", added().single().note)
+
+        test.click("entry_${saved.transaction.id}")
+        test.field("delete").performClick()
+        test.click("confirm_delete")
+        test.waitForGone("screen_Entry")
+
+        assertEquals(emptyList<Any>(), added())
+        test.waitForGone("entry_${saved.transaction.id}")
+    }
+
+    @Test
+    fun aRefusalIsShownAndWhatWasTypedStays() {
+        test.click("add_entry")
+        test.field("amount").performTextInput("80")
+        test.click("save")
+
+        test.waitFor("message")
+        compose.onNodeWithText("Choose an account.").assertIsDisplayed()
+        test.field("account_${test.id("Cash")}").performClick()
+        test.field("category_${test.id("Food")}").performClick()
+        test.field("amount").performTextReplacement("0")
+        test.click("save")
+
+        compose.waitUntil(10_000) { countOf("The amount must be more than zero") == 1 }
+        test.field("amount").assertTextContains("0")
+        test.field("account_${test.id("Cash")}").assertIsSelected()
+        assertEquals(emptyList<Any>(), added())
+    }
+
+    @Test
+    fun whatWasTypedSurvivesRotation() {
+        typeCoffee()
+
+        compose.activityRule.scenario.recreate()
+
+        test.waitFor("screen_Entry")
+        test.field("amount").assertTextContains("80")
+        test.field("note").assertTextContains("coffee")
+        test.field("account_${test.id("Cash")}").assertIsSelected()
+        test.field("category_${test.id("Food")}").assertIsSelected()
+        assertEquals(emptyList<Any>(), added())
+    }
+
+    @Test
+    fun twoTapsOnSaveSaveOnce() {
+        typeCoffee()
+
+        // Both taps land before anything can be redrawn.
+        test.node("save").performTouchInput {
+            down(center)
+            up()
+            down(center)
+            up()
+        }
+        test.waitForGone("screen_Entry")
+
+        assertEquals(1, added().size)
+    }
+
+    @Test
+    fun saveCalledTwiceSavesOnce() {
+        typeCoffee()
+        compose.waitForIdle()
+
+        compose.runOnUiThread {
+            val model = ViewModelProvider(compose.activity)[AppViewModel::class.java]
+            model.save()
+            model.save()
+        }
+        test.waitForGone("screen_Entry")
+
+        assertEquals(1, added().size)
+    }
+
+    @Test
+    fun aDeleteTheEngineRefusesSaysWhy() {
+        val cash = test.book().accounts.first { it.name == "Cash" }
+        val borrowed = test.read {
+            val store = test.app.store
+            val ben = store.addAccount(AccountKind.I_OWE, "Ben")
+            val money = Account(cash.id, cash.kind)
+            val borrowed = store.add(LocalDate.now(), Event.Borrow(money, ben, 100_00))
+            store.add(LocalDate.now(), Event.Repay(money, ben, 100_00))
+            borrowed
+        }
+        openHistory()
+
+        test.click("entry_${borrowed.id}")
+        test.waitFor("screen_View")
+        test.node("save").assertDoesNotExist()
+        test.field("delete").performClick()
+        test.click("confirm_delete")
+
+        test.waitFor("message")
+        compose.onNodeWithText("That would take a loan below zero. Fix the later payment first.").assertIsDisplayed()
+        assertEquals(2, added().size)
+    }
+
+    @Test
+    fun anOpeningBalanceCanBeChanged() {
+        openHistory()
+        val cashOpening = test.book().entries.first().transaction
+        test.click("entry_${cashOpening.id}")
+
+        test.node("type_EXPENSE").assertDoesNotExist()
+        test.node("note").assertDoesNotExist()
+        test.field("amount").performTextReplacement("1,200")
+        test.click("save")
+        test.waitForGone("screen_Entry")
+
+        assertEquals(1_200_00L, (test.book().entries.first().transaction.event as Event.OpeningBalance).amount)
+    }
+
+    @Test
+    fun filtersNarrowTheList() {
+        openHistory()
+        val opening = test.book().entries.map { it.transaction.id }
+
+        test.click("filter_account")
+        test.click("filter_account_${test.id("BDO")}")
+
+        test.waitForGone("entry_${opening[0]}")
+        test.node("entry_${opening[1]}").assertIsDisplayed()
+
+        test.click("filter_clear")
+        test.waitFor("entry_${opening[0]}")
+    }
+
+    @Test
+    fun closingAFormSavesNothing() {
+        typeCoffee()
+
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+
+        test.waitForGone("screen_Entry")
+        test.node("screen_Home").assertIsDisplayed()
+        assertEquals(emptyList<Any>(), added())
+        assertEquals(null as Form?, ViewModelProvider(compose.activity)[AppViewModel::class.java].form)
+    }
+
+    private fun countOf(text: String) = compose.onAllNodes(hasText(text)).fetchSemanticsNodes().size
+}

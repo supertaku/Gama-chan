@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -24,7 +23,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -46,6 +44,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.engine.AccountKind
+import com.supertaku.gamachan.ui.ForSpendingSwitch
 import java.time.DayOfWeek
 import java.time.format.TextStyle
 import java.util.Locale
@@ -171,28 +170,11 @@ private fun AccountFields(account: AccountDraft, onChange: (AccountDraft) -> Uni
             modifier = Modifier.fillMaxWidth().testTag("balance_${account.key}"),
         )
         if (!isCard) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .toggleable(
-                        value = account.forSpending,
-                        role = Role.Switch,
-                        onValueChange = { onChange(account.copy(forSpending = it)) },
-                    )
-                    .testTag("spending_${account.key}"),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.for_spending))
-                    Text(
-                        stringResource(R.string.for_spending_note),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Switch(checked = account.forSpending, onCheckedChange = null)
-            }
+            ForSpendingSwitch(
+                checked = account.forSpending,
+                onChange = { onChange(account.copy(forSpending = it)) },
+                modifier = Modifier.testTag("spending_${account.key}"),
+            )
         }
         if (onRemove != null) {
             TextButton(onClick = onRemove, modifier = Modifier.testTag("remove_${account.key}")) {

@@ -2,7 +2,9 @@ package com.supertaku.gamachan.setup
 
 import androidx.annotation.StringRes
 import com.supertaku.gamachan.R
+import com.supertaku.gamachan.data.NameProblem
 import com.supertaku.gamachan.data.NewAccount
+import com.supertaku.gamachan.data.nameProblem
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.PaySchedule
 import java.io.Serializable
@@ -43,10 +45,10 @@ data class SetupDraft(
     /** The first thing to fix before setup can finish, or null. */
     @StringRes
     fun problem(): Int? {
-        val names = accounts.map { it.name.trim().lowercase() }
+        val names = nameProblem(accounts.map { it.name })
         return when {
-            names.any { it.isEmpty() } -> R.string.problem_name
-            names.distinct().size != names.size -> R.string.problem_same_name
+            names == NameProblem.BLANK -> R.string.problem_name
+            names == NameProblem.REPEATED -> R.string.problem_same_name
             accounts.any { parseCentavos(it.balance) == null } -> R.string.problem_amount
             pay == PayChoice.MONTHLY && monthDay.toIntOrNull() !in 1..31 -> R.string.problem_month_day
             else -> null

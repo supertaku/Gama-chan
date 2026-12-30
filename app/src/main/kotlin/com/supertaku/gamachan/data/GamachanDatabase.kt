@@ -11,6 +11,8 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Update
 import androidx.room.Upsert
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.supertaku.gamachan.engine.AccountKind
 import kotlinx.coroutines.flow.Flow
 
@@ -53,6 +55,8 @@ data class TransactionRow(
     val firstMonth: String? = null,
     /** Days since 1970-01-01. */
     val endedOn: Long? = null,
+    /** What it was, such as "coffee". Kept by the app only; the engine does not see it. */
+    val note: String? = null,
 )
 
 /** The one row of settings. */
@@ -77,6 +81,9 @@ interface GamachanDao {
     @Insert
     fun insert(account: AccountRow): Long
 
+    @Update
+    fun update(account: AccountRow)
+
     @Query("SELECT * FROM transactions ORDER BY id")
     fun transactions(): List<TransactionRow>
 
@@ -100,14 +107,23 @@ interface GamachanDao {
 }
 
 /** A change of layout needs a new version and a migration. Never let Room wipe the data instead. */
-@Database(entities = [AccountRow::class, TransactionRow::class, SettingsRow::class], version = 1)
+@Database(entities = [AccountRow::class, TransactionRow::class, SettingsRow::class], version = 2)
 abstract class GamachanDatabase : RoomDatabase() {
     abstract fun dao(): GamachanDao
 
     companion object {
         const val FILE = "gamachan.db"
 
+        /** Version 2 adds the note on a transaction. */
+        private val ADD_NOTE = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE transactions ADD COLUMN note TEXT")
+            }
+        }
+
         fun open(context: Context): GamachanDatabase =
-            Room.databaseBuilder(context, GamachanDatabase::class.java, FILE).build()
+            Room.databaseBuilder(context, GamachanDatabase::class.java, FILE)
+                .addMigrations(ADD_NOTE)
+                .build()
     }
 }

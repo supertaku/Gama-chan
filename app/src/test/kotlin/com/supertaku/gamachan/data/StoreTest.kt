@@ -11,6 +11,8 @@ import com.supertaku.gamachan.engine.SystemAccounts
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -135,7 +137,7 @@ class StoreTest {
         val first = store.add(today, Event.Expense(cash, food, 1_00))
         val second = store.add(today, Event.Expense(cash, food, 2_00))
 
-        val edited = store.edit(first.id, today.minusDays(1), Event.Expense(cash, food, 5_00))
+        val edited = store.edit(first.id, today.minusDays(1), Event.Expense(cash, food, 5_00), note = "")
         store.delete(second.id)
         reopen()
 
@@ -155,7 +157,7 @@ class StoreTest {
         }
         assertEquals("That is more than is left on this loan", tooMuch.message)
         assertThrows(IllegalArgumentException::class.java) {
-            store.edit(repay.id, today, Event.Repay(cash, ben, 200_00))
+            store.edit(repay.id, today, Event.Repay(cash, ben, 200_00), note = "")
         }
         val broken = assertThrows(IllegalArgumentException::class.java) { store.delete(borrow.id) }
         assertEquals("That would take a loan below zero. Fix the later payment first.", broken.message)
@@ -258,6 +260,104 @@ class StoreTest {
 
         assertEquals(schedules, schedules.map { PayScheduleText.read(PayScheduleText.write(it)) })
         assertEquals(PaySchedule.DEFAULT, PayScheduleText.read(PayScheduleText.DEFAULT))
+    }
+
+    @Test
+    fun aNoteIsSavedChangedAndCleared() {
+        val (cash, food) = cashAndFood()
+        val first = store.add(today, Event.Expense(cash, food, 1_00), note = "  coffee  ")
+        fun notes() = runBlocking { store.book.first() }.entries.map { it.note }
+        reopen()
+        assertEquals(listOf("coffee"), notes())
+
+        store.edit(first.id, today, Event.Expense(cash, food, 1_00), note = "tea")
+        assertEquals(listOf("tea"), notes())
+
+        store.edit(first.id, today, Event.Expense(cash, food, 1_00), note = " ")
+        assertEquals(listOf(""), notes())
+    }
+
+    @Test
+    fun aDateAfterTodayIsRefused() {
+        val (cash, food) = cashAndFood()
+        val tomorrow = today.plusDays(1)
+        val saved = store.add(today, Event.Expense(cash, food, 1_00), today = today)
+
+        val added = assertThrows(IllegalArgumentException::class.java) {
+            store.add(tomorrow, Event.Expense(cash, food, 1_00), today = today)
+        }
+        assertEquals("The date cannot be in the future", added.message)
+        assertThrows(IllegalArgumentException::class.java) {
+            store.edit(saved.id, tomorrow, Event.Expense(cash, food, 1_00), note = "", today = today)
+        }
+
+        assertEquals(listOf(saved), store.ledger().transactions)
+    }
+
+    @Test
+    fun aNewAccountGetsAnOpeningBalanceUnlessItIsZero() {
+        val bank = store.openAccount(AccountKind.BANK, " BDO ", 5_000_00, forSpending = false, dueDay = null, today)
+        store.openAccount(AccountKind.CASH, "Cash", 0, forSpending = true, dueDay = null, today)
+        val card = store.openAccount(AccountKind.CREDIT_CARD, "Card", 300_00, forSpending = false, dueDay = 5, today)
+
+        val entries = store.ledger().transactions
+        assertEquals(
+            listOf<Event>(Event.OpeningBalance(bank, 5_000_00), Event.OpeningBalance(card, 300_00)),
+            entries.map { it.event },
+        )
+        assertEquals(listOf(today, today), entries.map { it.date })
+        assertEquals(listOf("BDO", "Cash", "Card"), store.accounts().map { it.name })
+        assertEquals(4_700_00L, store.ledger().netWorth())
+    }
+
+    @Test
+    fun anAccountNameMustBeThereAndFree() {
+        store.addAccount(AccountKind.EXPENSE, "Food")
+        val bank = store.openAccount(AccountKind.BANK, "BDO", 0, forSpending = false, dueDay = null, today)
+        store.openAccount(AccountKind.CASH, "Cash", 0, forSpending = true, dueDay = null, today)
+
+        fun refused(action: () -> Unit) = assertThrows(IllegalArgumentException::class.java) { action() }.message
+
+        assertEquals(
+            "Give every account a name.",
+            refused { store.openAccount(AccountKind.BANK, "  ", 1_00, false, null, today) },
+        )
+        assertEquals(
+            "Give each account a different name.",
+            refused { store.openAccount(AccountKind.BANK, "bdo ", 1_00, false, null, today) },
+        )
+        assertEquals("Give each account a different name.", refused { store.changeAccount(bank.id, "CASH", false, null) })
+        assertEquals(emptyList<Any>(), store.ledger().transactions)
+        assertEquals(listOf("Food", "BDO", "Cash"), store.accounts().map { it.name })
+
+        // Its own name is free to it, and a category's name is another matter.
+        store.changeAccount(bank.id, "Bdo", false, null)
+        store.changeAccount(bank.id, "Food", false, null)
+        assertEquals(listOf("Food", "Food", "Cash"), store.accounts().map { it.name })
+    }
+
+    @Test
+    fun anAccountCanBeRenamedAndSetUpButKeepsItsKind() {
+        val bank = store.openAccount(AccountKind.BANK, "BDO", 100_00, forSpending = false, dueDay = null, today)
+        val card = store.openAccount(AccountKind.CREDIT_CARD, "Card", 0, forSpending = false, dueDay = 5, today)
+
+        store.changeAccount(bank.id, "Savings", forSpending = true, dueDay = null)
+        store.changeAccount(card.id, "Visa", forSpending = false, dueDay = 20)
+        assertThrows(IllegalArgumentException::class.java) { store.changeAccount(card.id, "Visa", true, 20) }
+        assertThrows(IllegalArgumentException::class.java) { store.changeAccount(card.id, "Visa", false, 32) }
+        assertThrows(IllegalArgumentException::class.java) { store.changeAccount(bank.id, "Savings", false, 1) }
+        reopen()
+
+        assertEquals(
+            listOf(
+                AccountRow(bank.id, AccountKind.BANK, "Savings", forSpending = true),
+                AccountRow(card.id, AccountKind.CREDIT_CARD, "Visa", dueDay = 20),
+            ),
+            store.accounts(),
+        )
+        store.changeAccount(card.id, "Visa", forSpending = false, dueDay = null)
+        assertEquals(null, store.accounts().last().dueDay)
+        assertEquals(100_00L, store.ledger().netWorth())
     }
 
     private fun cashAndFood() =

@@ -1,11 +1,15 @@
 package com.supertaku.gamachan
 
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -14,8 +18,10 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -25,6 +31,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModelProvider
+import com.supertaku.gamachan.accounts.AccountDetails
+import com.supertaku.gamachan.accounts.AccountScreen
+import com.supertaku.gamachan.accounts.AccountsScreen
+import com.supertaku.gamachan.accounts.toDetails
+import com.supertaku.gamachan.entry.EntryDraft
+import com.supertaku.gamachan.entry.EntryScreen
+import com.supertaku.gamachan.entry.ViewEntryScreen
+import com.supertaku.gamachan.entry.toDraft
+import com.supertaku.gamachan.history.HistoryFilter
+import com.supertaku.gamachan.history.HistoryScreen
+import java.time.LocalDate
 
 enum class Tab(@StringRes val label: Int, @DrawableRes val icon: Int) {
     Home(R.string.tab_home, R.drawable.ic_home),
@@ -35,10 +53,75 @@ enum class Tab(@StringRes val label: Int, @DrawableRes val icon: Int) {
 
 @Composable
 fun GamachanApp() {
-    var selected by rememberSaveable { mutableStateOf(Tab.Home) }
+    val activity = LocalActivity.current as ComponentActivity
+    val model = remember(activity) { ViewModelProvider(activity)[AppViewModel::class.java] }
+    val book by model.book.collectAsState()
 
+    // Kept up here so they are still there after a form is closed.
+    var selected by rememberSaveable { mutableStateOf(Tab.Home) }
+    var filter by rememberSaveable { mutableStateOf(HistoryFilter()) }
+    val historyScroll = rememberLazyListState()
+
+    when (val form = model.form) {
+        null -> Tabs(selected, onSelect = { selected = it }, onAdd = {
+            model.open(Form.Entry(EntryDraft(date = LocalDate.now().toEpochDay())))
+        }) { modifier ->
+            val saved = book
+            when {
+                selected == Tab.Accounts && saved != null -> AccountsScreen(
+                    book = saved,
+                    onOpen = { model.open(Form.Account(it.toDetails())) },
+                    onAdd = { model.open(Form.Account(AccountDetails())) },
+                    modifier = modifier,
+                )
+                selected == Tab.History && saved != null -> HistoryScreen(
+                    book = saved,
+                    filter = filter,
+                    onFilter = { filter = it },
+                    scroll = historyScroll,
+                    onOpen = { entry ->
+                        val draft = entry.toDraft()
+                        model.open(if (draft == null) Form.View(entry.transaction.id) else Form.Entry(draft))
+                    },
+                    modifier = modifier,
+                )
+                else -> EmptyTab(selected, modifier)
+            }
+        }
+        is Form.Entry -> book?.let {
+            EntryScreen(
+                draft = form.draft,
+                accounts = it.accounts,
+                message = model.message,
+                onChange = { draft -> model.change(Form.Entry(draft)) },
+                onSave = model::save,
+                onDelete = model::delete,
+                onClose = model::close,
+            )
+        }
+        is Form.View -> book?.let {
+            ViewEntryScreen(form.id, it, model.message, onDelete = model::delete, onClose = model::close)
+        }
+        is Form.Account -> AccountScreen(
+            details = form.details,
+            message = model.message,
+            onChange = { model.change(Form.Account(it)) },
+            onSave = model::save,
+            onClose = model::close,
+        )
+    }
+}
+
+/** The four tabs, with the button for a new entry within reach of a thumb on all of them. */
+@Composable
+private fun Tabs(
+    selected: Tab,
+    onSelect: (Tab) -> Unit,
+    onAdd: () -> Unit,
+    content: @Composable (Modifier) -> Unit,
+) {
     // Back from another tab returns to Home; back on Home leaves the app.
-    BackHandler(enabled = selected != Tab.Home) { selected = Tab.Home }
+    BackHandler(enabled = selected != Tab.Home) { onSelect(Tab.Home) }
 
     Scaffold(
         bottomBar = {
@@ -46,7 +129,7 @@ fun GamachanApp() {
                 Tab.entries.forEach { tab ->
                     NavigationBarItem(
                         selected = tab == selected,
-                        onClick = { selected = tab },
+                        onClick = { onSelect(tab) },
                         icon = { Icon(painterResource(tab.icon), contentDescription = null) },
                         label = { Text(stringResource(tab.label)) },
                         // Material's default label colour is too faint at this size in light mode.
@@ -57,14 +140,19 @@ fun GamachanApp() {
                 }
             }
         },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(onAdd, Modifier.testTag("add_entry")) {
+                Text(stringResource(R.string.add_entry))
+            }
+        },
     ) { innerPadding ->
-        TabScreen(selected, Modifier.padding(innerPadding))
+        content(Modifier.padding(innerPadding))
     }
 }
 
-/** Empty for now; each tab gets its content in a later task. */
+/** Home and Plan get their content in a later task. */
 @Composable
-private fun TabScreen(tab: Tab, modifier: Modifier = Modifier) {
+private fun EmptyTab(tab: Tab, modifier: Modifier = Modifier) {
     Column(
         modifier
             .fillMaxSize()
