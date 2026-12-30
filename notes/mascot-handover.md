@@ -7,8 +7,8 @@
 
 ## What the owner has approved
 - **Approved:** his look, in all three sizes ("Yes, animate him"). The owner asked for a flat anime style in place of the first, realistic cloth look, so the style is drawn, not realistic.
-- **Not approved yet:** all 17 finished animations. The owner has not reviewed them. `art/mascot/review.html` plays them all, numbered 1 to 17.
-- **Open change requests:** none so far.
+- **Approved:** all 17 finished animations, on 2026-12-30 ("They're all good"), after seeing `art/mascot/review.html`. The commit message was written before this and still says they need review; that line is out of date.
+- **Open change requests:** none.
 - He is close in feel to a well-known anime wallet but not a copy: no arms, no nose holes, a blank stitched label, stitches across the head. Keep it that way, because the repo is public. No reference pictures were saved.
 
 ## For task 12

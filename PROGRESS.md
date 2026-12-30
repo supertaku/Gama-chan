@@ -33,7 +33,7 @@ Read this first, then only the parts of [SPEC.md](SPEC.md) that a task names. Ag
 | 6 | Accounts, entry form, History | `1969451` | yes |
 | 7 | Log anything bar, confirm card, category guess | `8494b1b` | yes |
 | 7b | Log bar extras | `13cb330` | yes, lighter review |
-| M | Mascot and his animations | `b3fdf59` | files checked; **the owner has not approved the animations yet** |
+| M | Mascot and his animations | `b3fdf59` | files checked; the owner approved his look and all 17 animations. Not tried on a phone yet |
 
 At `13cb330` all 318 tests pass (133 money engine, 185 app), the app builds, and it has no internet permission. The database is version 2.
 
@@ -48,8 +48,7 @@ Notes to read for task 8: `task-3-payday`, `task-5-database`, `task-6-screens` a
 
 **Waiting for the owner**
 
-1. Watch the 17 mascot animations: open [art/mascot/review.html](art/mascot/review.html) in a browser. Changes can be asked for by number. Needed before task 12, not before task 8.
-2. Should changes to an account have Undo? They have none now. Recommended: no, because an account can simply be edited again.
+1. Should changes to an account have Undo? They have none now. Recommended: no, because an account can simply be edited again.
 
 ## How we work
 
@@ -96,7 +95,7 @@ These came out of the reviews and are not all in the spec.
 - Add category editing. Put the settings gear on Home; task 14 fills in lock and backup.
 
 **Task 12: mascot in the app**
-- Play the clips from `art/mascot/export`. File names, lengths and how to play them are in `notes/mascot-handover.md`. Use the still pictures when animations are turned off on the phone.
+- Play the clips from `art/mascot/export`. File names, lengths and how to play them are in `notes/mascot-handover.md`. To see them all, open [art/mascot/review.html](art/mascot/review.html) in a browser. Use the still pictures when animations are turned off on the phone.
 - One mascot message on a screen at most. All the rules in `SPEC.md` section 4 stay.
 
 **Task 13: statistics, calendar, balance ahead, coin count, return after a gap**
