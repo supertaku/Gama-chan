@@ -70,6 +70,7 @@ import com.supertaku.gamachan.ui.LiveIcon
 import com.supertaku.gamachan.ui.LiveIcons
 import com.supertaku.gamachan.ui.PillChip
 import com.supertaku.gamachan.ui.formatPesos
+import com.supertaku.gamachan.ui.floatingBar
 import com.supertaku.gamachan.ui.playedByPress
 import com.supertaku.gamachan.ui.playedWhen
 import com.supertaku.gamachan.ui.popIn

@@ -83,7 +83,8 @@ class FilesController(private val app: GamachanApplication) {
     }
 
     fun close() {
-        if (busy) return
+        // Once it says what became of it, only the tidying up may still be going on.
+        if (busy && outcome == null) return
         clear()
         page = null
     }

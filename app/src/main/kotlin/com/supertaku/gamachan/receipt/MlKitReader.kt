@@ -3,6 +3,7 @@ package com.supertaku.gamachan.receipt
 import android.content.Context
 import android.graphics.Point
 import android.net.Uri
+import com.google.mlkit.common.MlKit
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
@@ -14,10 +15,16 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 
 /**
  * Google's ML Kit, with its model inside the app, so that nothing is downloaded and nothing leaves the phone.
- * AndroidManifest.xml takes away what the library would need to send anything.
+ * AndroidManifest.xml takes away what the library would need to send anything itself, and [KeptToItself] its way to
+ * other apps.
  */
 class MlKitReader(private val context: Context) : ReceiptReader {
+    // Once in the life of the app, and only when a picture is first read. The library would start itself with the
+    // app otherwise, with a context that reaches other apps.
+    private val started by lazy { MlKit.initialize(KeptToItself(context)) }
+
     override suspend fun read(picture: Uri): List<PrintedText> {
+        started
         val bitmap = decodeUpright(context.contentResolver, picture)
         val reader = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
         return suspendCancellableCoroutine { waiting ->

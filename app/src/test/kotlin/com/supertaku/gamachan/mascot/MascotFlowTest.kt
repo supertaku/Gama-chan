@@ -4,8 +4,8 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isOff
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
@@ -36,9 +36,14 @@ class MascotFlowTest {
         waitForLine("gastos today")
     }
 
-    private fun waitForLine(part: String) = compose.waitUntil(10_000) {
-        compose.onAllNodes(hasTestTag("mascot") and hasText(part, substring = true))
-            .fetchSemanticsNodes().isNotEmpty()
+    private fun waitForLine(part: String) {
+        fun said() = compose.onAllNodes(hasTestTag("mascot")).fetchSemanticsNodes()
+            .flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.joinToString { it.text }
+        try {
+            compose.waitUntil(10_000) { part in said() }
+        } catch (e: ComposeTimeoutException) {
+            throw AssertionError("Waited for \"$part\" but he says \"${said()}\"", e)
+        }
     }
 
     private fun log(text: String) {
@@ -84,6 +89,7 @@ class MascotFlowTest {
 
         // He still has something useful to say.
         test.click("close")
+        test.waitFor("screen_Home")
         waitForLine("gastos today")
     }
 }

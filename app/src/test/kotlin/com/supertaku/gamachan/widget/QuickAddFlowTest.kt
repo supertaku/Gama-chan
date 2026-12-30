@@ -26,6 +26,7 @@ class QuickAddFlowTest {
 
     private fun pressWidget() {
         compose.runOnUiThread { test.app.quickAdd = true }
+        compose.waitForIdle()
         compose.waitUntil(10_000) { !test.app.quickAdd }
         compose.waitForIdle()
     }

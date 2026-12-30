@@ -69,6 +69,12 @@
             android:taskAffinity=""
             android:theme="@android:style/Theme.NoDisplay" />
 
+        <!-- Starts the library together with the app. MlKitReader starts it instead, kept away from other apps. -->
+        <provider
+            android:name="com.google.mlkit.common.internal.MlKitInitProvider"
+            android:authorities="${applicationId}.mlkitinitprovider"
+            tools:node="remove" />
+
         <!-- Lets the phone's camera app write the photo of a receipt into one private folder of the cache. -->
         <provider
             android:name=".receipt.CameraFileProvider"

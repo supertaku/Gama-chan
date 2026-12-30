@@ -1,6 +1,10 @@
 package com.supertaku.gamachan
 
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ComposeTimeoutException
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -46,14 +50,24 @@ class TestApp(private val compose: AndroidComposeTestRule<*, MainActivity>) {
 
     fun shown(tag: String) = compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
 
-    fun waitFor(tag: String) = compose.waitUntil(10_000) { shown(tag) }
+    fun waitFor(tag: String) = try {
+        compose.waitUntil(10_000) { shown(tag) }
+    } catch (e: ComposeTimeoutException) {
+        // Says what was there instead.
+        val there = compose.onAllNodes(SemanticsMatcher("has a tag") { SemanticsProperties.TestTag in it.config })
+            .fetchSemanticsNodes().map { it.config[SemanticsProperties.TestTag] }
+        throw AssertionError("Waited for $tag among $there", e)
+    }
 
     fun waitForGone(tag: String) = compose.waitUntil(10_000) { !shown(tag) }
 
     fun node(tag: String) = compose.onNodeWithTag(tag)
 
-    /** For something inside a form, which may have to be scrolled to. */
-    fun field(tag: String) = compose.onNodeWithTag(tag).performScrollTo()
+    /** For something inside a form, which may still be opening and may have to be scrolled to. */
+    fun field(tag: String): SemanticsNodeInteraction {
+        waitFor(tag)
+        return node(tag).performScrollTo()
+    }
 
     fun click(tag: String) {
         waitFor(tag)

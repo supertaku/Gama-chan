@@ -167,10 +167,10 @@ class LogFlowTest {
     @Test
     fun aLoanWithNoClearDirectionIsNotSavedUntilItIsChosen() {
         send("utang kay Ben 200 Cash")
-        value("card_0_person").assertTextEquals("Ben")
+        // Its card is already open, as something is missing.
+        test.field("new_person").assertTextContains("Ben")
         test.node("save").assertIsNotEnabled()
 
-        test.click("change_0")
         test.field("loan_BORROW").performClick()
         test.click("save")
         test.waitForGone("screen_Confirm")
@@ -370,7 +370,7 @@ class LogFlowTest {
         save("coffee 80 Cash")
         compose.onNodeWithText("History").performClick()
         // After the three opening balances of setup.
-        test.click("entry_4")
+        test.press("entry_4")
         test.waitFor("screen_Entry")
         // Opening an entry ends the offer to undo saving it.
         test.field("amount").performTextReplacement("95")
@@ -388,7 +388,7 @@ class LogFlowTest {
         save("coffee 80 Cash")
         compose.onNodeWithText("History").performClick()
         // After the three opening balances of setup.
-        test.click("entry_4")
+        test.press("entry_4")
         test.waitFor("screen_Entry")
 
         test.field("delete").performClick()

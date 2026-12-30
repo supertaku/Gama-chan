@@ -23,7 +23,9 @@ class MoodTest {
     private lateinit var test: MascotBook
 
     @After
-    fun close() = test.close()
+    fun close() {
+        if (::test.isInitialized) test.close()
+    }
 
     private fun mood(today: LocalDate = TODAY) = test.book().let { it.mood(it.home(today), today) }
 

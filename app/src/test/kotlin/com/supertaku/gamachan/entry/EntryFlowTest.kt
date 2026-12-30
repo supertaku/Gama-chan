@@ -81,7 +81,7 @@ class EntryFlowTest {
         // The entry itself: the total of its day reads the same.
         test.node("entry_${saved.transaction.id}").assertTextContains("−₱80.00")
 
-        test.click("entry_${saved.transaction.id}")
+        test.press("entry_${saved.transaction.id}")
         test.field("amount").assertTextContains("80.00")
         test.field("amount").performTextReplacement("95.50")
         test.click("save")
@@ -92,7 +92,7 @@ class EntryFlowTest {
         compose.waitUntil(10_000) { countOf("−₱95.50") > 0 }
         assertEquals("coffee", added().single().note)
 
-        test.click("entry_${saved.transaction.id}")
+        test.press("entry_${saved.transaction.id}")
         test.field("delete").performClick()
         test.click("confirm_delete")
         test.waitForGone("screen_Entry")
@@ -178,9 +178,8 @@ class EntryFlowTest {
         }
         openHistory()
 
-        test.click("entry_${borrowed.id}")
-        test.waitFor("screen_View")
-        test.node("save").assertDoesNotExist()
+        test.press("entry_${borrowed.id}")
+        test.waitFor("screen_Entry")
         test.field("delete").performClick()
         test.click("confirm_delete")
 
@@ -193,7 +192,7 @@ class EntryFlowTest {
     fun anOpeningBalanceCanBeChanged() {
         openHistory()
         val cashOpening = test.book().entries.first().transaction
-        test.click("entry_${cashOpening.id}")
+        test.press("entry_${cashOpening.id}")
 
         test.node("type_EXPENSE").assertDoesNotExist()
         test.node("note").assertDoesNotExist()
