@@ -41,21 +41,27 @@ Read this first, then only the parts of [SPEC.md](SPEC.md) that a task names. Ag
 | 12 | Gama-chan in the app | `86396a0` | read, rules and saved data closely; **never built or tested** |
 | 13 | Statistics, calendar, balance ahead, coin count, missed days | `29ce8c5` | read, sums and saved data closely; **never built or tested** |
 | 14 | Lock, hidden amounts, backup, export, widget | `45b6c39` | read, backup, restore and lock line by line; **never built or tested** |
+| 15 | Receipt reader | `c9be1b7` | read, amounts, permissions and photo deletion closely; **never built or tested** |
 | M | Mascot and his animations | `b3fdf59` | files checked; the owner approved his look and all 17 animations. Not tried on a phone yet |
 
 At `13cb330` all 318 tests pass (133 money engine, 185 app), the app builds, and it has no internet permission. The database is version 2.
 
-Tasks 8 to 14 and L came after that and have not been built. Task 8 moves the database to version 3; the first build writes `app/schemas/.../3.json`, which must be committed. No phone or emulator has version 3 yet, so tasks before the first build can add to the same step from 2 to 3.
+Tasks 8 to 15 and L came after that and have not been built. Task 8 moves the database to version 3; the first build writes `app/schemas/.../3.json`, which must be committed. No phone or emulator has version 3 yet, so tasks before the first build can add to the same step from 2 to 3.
 
 Not tried by hand yet: Undo of an edit, Undo of several entries at once, and the app with a screen reader. Tests cover the first two.
 
 ## Next
 
-1. **Task 15:** receipt reader, the last one to write.
-2. **One review of everything,** one build, all tests, and a test on the emulator. Start with the "first build" lists in the notes of tasks 8 to 14 and L.
-3. Task 16 on the phone.
+Every task is written. What is left:
 
-**Waiting for the owner:** nothing.
+1. **The one build and all tests.** Start with the "first build" lists in the notes of tasks 8 to 15 and L.
+2. **Look at every screen on the emulator,** light, dark and with large letters, then review and polish all of it on Opus: features, looks, the + button (SPEC section 5), widget and notifications.
+3. Task 16 on the phone.
+4. **Last of all:** push to `main` and put the APK on GitHub. It needs a signing key, made only with the owner's yes, kept safe and never in the repository.
+
+**Waiting for the owner:** the yes to download what the first build needs.
+
+**Open:** whether the receipt library also hands usage figures to Google Play services, which has internet access of its own. Look for it once it is downloaded. If it does and cannot be taken out, the owner chooses between keeping and dropping the reader.
 
 **To look at after two weeks of real use:** a weekly grocery run can count as "Aray ko poo!", because "the usual" is all daily spending together. Balance ahead adds the whole pay on payday, so it looks too high afterwards if part of it always goes to savings.
 

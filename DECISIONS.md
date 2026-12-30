@@ -79,6 +79,14 @@ Streaks, live prices, multiple currencies, multiple profiles, tax/invoice/warran
 11. **One task at a time,** not several side by side.
 12. **No Undo for account changes,** since an account can be edited again. **Reminders show no amounts.**
 
+## Round 6 (agreed 31 December 2026, before the first build)
+
+1. **The + button** goes in the middle of the bottom bar, slightly bigger, solid and raised. The log bar stays out of sight until it is tapped. Approved as drawn in [design/new-look/Main.dc.html](design/new-look/Main.dc.html).
+2. **The review is also the polish,** on Opus, from features to looks. See the app on the emulator first. It should feel professional, premium and modern.
+3. **Widget and notifications** get the same quality, with animations from Gama-chan.
+4. **Receipt reader:** its internet permission and usage sender are taken out. A screenshot of money received is read as an expense for now.
+5. **Pushing to `main` and putting the APK on GitHub** come last, after everything else.
+
 ## Working style
 
 Sonnet 5.6 by default. Opus 5.6 for planning, everything about look and feel, the Blender mascot, and one review of everything before the build.

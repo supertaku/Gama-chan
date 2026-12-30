@@ -104,7 +104,7 @@ What Home and Plan hold: [design/home-and-plan.html](design/home-and-plan.html).
 - Usual entries: with the bar open and empty, up to 4 buttons for what is logged most often. A tap opens the filled confirm card. They are never shown on Home itself.
 - After saving: "Saved. Undo" for a few seconds. Deleting still asks first.
 
-**Receipt reader.** Take a photo; the text is read on the phone and fills in the entry form. Always confirmed before saving. The photo is not kept.
+**Receipt reader.** Take a photo; the text is read on the phone and fills in the entry form. Always confirmed before saving. The photo is not kept. Two possible totals or an unclear date are asked, never guessed.
 
 **Split your pay.** After confirming pay: bills, family, savings, spending. Remembers the last split. The savings can be set aside for a goal.
 
@@ -157,13 +157,15 @@ Simple, rounded and calm, with motion that explains what changed. The drawing in
 - **Letters.** Figtree, with digits of equal width. It has no peso sign, so the phone's own font draws that one. Text at least 12sp, touch targets at least 48dp. Money is written with the peso sign, as "₱1,250", and "−₱80" going out.
 - **Category colours,** on a pale tile of the same colour: Food #E08A2E, Transport #3B82C4, Bills #7C62C9, Home #8E7454, Family #D8607F, Health #2AA198, Shopping #C2569E, Fun #C99A12. Never the only sign of what something is.
 - **Accounts** are small purses in deep colours: #2F7345, #2B5C8A, #8A3B46, #9A5420. Gold is decoration only.
-- **Bottom bar.** The four tabs sit in a floating rounded rectangle, 16dp from the sides and the bottom, 70dp high, corners of 24dp. The highlight slides to the open tab. The log bar is a slimmer floating piece of its own just above it.
-- **Rubber band.** The tab bar can be dragged a little and springs back. Moved by `(1 - 1 / (0.55 * drag / limit + 1)) * limit`, with a limit of 26dp sideways and 22dp up or down. The log bar follows at 30%. It starts after 6dp, so a tap still changes tabs and a drag never does.
+- **Bottom bar.** The four tabs sit in a floating rounded rectangle, 16dp from the sides and the bottom, 70dp high, corners of 24dp. The highlight slides to the open tab.
+- **The + button** sits in the middle of the bar, between Accounts and Plan: 60dp, solid main colour, corners of 21dp, 18dp above the bar with a ring in the page colour. Nothing else of the log bar shows while it is not in use. A tap glides the + to the left end of the log bar, just above the tabs, while the bar unfolds in about half a second, the keyboard opens and the tabs slide together. There the + is a soft ×, which closes it, as do back and a tap beside it. The bar holds the field, the camera and the arrow, which turns solid once there is something to check. On save everything glides back and the coin flies out of the +. The full form stays reachable from the open bar.
+- **Rubber band.** The tab bar can be dragged a little and springs back. Moved by `(1 - 1 / (0.55 * drag / limit + 1)) * limit`, with a limit of 26dp sideways and 22dp up or down. The + goes along with it, and the open log bar follows at 30%. It starts after 6dp, so a tap still changes tabs and a drag never does.
 - **Motion.** Cards rise in one after another, bars grow, amounts count up. On save a coin flies to the frog, then the number ticks down. Nothing waits for an animation, and with animations turned off on the phone there are none.
 - **Icons** make one short move, under half a second, and only as the answer to a tap. None loops.
+- **Widget and notifications** look as finished as the app, with Gama-chan in them. He moves where Android can play it smoothly; elsewhere a good still picture. Notifications show no amounts, and the widget none either.
 - **Words.** The log bar shows no hint, only a name for screen readers. All other text stays as it is: the owner says when something should go.
 
-Test phone: POCO F9 Pro (6.59 inch, 1156 x 2510, HyperOS 3 on Android 16). Keep the log bar and tabs in thumb reach. HyperOS may stop background work, so task 8 must test reminders with the app closed and after a restart, and explain the autostart setting if it is needed.
+Test phone: POCO F9 Pro (6.59 inch, 1156 x 2510, HyperOS 3 on Android 16). Keep the + and tabs in thumb reach. HyperOS may stop background work, so task 8 must test reminders with the app closed and after a restart, and explain the autostart setting if it is needed.
 
 ## 6. Safety
 
@@ -200,7 +202,8 @@ One fresh session and one commit each. Read only the sections listed. Every task
 | 13 | Statistics, month calendar, balance ahead, coin count, return after a gap | 1, 2, 3 | Sonnet |
 | 14 | Lock, hidden amounts, backup, export, widget | 6 | Sonnet |
 | 15 | Receipt reader | 3, 6 | Sonnet |
-| R | **Review of everything,** then the one build, all tests and the emulator | all | **Opus** |
+| R | **The one build and all tests, then review and polish of everything,** features and looks, seen on the emulator: the + button, widget and notifications too | all | **Opus** |
 | 16 | Install on phone, fix what real use shows | all | Sonnet |
+| Z | Push to `main` and put the APK on GitHub. Always the very last step | all | **Opus** |
 
 Before task 1: Android Studio installed and its first-run setup finished.

@@ -11,8 +11,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&display=swap">
 <style>
 body{margin:0}
-.gc{--page:#EAF0EA;--card:#FFFFFF;--ink:#10201A;--soft:#52625A;--line:#E3EAE4;--hero:#0B5C43;--main:#0B5C43;--on:#FFFFFF;--tint:#D3EADB;--bad:#A93A29;--sh:0 1px 2px rgba(7,33,26,.05),0 12px 30px rgba(7,33,26,.08);--lift:0 0 0 1px rgba(7,33,26,.05),0 3px 8px rgba(7,33,26,.08),0 16px 36px rgba(7,33,26,.18);color:var(--ink);background:var(--page);font-family:Figtree,"Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
-.gc.dark{--page:#0A120F;--card:#15201B;--ink:#E8F0EB;--soft:#A9B9B0;--line:#24332C;--hero:#0E4C39;--main:#6FCF9B;--on:#00301F;--tint:#1D3B2E;--bad:#FFB4A5;--sh:0 0 0 1px #1F2D27;--lift:0 0 0 1px #2C3F36,0 16px 36px rgba(0,0,0,.55)}
+.gc{--page:#EAF0EA;--card:#FFFFFF;--ink:#10201A;--soft:#52625A;--line:#E3EAE4;--hero:#0B5C43;--main:#0B5C43;--on:#FFFFFF;--tint:#D3EADB;--bad:#A93A29;--veil:rgba(234,240,234,.55);--snack:#10201A;--sh:0 1px 2px rgba(7,33,26,.05),0 12px 30px rgba(7,33,26,.08);--lift:0 0 0 1px rgba(7,33,26,.05),0 3px 8px rgba(7,33,26,.08),0 16px 36px rgba(7,33,26,.18);color:var(--ink);background:var(--page);font-family:Figtree,"Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.gc.dark{--page:#0A120F;--card:#15201B;--ink:#E8F0EB;--soft:#A9B9B0;--line:#24332C;--hero:#0E4C39;--main:#6FCF9B;--on:#00301F;--tint:#1D3B2E;--bad:#FFB4A5;--veil:rgba(10,18,15,.55);--snack:#2A4035;--sh:0 0 0 1px #1F2D27;--lift:0 0 0 1px #2C3F36,0 16px 36px rgba(0,0,0,.55)}
 .gc button,.gc input{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0}
 .gc button{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .16s cubic-bezier(.3,1.6,.5,1)}
 .gc button:active{transform:scale(.965)}
@@ -28,12 +28,12 @@ body{margin:0}
 @keyframes fresh{from{background:var(--tint);transform:translateX(-10px);opacity:0}25%{background:var(--tint);transform:none;opacity:1}}
 @keyframes pop{from{opacity:0;transform:translateY(10px) scale(.9)}}@keyframes up{from{transform:translateY(100%)}}@keyframes fade{from{opacity:0}}
 @keyframes beat{50%{box-shadow:0 0 0 6px rgba(191,232,210,.22)}}
-@keyframes cx{to{transform:translateX(-262px)}}@keyframes cy{0%{transform:none;opacity:1;animation-timing-function:cubic-bezier(.2,.7,.4,1)}72%{transform:translateY(-650px) rotate(420deg);animation-timing-function:ease-in}92%{opacity:1}100%{transform:translateY(-585px) rotate(540deg) scale(.6);opacity:0}}
+@keyframes cx{to{transform:translateX(-124px)}}@keyframes cy{0%{transform:none;opacity:1;animation-timing-function:cubic-bezier(.2,.7,.4,1)}72%{transform:translateY(-708px) rotate(420deg);animation-timing-function:ease-in}92%{opacity:1}100%{transform:translateY(-643px) rotate(540deg) scale(.6);opacity:0}}
 @media (prefers-reduced-motion:reduce){.gc *,.gc{animation:none!important;transition:none!important}}
 </style>
 </helmet>
 <div class="{{ rootClass }}" style="position: relative; width: 412px; height: 894px; overflow: hidden">
-<div class="scr" ref="{{ scrRef }}" style="position: absolute; inset: 0; overflow-y: auto; scrollbar-width: none; padding: 40px 20px 210px; box-sizing: border-box">
+<div class="scr" ref="{{ scrRef }}" style="position: absolute; inset: 0; overflow-y: auto; scrollbar-width: none; padding: 40px 20px 150px; box-sizing: border-box">
 <div class="{{ paneClass }}">
 
 <sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
@@ -110,28 +110,40 @@ body{margin:0}
 </div>
 </div>
 
-<div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: -24px; height: 200px; z-index: 1; pointer-events: none; background: linear-gradient(transparent, var(--page) 78%)"></div>
+<div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: -24px; height: {{ fogH }}; z-index: 1; pointer-events: none; background: linear-gradient(transparent, var(--page) {{ fogS }}); transition: height .46s cubic-bezier(.2,.9,.25,1)"></div>
 
-<div style="position: absolute; left: 14px; right: 14px; z-index: 2; bottom: 168px; display: flex; gap: 8px; justify-content: center">
+<div style="position: absolute; left: 14px; right: 14px; z-index: 4; bottom: {{ chipsB }}; display: flex; gap: 8px; justify-content: center">
 <sc-if value="{{ quick }}" hint-placeholder-val="{{ false }}"><sc-for list="{{ usual }}" as="u" hint-placeholder-count="3"><button class="pop" onClick="{{ u.go }}" style="height: 48px; padding: 0 16px; border-radius: 24px; background: var(--card); box-shadow: var(--sh); font-size: 15px; font-weight: 600; animation-delay: {{ u.d }}">{{ u.t }}</button></sc-for></sc-if>
 <sc-if value="{{ peek }}" hint-placeholder-val="{{ false }}"><span class="pop" style="height: 40px; padding: 0 16px; border-radius: 20px; background: var(--tint); display: flex; align-items: center; font-size: 15px; font-weight: 700">{{ peek }}</span></sc-if>
-<sc-if value="{{ snack }}" hint-placeholder-val="{{ false }}"><div class="pop" role="status" style="flex: 1; height: 52px; border-radius: 26px; background: #10201A; color: #FFFFFF; display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 22px; font-size: 16px; font-weight: 500">Saved.<button onClick="{{ undo }}" style="height: 48px; padding: 0 16px; font-weight: 700; color: #8FE0B4">Undo</button></div></sc-if>
+<sc-if value="{{ snack }}" hint-placeholder-val="{{ false }}"><div class="pop" role="status" style="flex: 1; height: 52px; border-radius: 26px; background: var(--snack); color: #FFFFFF; box-shadow: var(--lift); display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 22px; font-size: 16px; font-weight: 500">Saved.<button onClick="{{ undo }}" style="height: 48px; padding: 0 16px; font-weight: 700; color: #8FE0B4">Undo</button></div></sc-if>
 </div>
 
-<div style="position: absolute; left: 16px; right: 16px; bottom: 96px; z-index: 2; height: 60px; box-sizing: border-box; padding: 6px; display: flex; gap: 6px; align-items: center; background: var(--card); border-radius: 22px; box-shadow: var(--lift); transform: {{ logT }}; transition: {{ logTr }}">
-<button onClick="{{ plus }}" aria-label="Usual entries" aria-expanded="{{ quick }}" style="flex: none; width: 48px; height: 48px; border-radius: 16px; background: var(--tint); display: grid; place-items: center"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" style="transition: transform .35s cubic-bezier(.3,1.5,.5,1); transform: {{ plusR }}"><path d="M12 5v14M5 12h14"/></svg></button>
-<input aria-label="Log anything" value="{{ text }}" onChange="{{ typed }}" onKeyDown="{{ key }}" style="flex: 1; min-width: 0; height: 48px; font-size: 16px; font-weight: 500; padding: 0 6px; outline-offset: -2px; border-radius: 16px">
-<button onClick="{{ send }}" aria-label="Check this entry" style="flex: none; width: 48px; height: 48px; border-radius: 16px; background: var(--main); color: var(--on); display: grid; place-items: center"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+<sc-if value="{{ adding }}" hint-placeholder-val="{{ false }}"><button onClick="{{ shut }}" aria-label="Close" tabindex="-1" class="fade" style="position: absolute; inset: 0; width: 100%; z-index: 2; background: var(--veil); transform: none; cursor: default"></button></sc-if>
+
+<div aria-hidden="{{ closed }}" style="position: absolute; left: 16px; right: 16px; bottom: 96px; z-index: 3; height: 60px; transform: {{ logT }}; transition: {{ logTr }}; pointer-events: {{ barP }}">
+<div style="height: 60px; box-sizing: border-box; padding: 6px 6px 6px 60px; display: flex; gap: 6px; align-items: center; background: var(--card); border-radius: 22px; box-shadow: var(--lift); clip-path: {{ barClip }}; opacity: {{ barO }}; visibility: {{ barV }}; transform: {{ barT }}; transform-origin: 50% 100%; transition: {{ barTr }}">
+<input ref="{{ fieldRef }}" aria-label="Log anything" value="{{ text }}" onChange="{{ typed }}" onKeyDown="{{ key }}" style="flex: 1; min-width: 0; height: 48px; font-size: 16px; font-weight: 500; padding: 0 6px; outline: none; border-radius: 16px">
+<button aria-label="Read a receipt" style="flex: none; width: 48px; height: 48px; border-radius: 16px; color: var(--soft); display: grid; place-items: center"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.500A1.500 1.500 0 0 1 5.500 7H8l1.500-2.500h5L16 7h2.500A1.500 1.500 0 0 1 20 8.500v9a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 17.500z"/><circle cx="12" cy="13" r="3.300"/></svg></button>
+<button onClick="{{ send }}" disabled="{{ cantSend }}" aria-label="Check this entry" style="flex: none; width: 48px; height: 48px; border-radius: 16px; background: {{ sendBg }}; color: {{ sendFg }}; display: grid; place-items: center; transition: background .25s, color .25s, transform .16s cubic-bezier(.3,1.6,.5,1)"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width: 2.400; transform: {{ sendT }}; transition: transform .4s cubic-bezier(.3,1.7,.5,1)"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+</div>
 </div>
 
-<nav aria-label="Main" onPointerDown="{{ navDown }}" onPointerMove="{{ navMove }}" onPointerUp="{{ navUp }}" onPointerCancel="{{ navUp }}" style="position: absolute; left: 16px; right: 16px; bottom: 16px; z-index: 2; height: 70px; box-sizing: border-box; padding: 6px; background: var(--card); border-radius: 24px; box-shadow: var(--lift); touch-action: none; user-select: none; cursor: grab; transform: {{ navT }}; transition: {{ navTr }}">
-<div style="position: relative; display: flex; height: 100%"><span aria-hidden="true" style="position: absolute; top: 0; bottom: 0; left: 0; width: 25%; border-radius: 18px; background: var(--tint); transition: transform .42s cubic-bezier(.3,1.25,.5,1); transform: {{ tabX }}"></span>
-<sc-for list="{{ tabs }}" as="t" hint-placeholder-count="4"><button onClick="{{ t.go }}" aria-current="{{ t.cur }}" style="position: relative; flex: 1; height: 58px; border-radius: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 13px; font-weight: 600; color: {{ t.c }}"><svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ t.icon }}"/></svg>{{ t.name }}</button></sc-for></div>
+<nav aria-label="Main" onPointerDown="{{ navDown }}" onPointerMove="{{ navMove }}" onPointerUp="{{ navUp }}" onPointerCancel="{{ navUp }}" style="position: absolute; left: 16px; right: 16px; bottom: 16px; z-index: 3; height: 70px; box-sizing: border-box; padding: 6px; background: var(--card); border-radius: 24px; box-shadow: var(--lift); touch-action: none; user-select: none; cursor: grab; transform: {{ navT }}; transition: {{ navTr }}">
+<div style="position: relative; display: flex; height: 100%"><span aria-hidden="true" style="position: absolute; top: 0; bottom: 0; left: 0; width: {{ tabW }}; border-radius: 18px; background: var(--tint); transition: left .46s cubic-bezier(.3,1.25,.5,1), width .46s cubic-bezier(.3,1.25,.5,1); left: {{ tabX }}"></span>
+<sc-for list="{{ tabs }}" as="t" hint-placeholder-count="4"><button onClick="{{ t.go }}" aria-current="{{ t.cur }}" style="position: relative; flex: 1 1 0; min-width: 0; height: 58px; margin-left: {{ t.gap }}; border-radius: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 13px; font-weight: 600; color: {{ t.c }}; transition: margin .46s cubic-bezier(.3,1.25,.5,1), color .2s, transform .16s cubic-bezier(.3,1.6,.5,1)"><svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ t.icon }}"/></svg>{{ t.name }}</button></sc-for></div>
 </nav>
 
+<div style="position: absolute; left: 176px; bottom: 44px; z-index: 5; width: 60px; height: 60px; pointer-events: none; transform: {{ plusNudge }}; transition: {{ plusNudgeTr }}">
+<div style="transform: {{ plusX }}; transition: transform .52s cubic-bezier(.35,.1,.2,1)">
+<div style="transform: {{ plusY }}; transition: transform .52s {{ plusEase }}">
+<button onClick="{{ plus }}" aria-label="{{ plusName }}" aria-expanded="{{ adding }}" style="pointer-events: auto; width: 60px; height: 60px; border-radius: 21px; background: {{ plusBg }}; color: {{ plusFg }}; box-shadow: {{ plusSh }}; display: grid; place-items: center; transition: background .36s, color .36s, box-shadow .36s, transform .16s cubic-bezier(.3,1.6,.5,1)"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width: 2.400; transition: transform .52s cubic-bezier(.3,1.35,.5,1); transform: {{ plusR }}"><path d="M12 5v14M5 12h14"/></svg></button>
+</div>
+</div>
+</div>
+
 <sc-if value="{{ sheet }}" hint-placeholder-val="{{ false }}">
-<button class="fade" onClick="{{ close }}" aria-label="Close" style="position: absolute; inset: 0; width: 100%; background: rgba(4,20,14,.5); transform: none; z-index: 3"></button>
-<section class="up" aria-label="Check before saving" style="position: absolute; left: 0; right: 0; z-index: 4; bottom: 0; background: var(--card); border-radius: 32px 32px 0 0; border-top: 8px solid #C9D3D0; padding: 22px 20px 26px">
+<button class="fade" onClick="{{ close }}" aria-label="Close" style="position: absolute; inset: 0; width: 100%; background: rgba(4,20,14,.5); transform: none; z-index: 6"></button>
+<section class="up" aria-label="Check before saving" style="position: absolute; left: 0; right: 0; z-index: 7; bottom: 0; background: var(--card); border-radius: 32px 32px 0 0; border-top: 8px solid #C9D3D0; padding: 22px 20px 26px">
 <div style="font-size: 17px; font-weight: 600; color: var(--soft)">{{ dName }}</div>
 <div style="font-size: 52px; font-weight: 700; letter-spacing: -1.6px; line-height: 1.15">{{ dAmt }}</div>
 <h2 style="margin: 16px 0 8px; font-size: 15px; font-weight: 600; color: var(--soft)">Category</h2>
@@ -142,10 +154,10 @@ body{margin:0}
 </section>
 </sc-if>
 
-<sc-if value="{{ coin }}" hint-placeholder-val="{{ false }}"><span class="cx" aria-hidden="true" style="position: absolute; z-index: 5; left: 326px; top: 744px; pointer-events: none"><span class="cy" style="width: 36px; height: 36px; border-radius: 50%; background: #E2BE6A; border: 3px solid #B08A35; box-sizing: border-box; color: #5B4310; display: grid; place-items: center; font-size: 18px; font-weight: 800">₱</span></span></sc-if>
+<sc-if value="{{ coin }}" hint-placeholder-val="{{ false }}"><span class="cx" aria-hidden="true" style="position: absolute; z-index: 8; left: 188px; top: 802px; pointer-events: none"><span class="cy" style="width: 36px; height: 36px; border-radius: 50%; background: #E2BE6A; border: 3px solid #B08A35; box-sizing: border-box; color: #5B4310; display: grid; place-items: center; font-size: 18px; font-weight: 800">₱</span></span></sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"day":{"editor":"enum","options":["usual","short"],"default":"usual"},"show":{"editor":"enum","options":["home","sum","log","accounts","budgets","upcoming","goals","utang","history"],"default":"home"},"$preview":{"width":412,"height":894}}'>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"day":{"editor":"enum","options":["usual","short"],"default":"usual"},"show":{"editor":"enum","options":["home","sum","add","log","accounts","budgets","upcoming","goals","utang","history"],"default":"home"},"$preview":{"width":412,"height":894}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -160,7 +172,7 @@ class Component extends DCLogic {
       Fun: { c: '#C99A12', cap: 800, used: 0, i: 'M12 4l2.400 5 5.600.700-4.100 3.800 1.100 5.500L12 16.300 7 19l1.100-5.500L4 9.700 9.600 9z' }
     };
     this.words = { coffee: 'Food', kape: 'Food', lunch: 'Food', dinner: 'Food', grocer: 'Food', milk: 'Food', jeep: 'Transport', grab: 'Transport', bus: 'Transport', gas: 'Transport', load: 'Bills', kuryente: 'Bills', netflix: 'Fun', movie: 'Fun', shirt: 'Shopping', shoes: 'Shopping', gamot: 'Health', padala: 'Family' };
-    this.state = { tab: 0, seg: 0, k: 0, open: false, quick: false, text: '', draft: null, added: [], snack: false, coin: false, drag: null, clip: 'idle', note: '', n: this.safe([]), ...({ sum: { open: true }, log: { draft: this.read('coffee 80') }, accounts: { tab: 1 }, budgets: { tab: 2 }, upcoming: { tab: 2, seg: 1 }, goals: { tab: 2, seg: 2 }, utang: { tab: 2, seg: 3 }, history: { tab: 3 } }[(props && props.show) || 'home'] || {}) };
+    this.state = { tab: 0, seg: 0, k: 0, open: false, adding: false, text: '', draft: null, added: [], snack: false, coin: false, drag: null, clip: 'idle', note: '', n: this.safe([]), ...({ sum: { open: true }, log: { draft: this.read('coffee 80') }, add: { adding: true }, accounts: { tab: 1 }, budgets: { tab: 2 }, upcoming: { tab: 2, seg: 1 }, goals: { tab: 2, seg: 2 }, utang: { tab: 2, seg: 3 }, history: { tab: 3 } }[(props && props.show) || 'home'] || {}) };
   }
   isShort() { return (this.props.day ?? 'usual') === 'short'; }
   sum(a) { return a.reduce((t, e) => t + e.amt, 0); }
@@ -168,7 +180,7 @@ class Component extends DCLogic {
   still() { return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches; }
   componentDidMount() { this.count(0, this.state.n, 1000); }
   componentDidUpdate(prev) { if (prev.day !== this.props.day) this.count(this.state.n, this.safe(this.state.added), 600); }
-  componentWillUnmount() { cancelAnimationFrame(this.raf); clearTimeout(this.t1); clearTimeout(this.t2); clearTimeout(this.t3); }
+  componentWillUnmount() { clearTimeout(this.t4); cancelAnimationFrame(this.raf); clearTimeout(this.t1); clearTimeout(this.t2); clearTimeout(this.t3); }
   count(from, to, ms) {
     cancelAnimationFrame(this.raf);
     if (this.still()) { this.setState({ n: to }); return; }
@@ -202,7 +214,9 @@ class Component extends DCLogic {
     const hit = Object.keys(this.words).find((w) => name.toLowerCase().includes(w));
     return { name: name[0].toUpperCase() + name.slice(1), amt, cat: hit ? this.words[hit] : '', from: 'Cash' };
   }
-  check(text) { const d = this.read(text); if (d) this.setState({ draft: d, quick: false, snack: false }); }
+  check(text) { const d = this.read(text); if (d) this.setState({ draft: d, adding: false, snack: false }); }
+  start() { this.setState({ adding: true, snack: false }); clearTimeout(this.t4); this.t4 = setTimeout(() => { if (this.field) this.field.focus({ preventScroll: true }); }, this.still() ? 0 : 240); }
+  shut() { clearTimeout(this.t4); if (this.field) this.field.blur(); this.setState({ adding: false, text: '' }); }
   save() {
     const d = this.state.draft;
     if (!d || !d.cat) return;
@@ -224,7 +238,7 @@ class Component extends DCLogic {
     this.count(this.state.n, this.safe(added), 500);
   }
   p(n) { return '₱' + Math.abs(n).toLocaleString('en-US'); }
-  go(tab) { if (this.scr) this.scr.scrollTop = 0; this.setState({ tab, k: this.state.k + 1, open: false, quick: false }); }
+  go(tab) { if (this.scr) this.scr.scrollTop = 0; this.setState({ tab, k: this.state.k + 1, open: false, adding: false, text: '' }); }
   renderVals() {
     const s = this.state, C = this.C, p = (n) => this.p(n), short = this.isShort(), dark = !!(this.props.dark ?? false);
     const extra = this.sum(s.added), real = this.safe(s.added), neg = (n) => '−' + p(n);
@@ -264,7 +278,7 @@ class Component extends DCLogic {
     const seen = s.text && !s.draft ? this.read(s.text) : null, d = s.draft;
     const pick = (on, c) => ({ on, bg: on ? 'color-mix(in srgb, ' + c + ' 20%, var(--card))' : 'var(--page)', fg: on ? 'color-mix(in srgb, ' + c + ' 55%, var(--ink))' : 'var(--soft)', ring: on ? 'inset 0 0 0 2px ' + c : 'none' });
     const spend = [0, 1370, 150, 280, 214, 640, 226 + extra], top = Math.max(1400, ...spend);
-    const n = s.n;
+    const n = s.n, a = s.adding, gap = a ? 0 : 72;
     return {
       rootClass: 'gc' + (dark ? ' dark' : ''), paneClass: s.k % 2 ? 'kb' : 'ka', scrRef: (el) => { this.scr = el; },
       isHome: s.tab === 0, isAccounts: s.tab === 1, isPlan: s.tab === 2, isHistory: s.tab === 3,
@@ -279,12 +293,19 @@ class Component extends DCLogic {
       segX: 'translateX(' + s.seg * 91 + 'px)', segs: ['Budgets', 'Upcoming', 'Goals', 'Loans'].map((name, i) => ({ name, on: s.seg === i, c: s.seg === i ? 'var(--on)' : 'var(--soft)', go: () => this.setState({ seg: i, k: s.k + 1 }) })),
       addLabel: s.tab === 2 ? ['Add a budget', 'Add a bill or payday', 'Add a goal', 'Add a loan'][s.seg] : '',
       spent: p(2880 + extra), week: spend.map((v, i) => ({ n: i + 1, h: Math.max(4, v / top * 88) + 'px', c: i === 6 ? 'var(--main)' : 'var(--tint)' })),
-      quick: s.quick, plus: () => this.setState({ quick: !s.quick, snack: false }), plusR: s.quick ? 'rotate(135deg)' : 'none',
+      quick: a && !s.text, adding: a, closed: !a, plus: () => (a ? this.shut() : this.start()), shut: () => this.shut(), fieldRef: (el) => { this.field = el; },
+      plusName: a ? 'Close' : 'Add an entry', plusR: a ? 'rotate(135deg)' : 'none', plusX: a ? 'translateX(-160px)' : 'none', plusY: a ? 'translateY(-52px) scale(.8)' : 'none', plusEase: a ? 'cubic-bezier(.2,1.35,.4,1)' : 'cubic-bezier(.5,0,.3,1.2)',
+      plusBg: a ? 'var(--tint)' : 'var(--main)', plusFg: a ? 'var(--ink)' : 'var(--on)', plusSh: a ? '0 0 0 0 var(--page), 0 0 0 rgba(7,48,34,0)' : '0 0 0 6px var(--page), 0 12px 24px rgba(7,48,34,.34)',
+      plusNudge: s.drag ? 'translate(' + (s.drag.x * (a ? 0.3 : 1)).toFixed(1) + 'px, ' + (s.drag.y * (a ? 0.3 : 1)).toFixed(1) + 'px)' : 'none', plusNudgeTr: s.drag ? 'none' : 'transform .65s cubic-bezier(.2,1.8,.35,1)',
+      barClip: a ? 'inset(-60px -60px -60px -60px round 22px)' : 'inset(0px 160px 0px 160px round 22px)', barO: a ? 1 : 0, barV: a ? 'visible' : 'hidden', barP: a ? 'auto' : 'none', barT: a ? 'none' : 'translateY(46px)',
+      barTr: 'clip-path .5s cubic-bezier(.2,.9,.25,1), transform .5s cubic-bezier(.2,.95,.25,1), opacity ' + (a ? '.2s' : '.22s .12s') + ', visibility 0s ' + (a ? '0s' : '.5s'),
+      cantSend: !seen, sendBg: seen ? 'var(--main)' : 'var(--line)', sendFg: seen ? 'var(--on)' : 'var(--soft)', sendT: seen ? 'translateY(-1px) scale(1.08)' : 'none',
+      fogH: a ? '200px' : '134px', fogS: a ? '52%' : '78%', chipsB: a ? '168px' : '118px',
       usual: ['Coffee 80', 'Lunch 120', 'Jeep 26'].map((t, i) => ({ t, d: i * 45 + 'ms', go: () => this.check(t) })),
-      text: s.text, typed: (e) => this.setState({ text: e.target.value, quick: false }), key: (e) => { if (e.key === 'Enter') this.check(s.text); }, send: () => this.check(s.text),
-      peek: !s.quick && !s.snack && seen ? p(seen.amt) + (seen.cat ? '  ' + seen.cat : '') : '',
+      text: s.text, typed: (e) => this.setState({ text: e.target.value }), key: (e) => { if (e.key === 'Enter') this.check(s.text); }, send: () => this.check(s.text),
+      peek: a && !s.snack && seen ? p(seen.amt) + (seen.cat ? '  ' + seen.cat : '') : '',
       snack: s.snack, undo: () => this.undo(), coin: s.coin,
-      tabX: 'translateX(' + s.tab * 100 + '%)', tabs: [['Home', C.Home.i], ['Accounts', 'M4 8V6.500A1.500 1.500 0 0 1 5.500 5H17v3M4 8h15a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM16 13.500h.01'], ['Plan', 'M4 6.500l1.500 1.500L8 5M12 6.500h8M4 12.500l1.500 1.500L8 11M12 12.500h8M4 18.500l1.500 1.500L8 17M12 18.500h8'], ['History', 'M12 4a8 8 0 1 1-7.400 5M4 4.500V9h4.500M12 8v4.500l3 2']].map(([name, icon], i) => ({ name, icon, cur: s.tab === i ? 'page' : 'false', c: s.tab === i ? 'var(--ink)' : 'var(--soft)', go: () => { if (this.skip) { this.skip = false; return; } this.go(i); } })),
+      tabW: 'calc((100% - ' + gap + 'px) / 4)', tabX: 'calc((100% - ' + gap + 'px) / 4 * ' + s.tab + ' + ' + (s.tab > 1 ? gap : 0) + 'px)', tabs: [['Home', C.Home.i], ['Accounts', 'M4 8V6.500A1.500 1.500 0 0 1 5.500 5H17v3M4 8h15a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM16 13.500h.01'], ['Plan', 'M4 6.500l1.500 1.500L8 5M12 6.500h8M4 12.500l1.500 1.500L8 11M12 12.500h8M4 18.500l1.500 1.500L8 17M12 18.500h8'], ['History', 'M12 4a8 8 0 1 1-7.400 5M4 4.500V9h4.500M12 8v4.500l3 2']].map(([name, icon], i) => ({ name, icon, gap: i === 2 ? gap + 'px' : '0px', cur: s.tab === i ? 'page' : 'false', c: s.tab === i ? 'var(--ink)' : 'var(--soft)', go: () => { if (this.skip) { this.skip = false; return; } this.go(i); } })),
       navDown: (e) => this.navDown(e), navMove: (e) => this.navMove(e), navUp: () => this.navUp(),
       navT: s.drag ? 'translate(' + s.drag.x.toFixed(1) + 'px, ' + s.drag.y.toFixed(1) + 'px) scale(' + (1 + Math.abs(s.drag.x) / 1400).toFixed(4) + ', ' + (1 - Math.abs(s.drag.x) / 700).toFixed(4) + ')' : 'none',
       navTr: s.drag ? 'none' : 'transform .6s cubic-bezier(.2,1.9,.35,1)',
