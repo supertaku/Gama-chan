@@ -10,7 +10,7 @@ Short record of what is agreed. Background: [findings](research/findings.md), [e
 4. **Local:** no internet permission, Android automatic backup off, owner-saved locked backup file.
 5. **No AI models.** Word-counting for category guesses is allowed. A receipt text reader (ML Kit) that works only on the phone is also allowed.
 6. **Stack:** Kotlin with Jetpack Compose, Android only.
-7. **Must support:** paydays on the 15th and the last working day of the month, credit cards, installments, utang, paluwagan and family support.
+7. **Must support:** paydays on the 15th and the last working day of the month, credit cards, installments, loans (utang) and family support. Paluwagan was dropped in round 5.
 8. **Colour:** deep pine #0B5C43 on warm paper #F6F8F5, silver clasp details.
 
 ### Version 1
@@ -73,6 +73,8 @@ Streaks, live prices, multiple currencies, multiple profiles, tax/invoice/warran
 5. **Card bills** appear in Upcoming by themselves once the card has a due day.
 6. **Font:** Figtree, stored inside the app.
 7. **Icons** move a little when tapped.
+8. **No paluwagan.** The owner does not need it. Loans (utang), both ways, stay.
+9. **English on every screen,** except Gama-chan's own lines, which stay Taglish. "Loans" for utang, "Salary" for sweldo, "Split your pay" for Sweldo Day. Typed Tagalog words are still understood.
 8. **One task at a time,** not several side by side.
 
 ## Working style

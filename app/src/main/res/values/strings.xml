@@ -137,7 +137,7 @@
     <string name="kind_paluwagan_out">Paluwagan payout</string>
     <string name="kind_correction">Balance correction</string>
     <string name="kind_opening_balance">Opening balance</string>
-    <string name="group_utang">Utang</string>
+    <string name="group_utang">Loans</string>
     <string name="group_paluwagan">Paluwagan</string>
     <string name="group_adjustment">Adjustment</string>
     <string name="name_correction">Correction</string>
@@ -152,8 +152,8 @@
     <string name="log_label">Log anything</string>
     <string name="log_send">Check this entry</string>
     <string name="log_form">Open the full form</string>
-    <string name="log_utang">Utang comes in a later update. Nothing was saved.</string>
-    <string name="log_utang_left">Not saved: utang comes in a later update.</string>
+    <string name="log_utang">Loans come in a later update. Nothing was saved.</string>
+    <string name="log_utang_left">Not saved: loans come in a later update.</string>
     <string name="saved">Saved</string>
     <string name="undo">Undo</string>
     <!-- A highlighted word under the log bar, and what it was read as. -->
@@ -170,7 +170,7 @@
     <string name="usual_entry">%1$s %2$s · %3$s</string>
     <string name="usual_typed">%1$s: %2$s</string>
     <string name="usual_transfer">%1$s to %2$s</string>
-    <string name="confirm_utang">Not saved: “%1$s”. Utang comes in a later update.</string>
+    <string name="confirm_utang">Not saved: “%1$s”. Loans come in a later update.</string>
     <plurals name="confirm_title">
         <item quantity="one">Check this entry</item>
         <item quantity="other">Check these %1$d entries</item>
@@ -200,7 +200,7 @@
     <string name="plan_budgets">Budgets</string>
     <string name="plan_upcoming">Upcoming</string>
     <string name="plan_goals">Goals</string>
-    <string name="plan_utang">Utang</string>
+    <string name="plan_utang">Loans</string>
     <string name="plan_later_update">Comes in a later update.</string>
     <string name="before_payday">Before payday</string>
     <string name="payday_header">Payday</string>
@@ -213,7 +213,7 @@
     <string name="due_today">Due today</string>
     <string name="due_tomorrow">Tomorrow</string>
     <string name="held_back">Already held back, not in this total</string>
-    <string name="sweldo">Sweldo</string>
+    <string name="sweldo">Salary</string>
     <string name="pay_counts">Counts once you confirm it</string>
     <string name="pay_last">Last pay. Counts once you confirm it</string>
     <string name="pay_late">Late. Confirm it when it arrives</string>
@@ -228,7 +228,7 @@
     <string name="planned_bill">Bill</string>
     <string name="planned_card">Card payment</string>
     <string name="planned_name">Name</string>
-    <string name="planned_name_hint">Electricity, Padala…</string>
+    <string name="planned_name_hint">Electricity, Rent…</string>
     <string name="planned_due">Due date</string>
     <string name="planned_next_due">Next due date</string>
     <string name="planned_card_field">Card</string>
@@ -260,7 +260,7 @@
     <string name="pay_date_reset">Use the usual date</string>
     <string name="pay_date_remove">Remove this date</string>
 
-    <string name="split_title">Sweldo Day</string>
+    <string name="split_title">Split your pay</string>
     <string name="split_pay">Pay: %1$s</string>
     <string name="split_planned">Planned before your next payday: bills %1$s, family %2$s.</string>
     <string name="split_bills">Bills</string>

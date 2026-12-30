@@ -33,27 +33,28 @@ Read this first, then only the parts of [SPEC.md](SPEC.md) that a task names. Ag
 | 6 | Accounts, entry form, History | `1969451` | yes |
 | 7 | Log anything bar, confirm card, category guess | `8494b1b` | yes |
 | 7b | Log bar extras | `13cb330` | yes, lighter review |
-| 8 | Bills, paydays, reminders, Sweldo Day | `da389ab`, fixes `ad93353` | read in full; **never built or tested** |
+| 8 | Bills, paydays, reminders, splitting pay | `da389ab`, fixes `ad93353` | read in full; **never built or tested** |
 | L | The new look, floating bar, moving icons | `31b385f`, `4fdb95c` | read; **never built or tested** |
+| 9 | Cards and installments | `3426479`, fix after it | read, money parts closely; **never built or tested** |
 | M | Mascot and his animations | `b3fdf59` | files checked; the owner approved his look and all 17 animations. Not tried on a phone yet |
 
 At `13cb330` all 318 tests pass (133 money engine, 185 app), the app builds, and it has no internet permission. The database is version 2.
 
-Tasks 8 and L came after that and have not been built. Task 8 moves the database to version 3; the first build writes `app/schemas/.../3.json`, which must be committed. No phone or emulator has version 3 yet, so tasks before the first build can add to the same step from 2 to 3.
+Tasks 8, L and 9 came after that and have not been built. Task 8 moves the database to version 3; the first build writes `app/schemas/.../3.json`, which must be committed. No phone or emulator has version 3 yet, so tasks before the first build can add to the same step from 2 to 3.
 
 Not tried by hand yet: Undo of an edit, Undo of several entries at once, and the app with a screen reader. Tests cover the first two.
 
 ## Next
 
-1. **Task 9:** cards and installments.
-2. Then 10, 11, 12, 13, 14 and 15, in the order of the table in `SPEC.md` section 7.
-3. **One review of everything,** one build, all tests, and a test on the emulator. Start with the "first build" lists in the notes of tasks 8 and L.
+1. **Task 10:** loans, both ways, and taking paluwagan out of the code.
+2. Then 11, 12, 13, 14 and 15, in the order of the table in `SPEC.md` section 7.
+3. **One review of everything,** one build, all tests, and a test on the emulator. Start with the "first build" lists in the notes of tasks 8, L and 9.
 4. Task 16 on the phone.
 
 **Waiting for the owner**
 
 1. Should changes to an account have Undo? They have none now. Recommended: no, because an account can simply be edited again.
-2. Should "Savings" on Sweldo Day feed a savings goal? Recommended: yes, in task 11.
+2. Should "Savings" in Split your pay feed a savings goal? Recommended: yes, in task 11.
 3. Should reminders show amounts? Recommended: no, as now.
 4. Add the day totals in History and the Owned/Owed bar in Accounts, which are in the drawing but not in the app yet? Recommended: yes.
 
@@ -73,7 +74,7 @@ Not tried by hand yet: Undo of an edit, Undo of several entries at once, and the
 
 These came out of the reviews and are not all in the spec.
 
-**Task 8: bills, paydays, reminders, Sweldo Day**
+**Task 8: bills, paydays, reminders, splitting pay**
 - Planned items need their own table: database version 3, with a migration and a migration test. Never delete the owner's data to change the layout.
 - Store changed paydays and paydays that were confirmed. Let the owner add dates for irregular pay.
 - Paying a bill early uses today's date. Confirming twice must do nothing.
@@ -91,10 +92,12 @@ These came out of the reviews and are not all in the spec.
 - Show the amount due on cards.
 - A card with a due day shows its payment in Upcoming, and in reminders, by itself. Never twice, never in the totals, never in the engine's `Budget`.
 
-**Task 10: utang and paluwagan**
-- Ask for the utang before a planned payment, or nothing is taken off safe to spend.
+**Task 10: loans**
+- Remove paluwagan: its account kind, events, saved types, texts, filter and tests, in `engine` and `app`. No device holds any, so nothing needs migrating.
+- All text on screen in English: "Loans", not "Utang".
+- Ask for the loan before a planned payment, or nothing is taken off safe to spend.
 - Confirm a repayment with the real amount through `Ledger.repayment`.
-- Use `kind.isDebt` for the opening balance label. A paluwagan balance below zero needs a minus sign.
+- Use `kind.isDebt` for the opening balance label.
 - The log bar knows utang words but not the direction yet. Split lent from borrowed.
 
 **Task 11: budgets, goals, Home**

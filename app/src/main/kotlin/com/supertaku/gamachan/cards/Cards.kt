@@ -81,6 +81,9 @@ private fun Book.cardsByThemselves(today: LocalDate): List<Pair<AccountRow, Int>
 }
 
 private fun Book.bill(card: AccountRow, today: LocalDate, date: LocalDate): CardBill? {
-    val amount = ledger.cardDue(Account(card.id, card.kind), card.dueDay, today, date)
+    val account = Account(card.id, card.kind)
+    val now = ledger.cardDue(account, card.dueDay, today, date)
+    // A purchase made after a date that has passed was not due on it.
+    val amount = if (date < today) minOf(now, ledger.cardDue(account, card.dueDay, date, date)) else now
     return if (amount > 0) CardBill(card.id, card.name, amount, date) else null
 }

@@ -8,7 +8,7 @@ A plain Kotlin module with no Android code, fully unit tested.
 
 - Money is a `Long` in centavos. Never use decimals.
 - Every transaction has two or more **postings** that add up to zero. A posting moves an amount on one ledger account.
-- Ledger account kinds: cash, bank, e-wallet, credit card, person owes me, I owe person, paluwagan, income category, expense category, correction, opening balance.
+- Ledger account kinds: cash, bank, e-wallet, credit card, person owes me, I owe person, income category, expense category, correction, opening balance.
 - **Net worth** = everything owned minus everything owed.
 - **Invariant, tested after every operation:** change in net worth = income - expenses +/- corrections + opening balances.
 - Editing or deleting a transaction replaces or removes all of its postings together.
@@ -32,7 +32,6 @@ A plain Kotlin module with no Android code, fully unit tested.
 | Collect | Cash up, "owes me" down; not income |
 | Give up on a loan | "Owes me" down, expense up |
 | Card purchase for someone else | Card debt up, "owes me" up; not my spending |
-| Paluwagan contribution or payout | Moves the paluwagan account only; it may go negative (I owe the group) |
 | Balance correction | Visible, dated entry. Missing money is "untracked spending"; extra is "correction", not income |
 | Opening balance | Not income or spending |
 | Planned item | No postings until confirmed |
@@ -46,7 +45,7 @@ A plain Kotlin module with no Android code, fully unit tested.
 **Safe to spend** =
 
 - total of accounts marked "for spending"
-- minus bills, family support, debt repayments and paluwagan contributions that are overdue or due before next payday
+- minus bills, family support and debt repayments that are overdue or due before next payday
 - minus card debt from normal purchases, in full, right away
 - minus installment shares overdue or due before next payday
 - minus money set aside in goals, plus any goal amount planned before next payday
@@ -68,7 +67,7 @@ Per day = safe to spend / days from today up to the day before payday. If negati
 |---|---|
 | Home | Date and settings gear, frog and one line, safe to spend with per-day amount, "lasts until", next 3 dues, today's entries |
 | Accounts | Net worth, then cash, bank, e-wallet, cards. Cards show amount due first, not credit left |
-| Plan | Four sections, one shown at a time: Budgets, Upcoming, Goals, Utang |
+| Plan | Four sections, one shown at a time: Budgets, Upcoming, Goals, Loans |
 | History | Search, filters, entries by day or as a month calendar; Statistics opens from here |
 
 What Home and Plan hold: [design/home-and-plan.html](design/home-and-plan.html). How every screen looks and moves: section 5 and [design/new-look/Main.dc.html](design/new-look/Main.dc.html), which wins where the two differ. The amounts in both are made up.
@@ -90,6 +89,8 @@ What Home and Plan hold: [design/home-and-plan.html](design/home-and-plan.html).
 - No screen shows more than one mascot message.
 - A plus or minus sign always accompanies colour for money in and out.
 
+**Language.** Everything on screen is in English, except Gama-chan's own lines (section 4). Tagalog words typed in the log bar are still understood.
+
 **Log anything bar.** Rules only, then always a card to confirm.
 
 - Amounts: `250`, `1,250.50`, `P250`, `30k`, `1.5k`. "80 coffee" and "coffee 80" both work. "7-eleven 85" is 85.
@@ -105,7 +106,7 @@ What Home and Plan hold: [design/home-and-plan.html](design/home-and-plan.html).
 
 **Receipt reader.** Take a photo; the text is read on the phone and fills in the entry form. Always confirmed before saving. The photo is not kept.
 
-**Sweldo Day.** After confirming pay: bills, family, savings, spending. Remembers the last split.
+**Split your pay.** After confirming pay: bills, family, savings, spending. Remembers the last split.
 
 **Weekly coin count.** Type the cash you hold. A difference becomes a visible correction.
 
@@ -184,10 +185,10 @@ One fresh session and one commit each. Read only the sections listed. Every task
 | 6 | Accounts, entry form, History | 1, 3 | Sonnet |
 | 7 | Log anything bar, confirm card, category guess | 3 | Sonnet |
 | 7b | Log bar extras: highlighted words, usual entries, Undo, more words | 3 | Sonnet |
-| 8 | Bills, paydays, reminders, Sweldo Day | 2, 3 | Sonnet |
+| 8 | Bills, paydays, reminders, splitting pay | 2, 3 | Sonnet |
 | L | New look on the screens built so far, with the floating bar and motion | 3, 5 | **Opus** |
 | 9 | Cards and installments | 1, 2, 3 | Sonnet |
-| 10 | Utang and paluwagan | 1, 2, 3 | Sonnet |
+| 10 | Loans, both ways | 1, 2, 3 | Sonnet |
 | 11 | Budgets, goals, Home | 2, 3, 5 | **Opus** |
 | M | Mascot and all his animations, made in Blender. Runs alongside the other tasks, finished before 12 | 4, 5 | **Opus** |
 | 12 | Mascot in the app: his art, sizes and lines | 4, 5 | **Opus** |

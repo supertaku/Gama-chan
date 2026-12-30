@@ -228,6 +228,22 @@ class CardsTest {
     }
 
     @Test
+    fun aPurchaseTheDayAfterTheDueDateWasNotDueYesterday() {
+        payVisa("5,000")
+        val dayAfter = date(1, 11)
+        EntryDraft(
+            date = dayAfter.toEpochDay(),
+            amount = "100",
+            accountId = row("Visa").id,
+            categoryId = row("Shopping").id,
+        ).save(store, dayAfter)
+
+        val dates = store.snapshot().reminding(dayAfter).filter { !it.pay }.map { it.due }
+
+        assertEquals(listOf(date(2, 10), date(3, 10)), dates)
+    }
+
+    @Test
     fun tappingTheCardFillsInItsPaymentWhichThenMakesItGo() {
         val book = store.snapshot()
 

@@ -130,7 +130,7 @@ fun Book.cardDraft(due: Due, today: LocalDate): EntryDraft {
  */
 fun Book.payDraft(today: LocalDate): EntryDraft {
     val salary = accounts.find { it.kind == AccountKind.INCOME && it.name.equals("Salary", ignoreCase = true) }
-    val draft = EntryDraft(date = today.toEpochDay(), type = EntryType.INCOME, categoryId = salary?.id, note = "Sweldo")
+    val draft = EntryDraft(date = today.toEpochDay(), type = EntryType.INCOME, categoryId = salary?.id, note = "Salary")
     val choices = draft.accountChoices(accounts)
     val account = choices.singleOrNull()?.id
         ?: guessAccount(EntryType.INCOME, "", salary?.id, null, choices, entries)

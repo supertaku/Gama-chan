@@ -242,20 +242,20 @@ class Component extends DCLogic {
     const budLeft = 7800 - ['Shopping', 'Food', 'Transport', 'Health', 'Fun'].reduce((t, k) => t + used(k), 0);
     const plan = [
       [card('January', p(budLeft) + (budLeft < 0 ? ' over' : ' left'), bud)],
-      [card('Before payday', '−₱7,000', [due(8, 'Bills', 'Electricity', 'Tomorrow', 2100), due(10, 'Family', 'Padala kay Mama', '', 2000), due(12, 'Bills', 'Internet', '', 1500), due(13, 'Bills', 'Water', '', 400), due(14, 'Bills', 'Phone plan', '', 1000)]),
-        card('Payday', '8 days', [due(15, 'Bills', 'Sweldo', 'Counts once you confirm it', 0, { amt: '+₱18,000', tile: '#E2BE6A', tone: '#4A360B' })], { bg: 'var(--hero)', fg: '#FFFFFF' }),
-        card('After payday', '−₱7,500', [due(16, 'Fun', 'Paluwagan', '', 500), due(20, 'Transport', 'BPI card', 'Already held back, not in this total', 1500), due(25, 'Family', 'Ate Liza, utang', '', 1000), due(28, 'Home', 'Rent', '', 6000)])],
+      [card('Before payday', '−₱7,000', [due(8, 'Bills', 'Electricity', 'Tomorrow', 2100), due(10, 'Family', 'Money for Mom', '', 2000), due(12, 'Bills', 'Internet', '', 1500), due(13, 'Bills', 'Water', '', 400), due(14, 'Bills', 'Phone plan', '', 1000)]),
+        card('Payday', '8 days', [due(15, 'Bills', 'Salary', 'Counts once you confirm it', 0, { amt: '+₱18,000', tile: '#E2BE6A', tone: '#4A360B' })], { bg: 'var(--hero)', fg: '#FFFFFF' }),
+        card('After payday', '−₱7,000', [due(20, 'Transport', 'BPI card', 'Already held back, not in this total', 1500), due(25, 'Family', 'Loan from Liza', '', 1000), due(28, 'Home', 'Rent', '', 6000)])],
       [card('Goals', '₱1,000 set aside', [row('Health', 'Emergency fund', '₱9,300 to go, of ₱10,000', 0, { amt: '₱700', bar: '7%' }), row('Fun', 'Boracay', '₱7,700 to go, of ₱8,000', 0, { amt: '₱300', bar: '3.75%' })])],
-      [card('I owe', '₱3,000', [row('Family', 'Ate Liza', 'Next: ₱1,000 on Jan 25', 0, { amt: '₱3,000' })]), card('Owed to me', '₱1,000', [row('Transport', 'Marco', 'Not counted until paid', 0, { amt: '₱1,000' })]), card('Paluwagan', '', [row('Fun', 'Office group', '₱500 each time, next on Jan 16', 0, { amt: '₱1,500 in' })])]
+      [card('I owe', '₱3,000', [row('Family', 'Liza', 'Next: ₱1,000 on Jan 25', 0, { amt: '₱3,000' })]), card('Owed to me', '₱1,000', [row('Transport', 'Marco', 'Not counted until paid', 0, { amt: '₱1,000' })])]
     ][s.seg];
     const cards = [
-      [card('Next due', '', [due(8, 'Bills', 'Electricity', 'Tomorrow', 2100), due(10, 'Family', 'Padala kay Mama', 'In 3 days', 2000), due(12, 'Bills', 'Internet', 'In 5 days', 1500)]), card('Today', neg(226 + extra), today)],
-      [card('Credit card', '', [due(20, 'Transport', 'BPI card', 'Due Jan 20', 0, { amt: '₱1,500 due' })]), card('People', '', [row('Family', 'Ate Liza', 'I owe', 0, { amt: '₱3,000' }), row('Transport', 'Marco', 'Owes me', 0, { amt: '₱1,000' }), row('Fun', 'Office group', 'Paluwagan', 0, { amt: '₱1,500' })])],
+      [card('Next due', '', [due(8, 'Bills', 'Electricity', 'Tomorrow', 2100), due(10, 'Family', 'Money for Mom', 'In 3 days', 2000), due(12, 'Bills', 'Internet', 'In 5 days', 1500)]), card('Today', neg(226 + extra), today)],
+      [card('Credit card', '', [due(20, 'Transport', 'BPI card', 'Due Jan 20', 0, { amt: '₱1,500 due' })]), card('People', '', [row('Family', 'Liza', 'I owe', 0, { amt: '₱3,000' }), row('Transport', 'Marco', 'Owes me', 0, { amt: '₱1,000' })])],
       plan,
       [card('Today', neg(226 + extra), today), card('Yesterday', '−₱640', [row('Food', 'Groceries', 'Food, BPI', 640)]), card('Tuesday, January 5', '−₱214', [row('Transport', 'Grab', 'Transport, GCash', 214)]), card('Monday, January 4', '−₱280', [row('Food', 'Dinner', 'Food, Cash', 280)]), card('Sunday, January 3', '−₱150', [row('Health', 'Vitamins', 'Health, GCash', 150)]), card('Saturday, January 2', '−₱1,370', [row('Shopping', 'Shoes', 'Shopping, BPI', 1250), row('Transport', 'Bus', 'Transport, Cash', 120)])]
     ][s.tab].map((k, i) => ({ ...k, d: 60 + i * 70 + 'ms' }));
     const from = (a) => this.sum(s.added.filter((e) => e.from === a));
-    const own = (short ? 33000 : 39000) - extra, money = (short ? 8000 : 14000) - extra;
+    const own = (short ? 31500 : 37500) - extra, money = (short ? 8000 : 14000) - extra;
     const off = [['Bills before Jan 15', 5000, '#B9A6F2'], ['Family before Jan 15', 2000, '#F4A3B8'], ['Card spending to pay', 1500, '#8FC1EE'], ['Set aside for goals', 1000, '#F0CF7A'], ['Cushion', 500, '#C9D3D0']];
     const parts = [...off.map(([name, v, c], i) => ({ v, c, d: 80 + i * 60 + 'ms' })), { v: Math.max(0, real), c: '#7FE0AE', d: '380ms' }];
     const sums = [{ name: 'Money for spending', t: p(money), c: 'transparent' }, ...off.map(([name, v, c]) => ({ name, t: neg(v), c })), { name: real < 0 ? 'Short' : 'Safe to spend', t: (real < 0 ? '−' : '') + p(real), c: real < 0 ? 'transparent' : '#7FE0AE' }].map((r, i, a) => ({ ...r, w: i === 0 || i === a.length - 1 ? 700 : 500, d: 60 + i * 55 + 'ms' }));
@@ -272,12 +272,12 @@ class Component extends DCLogic {
       open: s.open, toggle: () => this.setState({ open: !s.open }), openRows: s.open ? '1fr' : '0fr', openLabel: s.open ? 'Close' : 'See how', chev: s.open ? 'rotate(180deg)' : 'none',
       ballL: s.open ? 'translate(-15px, 3px) rotate(-60deg)' : 'none', ballR: s.open ? 'translate(15px, 7px) rotate(60deg)' : 'none',
       heroLabel: n < 0 ? 'Until payday' : 'Safe to spend', big: n < 0 ? p(n) + ' short' : p(n), bigSize: n < 0 ? '46px' : '62px',
-      per: n < 0 ? 'until Jan 15' : p(Math.floor(n / 8)) + ' a day until Jan 15', lasts: real < 0 ? 'Sweldo on Jan 15' : 'At your usual pace, lasts until Jan ' + (7 + Math.floor(real / 400)),
+      per: n < 0 ? 'until Jan 15' : p(Math.floor(n / 8)) + ' a day until Jan 15', lasts: real < 0 ? 'Payday on Jan 15' : 'At your usual pace, lasts until Jan ' + (7 + Math.floor(real / 400)),
       days: [1, 2, 3, 4, 5, 6, 7], parts, sums, cards,
       net: p(own - 4500), own: p(own), ownV: own,
       purses: [['Cash', 'For spending', 1850 - from('Cash'), '#2F7345'], ['GCash', 'For spending', 3150 - from('GCash'), '#2B5C8A'], ['BPI', 'For spending', (short ? 3000 : 9000) - from('BPI'), '#8A3B46'], ['MariBank', 'Savings', 22500, '#9A5420']].map(([name, kind, b, c], i) => ({ name, kind, bal: (b < 0 ? '−' : '') + p(b), c, d: 60 + i * 60 + 'ms' })),
-      segX: 'translateX(' + s.seg * 91 + 'px)', segs: ['Budgets', 'Upcoming', 'Goals', 'Utang'].map((name, i) => ({ name, on: s.seg === i, c: s.seg === i ? 'var(--on)' : 'var(--soft)', go: () => this.setState({ seg: i, k: s.k + 1 }) })),
-      addLabel: s.tab === 2 ? ['Add a budget', 'Add a bill or payday', 'Add a goal', 'Add utang or paluwagan'][s.seg] : '',
+      segX: 'translateX(' + s.seg * 91 + 'px)', segs: ['Budgets', 'Upcoming', 'Goals', 'Loans'].map((name, i) => ({ name, on: s.seg === i, c: s.seg === i ? 'var(--on)' : 'var(--soft)', go: () => this.setState({ seg: i, k: s.k + 1 }) })),
+      addLabel: s.tab === 2 ? ['Add a budget', 'Add a bill or payday', 'Add a goal', 'Add a loan'][s.seg] : '',
       spent: p(2880 + extra), week: spend.map((v, i) => ({ n: i + 1, h: Math.max(4, v / top * 88) + 'px', c: i === 6 ? 'var(--main)' : 'var(--tint)' })),
       quick: s.quick, plus: () => this.setState({ quick: !s.quick, snack: false }), plusR: s.quick ? 'rotate(135deg)' : 'none',
       usual: ['Coffee 80', 'Lunch 120', 'Jeep 26'].map((t, i) => ({ t, d: i * 45 + 'ms', go: () => this.check(t) })),

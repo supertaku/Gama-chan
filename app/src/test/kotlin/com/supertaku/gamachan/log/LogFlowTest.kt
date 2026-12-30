@@ -404,7 +404,7 @@ class LogFlowTest {
 
         assertEquals(1, added().size)
         barText("lent Ben 500")
-        test.node("log_notice").assertTextEquals("Not saved: utang comes in a later update.")
+        test.node("log_notice").assertTextEquals("Not saved: loans come in a later update.")
         // Undo takes back the saved entry only.
         test.click("undo")
         compose.waitUntil(10_000) { added().isEmpty() }
