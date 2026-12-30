@@ -630,4 +630,19 @@
     <string name="widget_label">Add entry</string>
     <string name="widget_add">+ Add entry</string>
     <string name="widget_description">A button that opens Gama-chan ready for typing. It shows no amounts.</string>
+
+    <!-- The camera button at the log bar, for a screen reader, and its two choices. -->
+    <string name="receipt_add">Read a receipt</string>
+    <string name="receipt_take_photo">Take a photo</string>
+    <string name="receipt_choose">Choose a picture</string>
+    <string name="receipt_reading">Reading…</string>
+    <string name="receipt_reading_note">The picture stays on this phone.</string>
+    <string name="receipt_no_camera">This phone has no camera app to take the photo with. You can choose a picture instead.</string>
+    <string name="receipt_no_picker">This phone has no way to choose a picture.</string>
+    <string name="receipt_unreadable">That picture could not be read. Type the entry here, or try a clearer photo.</string>
+    <string name="receipt_read_note">Read from a photo. Check it before you save.</string>
+    <string name="receipt_no_date">No date was found, so it is set to today.</string>
+    <string name="receipt_fee">Includes a fee of %1$s.</string>
+    <string name="receipt_which_date">Which date?</string>
+    <string name="needed_date">date</string>
 </resources>

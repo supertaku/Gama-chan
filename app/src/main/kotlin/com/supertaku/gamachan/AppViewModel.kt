@@ -39,6 +39,8 @@ import com.supertaku.gamachan.plan.payDraft
 import com.supertaku.gamachan.plan.payingDraft
 import com.supertaku.gamachan.plan.startSplit
 import com.supertaku.gamachan.plan.toPlannedDraft
+import com.supertaku.gamachan.receipt.ReadPicture
+import com.supertaku.gamachan.receipt.receiptCard
 import com.supertaku.gamachan.settings.saveCushion
 import com.supertaku.gamachan.settings.savePayday
 import com.supertaku.gamachan.setup.parseCentavos
@@ -152,11 +154,14 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         show(null)
     }
 
+    // A card read from a photo came from no typing, so what is in the log bar is not part of it.
+    private fun Form.Confirm.fromPhoto(): Boolean = cards.any { it.photo != null }
+
     /** Closing the confirm card throws away what was typed: the screen has asked first. */
     fun close() {
         if (busy) return
         val open = form
-        if (open is Form.Confirm) keep(Typed())
+        if (open is Form.Confirm && !open.fromPhoto()) keep(Typed())
         show(open?.under)
         // The pay was saved before the split was asked about, so it can still be taken back.
         if (open is Form.Split) offerUndo(open.saved())
@@ -184,6 +189,21 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         // The first card with something missing starts open.
         val incomplete = result.cards.indexOfFirst { it.missing(book.accounts).isNotEmpty() }
         show(Form.Confirm(result.cards, incomplete.takeIf { it >= 0 }))
+    }
+
+    /**
+     * The confirm card for what was read from a photo of a receipt, or the empty form when nothing could be
+     * read. Nothing is saved until Save.
+     */
+    fun openReceipt(read: ReadPicture, today: LocalDate = LocalDate.now()) {
+        val book = book.value ?: return
+        val receipt = read.receipt
+        if (receipt == null) {
+            show(Form.Entry(EntryDraft(date = today.toEpochDay()), photoFailed = true))
+            return
+        }
+        val card = receiptCard(receipt, book.accounts, book.entries, today)
+        show(Form.Confirm(listOf(card), open = 0.takeIf { card.missing(book.accounts).isNotEmpty() }))
     }
 
     /** The confirm card for a usual entry. Nothing is saved without it. */
@@ -278,7 +298,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             is Form.Account -> write { open.details.save(it) }
             is Form.Confirm -> write(
                 done = { confirmed: Confirmed ->
-                    keep(Typed())
+                    if (!open.fromPhoto()) keep(Typed())
                     // With a split to follow, Undo waits until that is done.
                     if (confirmed.split == null) offerUndo(confirmed.changes)
                 },

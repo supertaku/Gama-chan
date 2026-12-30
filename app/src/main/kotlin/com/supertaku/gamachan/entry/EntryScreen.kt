@@ -37,6 +37,7 @@ import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.engine.SystemAccounts
 import com.supertaku.gamachan.goals.goalsIn
+import com.supertaku.gamachan.receipt.PhotoNote
 import com.supertaku.gamachan.ui.CategoryChoice
 import com.supertaku.gamachan.ui.Choice
 import com.supertaku.gamachan.ui.FieldLabel
@@ -59,6 +60,8 @@ fun EntryScreen(
     onClose: () -> Unit,
     /** Something was changed, so closing asks first. */
     unsaved: Boolean,
+    /** A picture of a receipt could not be read, so the form is empty. */
+    photoFailed: Boolean = false,
 ) {
     FormScreen(
         title = stringResource(
@@ -75,6 +78,7 @@ fun EntryScreen(
         onSave = onSave,
         unsaved = unsaved,
     ) {
+        if (photoFailed) PhotoNote(stringResource(R.string.receipt_unreadable), "photo_failed")
         EntryFields(draft, book, onChange, installments = true)
 
         val id = draft.id

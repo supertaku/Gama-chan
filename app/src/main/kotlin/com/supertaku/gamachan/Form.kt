@@ -20,8 +20,11 @@ sealed interface Form : Serializable {
     /** What closing it goes back to: the form it was opened from, or null for the tabs. */
     val under: Form? get() = null
 
-    /** [start] is the form as it was opened, so that closing knows whether anything was changed. */
-    data class Entry(val draft: EntryDraft, val start: EntryDraft = draft) : Form
+    /**
+     * [start] is the form as it was opened, so that closing knows whether anything was changed. [photoFailed]
+     * is when it was opened because a picture of a receipt could not be read, which it says.
+     */
+    data class Entry(val draft: EntryDraft, val start: EntryDraft = draft, val photoFailed: Boolean = false) : Form
 
     /**
      * The confirm card for what was typed in the log bar, or for a usual entry. [open] is the card whose

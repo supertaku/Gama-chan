@@ -16,6 +16,12 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
+
+        // The text reader brings native code. Only the phones and the emulator of this project need it,
+        // and leaving out the other kinds keeps the app small.
+        ndk {
+            abiFilters += listOf("arm64-v8a", "x86_64")
+        }
     }
 
     buildFeatures {
@@ -54,6 +60,8 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
     implementation(libs.activity.compose)
+    // Reads receipts on the phone. AndroidManifest.xml takes out its internet permission and usage reports.
+    implementation(libs.mlkit.text.recognition)
 
     debugImplementation(libs.compose.ui.test.manifest)
 

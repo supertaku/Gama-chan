@@ -17,8 +17,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SuggestionChip
@@ -76,7 +79,8 @@ private val ButtonShape = RoundedCornerShape(16.dp)
 
 /**
  * "Log anything": type an entry and send it to the confirm card. The button on the left opens the full
- * form, for picking instead of typing. Enter starts a new line, for another entry.
+ * form, for picking instead of typing, and the camera fills one from a receipt. Enter starts a new line, for
+ * another entry.
  *
  * A row above the bar shows the words that were understood, each to be tapped to make it plain text, or
  * with nothing typed the usual entries. The words are highlighted in the field too.
@@ -94,6 +98,8 @@ fun LogBar(
     /** The widget was pressed: take the cursor and bring the keyboard up. */
     ready: Boolean = false,
     onReady: () -> Unit = {},
+    onTakePhoto: () -> Unit = {},
+    onChoosePicture: () -> Unit = {},
 ) {
     val typingField = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -214,6 +220,7 @@ fun LogBar(
                     ) { field() }
                 },
             )
+            ReceiptButton(onOpen = { focus.clearFocus() }, onTakePhoto, onChoosePicture)
             val ready = book != null && typed.text.isNotBlank()
             FilledIconButton(
                 onClick = {
@@ -232,6 +239,48 @@ fun LogBar(
                     description = stringResource(R.string.log_send),
                 )
             }
+        }
+    }
+}
+
+/** The camera, which asks where the picture of the receipt is to come from. */
+@Composable
+private fun ReceiptButton(onOpen: () -> Unit, onTakePhoto: () -> Unit, onChoosePicture: () -> Unit) {
+    var offering by remember { mutableStateOf(false) }
+    Box {
+        val touch = remember { MutableInteractionSource() }
+        IconButton(
+            onClick = {
+                onOpen()
+                offering = true
+            },
+            modifier = Modifier.size(48.dp).testTag("log_camera"),
+            interactionSource = touch,
+        ) {
+            LiveIcon(
+                LiveIcons.Camera,
+                playedByPress(touch),
+                MaterialTheme.colorScheme.onSurfaceVariant,
+                description = stringResource(R.string.receipt_add),
+            )
+        }
+        DropdownMenu(expanded = offering, onDismissRequest = { offering = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.receipt_take_photo)) },
+                onClick = {
+                    offering = false
+                    onTakePhoto()
+                },
+                modifier = Modifier.testTag("take_photo"),
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.receipt_choose)) },
+                onClick = {
+                    offering = false
+                    onChoosePicture()
+                },
+                modifier = Modifier.testTag("choose_picture"),
+            )
         }
     }
 }

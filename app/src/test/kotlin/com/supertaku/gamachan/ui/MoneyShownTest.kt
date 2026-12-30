@@ -39,6 +39,8 @@ class MoneyShownTest {
                 "entry/InstallmentFields.kt" to 3,
                 "log/ConfirmScreen.kt" to 3,
                 "plan/PlanForms.kt" to 3,
+                // The fee on a photo's card, which is part of the amount still being checked.
+                "receipt/PhotoNotes.kt" to 1,
                 "ui/Money.kt" to 2,
             ),
             uses("""\bformatTypedPesos\b"""),
@@ -56,6 +58,7 @@ class MoneyShownTest {
                 "log/ConfirmScreen.kt" to 1,
                 "log/LogCard.kt" to 2,
                 "plan/Drafts.kt" to 5,
+                "receipt/ReceiptCard.kt" to 4,
                 "settings/SettingsDrafts.kt" to 1,
                 "ui/Money.kt" to 2,
             ),
@@ -65,9 +68,9 @@ class MoneyShownTest {
 
     @Test
     fun noScreenWritesMoneyByItself() {
-        // The two readers of typed text take the sign off; they write nothing.
+        // The readers of typed text and of receipts take the sign off; they write nothing.
         assertEquals(
-            setOf("log/LineReader.kt", "setup/SetupDraft.kt", "ui/Money.kt"),
+            setOf("log/LineReader.kt", "receipt/Understand.kt", "setup/SetupDraft.kt", "ui/Money.kt"),
             files("""₱|\\u20B1"""),
         )
         assertEquals(setOf("ui/Money.kt"), files("""NumberFormat|DecimalFormat|%,d|%\.2f|/ 100\b"""))

@@ -6,6 +6,8 @@ composeBom = "2026.09.00"
 activity = "1.13.1"
 room = "2.8.5"
 ksp = "2.3.16"
+# The text reader with its model inside the app. The Play Services one downloads its model.
+mlkitText = "16.0.1"
 junit = "4.13.2"
 robolectric = "4.18.1"
 
@@ -19,6 +21,7 @@ compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
 compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
 room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
+mlkit-text-recognition = { module = "com.google.mlkit:text-recognition", version.ref = "mlkitText" }
 junit = { module = "junit:junit", version.ref = "junit" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 

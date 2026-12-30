@@ -29,6 +29,8 @@ import com.supertaku.gamachan.entry.EntryType
 import com.supertaku.gamachan.entry.accountLabel
 import com.supertaku.gamachan.plan.Confirms
 import com.supertaku.gamachan.plan.offers
+import com.supertaku.gamachan.receipt.PhotoNotes
+import com.supertaku.gamachan.receipt.pickDate
 import com.supertaku.gamachan.setup.parseCentavos
 import com.supertaku.gamachan.ui.FieldLabel
 import com.supertaku.gamachan.ui.FloatingCard
@@ -62,6 +64,7 @@ fun ConfirmScreen(
                 Missing.ACCOUNT -> R.string.needed_account
                 Missing.DESTINATION -> R.string.needed_destination
                 Missing.CATEGORY -> R.string.needed_category
+                Missing.DATE -> R.string.needed_date
             },
         )
     }
@@ -89,6 +92,7 @@ fun ConfirmScreen(
             key(index) {
                 FloatingCard(Modifier.testTag("card_$index"), spacing = 10.dp) {
                     val open = form.open == index
+                    PhotoNotes(card, book.accounts, onDate = { replace(index, card.pickDate(it)) })
                     if (open) {
                         OpenCard(card, book, onChange = { replace(index, it) })
                     } else {
@@ -256,7 +260,9 @@ private fun Summary(card: LogCard, accounts: List<AccountRow>, tag: String) {
     if (draft.categoryChoices(accounts).isNotEmpty()) {
         Line(R.string.field_category, name(draft.categoryId), "${tag}category", suggested = card.categorySuggested)
     }
-    Line(R.string.field_date, date(draft), "${tag}date")
+    // While a photo's date could be either of two, neither is shown as the answer.
+    val day = date(draft).takeUnless { card.photo?.dateOpen == true }
+    Line(R.string.field_date, day, "${tag}date")
     Line(R.string.note, draft.note.ifBlank { stringResource(R.string.note_none) }, "${tag}note")
 }
 

@@ -10,6 +10,8 @@ import com.supertaku.gamachan.entry.EntryType
 import com.supertaku.gamachan.entry.countedAlready
 import com.supertaku.gamachan.loans.leftOn
 import com.supertaku.gamachan.plan.Confirms
+import com.supertaku.gamachan.receipt.PhotoRead
+import com.supertaku.gamachan.receipt.afterChange
 import com.supertaku.gamachan.ui.plainAmount
 import java.io.Serializable
 import java.time.LocalDate
@@ -35,13 +37,18 @@ data class LogCard(
     val confirms: Confirms? = null,
     /** The line said paid or received, and it is offered as a repayment or a collection: the card says so. */
     val typeSuggested: Boolean = false,
+    /** Set when the card was filled in from a photo of a receipt. */
+    val photo: PhotoRead? = null,
 ) : Serializable
 
 /** What a typed text turns into. */
 data class LogResult(val cards: List<LogCard>)
 
-/** What must still be chosen before the entry can be saved. [DIRECTION] is what happened with a loan. */
-enum class Missing { DIRECTION, AMOUNT, PERSON, ACCOUNT, DESTINATION, CATEGORY }
+/**
+ * What must still be chosen before the entry can be saved. [DIRECTION] is what happened with a loan, and
+ * [DATE] which of two days a photo's date means.
+ */
+enum class Missing { DIRECTION, AMOUNT, PERSON, ACCOUNT, DESTINATION, CATEGORY, DATE }
 
 private const val NOTE_LIMIT = 100
 
@@ -225,7 +232,7 @@ private fun comesFromCard(card: NamedAccount, named: List<NamedAccount>): Boolea
 }
 
 /** Fills an empty category and account from past entries or the only choice, and marks them as guesses. */
-private fun LogCard.guessed(
+internal fun LogCard.guessed(
     accounts: List<AccountRow>,
     entries: List<Entry>,
     account: Boolean = true,
@@ -261,7 +268,10 @@ private fun LogCard.guessed(
  * The card after the owner changed something. A guess made for another type or another destination is
  * made again, and whatever the owner has not chosen may then be guessed.
  */
-fun LogCard.changed(next: EntryDraft, accounts: List<AccountRow>, entries: List<Entry>): LogCard {
+fun LogCard.changed(next: EntryDraft, accounts: List<AccountRow>, entries: List<Entry>): LogCard =
+    guessedAgain(next, accounts, entries).afterChange(this, accounts)
+
+private fun LogCard.guessedAgain(next: EntryDraft, accounts: List<AccountRow>, entries: List<Entry>): LogCard {
     val card = copy(
         draft = next,
         accountSuggested = accountSuggested && next.accountId == draft.accountId,
@@ -311,6 +321,7 @@ fun LogCard.missing(accounts: List<AccountRow>): List<Missing> = buildList {
         add(Missing.DESTINATION)
     }
     if (draft.categoryChoices(accounts).isNotEmpty() && draft.categoryId == null) add(Missing.CATEGORY)
+    if (photo?.dateOpen == true) add(Missing.DATE)
 }
 
 /**

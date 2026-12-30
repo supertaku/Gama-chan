@@ -6,10 +6,13 @@ import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
+import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
+import androidx.activity.result.contract.ActivityResultContracts.TakePicture
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.LaunchedEffect
@@ -38,6 +41,9 @@ import java.time.LocalDate
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 
+// Saved over a restart of the app: whether the camera app still owes a photo. Nothing of the photo itself.
+private const val AWAITING_PHOTO = "awaiting_photo"
+
 class MainActivity : ComponentActivity() {
     private val app get() = application as GamachanApplication
 
@@ -47,6 +53,11 @@ class MainActivity : ComponentActivity() {
     private val saveBackup = saver(FileKind.BACKUP)
     private val saveCsv = saver(FileKind.CSV)
     private val saveJson = saver(FileKind.JSON)
+
+    // The phone's camera app and Android's photo picker, for a receipt. Neither needs a permission.
+    // Registered here for the same reason as the file picker.
+    private val takePhoto = registerForActivityResult(TakePicture()) { app.receipts.photoTaken(it) }
+    private val choosePicture = registerForActivityResult(PickVisualMedia()) { app.receipts.chosen(it) }
 
     // The phone's screen lock on a screen of its own, for when its fingerprint question cannot be shown.
     private val confirmLock = registerForActivityResult(StartActivityForResult()) {
@@ -63,6 +74,7 @@ class MainActivity : ComponentActivity() {
         // No password typed here is offered to a password manager.
         window.decorView.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
         app.lock.look(this)
+        app.receipts.start(photoExpected = savedInstanceState?.getBoolean(AWAITING_PHOTO) == true)
         setContent {
             GamachanTheme {
                 // Kept here, above the loading step, so it is restored at once after a rotation.
@@ -118,11 +130,21 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                     else -> screens.SaveableStateProvider("app-$restores") {
-                        GamachanApp(onLock = ::setLock, lockPaused = open.appLock && !lock.phoneSecured)
+                        GamachanApp(
+                            onLock = ::setLock,
+                            lockPaused = open.appLock && !lock.phoneSecured,
+                            onTakePhoto = ::takeReceiptPhoto,
+                            onChoosePicture = ::chooseReceiptPicture,
+                        )
                     }
                 }
             }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(AWAITING_PHOTO, app.receipts.awaitingPhoto)
     }
 
     override fun onStart() {
@@ -164,6 +186,22 @@ class MainActivity : ComponentActivity() {
 
     // Backup files have no kind that Android knows, so every file is shown.
     private fun chooseOpen() = pick(openBackup, arrayOf("*/*"))
+
+    private fun takeReceiptPhoto() {
+        try {
+            takePhoto.launch(app.receipts.newPhoto())
+        } catch (e: ActivityNotFoundException) {
+            app.receipts.noCamera()
+        }
+    }
+
+    private fun chooseReceiptPicture() {
+        try {
+            choosePicture.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
+        } catch (e: ActivityNotFoundException) {
+            app.receipts.noPicker()
+        }
+    }
 
     private fun <T> pick(launcher: ActivityResultLauncher<T>, input: T) {
         try {

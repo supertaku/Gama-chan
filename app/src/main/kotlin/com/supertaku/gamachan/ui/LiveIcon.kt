@@ -134,6 +134,14 @@ object LiveIcons {
         LiveIcon { progress, tint -> translate(top = -3f * swing(progress)) { line(arrow, tint) } }
     }
 
+    /** The lens closes a little and opens again. */
+    val Camera = path("M4 8h3.5L9 5.5h6L16.5 8H20v11H4z").let { body ->
+        LiveIcon { progress, tint ->
+            line(body, tint)
+            drawCircle(tint, 3.4f - 1.4f * swing(progress), Offset(12f, 13f), style = LINE)
+        }
+    }
+
     /** The two knobs swell a little. */
     val Settings = path("M4 7h9M17 7h3M4 17h3M11 17h9").let { lines ->
         LiveIcon { progress, tint ->

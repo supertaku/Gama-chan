@@ -92,6 +92,7 @@ import com.supertaku.gamachan.plan.PlanScreen
 import com.supertaku.gamachan.plan.PlanSection
 import com.supertaku.gamachan.plan.PlannedScreen
 import com.supertaku.gamachan.plan.SplitScreen
+import com.supertaku.gamachan.receipt.ReceiptDialogs
 import com.supertaku.gamachan.remind.Reminders
 import com.supertaku.gamachan.settings.CategoriesScreen
 import com.supertaku.gamachan.settings.CategoryScreen
@@ -126,6 +127,10 @@ fun GamachanApp(
     onLock: (Boolean) -> Unit = {},
     /** The lock is on, but the phone has no screen lock to ask with. */
     lockPaused: Boolean = false,
+    /** Opens the phone's camera app for a receipt. */
+    onTakePhoto: () -> Unit = {},
+    /** Opens Android's photo picker for a picture of one. */
+    onChoosePicture: () -> Unit = {},
 ) {
     val activity = LocalActivity.current as ComponentActivity
     val model = remember(activity) { ViewModelProvider(activity)[AppViewModel::class.java] }
@@ -183,6 +188,16 @@ fun GamachanApp(
         model.open(if (draft == null) Form.View(entry.transaction.id) else Form.Entry(draft))
     }
 
+    // A picture that has been read opens its form, once nothing else is open over the tabs.
+    val read = app.receipts.done
+    LaunchedEffect(read, book != null, model.form == null) {
+        if (read != null && book != null && model.form == null) {
+            model.openReceipt(read)
+            app.receipts.opened()
+        }
+    }
+    ReceiptDialogs(app.receipts)
+
     when (val form = model.form) {
         null -> Tabs(
             selected,
@@ -203,6 +218,8 @@ fun GamachanApp(
                     onForm = { model.open(Form.Entry(EntryDraft(date = LocalDate.now().toEpochDay()))) },
                     ready = typing,
                     onReady = { typing = false },
+                    onTakePhoto = onTakePhoto,
+                    onChoosePicture = onChoosePicture,
                 )
             },
         ) { modifier, bottom ->
@@ -291,6 +308,7 @@ fun GamachanApp(
                 onDelete = model::delete,
                 onClose = model::close,
                 unsaved = form.draft != form.start,
+                photoFailed = form.photoFailed,
             )
         }
         is Form.Confirm -> book?.let {

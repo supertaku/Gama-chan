@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- No INTERNET permission: everything stays on the phone. -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<!-- No INTERNET permission: everything stays on the phone. ManifestTest keeps the list of permissions short. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- For reminders of bills and paydays, and to set them again after a restart. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -8,6 +9,14 @@
 
     <!-- For the app lock. Android grants it without asking. -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+
+    <!-- The receipt text reader's library would add these. Taken out, so the app cannot reach the internet. -->
+    <uses-permission
+        android:name="android.permission.INTERNET"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.ACCESS_NETWORK_STATE"
+        tools:node="remove" />
 
     <application
         android:name=".GamachanApplication"
@@ -17,6 +26,19 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.Gamachan">
+        <!-- The library also reports how it is used, through Google's data transport. It looks for where to
+             send a report in the first service below, and with none it neither queues nor sends one. The other
+             two are what would send a queued report later. -->
+        <service
+            android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
+            tools:node="remove" />
+        <service
+            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService"
+            tools:node="remove" />
+        <receiver
+            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver"
+            tools:node="remove" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -46,6 +68,17 @@
             android:noHistory="true"
             android:taskAffinity=""
             android:theme="@android:style/Theme.NoDisplay" />
+
+        <!-- Lets the phone's camera app write the photo of a receipt into one private folder of the cache. -->
+        <provider
+            android:name=".receipt.CameraFileProvider"
+            android:authorities="${applicationId}.camera"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/camera_paths" />
+        </provider>
 
         <receiver
             android:name=".remind.ReminderReceiver"
