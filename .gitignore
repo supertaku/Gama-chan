@@ -1,0 +1,24 @@
+# Copyrighted reference screenshots: keep on this computer only
+research/reference/
+
+# Android / Gradle
+.gradle/
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+local.properties
+*.apk
+*.aab
+
+# Signing keys and secrets
+*.jks
+*.keystore
+keystore.properties
+
+# IDE / OS
+.idea/
+.kotlin/
+*.iml
+.DS_Store
+Thumbs.db

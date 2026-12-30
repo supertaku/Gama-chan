@@ -1,0 +1,151 @@
+# Gama-chan version 1 spec
+
+Private Android budget tracker. Kotlin, Jetpack Compose, Room, Android 10+ (API 29). No internet permission, no accounts, no AI models. Agreed choices are in [DECISIONS.md](DECISIONS.md).
+
+## 1. Money engine
+
+A plain Kotlin module with no Android code, fully unit tested.
+
+- Money is a `Long` in centavos. Never use decimals.
+- Every transaction has two or more **postings** that add up to zero. A posting moves an amount on one ledger account.
+- Ledger account kinds: cash, bank, e-wallet, credit card, person owes me, I owe person, paluwagan, income category, expense category, correction, opening balance.
+- **Net worth** = everything owned minus everything owed.
+- **Invariant, tested after every operation:** change in net worth = income - expenses +/- corrections + opening balances.
+- Editing or deleting a transaction replaces or removes all of its postings together.
+
+| Event | Effect |
+|---|---|
+| Expense from cash, bank or e-wallet | Account down, category up |
+| Transfer | One account down, the other up; spending 0 |
+| Transfer or cash-in fee | Separate expense |
+| Card purchase | Card debt up, category up, on purchase date |
+| Card payment | Bank down, card debt down; spending 0 |
+| Card interest or fee | Card debt up, expense up |
+| Installment purchase | Full debt and full expense today; the budget view spreads it monthly |
+| Refund | Reduces the original category; returns to the account or lowers card debt |
+| Borrow | Cash up, "I owe" up; not income |
+| Repay | Cash down, "I owe" down; any extra is an interest expense |
+| Lend | Cash down, "owes me" up; not spending |
+| Collect | Cash up, "owes me" down; not income |
+| Give up on a loan | "Owes me" down, expense up |
+| Card purchase for someone else | Card debt up, "owes me" up; not my spending |
+| Paluwagan contribution or payout | Moves the paluwagan account only; it may go negative (I owe the group) |
+| Balance correction | Visible, dated entry. Missing money is "untracked spending"; extra is "correction", not income |
+| Opening balance | Not income or spending |
+| Planned item | No postings until confirmed |
+
+**Two views, always labelled.** Net worth uses the full installment. Budgets and Statistics use the monthly share. Odd centavos go to the last month.
+
+## 2. Payday and safe to spend
+
+**Payday:** 15th and 30th by default; monthly, weekly and irregular also supported. In a month without that date, use its last day. Saturday or Sunday moves to the Friday before. The user can edit any single payday. A payday counts only once the user confirms the money arrived.
+
+**Safe to spend** =
+
+- total of accounts marked "for spending"
+- minus bills, family support, debt repayments and paluwagan contributions that are overdue or due before next payday
+- minus card debt from normal purchases, in full, right away
+- minus installment shares overdue or due before next payday
+- minus money set aside in goals, plus any goal amount planned before next payday
+- minus a cushion (default P500)
+
+Not counted: income not yet received, and money people owe me. Count each commitment once; a bill already charged to a card is only card debt.
+
+Per day = safe to spend / days from today up to the day before payday. If negative, show "P___ short until the 15th", never a negative daily amount.
+
+> 14,000 - 5,000 bills - 2,000 family - 1,500 card - 1,000 goals - 500 cushion = 4,000. Eight days left: 500 a day.
+
+**Usual daily spending** = last 28 days of flexible spending, leaving out the single highest day, divided by the days left (27, or fewer when there are under 28 days of records). Days with no spending count. Flexible means not a bill, family support, debt, installment or goal.
+
+**"Lasts until"** = today + safe to spend / usual daily spending. Hidden until there are 14 days of records.
+
+## 3. Screens
+
+| Tab | Content, top to bottom |
+|---|---|
+| Home | Frog and one line, safe to spend with per-day amount, "lasts until", next 3 dues, today's entries |
+| Accounts | Net worth, then cash, bank, e-wallet, cards. Cards show amount due first, not credit left |
+| Plan | Budgets, Upcoming, Goals, Utang |
+| History | Search, filters, entries by day; Statistics opens from here |
+
+- First run asks only for account balances and payday. Everything else is offered later.
+- No screen shows more than one mascot message.
+- A plus or minus sign always accompanies colour for money in and out.
+
+**Log anything bar.** Rules only, then always a card to confirm.
+
+- Amounts: `250`, `1,250.50`, `P250`, `30k`, `1.5k`. "80 coffee" and "coffee 80" both work. "7-eleven 85" is 85.
+- Dates: today, yesterday, kahapon, kanina, weekday names, "Sep 5".
+- Actions: spent; salary/sweldo/received; transfer/lipat; paid/bayad; lent/pahiram; borrowed/umutang.
+- Accounts match by the longest name first, so "MariBank Credit" never becomes "MariBank".
+- Several entries: one per line or separated by `;`.
+- Account not mentioned: suggest the one usually used for that item, otherwise require a choice. Never silently use the last one.
+- Category guess: count words from past confirmed entries; fall back to a small starter list.
+
+**Sweldo Day.** After confirming pay: bills, family, savings, spending. Remembers the last split.
+
+**Weekly coin count.** Type the cash you hold. A difference becomes a visible correction.
+
+**After missed days.** One screen to retype balances, then continue. No backfilling and no guilt.
+
+## 4. Gama-chan
+
+Original art: round dark green cloth pouch, ringed eyes, silver clasp mouth, small feet, blank stitched label. Drawn in code so his size can change smoothly.
+
+**Size** = safe to spend / (usual daily spending x days to payday). 100% or more: round. 50-99%: normal. Below 50%: slim. Normal shape for the first 14 days. At most one size step a day. Tap for the reason.
+
+**Mood** is separate and reacts to logging and checking, never to being poor.
+
+**Quiet mode:** if safe to spend stays below zero for two paydays, no jokes. Show a calm list: food, shelter, utilities, medicine, work transport.
+
+| Moment | Example line |
+|---|---|
+| One Food, Shopping or Fun entry at least 3x the usual | "Aray ko poo! P2,400 sa Shopping. P310 a day pa rin tayo hanggang 15." |
+| Comfortable | "Busog ako! P500 a day tayo hanggang 15." |
+| Tight | "Dahan-dahan muna. P120 a day hanggang 15." |
+| Bill due soon | "May 3 bills bago mag-Friday. Tingnan natin?" |
+| Payday | "Sweldo Day! Hatiin na natin?" |
+| Loan repaid or refund | "Kaeru! Bumalik ang P1,000." |
+| Back after a gap | "Welcome back! I-type lang ang balances, tuloy tayo." |
+| Entry logged | "Noted. P180 na lang sa Food budget today." |
+
+"Aray ko poo!" is said only for that one moment, always with the amount and what is left per day. Never when he is poked, for Family, Health, Bills or debt, or in quiet mode. Jokes can be muted.
+
+## 5. Look
+
+Pine #0B5C43, paper #F6F8F5, frog green #2F8449, brick #B3402E for over budget, silver clasp. Dark mode: #6FCF9B on #0E1512. Gold is decoration only. Large plain numbers, few cards, text at least 12sp, touch targets at least 48dp.
+
+Test phone: POCO F9 Pro (6.59 inch, 1156 x 2510, HyperOS 3 on Android 16). Keep the log bar and tabs in thumb reach. HyperOS may stop background work, so task 8 must test reminders with the app closed and after a restart, and explain the autostart setting if it is needed.
+
+## 6. Safety
+
+- Fingerprint or phone PIN lock. Hide-amounts button. Blank preview in recent apps.
+- Android automatic backup off.
+- Backup: one file encrypted with a password, saved where the user chooses. Reminder when older than 7 days. Restore checks the file before replacing anything. A forgotten password cannot be recovered; say so.
+- Export CSV and JSON.
+- Never ask for card numbers, PINs or CVVs.
+- Quick-add widget shows no amounts.
+
+## 7. Tasks
+
+One fresh session and one commit each. Read only the sections listed. Every task ends with passing tests.
+
+| # | Task | Sections | Model |
+|---|---|---|---|
+| 1 | Project setup, theme, four empty tabs | 3, 5 | Sonnet |
+| 2 | Money engine with tests for every row in section 1 | 1 | Sonnet |
+| 3 | Payday, safe to spend, usual spending, with tests | 1, 2 | Sonnet |
+| 4 | **Review of tasks 2 and 3** | 1, 2 | **Opus** |
+| 5 | Room database and first-run setup | 1, 3 | Sonnet |
+| 6 | Accounts, entry form, History | 1, 3 | Sonnet |
+| 7 | Log anything bar, confirm card, category guess | 3 | Sonnet |
+| 8 | Bills, paydays, reminders, Sweldo Day | 2, 3 | Sonnet |
+| 9 | Cards and installments | 1, 2, 3 | Sonnet |
+| 10 | Utang and paluwagan | 1, 2, 3 | Sonnet |
+| 11 | Budgets, goals, Home | 2, 3 | Sonnet |
+| 12 | Frog art, sizes and lines | 4, 5 | Sonnet |
+| 13 | Statistics, coin count, return after a gap | 1, 3 | Sonnet |
+| 14 | Lock, hidden amounts, backup, export, widget | 6 | Sonnet |
+| 15 | Install on phone, fix what real use shows | all | Sonnet |
+
+Before task 1: Android Studio installed and its first-run setup finished.

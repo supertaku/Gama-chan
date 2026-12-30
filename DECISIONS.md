@@ -1,0 +1,49 @@
+# Gama-chan decisions
+
+Short record of what is agreed. Background: [findings](research/findings.md), [expert review](research/expert-review.md).
+
+## Round 1 (agreed 30 December 2026)
+
+1. **Audience:** private app for the owner's phone. The frog pouch is our own original drawing. A public release would need a new name.
+2. **Build order:** small correct core first, used for two paydays, then "later" features one at a time. Not a full Tarsi copy up front.
+3. **Main number:** Home leads with *safe to spend until payday*, not net worth.
+4. **Local:** no internet permission, Android automatic backup off, owner-saved locked backup file.
+5. **No AI models.** Word-counting for category guesses is allowed. The receipt text reader (ML Kit) is undecided.
+6. **Stack:** Kotlin with Jetpack Compose, Android only.
+7. **Must support:** paydays on the 15th and 30th, credit cards, installments, utang, paluwagan and family support.
+8. **Colour:** deep pine #0B5C43 on warm paper #F6F8F5, silver clasp details.
+
+### Version 1
+
+- Log expense, income, transfer; one-line typed entry with a confirm card
+- Accounts: cash, bank, e-wallet, credit card
+- About 8 budgets
+- Bills, paydays, reminders
+- Credit cards, installments, utang both ways
+- Savings goals
+- One statistics screen
+- App lock, hidden amounts, backup, CSV/JSON export
+
+### Later
+
+Photos, subcategories, tags, bill splitting, long forecast, "can I afford it?", streaks, outfits, recap, typed-in investments, more widgets, statements.
+
+### Removed
+
+Live prices, multiple currencies, multiple profiles, tax/invoice/warranty/shopping tools, Coach lessons, separate notes, automatic savings interest, all cloud features.
+
+## Round 2 (agreed 30 December 2026)
+
+1. **Frog size** shows whether money lasts until payday, not the balance. Never sick or starving; tap for the reason.
+2. **Voice:** short, warm Taglish, mutable. No jokes about debt, padala or medical costs. "Aray ko poo!" is said only when one Food, Shopping or Fun entry is at least 3x the usual, never when he is poked.
+3. **Installments:** monthly share in the budget, full unpaid amount under debt.
+4. **Periods:** budgets reset monthly; safe to spend runs payday to payday. Weekend payday moves to the Friday before.
+5. **Tabs:** Home, Accounts, Plan, History, with a "Log anything" bar on all of them.
+6. **Categories:** Food, Transport, Bills, Home, Family, Health, Shopping, Fun. Editable.
+7. **Missed days:** retype balances; the difference becomes "untracked spending".
+8. **Extra ideas in version 1:** Sweldo Day, "Lasts until", weekly coin count.
+9. **Android 10 and newer.** Test phone: POCO F9 Pro, HyperOS 3 on Android 16, 6.59 inch, 1156 x 2510.
+
+## Working style
+
+Sonnet 5.6 by default. Opus 5.6 only for the money engine design and its review.
