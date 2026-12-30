@@ -124,7 +124,7 @@
     <string name="detail_interest">interest %1$s</string>
     <string name="detail_ended">ended %1$s</string>
     <string name="detail_owed">owed</string>
-    <string name="log_hint">Log anything: coffee 80</string>
+    <string name="log_label">Log anything</string>
     <string name="log_send">Check this entry</string>
     <string name="log_form">Open the full form</string>
     <string name="log_utang">Utang comes in a later update. Nothing was saved.</string>

@@ -30,9 +30,10 @@ data class PlannedDraft(
     val accountId: Long? = null,
     val categoryId: Long? = null,
     val cardId: Long? = null,
-    /** The saved first date and the date it was opened with, so that an untouched date is kept. */
+    /** The saved first date, and the date and repeat it was opened with, so that an untouched item is kept. */
     val savedFirst: Long? = null,
     val shownDue: Long? = null,
+    val savedRepeat: Repeat? = null,
 ) : Serializable {
 
     /** Where it can be paid from. A card can pay a bill but not another card. */
@@ -57,8 +58,10 @@ data class PlannedDraft(
         require(name.isNotBlank()) { "Give it a name." }
         val cents = requireNotNull(parseCentavos(amount)) { "Type the amount like 1,250.50." }
         val from = requireNotNull(accountId) { "Choose an account." }
-        // Opened on its next date and left alone, it keeps counting from its first one.
-        val first = if (savedFirst != null && due == shownDue) savedFirst else due
+        // Opened on its next date and left alone, it keeps counting from its first one. With a new repeat it
+        // starts over from the date shown, or dates long past would turn up as overdue.
+        val untouched = due == shownDue && repeat == savedRepeat
+        val first = if (savedFirst != null && untouched) savedFirst else due
         return PlannedRow(
             id = id,
             name = name.trim(),
@@ -94,6 +97,7 @@ fun PlannedRow.toPlannedDraft(next: LocalDate?): PlannedDraft {
         cardId = cardId,
         savedFirst = firstDue,
         shownDue = shown,
+        savedRepeat = Repeat.of(repeats),
     )
 }
 

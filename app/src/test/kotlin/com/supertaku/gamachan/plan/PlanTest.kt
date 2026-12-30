@@ -337,6 +337,17 @@ class PlanTest {
     }
 
     @Test
+    fun changingHowOftenABillRepeatsMakesNoOverdueOnes() {
+        val power = bill("Electricity", 2_000_00, date(1, 10))
+        pay(power, date(1, 10))
+
+        val draft = store.plans().planned.single().toPlannedDraft(date(2, 10))
+        store.savePlanned(draft.copy(repeat = Repeat.WEEKLY).toRow())
+
+        assertEquals(listOf("Electricity" to date(2, 10), "Electricity" to date(2, 17)), dues(date(2, 20)))
+    }
+
+    @Test
     fun theSplitStartsFromWhatIsPlannedThenFromTheLastOne() {
         bill("Electricity", 5_000_00, date(1, 10))
         bill("Padala", 2_000_00, date(1, 12), category = "Family")

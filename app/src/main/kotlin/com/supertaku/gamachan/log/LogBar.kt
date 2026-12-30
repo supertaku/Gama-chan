@@ -34,6 +34,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
@@ -135,13 +136,18 @@ fun LogBar(
                 FilledTonalIconButton(onForm, Modifier.padding(bottom = 4.dp).size(48.dp).testTag("add_entry")) {
                     Icon(painterResource(R.drawable.ic_add), stringResource(R.string.log_form))
                 }
+                // Empty, it shows no hint. A screen reader still says what it is for.
+                val label = stringResource(R.string.log_label)
                 OutlinedTextField(
                     value = typed.text,
                     onValueChange = onType,
-                    placeholder = { Text(stringResource(R.string.log_hint)) },
                     maxLines = 4,
                     visualTransformation = highlight,
-                    modifier = Modifier.weight(1f).onFocusChanged { focused = it.isFocused }.testTag("log_bar"),
+                    modifier = Modifier
+                        .weight(1f)
+                        .onFocusChanged { focused = it.isFocused }
+                        .semantics { if (typed.text.isEmpty()) contentDescription = label }
+                        .testTag("log_bar"),
                 )
                 FilledIconButton(
                     onClick = {
