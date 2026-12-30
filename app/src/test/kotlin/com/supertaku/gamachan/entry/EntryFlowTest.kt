@@ -223,6 +223,7 @@ class EntryFlowTest {
         typeCoffee()
 
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        test.click("discard")
 
         test.waitForGone("screen_Entry")
         test.node("screen_Home").assertIsDisplayed()

@@ -73,8 +73,7 @@ fun HistoryScreen(
     LazyColumn(
         state = scroll,
         modifier = modifier.fillMaxSize().testTag("screen_History"),
-        // The space at the bottom keeps the last row clear of the add button.
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 96.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 24.dp),
     ) {
         item(key = "header") {
             Column {

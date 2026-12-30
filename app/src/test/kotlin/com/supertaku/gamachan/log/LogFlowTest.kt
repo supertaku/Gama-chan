@@ -1,0 +1,259 @@
+package com.supertaku.gamachan.log
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import com.supertaku.gamachan.MainActivity
+import com.supertaku.gamachan.TestApp
+import com.supertaku.gamachan.engine.Account
+import com.supertaku.gamachan.engine.Event
+import java.time.LocalDate
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** From the log bar to what is saved. */
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w411dp-h891dp")
+class LogFlowTest {
+
+    @get:Rule
+    val compose = createAndroidComposeRule<MainActivity>()
+
+    private val test by lazy { TestApp(compose) }
+
+    @Before
+    fun setUp() = test.setUp()
+
+    /** Entries after the three opening balances of setup. */
+    private fun added() = test.book().entries.drop(3)
+
+    private fun send(text: String) {
+        test.waitFor("log_bar")
+        test.node("log_bar").performTextInput(text)
+        test.click("log_send")
+        test.waitFor("screen_Confirm")
+    }
+
+    private fun value(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true)
+
+    private fun back() {
+        // Whatever takes Back must be on screen first.
+        compose.waitForIdle()
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+    }
+
+    private fun barText(text: String) = test.node("log_bar").assertTextContains(text)
+
+    @Test
+    fun theBarIsOnEveryTabWithTheFullFormOneTapAway() {
+        for (name in listOf("Accounts", "Plan", "History", "Home")) {
+            compose.onNodeWithText(name).performClick()
+            test.node("log_bar").assertIsDisplayed()
+            test.node("add_entry").assertIsDisplayed()
+        }
+        test.click("add_entry")
+        test.waitFor("screen_Entry")
+    }
+
+    @Test
+    fun aLineIsCheckedOnTheCardThenSaved() {
+        send("coffee 80 Cash")
+        value("card_0_type").assertTextEquals("Expense")
+        value("card_0_amount").assertTextEquals("P80.00")
+        value("card_0_account").assertTextEquals("Cash")
+        value("card_0_category").assertTextEquals("Food")
+        value("card_0_category_suggested").assertTextEquals("Suggested")
+        value("card_0_date").assertTextEquals("Today")
+        value("card_0_note").assertTextEquals("coffee")
+        // The card alone saves nothing.
+        assertEquals(emptyList<Any>(), added())
+
+        test.click("save")
+        test.waitForGone("screen_Confirm")
+
+        val saved = added().single()
+        assertEquals("coffee", saved.note)
+        assertEquals(LocalDate.now(), saved.transaction.date)
+        assertEquals(80_00L, (saved.transaction.event as Event.Expense).amount)
+        // The bar is empty for the next one.
+        test.node("log_send").assertIsNotEnabled()
+    }
+
+    @Test
+    fun whatIsMissingIsChosenBeforeSaveWorks() {
+        send("80 zzz")
+        compose.onNodeWithText("Still needed: account, category").assertIsDisplayed()
+        test.node("save").assertIsNotEnabled()
+
+        // The card with something missing is already open.
+        test.field("account_${test.id("Cash")}").performClick()
+        test.node("save").assertIsNotEnabled()
+        test.field("category_${test.id("Shopping")}").performClick()
+        test.node("save").assertIsEnabled()
+
+        test.click("save")
+        test.waitForGone("screen_Confirm")
+        val event = added().single().transaction.event as Event.Expense
+        assertEquals(test.id("Shopping"), event.category.id)
+    }
+
+    @Test
+    fun theSecondTimeTheAccountIsSuggested() {
+        send("coffee 80 Cash")
+        test.click("save")
+        test.waitForGone("screen_Confirm")
+
+        send("coffee 95")
+
+        value("card_0_account").assertTextEquals("Cash")
+        value("card_0_account_suggested").assertTextEquals("Suggested")
+        test.click("save")
+        test.waitForGone("screen_Confirm")
+        assertEquals(2, added().size)
+    }
+
+    @Test
+    fun severalEntriesAreShownAndSavedTogether() {
+        send("food 80 Cash\nfood 0 Cash; lent Ben 500")
+        compose.onNodeWithText("Check these 2 entries").assertIsDisplayed()
+        test.field("not_saved").assertTextContains("lent Ben 500", substring = true)
+
+        test.click("save")
+        test.waitFor("message")
+        compose.onNodeWithText("Entry 2: The amount must be more than zero").assertIsDisplayed()
+        assertEquals(emptyList<Any>(), added())
+
+        test.field("remove_1").performClick()
+        // The refusal was about a card that is gone.
+        test.node("message").assertDoesNotExist()
+        test.click("save")
+        test.waitForGone("screen_Confirm")
+        assertEquals(1, added().size)
+    }
+
+    @Test
+    fun aCardPaymentIsSavedAsOne() {
+        send("bayad Visa 200 galing BDO")
+        value("card_0_type").assertTextEquals("Card payment")
+        value("card_0_account").assertTextEquals("BDO")
+        value("card_0_to").assertTextEquals("Visa")
+
+        test.click("save")
+        test.waitForGone("screen_Confirm")
+
+        val event = added().single().transaction.event as Event.CardPayment
+        assertEquals(200_00L, event.amount)
+        val visa = test.book().accounts.first { it.name == "Visa" }
+        assertEquals(-100_00L, test.book().ledger.balance(Account(visa.id, visa.kind)))
+    }
+
+    @Test
+    fun utangAloneSaysItComesLaterAndSavesNothing() {
+        test.waitFor("log_bar")
+        test.node("log_bar").performTextInput("pahiram kay Ben 500")
+        test.click("log_send")
+
+        test.waitFor("log_notice")
+        test.node("screen_Confirm").assertDoesNotExist()
+        barText("pahiram kay Ben 500")
+        assertEquals(emptyList<Any>(), added())
+    }
+
+    @Test
+    fun closingTheCardAsksFirst() {
+        send("coffee 80 Cash")
+
+        back()
+        test.click("keep")
+        test.waitFor("screen_Confirm")
+
+        test.click("close")
+        test.click("discard")
+        test.waitForGone("screen_Confirm")
+        test.node("log_send").assertIsNotEnabled()
+        assertEquals(emptyList<Any>(), added())
+    }
+
+    @Test
+    fun backWithSomethingInTheBarAsksFirst() {
+        test.waitFor("log_bar")
+        test.node("log_bar").performTextInput("coffee 80")
+
+        back()
+        test.click("keep")
+        barText("coffee 80")
+
+        back()
+        test.click("discard")
+        test.node("log_send").assertIsNotEnabled()
+    }
+
+    @Test
+    fun theFullFormAsksOnlyIfSomethingWasChanged() {
+        test.click("add_entry")
+        back()
+        test.waitForGone("screen_Entry")
+
+        test.click("add_entry")
+        test.field("amount").performTextInput("80")
+        test.click("close")
+        test.waitFor("discard")
+        test.click("discard")
+        test.waitForGone("screen_Entry")
+        assertEquals(emptyList<Any>(), added())
+    }
+
+    @Test
+    fun theBarSurvivesRotation() {
+        test.waitFor("log_bar")
+        test.node("log_bar").performTextInput("coffee 80")
+
+        compose.activityRule.scenario.recreate()
+
+        test.waitFor("log_bar")
+        barText("coffee 80")
+    }
+
+    @Test
+    fun theCardSurvivesRotation() {
+        send("80 zzz")
+        test.field("account_${test.id("Cash")}").performClick()
+
+        compose.activityRule.scenario.recreate()
+
+        test.waitFor("screen_Confirm")
+        test.field("amount").assertTextContains("80.00")
+        test.field("done_0").performClick()
+        value("card_0_account").assertTextEquals("Cash")
+        assertEquals(emptyList<Any>(), added())
+    }
+
+    @Test
+    fun twoTapsOnSaveSaveOnce() {
+        send("coffee 80 Cash; kape 50 Cash")
+
+        // Both taps land before anything can be redrawn.
+        test.node("save").performTouchInput {
+            down(center)
+            up()
+            down(center)
+            up()
+        }
+        test.waitForGone("screen_Confirm")
+
+        assertEquals(2, added().size)
+    }
+}

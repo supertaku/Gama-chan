@@ -9,6 +9,10 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Store
+import com.supertaku.gamachan.log.missing
+import com.supertaku.gamachan.log.readLog
+import com.supertaku.gamachan.log.save
+import java.time.LocalDate
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -16,6 +20,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 private const val FORM = "form"
+private const val LINE = "line"
+private const val LINE_LIMIT = 1_000
 
 /**
  * What the tabs show and the form that is open. It outlives a rotation, so a save that is under way
@@ -34,12 +40,43 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     var message by mutableStateOf<String?>(null)
         private set
 
+    /** What is typed in the log bar. It stays until it is saved or thrown away. */
+    var line by mutableStateOf(saved[LINE] ?: "")
+        private set
+
+    /** The last text sent was all utang, so there was nothing to confirm. */
+    var utangOnly by mutableStateOf(false)
+        private set
+
     private var busy = false
 
     fun open(next: Form) = show(next)
 
+    /** Closing the confirm card throws away what was typed: the screen has asked first. */
     fun close() {
-        if (!busy) show(null)
+        if (busy) return
+        if (form is Form.Confirm) type("")
+        show(null)
+    }
+
+    fun type(text: String) {
+        if (busy) return
+        line = text.take(LINE_LIMIT)
+        saved[LINE] = line
+        utangOnly = false
+    }
+
+    /** Turns the log bar into a confirm card. Nothing is saved yet. */
+    fun read(today: LocalDate = LocalDate.now()) {
+        val book = book.value ?: return
+        val result = readLog(line, book.accounts, book.entries, today)
+        if (result.cards.isEmpty()) {
+            utangOnly = result.utang.isNotEmpty()
+            return
+        }
+        // The first card with something missing starts open.
+        val incomplete = result.cards.indexOfFirst { it.missing(book.accounts).isNotEmpty() }
+        show(Form.Confirm(result.cards, result.utang, incomplete.takeIf { it >= 0 }))
     }
 
     /** What was typed. Ignored during the moment a save takes, so it cannot be lost. */
@@ -47,6 +84,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         if (!busy) {
             form = next
             saved[FORM] = next
+            // Why the last save was refused may no longer be true.
+            message = null
         }
     }
 
@@ -54,6 +93,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         when (val open = form) {
             is Form.Entry -> write { open.draft.save(it) }
             is Form.Account -> write { open.details.save(it) }
+            is Form.Confirm -> write(done = { type("") }) { open.cards.save(it) }
             is Form.View, null -> {}
         }
     }
@@ -69,7 +109,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     }
 
     // [busy] is set before anything is started, so a second tap does nothing.
-    private fun write(action: (Store) -> Unit) {
+    private fun write(done: () -> Unit = {}, action: (Store) -> Unit) {
         if (busy) return
         busy = true
         message = null
@@ -84,7 +124,12 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                 }
             }.await()
             busy = false
-            if (refusal == null) show(null) else message = refusal
+            if (refusal == null) {
+                done()
+                show(null)
+            } else {
+                message = refusal
+            }
         }
     }
 }

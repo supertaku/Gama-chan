@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +25,10 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -36,7 +41,7 @@ import com.supertaku.gamachan.R
 
 /**
  * A whole screen for typing something in. Save and any refusal sit at the bottom, within reach of a thumb.
- * [onSave] is null when there is nothing to save.
+ * [onSave] is null when there is nothing to save. With [unsaved], Close and Back ask before [onClose].
  */
 @Composable
 fun FormScreen(
@@ -45,9 +50,22 @@ fun FormScreen(
     message: String?,
     onClose: () -> Unit,
     onSave: (() -> Unit)?,
+    unsaved: Boolean = false,
+    canSave: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    BackHandler(onBack = onClose)
+    var asking by rememberSaveable { mutableStateOf(false) }
+    val close = { if (unsaved) asking = true else onClose() }
+    BackHandler(onBack = close)
+    if (asking) {
+        DiscardDialog(
+            onDiscard = {
+                asking = false
+                onClose()
+            },
+            onKeep = { asking = false },
+        )
+    }
 
     Scaffold(
         bottomBar = {
@@ -63,7 +81,11 @@ fun FormScreen(
                         Text(message, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("message"))
                     }
                     if (onSave != null) {
-                        Button(onSave, Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("save")) {
+                        Button(
+                            onSave,
+                            Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("save"),
+                            enabled = canSave,
+                        ) {
                             Text(stringResource(R.string.save))
                         }
                     }
@@ -86,11 +108,27 @@ fun FormScreen(
                     style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.weight(1f).semantics { heading() },
                 )
-                TextButton(onClose, Modifier.testTag("close")) { Text(stringResource(R.string.close)) }
+                TextButton(close, Modifier.testTag("close")) { Text(stringResource(R.string.close)) }
             }
             content()
         }
     }
+}
+
+/** Asked before anything typed and not saved is lost. */
+@Composable
+fun DiscardDialog(onDiscard: () -> Unit, onKeep: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onKeep,
+        title = { Text(stringResource(R.string.discard_title)) },
+        text = { Text(stringResource(R.string.discard_text)) },
+        confirmButton = {
+            TextButton(onDiscard, Modifier.testTag("discard")) { Text(stringResource(R.string.discard)) }
+        },
+        dismissButton = {
+            TextButton(onKeep, Modifier.testTag("keep")) { Text(stringResource(R.string.keep)) }
+        },
+    )
 }
 
 /** A labelled row of chips to pick one from. [selected] is null until the owner picks. */

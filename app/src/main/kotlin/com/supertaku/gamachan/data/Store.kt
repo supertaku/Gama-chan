@@ -56,6 +56,11 @@ class Store(private val database: GamachanDatabase) {
 
     fun accounts(): List<AccountRow> = dao.accounts()
 
+    /** Everything [changes] saves through this store, or none of it if any part is refused. */
+    fun together(changes: () -> Unit) {
+        database.runInTransaction { changes() }
+    }
+
     /** Returns the new account as the engine knows it. There is no way to change its kind later. */
     fun addAccount(
         kind: AccountKind,

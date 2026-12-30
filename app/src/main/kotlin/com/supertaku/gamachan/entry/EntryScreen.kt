@@ -46,99 +46,132 @@ fun EntryScreen(
     onSave: () -> Unit,
     onDelete: (Long) -> Unit,
     onClose: () -> Unit,
+    /** Something was changed, so closing asks first. */
+    unsaved: Boolean,
 ) {
-    val opening = draft.type == EntryType.OPENING
-
     FormScreen(
         title = stringResource(if (draft.id == null) R.string.entry_new else R.string.entry_edit),
         tag = "screen_Entry",
         message = message,
         onClose = onClose,
         onSave = onSave,
+        unsaved = unsaved,
     ) {
-        val account = accounts.find { it.id == draft.accountId }
-        if (opening) {
-            Text(stringResource(R.string.kind_opening_balance))
-            Text(stringResource(R.string.field_account, account?.name.orEmpty()))
-        } else {
-            val resources = LocalResources.current
-            Choice(
-                label = null,
-                options = EntryType.entries.filter { it != EntryType.OPENING },
-                selected = draft.type,
-                name = { resources.getString(it.label) },
-                tag = { "type_${it.name}" },
-                onPick = { onChange(draft.withType(it, accounts)) },
-            )
-        }
-
-        AmountField(
-            value = draft.amount,
-            label = when {
-                !opening -> R.string.field_amount
-                account?.kind == AccountKind.CREDIT_CARD -> R.string.field_opening_owed
-                else -> R.string.field_opening_money
-            },
-            tag = "amount",
-            onChange = { onChange(draft.copy(amount = it)) },
-        )
-
-        if (!opening) {
-            AccountChoice(
-                label = when (draft.type) {
-                    EntryType.EXPENSE -> R.string.field_paid_from
-                    EntryType.INCOME -> R.string.field_goes_into
-                    EntryType.REFUND -> R.string.field_goes_back
-                    else -> R.string.field_from
-                },
-                options = draft.accountChoices(accounts),
-                selected = draft.accountId,
-                tag = "account",
-                // A transfer cannot go back to where it came from.
-                onPick = { onChange(draft.copy(accountId = it, toId = draft.toId.takeIf { to -> to != it })) },
-            )
-        }
-        if (draft.type == EntryType.TRANSFER) {
-            AccountChoice(
-                label = R.string.field_to,
-                options = draft.toChoices(accounts),
-                selected = draft.toId,
-                tag = "to",
-                onPick = { onChange(draft.copy(toId = it)) },
-            )
-            if (draft.takesFee(accounts)) {
-                AmountField(draft.fee, R.string.field_fee, "fee") { onChange(draft.copy(fee = it)) }
-            }
-        }
-        val categories = draft.categoryChoices(accounts)
-        if (categories.isNotEmpty()) {
-            Choice(
-                label = stringResource(R.string.field_category),
-                options = categories,
-                selected = categories.find { it.id == draft.categoryId },
-                name = { it.name },
-                tag = { "category_${it.id}" },
-                onPick = { onChange(draft.copy(categoryId = it.id)) },
-            )
-        }
-
-        DateField(LocalDate.ofEpochDay(draft.date)) { onChange(draft.copy(date = it.toEpochDay())) }
-
-        if (!opening) {
-            OutlinedTextField(
-                value = draft.note,
-                onValueChange = { onChange(draft.copy(note = it.take(100))) },
-                label = { Text(stringResource(R.string.field_note)) },
-                placeholder = { Text(stringResource(R.string.field_note_hint)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                modifier = Modifier.fillMaxWidth().testTag("note"),
-            )
-        }
+        EntryFields(draft, accounts, onChange)
 
         val id = draft.id
         if (id != null) DeleteButton { onDelete(id) }
     }
+}
+
+/**
+ * The fields of one entry, used by the form and by a card on the confirm screen. A hint is shown under
+ * the account or category it is about.
+ */
+@Composable
+fun EntryFields(
+    draft: EntryDraft,
+    accounts: List<AccountRow>,
+    onChange: (EntryDraft) -> Unit,
+    accountHint: String? = null,
+    categoryHint: String? = null,
+) {
+    val opening = draft.type == EntryType.OPENING
+    val account = accounts.find { it.id == draft.accountId }
+    if (opening) {
+        Text(stringResource(R.string.kind_opening_balance))
+        Text(stringResource(R.string.field_account, account?.name.orEmpty()))
+    } else {
+        val resources = LocalResources.current
+        Choice(
+            label = null,
+            options = EntryType.entries.filter { it != EntryType.OPENING },
+            selected = draft.type,
+            name = { resources.getString(it.label) },
+            tag = { "type_${it.name}" },
+            onPick = { onChange(draft.withType(it, accounts)) },
+        )
+    }
+
+    AmountField(
+        value = draft.amount,
+        label = when {
+            !opening -> R.string.field_amount
+            account?.kind == AccountKind.CREDIT_CARD -> R.string.field_opening_owed
+            else -> R.string.field_opening_money
+        },
+        tag = "amount",
+        onChange = { onChange(draft.copy(amount = it)) },
+    )
+
+    if (!opening) {
+        AccountChoice(
+            label = accountLabel(draft.type),
+            options = draft.accountChoices(accounts),
+            selected = draft.accountId,
+            tag = "account",
+            // A transfer cannot go back to where it came from.
+            onPick = { onChange(draft.copy(accountId = it, toId = draft.toId.takeIf { to -> to != it })) },
+        )
+        if (accountHint != null) Hint(accountHint, "account_hint")
+    }
+    if (draft.type == EntryType.TRANSFER) {
+        AccountChoice(
+            label = R.string.field_to,
+            options = draft.toChoices(accounts),
+            selected = draft.toId,
+            tag = "to",
+            onPick = { onChange(draft.copy(toId = it)) },
+        )
+        if (draft.takesFee(accounts)) {
+            AmountField(draft.fee, R.string.field_fee, "fee") { onChange(draft.copy(fee = it)) }
+        }
+    }
+    val categories = draft.categoryChoices(accounts)
+    if (categories.isNotEmpty()) {
+        Choice(
+            label = stringResource(R.string.field_category),
+            options = categories,
+            selected = categories.find { it.id == draft.categoryId },
+            name = { it.name },
+            tag = { "category_${it.id}" },
+            onPick = { onChange(draft.copy(categoryId = it.id)) },
+        )
+        if (categoryHint != null) Hint(categoryHint, "category_hint")
+    }
+
+    DateField(LocalDate.ofEpochDay(draft.date)) { onChange(draft.copy(date = it.toEpochDay())) }
+
+    if (!opening) {
+        OutlinedTextField(
+            value = draft.note,
+            onValueChange = { onChange(draft.copy(note = it.take(100))) },
+            label = { Text(stringResource(R.string.field_note)) },
+            placeholder = { Text(stringResource(R.string.field_note_hint)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            modifier = Modifier.fillMaxWidth().testTag("note"),
+        )
+    }
+}
+
+/** What the account of this type of entry is called. */
+@StringRes
+fun accountLabel(type: EntryType): Int = when (type) {
+    EntryType.EXPENSE -> R.string.field_paid_from
+    EntryType.INCOME -> R.string.field_goes_into
+    EntryType.REFUND -> R.string.field_goes_back
+    else -> R.string.field_from
+}
+
+@Composable
+private fun Hint(text: String, tag: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.testTag(tag),
+    )
 }
 
 @Composable

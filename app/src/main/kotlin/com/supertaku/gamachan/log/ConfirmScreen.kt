@@ -1,0 +1,215 @@
+package com.supertaku.gamachan.log
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.supertaku.gamachan.Form
+import com.supertaku.gamachan.R
+import com.supertaku.gamachan.data.AccountRow
+import com.supertaku.gamachan.data.Book
+import com.supertaku.gamachan.engine.AccountKind
+import com.supertaku.gamachan.entry.EntryDraft
+import com.supertaku.gamachan.entry.EntryFields
+import com.supertaku.gamachan.entry.EntryType
+import com.supertaku.gamachan.entry.accountLabel
+import com.supertaku.gamachan.setup.parseCentavos
+import com.supertaku.gamachan.ui.FormScreen
+import com.supertaku.gamachan.ui.formatDay
+import com.supertaku.gamachan.ui.formatPesos
+import java.time.LocalDate
+
+/** What was typed, one card to an entry. Nothing is saved until Save, which saves them all or none. */
+@Composable
+fun ConfirmScreen(
+    form: Form.Confirm,
+    book: Book,
+    message: String?,
+    onChange: (Form.Confirm) -> Unit,
+    onSave: () -> Unit,
+    onClose: () -> Unit,
+) {
+    val resources = LocalResources.current
+    val cards = form.cards
+    val missing = cards.map { it.missing(book.accounts) }
+    val needed = missing.flatten().distinct().sorted().joinToString {
+        resources.getString(
+            when (it) {
+                Missing.AMOUNT -> R.string.needed_amount
+                Missing.ACCOUNT -> R.string.needed_account
+                Missing.DESTINATION -> R.string.needed_destination
+                Missing.CATEGORY -> R.string.needed_category
+            },
+        )
+    }
+
+    fun replace(index: Int, card: LogCard) =
+        onChange(form.copy(cards = cards.mapIndexed { i, old -> if (i == index) card else old }))
+
+    FormScreen(
+        title = pluralStringResource(R.plurals.confirm_title, cards.size, cards.size),
+        tag = "screen_Confirm",
+        message = message ?: needed.ifEmpty { null }?.let { stringResource(R.string.still_needed, it) },
+        onClose = onClose,
+        onSave = onSave,
+        unsaved = true,
+        canSave = needed.isEmpty(),
+    ) {
+        form.utang.forEach {
+            Text(
+                stringResource(R.string.confirm_utang, it),
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.testTag("not_saved"),
+            )
+        }
+        cards.forEachIndexed { index, card ->
+            key(index) {
+                Card(Modifier.fillMaxWidth().testTag("card_$index")) {
+                    Column(
+                        Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        val open = form.open == index
+                        if (open) {
+                            OpenCard(card, book, onChange = { replace(index, it) })
+                        } else {
+                            Summary(card, book.accounts, "card_${index}_")
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(
+                                { onChange(form.copy(open = if (open) null else index)) },
+                                Modifier.heightIn(min = 48.dp).testTag(if (open) "done_$index" else "change_$index"),
+                            ) { Text(stringResource(if (open) R.string.done else R.string.change)) }
+                            if (cards.size > 1) {
+                                TextButton(
+                                    {
+                                        onChange(
+                                            form.copy(cards = cards.filterIndexed { i, _ -> i != index }, open = null),
+                                        )
+                                    },
+                                    Modifier.heightIn(min = 48.dp).testTag("remove_$index"),
+                                ) { Text(stringResource(R.string.remove)) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Every field of the full form, to change this entry where it is. */
+@Composable
+private fun OpenCard(card: LogCard, book: Book, onChange: (LogCard) -> Unit) {
+    if (card.amounts.isNotEmpty()) {
+        Text(stringResource(R.string.amount_which), style = MaterialTheme.typography.titleSmall)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            card.amounts.forEachIndexed { index, choice ->
+                FilterChip(
+                    selected = choice.amount == card.draft.amount,
+                    onClick = { onChange(card.pick(choice)) },
+                    label = { Text(choice.amount) },
+                    modifier = Modifier.testTag("pick_$index"),
+                )
+            }
+        }
+    }
+    val hint = stringResource(R.string.suggested_hint)
+    EntryFields(
+        draft = card.draft,
+        accounts = book.accounts,
+        onChange = { onChange(card.changed(it, book.accounts, book.entries)) },
+        accountHint = hint.takeIf { card.accountSuggested },
+        categoryHint = hint.takeIf { card.categorySuggested },
+    )
+}
+
+/** The entry at a glance. What is missing is in the error colour. */
+@Composable
+private fun Summary(card: LogCard, accounts: List<AccountRow>, tag: String) {
+    val draft = card.draft
+    fun name(id: Long?) = accounts.find { it.id == id }?.name
+
+    val paysCard = draft.type == EntryType.TRANSFER &&
+        accounts.find { it.id == draft.toId }?.kind == AccountKind.CREDIT_CARD
+    val type = stringResource(if (paysCard) R.string.kind_card_payment else draft.type.label)
+    Line(R.string.field_type, type, "${tag}type")
+
+    val cents = parseCentavos(draft.amount)
+    Line(
+        R.string.field_amount,
+        value = when {
+            draft.amount.isBlank() && card.amounts.isNotEmpty() -> null
+            cents == null || draft.amount.isBlank() -> draft.amount.ifBlank { null }
+            else -> formatPesos(cents)
+        },
+        tag = "${tag}amount",
+        missing = if (card.amounts.isEmpty()) R.string.amount_type else R.string.amount_which,
+        large = true,
+    )
+    Line(accountLabel(draft.type), name(draft.accountId), "${tag}account", suggested = card.accountSuggested)
+    if (draft.type == EntryType.TRANSFER) Line(R.string.field_to, name(draft.toId), "${tag}to")
+    if (draft.takesFee(accounts) && draft.fee.isNotBlank()) {
+        Line(R.string.fee, draft.fee, "${tag}fee")
+    }
+    if (draft.categoryChoices(accounts).isNotEmpty()) {
+        Line(R.string.field_category, name(draft.categoryId), "${tag}category", suggested = card.categorySuggested)
+    }
+    Line(R.string.field_date, date(draft), "${tag}date")
+    Line(R.string.note, draft.note.ifBlank { stringResource(R.string.note_none) }, "${tag}note")
+}
+
+@Composable
+private fun date(draft: EntryDraft): String =
+    formatDay(LocalResources.current, LocalDate.ofEpochDay(draft.date), LocalDate.now())
+
+@Composable
+private fun Line(
+    label: Int,
+    value: String?,
+    tag: String,
+    missing: Int = R.string.choose,
+    suggested: Boolean = false,
+    large: Boolean = false,
+) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+            stringResource(label),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(0.35f),
+        )
+        Column(Modifier.weight(0.65f)) {
+            Text(
+                value ?: stringResource(missing),
+                style = if (large) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.bodyLarge,
+                color = if (value == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.testTag(tag),
+            )
+            if (suggested && value != null) {
+                Text(
+                    stringResource(R.string.suggested),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.testTag("${tag}_suggested"),
+                )
+            }
+        }
+    }
+}

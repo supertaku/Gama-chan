@@ -6,10 +6,12 @@ import androidx.activity.compose.LocalActivity
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -25,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -42,6 +45,9 @@ import com.supertaku.gamachan.entry.ViewEntryScreen
 import com.supertaku.gamachan.entry.toDraft
 import com.supertaku.gamachan.history.HistoryFilter
 import com.supertaku.gamachan.history.HistoryScreen
+import com.supertaku.gamachan.log.ConfirmScreen
+import com.supertaku.gamachan.log.LogBar
+import com.supertaku.gamachan.ui.DiscardDialog
 import java.time.LocalDate
 
 enum class Tab(@StringRes val label: Int, @DrawableRes val icon: Int) {
@@ -63,9 +69,22 @@ fun GamachanApp() {
     val historyScroll = rememberLazyListState()
 
     when (val form = model.form) {
-        null -> Tabs(selected, onSelect = { selected = it }, onAdd = {
-            model.open(Form.Entry(EntryDraft(date = LocalDate.now().toEpochDay())))
-        }) { modifier ->
+        null -> Tabs(
+            selected,
+            onSelect = { selected = it },
+            unsaved = model.line.isNotBlank(),
+            onDiscard = { model.type("") },
+            logBar = {
+                LogBar(
+                    line = model.line,
+                    utangOnly = model.utangOnly,
+                    ready = book != null,
+                    onType = model::type,
+                    onSend = { model.read() },
+                    onForm = { model.open(Form.Entry(EntryDraft(date = LocalDate.now().toEpochDay()))) },
+                )
+            },
+        ) { modifier ->
             val saved = book
             when {
                 selected == Tab.Accounts && saved != null -> AccountsScreen(
@@ -93,9 +112,20 @@ fun GamachanApp() {
                 draft = form.draft,
                 accounts = it.accounts,
                 message = model.message,
-                onChange = { draft -> model.change(Form.Entry(draft)) },
+                onChange = { draft -> model.change(form.copy(draft = draft)) },
                 onSave = model::save,
                 onDelete = model::delete,
+                onClose = model::close,
+                unsaved = form.draft != form.start,
+            )
+        }
+        is Form.Confirm -> book?.let {
+            ConfirmScreen(
+                form = form,
+                book = it,
+                message = model.message,
+                onChange = model::change,
+                onSave = model::save,
                 onClose = model::close,
             )
         }
@@ -112,37 +142,53 @@ fun GamachanApp() {
     }
 }
 
-/** The four tabs, with the button for a new entry within reach of a thumb on all of them. */
+/** The four tabs, with the log bar within reach of a thumb on all of them. */
 @Composable
 private fun Tabs(
     selected: Tab,
     onSelect: (Tab) -> Unit,
-    onAdd: () -> Unit,
+    /** Something is typed in the log bar, so leaving the app asks first. */
+    unsaved: Boolean,
+    onDiscard: () -> Unit,
+    logBar: @Composable () -> Unit,
     content: @Composable (Modifier) -> Unit,
 ) {
+    var asking by rememberSaveable { mutableStateOf(false) }
     // Back from another tab returns to Home; back on Home leaves the app.
     BackHandler(enabled = selected != Tab.Home) { onSelect(Tab.Home) }
+    BackHandler(enabled = selected == Tab.Home && unsaved) { asking = true }
+    if (asking) {
+        DiscardDialog(
+            onDiscard = {
+                asking = false
+                onDiscard()
+            },
+            onKeep = { asking = false },
+        )
+    }
 
     Scaffold(
         bottomBar = {
-            NavigationBar {
-                Tab.entries.forEach { tab ->
-                    NavigationBarItem(
-                        selected = tab == selected,
-                        onClick = { onSelect(tab) },
-                        icon = { Icon(painterResource(tab.icon), contentDescription = null) },
-                        label = { Text(stringResource(tab.label)) },
-                        // Material's default label colour is too faint at this size in light mode.
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedTextColor = MaterialTheme.colorScheme.primary,
-                        ),
-                    )
+            // With the keyboard up, the bar sits right on it and the tabs make way.
+            val keyboardUp = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+            Column(Modifier.imePadding()) {
+                logBar()
+                if (!keyboardUp) {
+                    NavigationBar {
+                        Tab.entries.forEach { tab ->
+                            NavigationBarItem(
+                                selected = tab == selected,
+                                onClick = { onSelect(tab) },
+                                icon = { Icon(painterResource(tab.icon), contentDescription = null) },
+                                label = { Text(stringResource(tab.label)) },
+                                // Material's default label colour is too faint at this size in light mode.
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                ),
+                            )
+                        }
+                    }
                 }
-            }
-        },
-        floatingActionButton = {
-            ExtendedFloatingActionButton(onAdd, Modifier.testTag("add_entry")) {
-                Text(stringResource(R.string.add_entry))
             }
         },
     ) { innerPadding ->

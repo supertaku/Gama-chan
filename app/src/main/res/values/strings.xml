@@ -39,7 +39,6 @@
 
     <string name="today">Today</string>
     <string name="yesterday">Yesterday</string>
-    <string name="add_entry">+ Add entry</string>
     <string name="close">Close</string>
     <string name="save">Save</string>
     <string name="cancel">Cancel</string>
@@ -125,6 +124,37 @@
     <string name="detail_interest">interest %1$s</string>
     <string name="detail_ended">ended %1$s</string>
     <string name="detail_owed">owed</string>
+    <string name="log_hint">Log anything: coffee 80</string>
+    <string name="log_send">Check this entry</string>
+    <string name="log_form">Open the full form</string>
+    <string name="log_utang">Utang comes in a later update. Nothing was saved.</string>
+    <string name="confirm_utang">Not saved: “%1$s”. Utang comes in a later update.</string>
+    <plurals name="confirm_title">
+        <item quantity="one">Check this entry</item>
+        <item quantity="other">Check these %1$d entries</item>
+    </plurals>
+    <string name="still_needed">Still needed: %1$s</string>
+    <string name="needed_amount">amount</string>
+    <string name="needed_account">account</string>
+    <string name="needed_destination">where it goes</string>
+    <string name="needed_category">category</string>
+    <string name="field_type">Type</string>
+    <string name="fee">Fee</string>
+    <string name="note">Note</string>
+    <string name="note_none">None</string>
+    <string name="choose">Choose</string>
+    <string name="amount_type">Type the amount</string>
+    <string name="amount_which">Which amount?</string>
+    <string name="suggested">Suggested</string>
+    <string name="suggested_hint">Suggested. Change it if it is wrong.</string>
+    <string name="change">Change</string>
+    <string name="done">Done</string>
+    <string name="remove">Remove</string>
+    <string name="discard_title">Throw away what you typed?</string>
+    <string name="discard_text">It has not been saved.</string>
+    <string name="discard">Throw away</string>
+    <string name="keep">Keep</string>
+
     <plurals name="months">
         <item quantity="one">%1$d month</item>
         <item quantity="other">%1$d months</item>

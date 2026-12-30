@@ -51,8 +51,7 @@ fun AccountsScreen(book: Book, onOpen: (AccountRow) -> Unit, onAdd: () -> Unit, 
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .testTag("screen_Accounts")
-            // The extra space at the bottom keeps the last row clear of the add button.
-            .padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 96.dp),
+            .padding(horizontal = 20.dp, vertical = 24.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Heading(R.string.tab_accounts)
