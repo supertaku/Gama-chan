@@ -1,0 +1,6 @@
+# Working files. Only the scripts, the README and export/ belong in the repo.
+work/
+__pycache__/
+*.pyc
+*.blend
+*.blend1
