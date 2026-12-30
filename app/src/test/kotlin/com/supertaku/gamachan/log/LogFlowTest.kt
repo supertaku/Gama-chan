@@ -1,15 +1,20 @@
 package com.supertaku.gamachan.log
 
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import com.supertaku.gamachan.MainActivity
 import com.supertaku.gamachan.TestApp
@@ -239,6 +244,171 @@ class LogFlowTest {
         test.field("done_0").performClick()
         value("card_0_account").assertTextEquals("Cash")
         assertEquals(emptyList<Any>(), added())
+    }
+
+    private fun save(text: String) {
+        send(text)
+        test.click("save")
+        test.waitForGone("screen_Confirm")
+    }
+
+    /** The words highlighted in the bar itself. */
+    private fun highlighted(): List<String> {
+        val text = test.node("log_bar").fetchSemanticsNode().config[SemanticsProperties.EditableText]
+        return text.spanStyles.map { text.text.substring(it.start, it.end) }
+    }
+
+    @Test
+    fun theWordsUnderstoodAreHighlightedAndShownAsButtons() {
+        test.waitFor("log_bar")
+        test.node("log_bar").performTextInput("bayad lunch 150 Visa")
+
+        assertEquals(listOf("bayad", "150", "Visa"), highlighted())
+        test.node("word_0").assertTextEquals("bayad · type").assertIsSelected()
+        test.node("word_1").assertTextEquals("150 · amount")
+        test.node("word_2").assertTextEquals("Visa · account")
+    }
+
+    @Test
+    fun aTappedWordIsPlainTextUntilTappedAgain() {
+        test.waitFor("log_bar")
+        test.node("log_bar").performTextInput("bayad lunch 150 Visa")
+
+        test.click("word_0")
+        test.node("word_0").assertTextEquals("bayad · text").assertIsNotSelected()
+        assertEquals(listOf("150", "Visa"), highlighted())
+        test.click("word_0")
+        test.node("word_0").assertTextEquals("bayad · type")
+        test.click("word_0")
+
+        test.click("log_send")
+        test.waitFor("screen_Confirm")
+        value("card_0_type").assertTextEquals("Expense")
+        value("card_0_note").assertTextEquals("bayad lunch")
+    }
+
+    @Test
+    fun usualEntriesShowOnlyInTheEmptyBarAndOpenTheCard() {
+        repeat(3) { save("kape 80 Cash") }
+        test.node("usual_0").assertDoesNotExist()
+
+        test.click("log_bar")
+
+        test.waitFor("usual_0")
+        test.node("usual_0").assertTextEquals("kape P80.00 · Cash")
+        test.node("usual_1").assertDoesNotExist()
+
+        test.click("usual_0")
+        test.waitFor("screen_Confirm")
+        value("card_0_amount").assertTextEquals("P80.00")
+        value("card_0_date").assertTextEquals("Today")
+        // Nothing is saved without the card, and closing it untouched has nothing to ask.
+        assertEquals(3, added().size)
+        test.click("close")
+        test.waitForGone("screen_Confirm")
+        assertEquals(3, added().size)
+
+        test.click("log_bar")
+        test.click("usual_0")
+        test.click("save")
+        test.waitForGone("screen_Confirm")
+        assertEquals(4, added().size)
+    }
+
+    @Test
+    fun typingPutsTheUsualEntriesAway() {
+        repeat(3) { save("kape 80 Cash") }
+        test.click("log_bar")
+        test.waitFor("usual_0")
+
+        test.node("log_bar").performTextInput("jeep")
+
+        test.node("usual_0").assertDoesNotExist()
+    }
+
+    @Test
+    fun undoRemovesWhatWasJustSaved() {
+        save("coffee 80 Cash; kape 50 Cash")
+        test.waitFor("undo")
+        compose.onNodeWithText("Saved").assertIsDisplayed()
+
+        test.click("undo")
+
+        compose.waitUntil(10_000) { added().isEmpty() }
+        test.node("snack").assertDoesNotExist()
+    }
+
+    @Test
+    fun aRefusedUndoSaysWhy() {
+        save("coffee 80 Cash")
+        test.waitFor("undo")
+        // Removed behind the screen's back, so there is nothing left to take back.
+        test.read { test.app.store.delete(4) }
+
+        test.click("undo")
+
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithText("No transaction 4").fetchSemanticsNodes().isNotEmpty()
+        }
+        test.node("undo").assertDoesNotExist()
+    }
+
+    @Test
+    fun undoGoesAwayAfterAFewSeconds() {
+        save("coffee 80 Cash")
+        test.waitFor("undo")
+
+        compose.mainClock.advanceTimeBy(7_000)
+
+        test.node("snack").assertDoesNotExist()
+        assertEquals(1, added().size)
+    }
+
+    @Test
+    fun undoPutsAnEditedEntryBack() {
+        save("coffee 80 Cash")
+        compose.onNodeWithText("History").performClick()
+        // After the three opening balances of setup.
+        test.click("entry_4")
+        test.waitFor("screen_Entry")
+        // Opening an entry ends the offer to undo saving it.
+        test.field("amount").performTextReplacement("95")
+        test.click("save")
+        test.waitForGone("screen_Entry")
+        assertEquals(95_00L, (added().single().transaction.event as Event.Expense).amount)
+
+        test.click("undo")
+
+        compose.waitUntil(10_000) { (added().single().transaction.event as Event.Expense).amount == 80_00L }
+    }
+
+    @Test
+    fun deletingAsksFirstAndHasNoUndo() {
+        save("coffee 80 Cash")
+        compose.onNodeWithText("History").performClick()
+        // After the three opening balances of setup.
+        test.click("entry_4")
+        test.waitFor("screen_Entry")
+
+        test.field("delete").performClick()
+        test.click("confirm_delete")
+        test.waitForGone("screen_Entry")
+
+        test.node("snack").assertDoesNotExist()
+        assertEquals(emptyList<Any>(), added())
+    }
+
+    @Test
+    fun aUtangLineStaysInTheBarAfterTheOthersAreSaved() {
+        save("coffee 80 Cash\nlent Ben 500")
+
+        assertEquals(1, added().size)
+        barText("lent Ben 500")
+        test.node("log_notice").assertTextEquals("Not saved: utang comes in a later update.")
+        // Undo takes back the saved entry only.
+        test.click("undo")
+        compose.waitUntil(10_000) { added().isEmpty() }
+        barText("lent Ben 500")
     }
 
     @Test

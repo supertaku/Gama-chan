@@ -11,10 +11,16 @@ sealed interface Form : Serializable {
     data class Entry(val draft: EntryDraft, val start: EntryDraft = draft) : Form
 
     /**
-     * The confirm card for what was typed in the log bar. [utang] holds the lines that will not be saved,
-     * and [open] is the card whose fields are showing.
+     * The confirm card for what was typed in the log bar, or for a usual entry. [utang] holds the lines that
+     * will not be saved, [open] is the card whose fields are showing, and [start] the cards as they were
+     * opened when nothing was typed for them.
      */
-    data class Confirm(val cards: List<LogCard>, val utang: List<String> = emptyList(), val open: Int? = null) : Form
+    data class Confirm(
+        val cards: List<LogCard>,
+        val utang: List<String> = emptyList(),
+        val open: Int? = null,
+        val start: List<LogCard> = emptyList(),
+    ) : Form
 
     /** An entry the form cannot change yet: it can be looked at and deleted. */
     data class View(val id: Long) : Form

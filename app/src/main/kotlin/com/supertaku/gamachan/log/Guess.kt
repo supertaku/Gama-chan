@@ -16,7 +16,7 @@ private val FILLERS = setOf(
 private val STARTER: Map<String, String> = mapOf(
     "Food" to "food coffee kape breakfast lunch dinner merienda snack snacks meal rice ulam bread pandesal " +
         "milktea pizza burger jollibee mcdo mcdonalds chowking inasal kfc greenwich starbucks dunkin " +
-        "andoks chooks carinderia grocery groceries palengke puregold savemore alfamart ministop 7eleven",
+        "andoks chooks carinderia grocery groceries palengke puregold savemore alfamart ministop 7eleven milk tea",
     "Transport" to "transport jeep jeepney tricycle trike bus mrt lrt uv taxi grab angkas joyride uber fare " +
         "pamasahe gas gasoline diesel shell petron caltex parking toll beep",
     "Bills" to "bill bills meralco kuryente electric electricity maynilad internet wifi pldt converge globe " +
@@ -64,10 +64,17 @@ private fun <T> most(votes: List<T>): T? {
 
 /**
  * The category for a note: by the words of past notes, else by the starter list. Null to ask, which is
- * also when two categories fit as well as each other. [categories] are the ones that can be picked.
+ * also when two categories fit as well as each other. [categories] are the ones that can be picked, and
+ * [skip] the words of the note that the owner made plain text.
  */
-fun guessCategory(type: EntryType, note: String, categories: List<AccountRow>, entries: List<Entry>): Long? {
-    val words = itemWords(note)
+fun guessCategory(
+    type: EntryType,
+    note: String,
+    categories: List<AccountRow>,
+    entries: List<Entry>,
+    skip: Set<String> = emptySet(),
+): Long? {
+    val words = itemWords(note) - skip
     val ids = categories.map { it.id }.toSet()
     val votes = entries.mapNotNull { it.past(type) }.flatMap { past ->
         val category = past.category?.takeIf { it in ids } ?: return@flatMap emptyList()
@@ -91,8 +98,9 @@ fun guessAccount(
     toId: Long?,
     choices: List<AccountRow>,
     entries: List<Entry>,
+    skip: Set<String> = emptySet(),
 ): Long? {
-    val words = itemWords(note)
+    val words = itemWords(note) - skip
     val same = entries.mapNotNull { it.past(type) }
     val item = when {
         type == EntryType.TRANSFER -> same.filter { toId != null && it.to == toId }

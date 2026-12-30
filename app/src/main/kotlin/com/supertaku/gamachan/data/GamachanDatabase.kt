@@ -87,6 +87,9 @@ interface GamachanDao {
     @Query("SELECT * FROM transactions ORDER BY id")
     fun transactions(): List<TransactionRow>
 
+    @Query("SELECT * FROM transactions WHERE id = :id")
+    fun transaction(id: Long): TransactionRow?
+
     @Insert
     fun insert(transaction: TransactionRow)
 

@@ -3,12 +3,15 @@ package com.supertaku.gamachan.log
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.supertaku.gamachan.data.Change
 import com.supertaku.gamachan.data.GamachanDatabase
 import com.supertaku.gamachan.data.NewAccount
 import com.supertaku.gamachan.data.Store
+import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.engine.PaySchedule
+import com.supertaku.gamachan.entry.toDraft
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -83,6 +86,54 @@ class LogSaveTest {
 
         assertEquals("Entry 2: The date cannot be in the future", refusal.message)
         assertEquals(emptyList<Any>(), added())
+    }
+
+    @Test
+    fun undoRemovesEverythingJustSaved() {
+        val before = store.ledger().transactions
+        val saved = cards("food 80 Cash; paid Visa 200 from BDO\nlipat 500 BDO sa Cash").save(store, TODAY)
+        assertEquals(3, saved.size)
+
+        store.takeBack(saved, TODAY)
+
+        assertEquals(before, store.ledger().transactions)
+    }
+
+    @Test
+    fun undoPutsAChangedEntryBackAsItWas() {
+        val id = cards("yesterday kape 80 Cash").save(store, TODAY).single().id
+        val old = store.entry(id)
+        val draft = old.toDraft()!!.copy(
+            amount = "95",
+            date = TODAY.toEpochDay(),
+            note = "latte",
+            accountId = store.accounts().first { it.name == "Visa" }.id,
+        )
+
+        val change = draft.save(store, TODAY)
+        assertEquals(old, change.before)
+        store.takeBack(listOf(change), TODAY)
+
+        assertEquals(old, store.entry(id))
+    }
+
+    @Test
+    fun undoIsAllOrNothingWhenTheEngineRefuses() {
+        val ben = store.addAccount(AccountKind.OWES_ME, "Ben")
+        val cash = store.accounts().first { it.name == "Cash" }.let { Account(it.id, it.kind) }
+        val lent = store.add(TODAY, Event.Lend(cash, ben, 500_00), today = TODAY)
+        val coffee = cards("food 80 Cash").save(store, TODAY)
+        store.add(TODAY, Event.Collect(cash, ben, 500_00), today = TODAY)
+        val before = store.ledger().transactions
+
+        // Removing the loan now would leave its collection with nothing to collect.
+        val refusal = assertThrows(IllegalArgumentException::class.java) {
+            store.takeBack(listOf(Change(lent.id)) + coffee, TODAY)
+        }
+
+        assertEquals("That would take a loan below zero. Fix the later payment first.", refusal.message)
+        // The coffee, which came off first, is back.
+        assertEquals(before, store.ledger().transactions)
     }
 
     @Test

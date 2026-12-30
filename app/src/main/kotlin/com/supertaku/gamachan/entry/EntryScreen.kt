@@ -66,7 +66,7 @@ fun EntryScreen(
 
 /**
  * The fields of one entry, used by the form and by a card on the confirm screen. A hint is shown under
- * the account or category it is about.
+ * the account, destination or category it is about.
  */
 @Composable
 fun EntryFields(
@@ -75,6 +75,7 @@ fun EntryFields(
     onChange: (EntryDraft) -> Unit,
     accountHint: String? = null,
     categoryHint: String? = null,
+    toHint: String? = null,
 ) {
     val opening = draft.type == EntryType.OPENING
     val account = accounts.find { it.id == draft.accountId }
@@ -123,6 +124,7 @@ fun EntryFields(
             tag = "to",
             onPick = { onChange(draft.copy(toId = it)) },
         )
+        if (toHint != null) Hint(toHint, "to_hint")
         if (draft.takesFee(accounts)) {
             AmountField(draft.fee, R.string.field_fee, "fee") { onChange(draft.copy(fee = it)) }
         }

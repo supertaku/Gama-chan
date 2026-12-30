@@ -3,6 +3,7 @@ package com.supertaku.gamachan.entry
 import androidx.annotation.StringRes
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.AccountRow
+import com.supertaku.gamachan.data.Change
 import com.supertaku.gamachan.data.Entry
 import com.supertaku.gamachan.data.Store
 import com.supertaku.gamachan.engine.Account
@@ -119,14 +120,19 @@ data class EntryDraft(
         }
     }
 
-    /** Saves a new entry or the change to one. Throws [IllegalArgumentException] with a message to show. */
-    fun save(store: Store, today: LocalDate = LocalDate.now()) {
+    /**
+     * Saves a new entry or the change to one, and says what it did. Throws [IllegalArgumentException] with
+     * a message to show.
+     */
+    fun save(store: Store, today: LocalDate = LocalDate.now()): Change {
         val event = toEvent(store.accounts())
         val day = LocalDate.ofEpochDay(date)
-        if (id == null) {
-            store.add(day, event, note, today)
-        } else {
+        if (id == null) return Change(store.add(day, event, note, today).id)
+        // Read and changed in one step, so that what is kept for Undo is what was replaced.
+        return store.together {
+            val before = store.entry(id)
             store.edit(id, day, event, note, today)
+            Change(id, before)
         }
     }
 }

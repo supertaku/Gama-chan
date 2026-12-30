@@ -24,6 +24,9 @@ data class Settings(
 /** An account to make in setup. [balance] is what is in it, or what is owed on a card. */
 data class NewAccount(val name: String, val kind: AccountKind, val balance: Long, val forSpending: Boolean)
 
+/** What one save did to an entry, so that Undo can take it back. [before] is null for a new one. */
+data class Change(val id: Long, val before: Entry? = null)
+
 private data class Category(val name: String, val kind: AccountKind, val neverFlexible: Boolean = false)
 
 private val STARTING_CATEGORIES = listOf(
@@ -57,8 +60,28 @@ class Store(private val database: GamachanDatabase) {
     fun accounts(): List<AccountRow> = dao.accounts()
 
     /** Everything [changes] saves through this store, or none of it if any part is refused. */
-    fun together(changes: () -> Unit) {
-        database.runInTransaction { changes() }
+    fun <T> together(changes: () -> T): T = database.runInTransaction<T> { changes() }
+
+    /** A saved entry as it is now. */
+    fun entry(id: Long): Entry = database.runInTransaction<Entry> {
+        val row = requireNotNull(dao.transaction(id)) { "That entry is not saved" }
+        Entry(row.toTransaction(savedAccounts()), row.note.orEmpty())
+    }
+
+    /**
+     * Undoes what was just saved: new entries are removed and changed ones put back, all of them or none.
+     * Throws [IllegalArgumentException] with the engine's message if it refuses any part.
+     */
+    fun takeBack(changes: List<Change>, today: LocalDate = LocalDate.now()) = together {
+        // The last one saved first, as it may depend on those before it.
+        changes.asReversed().forEach { change ->
+            val before = change.before
+            if (before == null) {
+                delete(change.id)
+            } else {
+                edit(change.id, before.transaction.date, before.transaction.event, before.note, today)
+            }
+        }
     }
 
     /** Returns the new account as the engine knows it. There is no way to change its kind later. */

@@ -8,18 +8,23 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,11 +32,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
@@ -49,6 +57,10 @@ import com.supertaku.gamachan.log.ConfirmScreen
 import com.supertaku.gamachan.log.LogBar
 import com.supertaku.gamachan.ui.DiscardDialog
 import java.time.LocalDate
+import kotlinx.coroutines.delay
+
+/** How long "Saved" and its Undo stay. */
+private const val SNACK_MILLIS = 6_000L
 
 enum class Tab(@StringRes val label: Int, @DrawableRes val icon: Int) {
     Home(R.string.tab_home, R.drawable.ic_home),
@@ -72,14 +84,19 @@ fun GamachanApp() {
         null -> Tabs(
             selected,
             onSelect = { selected = it },
-            unsaved = model.line.isNotBlank(),
+            unsaved = model.typed.text.isNotBlank(),
             onDiscard = { model.type("") },
+            snack = model.snack,
+            onUndo = model::undo,
+            onDismiss = model::dismiss,
             logBar = {
                 LogBar(
-                    line = model.line,
-                    utangOnly = model.utangOnly,
-                    ready = book != null,
+                    typed = model.typed,
+                    book = book,
+                    notice = model.notice,
                     onType = model::type,
+                    onToggle = model::toggle,
+                    onUsual = model::openUsual,
                     onSend = { model.read() },
                     onForm = { model.open(Form.Entry(EntryDraft(date = LocalDate.now().toEpochDay()))) },
                 )
@@ -150,6 +167,10 @@ private fun Tabs(
     /** Something is typed in the log bar, so leaving the app asks first. */
     unsaved: Boolean,
     onDiscard: () -> Unit,
+    /** What to say for a few seconds, above the log bar. */
+    snack: Snack?,
+    onUndo: () -> Unit,
+    onDismiss: (Int) -> Unit,
     logBar: @Composable () -> Unit,
     content: @Composable (Modifier) -> Unit,
 ) {
@@ -167,7 +188,21 @@ private fun Tabs(
         )
     }
 
+    val accessibility = LocalAccessibilityManager.current
+    LaunchedEffect(snack?.number) {
+        if (snack == null) return@LaunchedEffect
+        // Longer for someone who has asked the phone for more time.
+        val wait = accessibility?.calculateRecommendedTimeoutMillis(
+            SNACK_MILLIS,
+            containsText = true,
+            containsControls = true,
+        ) ?: SNACK_MILLIS
+        delay(wait)
+        onDismiss(snack.number)
+    }
+
     Scaffold(
+        snackbarHost = { if (snack != null) SnackLine(snack, onUndo) },
         bottomBar = {
             // With the keyboard up, the bar sits right on it and the tabs make way.
             val keyboardUp = WindowInsets.ime.getBottom(LocalDensity.current) > 0
@@ -193,6 +228,30 @@ private fun Tabs(
         },
     ) { innerPadding ->
         content(Modifier.padding(innerPadding))
+    }
+}
+
+/** "Saved" with "Undo", or why Undo was refused. */
+@Composable
+private fun SnackLine(snack: Snack, onUndo: () -> Unit) {
+    Snackbar(
+        modifier = Modifier.padding(12.dp).testTag("snack").semantics { liveRegion = LiveRegionMode.Polite },
+        action = {
+            if (snack is Snack.Saved) {
+                TextButton(
+                    onUndo,
+                    Modifier.heightIn(min = 48.dp).testTag("undo"),
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.inversePrimary),
+                ) { Text(stringResource(R.string.undo)) }
+            }
+        },
+    ) {
+        Text(
+            when (snack) {
+                is Snack.Saved -> stringResource(R.string.saved)
+                is Snack.NotUndone -> snack.why
+            },
+        )
     }
 }
 

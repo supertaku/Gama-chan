@@ -68,7 +68,8 @@ fun ConfirmScreen(
         message = message ?: needed.ifEmpty { null }?.let { stringResource(R.string.still_needed, it) },
         onClose = onClose,
         onSave = onSave,
-        unsaved = true,
+        // A usual entry was not typed, so closing it untouched loses nothing.
+        unsaved = cards != form.start,
         canSave = needed.isEmpty(),
     ) {
         form.utang.forEach {
@@ -137,6 +138,7 @@ private fun OpenCard(card: LogCard, book: Book, onChange: (LogCard) -> Unit) {
         onChange = { onChange(card.changed(it, book.accounts, book.entries)) },
         accountHint = hint.takeIf { card.accountSuggested },
         categoryHint = hint.takeIf { card.categorySuggested },
+        toHint = hint.takeIf { card.toSuggested },
     )
 }
 
@@ -164,7 +166,9 @@ private fun Summary(card: LogCard, accounts: List<AccountRow>, tag: String) {
         large = true,
     )
     Line(accountLabel(draft.type), name(draft.accountId), "${tag}account", suggested = card.accountSuggested)
-    if (draft.type == EntryType.TRANSFER) Line(R.string.field_to, name(draft.toId), "${tag}to")
+    if (draft.type == EntryType.TRANSFER) {
+        Line(R.string.field_to, name(draft.toId), "${tag}to", suggested = card.toSuggested)
+    }
     if (draft.takesFee(accounts) && draft.fee.isNotBlank()) {
         Line(R.string.fee, draft.fee, "${tag}fee")
     }

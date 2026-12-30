@@ -128,6 +128,23 @@
     <string name="log_send">Check this entry</string>
     <string name="log_form">Open the full form</string>
     <string name="log_utang">Utang comes in a later update. Nothing was saved.</string>
+    <string name="log_utang_left">Not saved: utang comes in a later update.</string>
+    <string name="saved">Saved</string>
+    <string name="undo">Undo</string>
+    <!-- A highlighted word under the log bar, and what it was read as. -->
+    <string name="word_chip">%1$s · %2$s</string>
+    <string name="meaning_amount">amount</string>
+    <string name="meaning_date">date</string>
+    <string name="meaning_action">type</string>
+    <string name="meaning_account">account</string>
+    <string name="meaning_category">category</string>
+    <string name="meaning_text">text</string>
+    <string name="word_read">Read. Tap to make it plain text.</string>
+    <string name="word_plain">Plain text. Tap to have it read.</string>
+    <!-- A button for an entry logged often: what it was, the amount and the account. -->
+    <string name="usual_entry">%1$s %2$s · %3$s</string>
+    <string name="usual_typed">%1$s: %2$s</string>
+    <string name="usual_transfer">%1$s to %2$s</string>
     <string name="confirm_utang">Not saved: “%1$s”. Utang comes in a later update.</string>
     <plurals name="confirm_title">
         <item quantity="one">Check this entry</item>

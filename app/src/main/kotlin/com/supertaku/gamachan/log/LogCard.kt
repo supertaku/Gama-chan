@@ -1,6 +1,7 @@
 package com.supertaku.gamachan.log
 
 import com.supertaku.gamachan.data.AccountRow
+import com.supertaku.gamachan.data.Change
 import com.supertaku.gamachan.data.Entry
 import com.supertaku.gamachan.data.Store
 import com.supertaku.gamachan.engine.AccountKind
@@ -16,13 +17,17 @@ data class AmountChoice(val amount: String, val note: String) : Serializable
 /** One entry on the confirm card. What is missing is left empty in [draft] for the owner to choose. */
 data class LogCard(
     val draft: EntryDraft,
-    /** The account was not typed: it is a guess from past entries, and the card says so. */
+    /** The account was not typed: it is a guess, and the card says so. */
     val accountSuggested: Boolean = false,
     val categorySuggested: Boolean = false,
     /** Only when the line held more than one number. */
     val amounts: List<AmountChoice> = emptyList(),
     /** The note with all of those numbers still in it. */
     val fullNote: String = "",
+    /** The same as [accountSuggested], for where a transfer goes. */
+    val toSuggested: Boolean = false,
+    /** Words the owner made plain text. Nothing is guessed from them. */
+    val plainWords: List<String> = emptyList(),
 ) : Serializable
 
 /** What a typed text turns into. [utang] holds the lines that cannot be saved yet. */
@@ -33,18 +38,38 @@ enum class Missing { AMOUNT, ACCOUNT, DESTINATION, CATEGORY }
 
 private const val NOTE_LIMIT = 100
 
-fun readLog(text: String, accounts: List<AccountRow>, entries: List<Entry>, today: LocalDate): LogResult {
-    val (utang, rest) = readLines(text, accounts, today).partition { it.action == Action.UTANG }
+fun readLog(
+    text: String,
+    accounts: List<AccountRow>,
+    entries: List<Entry>,
+    today: LocalDate,
+    plain: List<Span> = emptyList(),
+): LogResult {
+    val (utang, rest) = readLines(text, accounts, today, plain).partition { it.action == Action.UTANG }
     return LogResult(rest.map { card(it, accounts, entries, today) }, utang.map { it.text })
 }
 
-private fun card(line: ReadLine, accounts: List<AccountRow>, entries: List<Entry>, today: LocalDate): LogCard {
-    val cardNamed = line.accounts.any { it.account.kind == AccountKind.CREDIT_CARD }
-    val type = when {
-        line.action == Action.TRANSFER || line.action == Action.PAID && cardNamed -> EntryType.TRANSFER
-        line.action == Action.INCOME -> EntryType.INCOME
-        else -> EntryType.EXPENSE
+/**
+ * The words to highlight as they are typed, read by the same rules as the confirm card. A category is left
+ * out when the entry it is in cannot use it.
+ */
+fun highlights(text: String, plain: List<Span>, accounts: List<AccountRow>, today: LocalDate): List<Mark> =
+    readLines(text, accounts, today, plain).flatMap { line ->
+        val categories = EntryDraft(date = 0, type = typeOf(line)).categoryChoices(accounts)
+        line.marks.filter { it.category == null || line.action != Action.UTANG && it.category in categories }
     }
+
+private fun typeOf(line: ReadLine): EntryType = when (line.action) {
+    Action.TRANSFER, Action.WITHDRAW, Action.CASH_IN -> EntryType.TRANSFER
+    Action.PAID ->
+        if (line.accounts.any { it.account.kind == AccountKind.CREDIT_CARD }) EntryType.TRANSFER else EntryType.EXPENSE
+    Action.INCOME -> EntryType.INCOME
+    Action.REFUND -> EntryType.REFUND
+    Action.SPENT, Action.UTANG, null -> EntryType.EXPENSE
+}
+
+private fun card(line: ReadLine, accounts: List<AccountRow>, entries: List<Entry>, today: LocalDate): LogCard {
+    val type = typeOf(line)
     val single = line.amounts.singleOrNull()
     var draft = EntryDraft(
         date = (line.date ?: today).toEpochDay(),
@@ -55,10 +80,17 @@ private fun card(line: ReadLine, accounts: List<AccountRow>, entries: List<Entry
 
     // Whether an account the money could come from was typed, whether or not it can be used.
     val typed: Boolean
+    var toSuggested = false
     if (type == EntryType.TRANSFER) {
         val (from, to) = sides(line)
         draft = draft.copy(accountId = from, toId = to)
         typed = line.accounts.any { it.account.id != to }
+        // Money withdrawn is now cash in hand, which needs no asking when there is one cash account.
+        if (line.action == Action.WITHDRAW && to == null) {
+            val cash = accounts.singleOrNull { it.kind == AccountKind.CASH }?.id?.takeIf { it != from }
+            draft = draft.copy(toId = cash)
+            toSuggested = cash != null
+        }
     } else {
         // Two accounts for one expense cannot both be right, so neither is taken.
         val only = line.accounts.map { it.account.id }.distinct().singleOrNull()
@@ -76,9 +108,15 @@ private fun card(line: ReadLine, accounts: List<AccountRow>, entries: List<Entry
     } else {
         emptyList()
     }
+    val card = LogCard(
+        draft,
+        amounts = amounts,
+        fullNote = draft.note,
+        toSuggested = toSuggested,
+        plainWords = line.plainWords,
+    )
     // Two categories named is a question for the owner, not something to guess over.
-    return LogCard(draft, amounts = amounts, fullNote = draft.note)
-        .guessed(accounts, entries, account = !typed, category = named.isEmpty())
+    return card.guessed(accounts, entries, account = !typed, category = named.isEmpty())
 }
 
 // From and to of a transfer or card payment. A card can only be where the money goes.
@@ -86,6 +124,8 @@ private fun sides(line: ReadLine): Pair<Long?, Long?> {
     val named = line.accounts.distinctBy { it.account.id }
     val cards = named.filter { it.account.kind == AccountKind.CREDIT_CARD }
     val money = named.filter { it.account.kind.isMoney }
+    if (line.action == Action.WITHDRAW) return withdrawal(money)
+    if (line.action == Action.CASH_IN) return cashIn(money)
 
     // Money cannot be moved out of a card. Turning it round would be a card payment nobody typed, so
     // where it comes from is left to the owner. "Paid" with a card's name is a payment whatever the order.
@@ -103,6 +143,26 @@ private fun sides(line: ReadLine): Pair<Long?, Long?> {
     return from?.account?.id to to?.account?.id
 }
 
+// Cash named is where it ends up. A word beside the bank, as in "sa BDO", says where it was taken out.
+private fun withdrawal(money: List<NamedAccount>): Pair<Long?, Long?> {
+    val cash = money.firstOrNull { it.account.kind == AccountKind.CASH && it.side != Side.FROM }
+    val rest = money.filter { it != cash }
+    val from = rest.firstOrNull { it.side == Side.FROM } ?: rest.firstOrNull()
+    val to = cash ?: rest.firstOrNull { it != from && it.side == Side.TO }
+    return from?.account?.id to to?.account?.id
+}
+
+// The e-wallet named is where it goes, unless a word such as "from" says otherwise.
+private fun cashIn(money: List<NamedAccount>): Pair<Long?, Long?> {
+    val open = money.filter { it.side != Side.FROM }
+    val to = open.firstOrNull { it.side == Side.TO }
+        ?: open.firstOrNull { it.account.kind == AccountKind.EWALLET }
+        ?: open.firstOrNull { it.account.kind == AccountKind.BANK }
+    val rest = money.filter { it != to }
+    val from = rest.firstOrNull { it.side == Side.FROM } ?: rest.firstOrNull()
+    return from?.account?.id to to?.account?.id
+}
+
 // By the word on the card, else by the word on the other account, else by which is written first.
 private fun comesFromCard(card: NamedAccount, named: List<NamedAccount>): Boolean {
     val money = named.filter { it.account.kind.isMoney }
@@ -114,7 +174,7 @@ private fun comesFromCard(card: NamedAccount, named: List<NamedAccount>): Boolea
     }
 }
 
-/** Fills an empty category and account from past entries, and marks them as guesses. */
+/** Fills an empty category and account from past entries or the only choice, and marks them as guesses. */
 private fun LogCard.guessed(
     accounts: List<AccountRow>,
     entries: List<Entry>,
@@ -122,15 +182,24 @@ private fun LogCard.guessed(
     category: Boolean = true,
 ): LogCard {
     var card = this
+    val skip = plainWords.map(::plainWord).toSet()
     if (category && card.draft.categoryId == null) {
-        val guess = guessCategory(card.draft.type, card.draft.note, card.draft.categoryChoices(accounts), entries)
+        val choices = card.draft.categoryChoices(accounts)
+        val guess = guessCategory(card.draft.type, card.draft.note, choices, entries, skip)
         if (guess != null) card = card.copy(draft = card.draft.copy(categoryId = guess), categorySuggested = true)
     }
-    val draft = card.draft
-    if (account && draft.accountId == null) {
+    if (account && card.draft.accountId == null) {
+        val draft = card.draft
         val choices = draft.accountChoices(accounts).filter { it.id != draft.toId }
-        val guess = guessAccount(draft.type, draft.note, draft.categoryId, draft.toId, choices, entries)
+        // With only one account that fits there is nothing to choose between.
+        val guess = choices.singleOrNull()?.id
+            ?: guessAccount(draft.type, draft.note, draft.categoryId, draft.toId, choices, entries, skip)
         if (guess != null) card = card.copy(draft = draft.copy(accountId = guess), accountSuggested = true)
+    }
+    if (card.draft.type == EntryType.TRANSFER && card.draft.toId == null) {
+        // Never a card: that would be a card payment nobody typed.
+        val only = card.draft.toChoices(accounts).singleOrNull()?.takeIf { it.kind.isMoney }
+        if (only != null) card = card.copy(draft = card.draft.copy(toId = only.id), toSuggested = true)
     }
     return card
 }
@@ -144,15 +213,22 @@ fun LogCard.changed(next: EntryDraft, accounts: List<AccountRow>, entries: List<
         draft = next,
         accountSuggested = accountSuggested && next.accountId == draft.accountId,
         categorySuggested = categorySuggested && next.categoryId == draft.categoryId,
+        toSuggested = toSuggested && next.toId == draft.toId,
     )
-    if (next.type == draft.type && next.toId == draft.toId) return card
+    if (next.type == draft.type && next.toId == draft.toId) {
+        // Choosing where it comes from can leave one place for it to go.
+        if (next.accountId == draft.accountId) return card
+        return card.guessed(accounts, entries, account = false, category = false)
+    }
     return card.copy(
         draft = next.copy(
             accountId = next.accountId.takeIf { !card.accountSuggested },
             categoryId = next.categoryId.takeIf { !card.categorySuggested },
+            toId = next.toId.takeIf { !card.toSuggested },
         ),
         accountSuggested = false,
         categorySuggested = false,
+        toSuggested = false,
     ).guessed(accounts, entries)
 }
 
@@ -174,11 +250,11 @@ fun LogCard.missing(accounts: List<AccountRow>): List<Missing> = buildList {
 }
 
 /**
- * Saves every entry, or none of them. Throws [IllegalArgumentException] with the engine's message, and
- * which entry it was when there are several.
+ * Saves every entry, or none of them, and says what was saved. Throws [IllegalArgumentException] with the
+ * engine's message, and which entry it was when there are several.
  */
-fun List<LogCard>.save(store: Store, today: LocalDate = LocalDate.now()) = store.together {
-    forEachIndexed { index, card ->
+fun List<LogCard>.save(store: Store, today: LocalDate = LocalDate.now()): List<Change> = store.together {
+    mapIndexed { index, card ->
         try {
             card.draft.save(store, today)
         } catch (e: IllegalArgumentException) {
