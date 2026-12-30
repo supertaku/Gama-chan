@@ -12,6 +12,7 @@ import com.supertaku.gamachan.mascot.MascotMemory
 import com.supertaku.gamachan.mascot.MascotSize
 import com.supertaku.gamachan.mascot.remembered
 import com.supertaku.gamachan.ui.formatPesos
+import java.io.Serializable
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -30,6 +31,10 @@ data class Settings(
     /** Gama-chan makes no jokes. */
     val jokesMuted: Boolean = false,
     val mascot: MascotMemory = MascotMemory(),
+    /** The day cash was last counted or the offer turned down. Null before the first. */
+    val coinsAskedOn: LocalDate? = null,
+    /** The day balances were last typed again after days away, or that offer skipped. */
+    val gapAnsweredOn: LocalDate? = null,
 ) {
     /**
      * Paydays are asked about only after this day. Those before it are in the opening balances, or belong to
@@ -56,6 +61,48 @@ data class BudgetChange(val categoryId: Long, val before: Long?) : Undoable
 
 /** Goal money set aside, taken back or moved, with no entry of its own. */
 data class GoalChange(val moveId: Long) : Undoable
+
+/**
+ * What counting cash, or typing balances again, noted in the settings: as it was before. [coins] is true for
+ * a count of cash.
+ */
+data class Marked(val coinsAskedOn: Long?, val gapAnsweredOn: Long?, val coins: Boolean) : Undoable
+
+/**
+ * A balance correction that was lowered, as it was before: what Undo needs, kept through a rotation while pay
+ * is still being split.
+ */
+data class Lowered(
+    val id: Long,
+    /** Days since 1970-01-01. */
+    val date: Long,
+    val accountId: Long,
+    val kind: AccountKind,
+    val change: Long,
+    val note: String,
+    val removed: Boolean,
+) : Serializable {
+    fun toChange(): Change {
+        val event = Event.BalanceCorrection(Account(accountId, kind), change)
+        return Change(id, Entry(Transaction(id, LocalDate.ofEpochDay(date), event), note), removed)
+    }
+}
+
+/** What to keep of a change to be able to undo it, or null if it lowered no correction. */
+fun Change.lowered(): Lowered? {
+    val before = before ?: return null
+    val transaction = before.transaction
+    val event = transaction.event as? Event.BalanceCorrection ?: return null
+    return Lowered(
+        id = id,
+        date = transaction.date.toEpochDay(),
+        accountId = event.account.id,
+        kind = event.account.kind,
+        change = event.change,
+        note = before.note,
+        removed = removed,
+    )
+}
 
 private data class Category(val name: String, val kind: AccountKind, val neverFlexible: Boolean = false)
 
@@ -111,16 +158,24 @@ class Store(private val database: GamachanDatabase) {
      * Throws [IllegalArgumentException] with a message if any part is refused.
      */
     fun takeBack(changes: List<Undoable>, today: LocalDate = LocalDate.now()) = together {
+        val (corrections, others) = changes.partition { it.lowersCorrection() }
         // The last one saved first, as it may depend on those before it.
-        changes.asReversed().forEach { change ->
+        (corrections + others).asReversed().forEach { change ->
             when (change) {
                 is Change -> takeBack(change, today)
                 is BudgetChange -> putBudget(change.categoryId, change.before)
                 is GoalChange -> dao.deleteGoalMove(change.moveId)
+                is Marked -> dao.save(
+                    row().copy(coinsAskedOn = change.coinsAskedOn, gapAnsweredOn = change.gapAnsweredOn),
+                )
             }
         }
         requireGoalsHold()
     }
+
+    // Undone last, once what they were lowered for is gone.
+    private fun Undoable.lowersCorrection() =
+        (this as? Change)?.before?.transaction?.event is Event.BalanceCorrection
 
     private fun takeBack(change: Change, today: LocalDate) {
         val before = change.before
@@ -408,6 +463,29 @@ class Store(private val database: GamachanDatabase) {
     }
 
     /**
+     * Gives back to each balance correction, by id, what it had counted that is now recorded as an entry: the
+     * amounts for one are added up, and a correction that comes to nothing is removed.
+     */
+    fun lowerCorrections(counted: List<Pair<Long, Long>>, today: LocalDate = LocalDate.now()): List<Change> =
+        database.runInTransaction<List<Change>> {
+            counted.groupBy({ it.first }, { it.second }).map { (id, amounts) ->
+                val before = entry(id)
+                val correction = requireNotNull(before.transaction.event as? Event.BalanceCorrection) {
+                    "That is not a balance correction."
+                }
+                val change = amounts.fold(correction.change, Math::addExact)
+                if (change == 0L) {
+                    delete(id)
+                    Change(id, before, removed = true)
+                } else {
+                    val lowered = Event.BalanceCorrection(correction.account, change)
+                    edit(id, before.transaction.date, lowered, before.note, today)
+                    Change(id, before)
+                }
+            }
+        }
+
+    /**
      * Takes [by] off a card's opening balance, for a running installment that was already counted in it. An
      * opening balance that comes to nothing is removed. It never goes below zero.
      */
@@ -583,6 +661,45 @@ class Store(private val database: GamachanDatabase) {
         }
     }
 
+    /**
+     * Makes each account in [real], by id, match what was counted or typed: a balance correction where it
+     * differs, and none where it does not. What is owed is typed for a card. [afterGap] is true when balances
+     * are typed again after days away, and false for a count of cash. All of it is saved, or none.
+     */
+    fun count(real: Map<Long, Long>, today: LocalDate = LocalDate.now(), afterGap: Boolean = false): List<Undoable> =
+        database.runInTransaction<List<Undoable>> {
+            val before = row()
+            val accounts = savedAccounts()
+            val changes = real.mapNotNull { (id, amount) ->
+                val account = requireNotNull(accounts[id]) { "That account is not saved" }
+                require(amount >= 0) { "A balance cannot be below zero." }
+                val correction = load().correction(account, amount, today) ?: return@mapNotNull null
+                Change(add(today, correction, today = today).id)
+            }
+            val cashCounted = !afterGap || real.keys.any { accounts[it]?.kind == AccountKind.CASH }
+            // Read again: each entry added above moved the last id on.
+            val row = row()
+            dao.save(
+                row.copy(
+                    coinsAskedOn = if (cashCounted) today.toEpochDay() else row.coinsAskedOn,
+                    gapAnsweredOn = if (afterGap) today.toEpochDay() else row.gapAnsweredOn,
+                ),
+            )
+            changes + Marked(before.coinsAskedOn, before.gapAnsweredOn, coins = !afterGap)
+        }
+
+    /** Turns down counting cash until another week has passed. */
+    fun countAsked(today: LocalDate = LocalDate.now()) {
+        database.runInTransaction { dao.save(row().copy(coinsAskedOn = today.toEpochDay())) }
+    }
+
+    /** Turns down typing balances again, and with it counting cash for a week. */
+    fun skipGap(today: LocalDate = LocalDate.now()) {
+        database.runInTransaction {
+            dao.save(row().copy(coinsAskedOn = today.toEpochDay(), gapAnsweredOn = today.toEpochDay()))
+        }
+    }
+
     /** What to always keep out of safe to spend. Zero for nothing. */
     fun changeCushion(amount: Long) {
         database.runInTransaction {
@@ -623,6 +740,8 @@ class Store(private val database: GamachanDatabase) {
             setupFinished = it.setupFinished,
             scheduleSince = it.scheduleSince?.let(LocalDate::ofEpochDay),
             jokesMuted = it.jokesMuted,
+            coinsAskedOn = it.coinsAskedOn?.let(LocalDate::ofEpochDay),
+            gapAnsweredOn = it.gapAnsweredOn?.let(LocalDate::ofEpochDay),
             mascot = MascotMemory(
                 size = it.mascotSize ?: MascotSize.NORMAL,
                 sizedOn = it.mascotSizedOn?.let(LocalDate::ofEpochDay),

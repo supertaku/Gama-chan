@@ -20,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -75,6 +76,7 @@ fun AccountsScreen(
     book: Book,
     onOpen: (AccountRow) -> Unit,
     onAdd: () -> Unit,
+    onCount: () -> Unit,
     /** Left free after the last row, for the bars that float over it. */
     bottom: Dp,
     modifier: Modifier = Modifier,
@@ -131,6 +133,14 @@ fun AccountsScreen(
                         }
                     }
                 }
+            }
+        }
+        if (book.accounts.any { it.kind == AccountKind.CASH }) {
+            OutlinedButton(
+                onCount,
+                Modifier.rise(groups.size + 1).fillMaxWidth().heightIn(min = 54.dp).testTag("count_cash"),
+            ) {
+                Text(stringResource(R.string.count_cash))
             }
         }
         FilledTonalButton(

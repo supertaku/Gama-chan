@@ -8,9 +8,14 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.supertaku.gamachan.data.Book
+import com.supertaku.gamachan.count.balanceRetype
+import com.supertaku.gamachan.count.cashCount
+import com.supertaku.gamachan.count.save
 import com.supertaku.gamachan.data.Change
 import com.supertaku.gamachan.data.Store
 import com.supertaku.gamachan.data.Undoable
+import com.supertaku.gamachan.data.lowered
+import com.supertaku.gamachan.entry.countedAlready
 import com.supertaku.gamachan.engine.Payday
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.log.LogCard
@@ -54,10 +59,18 @@ private const val LINE_LIMIT = 1_000
 private data class Confirmed(val changes: List<Change>, val split: Form.Split?)
 
 // Reads the database, so it is called off the main thread.
-private fun Store.splitAfter(pay: Change, draft: EntryDraft, ids: List<Long>): Form.Split {
+private fun Store.splitAfter(pay: Change, draft: EntryDraft, changes: List<Change>): Form.Split {
     val amount = parseCentavos(draft.amount) ?: 0L
-    return Form.Split(snapshot().startSplit(pay.id, amount, LocalDate.now()), ids)
+    return Form.Split(
+        draft = snapshot().startSplit(pay.id, amount, LocalDate.now()),
+        // The new entries, and apart from them the corrections lowered for them.
+        ids = changes.filter { it.before == null }.map { it.id },
+        lowered = changes.mapNotNull { it.lowered() },
+    )
 }
+
+// What Undo takes back once the split is done with.
+private fun Form.Split.saved(): List<Change> = ids.map { Change(it) } + lowered.map { it.toChange() }
 
 /** Said over the tabs for a few seconds. [number] tells one from the next. */
 sealed interface Snack {
@@ -101,6 +114,10 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     var answer by mutableStateOf<Answer?>(null)
         private set
 
+    /** Set when what was just saved is answered on Home, so that Home is shown. */
+    var showHome by mutableStateOf(false)
+        private set
+
     private var snacks = 0
     private var answers = 0
     private var busy = false
@@ -114,7 +131,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         if (open is Form.Confirm) keep(Typed())
         show(open?.under)
         // The pay was saved before the split was asked about, so it can still be taken back.
-        if (open is Form.Split) offerUndo(open.ids.map { Change(it) })
+        if (open is Form.Split) offerUndo(open.saved())
     }
 
     fun type(text: String) {
@@ -185,6 +202,32 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         show(Form.Planned(draft.copy(lenderId = lenderId)))
     }
 
+    /** The boxes for counting cash. */
+    fun openCount() {
+        val book = book.value ?: return
+        show(Form.Count(book.cashCount()))
+    }
+
+    /** The boxes for typing every balance again after days away. */
+    fun openRetype() {
+        val book = book.value ?: return
+        show(Form.Count(book.balanceRetype()))
+    }
+
+    /** Leaves the days away as they are. */
+    fun skipGap() {
+        app.saving.launch { app.store.skipGap() }
+    }
+
+    /** Leaves counting cash for another week. */
+    fun skipCount() {
+        app.saving.launch { app.store.countAsked() }
+    }
+
+    fun homeShown() {
+        showHome = false
+    }
+
     /** Adding a date of irregular pay, or with [scheduled], moving that payday from [date]. */
     fun openPayDate(scheduled: LocalDate? = null, date: LocalDate = LocalDate.now()) =
         show(Form.PayDate(PayDateDraft(scheduled?.toEpochDay(), date.toEpochDay())))
@@ -202,6 +245,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     fun save() {
         when (val open = form) {
             is Form.Entry -> write(::offerUndo) { open.draft.save(it) }
+            is Form.Count -> write(::counted) { open.draft.save(it) }
             // An account cannot be removed, so there is nothing to offer.
             is Form.Account -> write { open.details.save(it) }
             is Form.Confirm -> write(
@@ -217,20 +261,27 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                 val split = if (pay < 0) {
                     null
                 } else {
-                    store.splitAfter(changes[pay], open.cards[pay].draft, changes.map { it.id })
+                    store.splitAfter(changes[pay], open.cards[pay].draft, changes)
                 }
                 Confirmed(changes, split)
             }
             // Null means that date was already paid, so nothing was saved and there is nothing to undo.
-            is Form.Bill -> write({ change: Change? -> if (change != null) offerUndo(listOf(change)) }) {
-                val draft = open.draft
-                it.confirmPlanned(
-                    open.plannedId,
-                    LocalDate.ofEpochDay(open.due),
-                    LocalDate.ofEpochDay(draft.date),
-                    draft.eventIn(it),
-                    draft.note,
-                )
+            is Form.Bill -> write({ changes: List<Change> -> if (changes.isNotEmpty()) offerUndo(changes) }) { store ->
+                store.together {
+                    val draft = open.draft
+                    val change = store.confirmPlanned(
+                        open.plannedId,
+                        LocalDate.ofEpochDay(open.due),
+                        LocalDate.ofEpochDay(draft.date),
+                        draft.eventIn(store),
+                        draft.note,
+                    )
+                    if (change == null) {
+                        emptyList()
+                    } else {
+                        listOf(change) + store.lowerCorrections(listOfNotNull(draft.countedAlready(store.snapshot())))
+                    }
+                }
             }
             is Form.Sweldo -> write(next = { split: Form.Split? -> split }) { store ->
                 val draft = open.draft
@@ -240,9 +291,9 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                     draft.toEvent(store.accounts()),
                     draft.note,
                 )
-                change?.let { store.splitAfter(it, draft, listOf(it.id)) }
+                change?.let { store.splitAfter(it, draft, listOf(it)) }
             }
-            is Form.Split -> write({ _: Unit -> offerUndo(open.ids.map { Change(it) }) }) {
+            is Form.Split -> write({ _: Unit -> offerUndo(open.saved()) }) {
                 open.draft.save(it)
             }
             is Form.Planned -> write { it.savePlanned(open.draft.toRow()) }
@@ -258,7 +309,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             is Form.PaySetting -> write(next = { _: Unit -> open.under }) { open.draft.savePayday(it) }
             is Form.Cushion -> write(next = { _: Unit -> open.under }) { saveCushion(open.amount, it) }
             is Form.Category -> write(next = { _: Unit -> open.under }) { open.draft.save(it) }
-            is Form.View, is Form.Settings, is Form.Categories, null -> {}
+            is Form.View, is Form.Statistics, is Form.Ahead, is Form.Settings, is Form.Categories, null -> {}
         }
     }
 
@@ -309,6 +360,12 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     fun delete(id: Long) {
         if (form != null) write { it.delete(id) }
+    }
+
+    // With no difference there is nothing to take back, only something to answer.
+    private fun counted(changes: List<Undoable>) {
+        if (changes.any { it is Change }) offerUndo(changes) else react(changes)
+        showHome = true
     }
 
     private fun offerUndo(changes: List<Undoable>) {

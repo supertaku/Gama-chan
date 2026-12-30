@@ -4,6 +4,7 @@ import com.supertaku.gamachan.budgets.budgets
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Change
 import com.supertaku.gamachan.data.GoalChange
+import com.supertaku.gamachan.data.Marked
 import com.supertaku.gamachan.data.Undoable
 import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.engine.SafeToSpend
@@ -60,12 +61,12 @@ sealed interface Reaction {
         override val clip: Clip get() = Clip.PAYDAY
     }
 
-    /** For task 13: the owner is back after days without an entry. Nothing shows it yet. */
+    /** The owner is back after days without an entry. */
     data object BackAfterGap : Reaction {
         override val clip: Clip get() = Clip.WELCOME_BACK
     }
 
-    /** For task 13: the weekly coin count is done. Nothing shows it yet. */
+    /** The weekly coin count is done. */
     data object CoinsCounted : Reaction {
         override val clip: Clip get() = Clip.COIN_COUNT
     }
@@ -79,6 +80,8 @@ private const val BIG = 3
  * entry was changed, or no entry was made and no goal was reached.
  */
 fun Book.reaction(changes: List<Undoable>, today: LocalDate): Reaction? {
+    // The corrections of a count are no entries of their own, and typing balances again is answered already.
+    changes.filterIsInstance<Marked>().firstOrNull()?.let { return if (it.coins) Reaction.CoinsCounted else null }
     goalReached(changes)?.let { return it }
     val added = changes.filterIsInstance<Change>().filter { it.before == null }.map { it.id }.toSet()
     val entries = entries.map { it.transaction }.filter { it.id in added }

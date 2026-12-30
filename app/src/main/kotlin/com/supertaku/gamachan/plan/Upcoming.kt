@@ -107,11 +107,14 @@ private fun CardBill.due() = Due(
     auto = true,
 )
 
-/** The engine's [Budget], from what is stored, for safe to spend and usual spending. */
-fun Book.budget(today: LocalDate): Budget {
+/**
+ * The engine's [Budget], from what is stored, for safe to spend and usual spending. Planned payments are
+ * listed up to [until], or far enough for safe to spend.
+ */
+fun Book.budget(today: LocalDate, until: LocalDate? = null): Budget {
     val paydays = paydays()
-    // The engine takes off only what is due before the next payday, so nothing later is needed.
-    val last = paydays.next(ledger, today)?.date ?: today.plusDays(FAR_DAYS)
+    // Safe to spend takes off only what is due before the next payday, so nothing later is needed for it.
+    val last = until ?: paydays.next(ledger, today)?.date ?: today.plusDays(FAR_DAYS)
     val byId = accounts.associate { it.id to Account(it.id, it.kind) }
     val made = entries.associate { it.transaction.id to it.transaction }
 

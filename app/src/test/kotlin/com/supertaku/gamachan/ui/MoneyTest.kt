@@ -15,6 +15,20 @@ class MoneyTest {
     }
 
     @Test
+    fun aLongAmountIsShortenedForACalendarSquare() {
+        assertEquals("80", compactPesos(80_00))
+        assertEquals("81", compactPesos(80_50))
+        assertEquals("950", compactPesos(-950_00))
+        assertEquals("1k", compactPesos(1_000_00))
+        assertEquals("1.2k", compactPesos(1_234_00))
+        assertEquals("9.9k", compactPesos(9_949_00))
+        assertEquals("10k", compactPesos(9_950_00))
+        assertEquals("999k", compactPesos(999_499_00))
+        assertEquals("1M", compactPesos(999_500_00))
+        assertEquals("12M", compactPesos(12_400_000_00))
+    }
+
+    @Test
     fun anAmountCountsInWholeCentavosOntoTheExactOne() {
         assertEquals(100_00L, counted(100_00, 200_01, 0f))
         assertEquals(150_00L, counted(100_00, 200_00, 0.5f))

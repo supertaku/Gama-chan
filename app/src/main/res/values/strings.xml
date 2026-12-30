@@ -122,6 +122,44 @@
     <string name="history_empty">No entries yet.</string>
     <string name="history_no_match">Nothing matches.</string>
 
+    <string name="history_by_day">By day</string>
+    <string name="history_calendar">Calendar</string>
+    <string name="spent_in">Spent in %1$s</string>
+    <string name="spent_by_day_note">Counted on the day bought, so an installment shows in full. Statistics counts its monthly share.</string>
+    <string name="spent_filtered">Only what your search and filters show.</string>
+    <string name="spent_highest">Highest day: %1$s on %2$s</string>
+    <!-- The day whose bar stands out, and what was spent on it. -->
+    <string name="spent_on">%1$s: %2$s</string>
+    <!-- Read out for the chart. -->
+    <string name="chart_days">Spending by day. %1$s</string>
+    <string name="calendar_pick">Tap a day to see its entries.</string>
+    <string name="calendar_empty_day">Nothing recorded this day.</string>
+    <string name="calendar_spent">Spent %1$s</string>
+    <string name="calendar_back">%1$s more came back than was spent</string>
+    <string name="calendar_nothing_spent">Nothing spent</string>
+    <string name="calendar_nothing">Nothing recorded</string>
+    <plurals name="calendar_entries">
+        <item quantity="one">%1$d entry</item>
+        <item quantity="other">%1$d entries</item>
+    </plurals>
+
+    <string name="statistics">Statistics</string>
+    <string name="month_previous">Previous month</string>
+    <string name="month_next">Next month</string>
+    <string name="stats_money">Money in and out</string>
+    <string name="stats_in">Money in</string>
+    <string name="stats_out">Spent</string>
+    <string name="stats_categories">Spending by category</string>
+    <string name="stats_nothing">Nothing spent in %1$s.</string>
+    <string name="stats_share">%1$d%% of spending</string>
+    <string name="stats_back">More came back than was spent</string>
+    <string name="stats_hidden">Hidden category</string>
+    <string name="stats_months">Last months</string>
+    <!-- The month being looked at, in the list of months. -->
+    <string name="stats_shown">%1$s, shown above</string>
+    <string name="stats_month_in">Money in %1$s</string>
+    <string name="stats_note">Monthly view: an installment counts only that month\'s share, and refunds are taken off. Transfers, loans, card payments and balance corrections are left out. Fees and interest count.</string>
+
     <string name="kind_card_purchase">Card purchase</string>
     <string name="kind_card_payment">Card payment</string>
     <string name="kind_card_charge">Card fee or interest</string>
@@ -465,4 +503,49 @@
     <string name="category_show">Show it again</string>
     <string name="category_hide_note">Hiding it stops offering it for new entries. Old entries, plans and its budget stay.</string>
     <string name="category_hidden_note">This category is hidden, so new entries do not offer it.</string>
+
+    <string name="ahead_title">Balance ahead</string>
+    <string name="ahead_guess">A guess</string>
+    <string name="ahead_intro">The money in your accounts for spending, day by day, from planned items and usual spending of %1$s a day.</string>
+    <string name="ahead_lowest_line">Lowest: %1$s on %2$s, ringed on the line</string>
+    <string name="ahead_today_line">Today: %1$s</string>
+    <string name="ahead_end_line">By %2$s: %1$s</string>
+    <string name="ahead_zero_mark">The flat dashed line is zero.</string>
+    <string name="ahead_payday_mark">The upright dashed line is payday, %1$s.</string>
+    <string name="ahead_chart">A guess from %1$s to %2$s. It starts at %3$s, is lowest at %4$s on %5$s, and ends at %6$s.</string>
+    <string name="ahead_counted">What is counted</string>
+    <string name="ahead_held">Held back from the start: card debt %1$s and goal money %2$s. Your cushion of %3$s is still in the line.</string>
+    <string name="ahead_pay_counted">Pay on %1$s is guessed to be %2$s, like your last one.</string>
+    <string name="ahead_pay_unknown">Pay on %1$s is not counted: no pay has been confirmed yet.</string>
+    <string name="ahead_pay_irregular">Pay on %1$s is not counted: irregular pay has no amount to expect.</string>
+    <string name="ahead_pay_elsewhere">Pay on %1$s is not counted: your last one went into an account that is not for spending.</string>
+    <string name="ahead_late">Pay that is due and not confirmed is not counted. Confirm it in Upcoming.</string>
+    <string name="ahead_until_next">No payday after the next one is known, so the guess stops the day before it.</string>
+    <string name="ahead_changes">What changes it</string>
+    <string name="ahead_no_changes">Nothing is planned in these days.</string>
+    <string name="ahead_after">%1$s left after this day</string>
+    <string name="ahead_other">Installments or goals</string>
+    <string name="ahead_planned">Planned</string>
+
+    <string name="count_title">Count your cash</string>
+    <string name="count_cash">Count cash</string>
+    <string name="count_card_note">Has your cash drifted from the app? Count it when you have a minute.</string>
+    <string name="count_now">Count</string>
+    <string name="count_not_now">Not now</string>
+    <string name="count_note">Type what you hold now. Leave a box empty to skip it. A difference is saved as a balance correction, which you can see in History.</string>
+    <string name="count_recorded">Recorded: %1$s</string>
+    <string name="count_less">%1$s less than recorded</string>
+    <string name="count_more">%1$s more than recorded</string>
+
+    <string name="gap_title">Update balances</string>
+    <string name="gap_card_note">It has been a few days. Type what your accounts hold now and carry on. Nothing to fill in for the days between.</string>
+    <string name="gap_skip">Skip</string>
+    <string name="gap_note">Type what each account holds now, and all you owe on each card, installments included. Leave a box empty to leave it as it is. What is missing is saved as untracked spending, which you can see in History.</string>
+    <string name="gap_unconfirmed">Some pay or payments are not confirmed yet. If they already happened, confirm them first, or they will be counted twice.</string>
+
+    <string name="correction_offer">Already counted on %1$s?</string>
+    <string name="correction_offer_note">Turn on if this was paid before you typed your balance on %1$s, so that it is not taken off twice. That correction goes from %2$s to %3$s.</string>
+    <string name="correction_missing">%1$s missing</string>
+    <string name="correction_extra">%1$s extra</string>
+    <string name="correction_none">nothing, and is removed</string>
 </resources>

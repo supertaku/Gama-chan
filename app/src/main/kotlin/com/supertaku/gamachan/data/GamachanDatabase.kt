@@ -93,6 +93,10 @@ data class SettingsRow(
     val shortSince: Long? = null,
     /** Gama-chan makes no jokes. */
     @ColumnInfo(defaultValue = "0") val jokesMuted: Boolean = false,
+    /** The day cash was last counted or the offer turned down, as days since 1970-01-01. */
+    val coinsAskedOn: Long? = null,
+    /** The day balances were last typed again, or that offer skipped, as days since 1970-01-01. */
+    val gapAnsweredOn: Long? = null,
 )
 
 /**
@@ -398,6 +402,8 @@ abstract class GamachanDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE `settings` ADD COLUMN `mascotSizedOn` INTEGER")
                 db.execSQL("ALTER TABLE `settings` ADD COLUMN `shortSince` INTEGER")
                 db.execSQL("ALTER TABLE `settings` ADD COLUMN `jokesMuted` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `settings` ADD COLUMN `coinsAskedOn` INTEGER")
+                db.execSQL("ALTER TABLE `settings` ADD COLUMN `gapAnsweredOn` INTEGER")
                 db.execSQL("ALTER TABLE `accounts` ADD COLUMN `hidden` INTEGER NOT NULL DEFAULT 0")
                 db.execSQL("ALTER TABLE `accounts` ADD COLUMN `starter` TEXT")
                 // Categories could not be renamed or added before, so every one there is a starting one.

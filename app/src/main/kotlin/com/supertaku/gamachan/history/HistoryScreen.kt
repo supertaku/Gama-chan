@@ -8,11 +8,13 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -35,6 +37,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.R
+import com.supertaku.gamachan.statistics.firstMonth
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Entry
 import com.supertaku.gamachan.engine.AccountKind
@@ -44,11 +47,13 @@ import com.supertaku.gamachan.ui.CategoryTile
 import com.supertaku.gamachan.ui.FloatingCard
 import com.supertaku.gamachan.ui.ItemRow
 import com.supertaku.gamachan.ui.PillChip
+import com.supertaku.gamachan.ui.SectionSwitch
 import com.supertaku.gamachan.ui.formatDay
 import com.supertaku.gamachan.ui.looks
 import com.supertaku.gamachan.ui.rise
 import com.supertaku.gamachan.ui.theme.CategoryLook
 import java.time.LocalDate
+import java.time.YearMonth
 
 /** The colour that goes with a sign. */
 @Composable
@@ -64,7 +69,10 @@ fun HistoryScreen(
     filter: HistoryFilter,
     onFilter: (HistoryFilter) -> Unit,
     scroll: LazyListState,
+    view: HistoryView,
+    onView: (HistoryView) -> Unit,
     onOpen: (Entry) -> Unit,
+    onStatistics: () -> Unit,
     /** Left free after the last row, for the bars that float over it. */
     bottom: Dp,
     modifier: Modifier = Modifier,
@@ -73,9 +81,13 @@ fun HistoryScreen(
     val today = LocalDate.now()
     val names = remember(book, resources) { accountNames(resources, book.accounts) }
     val looks = remember(book) { book.looks() }
-    val days = remember(book, filter, names) {
-        history(book.entries, filter, names).groupBy { it.transaction.date }
-    }
+    val shown = remember(book, filter, names) { history(book.entries, filter, names) }
+    val days = remember(shown) { shown.groupBy { it.transaction.date } }
+
+    val month = if (view.calendar) view.shownMonth(today) else YearMonth.from(today)
+    val inMonth = remember(shown, month) { monthDays(shown, month) }
+    // A chart with nothing in it says nothing, so it is left out until something is spent.
+    val charted = remember(inMonth) { inMonth.entries.keys.any { inMonth.spent(it) != 0L } }
 
     // Search and the filters scroll with the list, so a phone on its side still has room for entries.
     LazyColumn(
@@ -86,11 +98,20 @@ fun HistoryScreen(
     ) {
         item(key = "header") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    stringResource(R.string.tab_history),
-                    style = MaterialTheme.typography.headlineMedium,
-                    modifier = Modifier.semantics { heading() },
-                )
+                // The button moves under the title when the letters are too large for both.
+                FlowRow(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        stringResource(R.string.tab_history),
+                        style = MaterialTheme.typography.headlineMedium,
+                        modifier = Modifier.padding(end = 12.dp).semantics { heading() },
+                    )
+                    FilledTonalButton(onStatistics, Modifier.heightIn(min = 48.dp).testTag("statistics")) {
+                        Text(stringResource(R.string.statistics))
+                    }
+                }
                 OutlinedTextField(
                     value = filter.query,
                     onValueChange = { onFilter(filter.copy(query = it)) },
@@ -105,6 +126,61 @@ fun HistoryScreen(
                     modifier = Modifier.fillMaxWidth().testTag("search"),
                 )
                 Filters(book, names, filter, onFilter)
+                SectionSwitch(
+                    options = listOf(false, true),
+                    selected = view.calendar,
+                    name = { stringResource(if (it) R.string.history_calendar else R.string.history_by_day) },
+                    tag = { if (it) "history_calendar" else "history_by_day" },
+                    onPick = { onView(view.copy(calendar = it)) },
+                )
+            }
+        }
+        if (view.calendar) {
+            item(key = "calendar") {
+                val last = YearMonth.from(today)
+                val first = remember(book, today) { book.firstMonth(today) }
+                val picked = view.shownDay(today)
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    MonthCalendar(
+                        days = inMonth,
+                        first = first,
+                        last = last,
+                        today = today,
+                        picked = picked,
+                        onMonth = { onView(view.copy(month = it.toString(), day = null)) },
+                        onDay = { onView(view.copy(day = it.toEpochDay())) },
+                        modifier = Modifier.rise(0),
+                    )
+                    FloatingCard(Modifier.rise(1).testTag("picked_day")) {
+                        if (picked == null) {
+                            Text(stringResource(R.string.calendar_pick), Modifier.padding(bottom = 8.dp))
+                        } else {
+                            val entries = inMonth.entries[picked].orEmpty()
+                            val spent = inMonth.spent(picked)
+                            CardHeading(
+                                formatDay(resources, picked, today),
+                                if (entries.isEmpty()) null else stringResource(R.string.calendar_spent, spentText(spent)),
+                                "picked_spent",
+                            )
+                            if (entries.isEmpty()) {
+                                val none = if (filter.isEmpty) R.string.calendar_empty_day else R.string.history_no_match
+                                Text(stringResource(none), Modifier.padding(bottom = 8.dp))
+                            }
+                            entries.forEach { entry ->
+                                key(entry.transaction.id) {
+                                    EntryRow(entry, describe(resources, entry, names, today), looks) { onOpen(entry) }
+                                }
+                            }
+                        }
+                    }
+                    if (charted) SpendingChart(inMonth, today, picked, !filter.isEmpty, Modifier.rise(2))
+                }
+            }
+            return@LazyColumn
+        }
+        if (charted) {
+            item(key = "chart") {
+                SpendingChart(inMonth, today, today, !filter.isEmpty, Modifier.rise(0))
             }
         }
         if (days.isEmpty()) {

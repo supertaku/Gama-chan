@@ -23,6 +23,7 @@ import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.entry.EntryDraft
+import com.supertaku.gamachan.entry.CorrectionOffer
 import com.supertaku.gamachan.entry.EntryFields
 import com.supertaku.gamachan.entry.EntryType
 import com.supertaku.gamachan.entry.accountLabel
@@ -94,6 +95,15 @@ fun ConfirmScreen(
                         Summary(card, book.accounts, "card_${index}_")
                     }
                     Offers(card, book, index, onPick = { replace(index, card.confirming(it, book)) })
+                    // An open card has it among its fields.
+                    if (!open) {
+                        CorrectionOffer(
+                            card.draft,
+                            book,
+                            onChange = { replace(index, card.copy(draft = it)) },
+                            tag = "lower_correction_$index",
+                        )
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(
                             { onChange(form.copy(open = if (open) null else index)) },

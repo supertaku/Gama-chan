@@ -62,9 +62,11 @@ import com.supertaku.gamachan.accounts.AccountDetails
 import com.supertaku.gamachan.accounts.AccountScreen
 import com.supertaku.gamachan.accounts.AccountsScreen
 import com.supertaku.gamachan.accounts.toDetails
+import com.supertaku.gamachan.ahead.AheadScreen
 import com.supertaku.gamachan.budgets.BudgetDraft
 import com.supertaku.gamachan.budgets.BudgetScreen
 import com.supertaku.gamachan.budgets.toDraft
+import com.supertaku.gamachan.count.CountScreen
 import com.supertaku.gamachan.data.Entry
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryScreen
@@ -77,6 +79,7 @@ import com.supertaku.gamachan.goals.goalMoneyDraft
 import com.supertaku.gamachan.goals.toDraft
 import com.supertaku.gamachan.history.HistoryFilter
 import com.supertaku.gamachan.history.HistoryScreen
+import com.supertaku.gamachan.history.HistoryView
 import com.supertaku.gamachan.home.HomeScreen
 import com.supertaku.gamachan.loans.PersonScreen
 import com.supertaku.gamachan.log.ConfirmScreen
@@ -94,6 +97,7 @@ import com.supertaku.gamachan.settings.CategoryScreen
 import com.supertaku.gamachan.settings.CushionScreen
 import com.supertaku.gamachan.settings.PaySettingScreen
 import com.supertaku.gamachan.settings.SettingsScreen
+import com.supertaku.gamachan.statistics.StatisticsScreen
 import com.supertaku.gamachan.ui.DiscardDialog
 import com.supertaku.gamachan.ui.LiveIcon
 import com.supertaku.gamachan.ui.LiveIcons
@@ -102,6 +106,7 @@ import com.supertaku.gamachan.ui.floatingBar
 import com.supertaku.gamachan.ui.popIn
 import com.supertaku.gamachan.ui.rememberRubberBand
 import java.time.LocalDate
+import java.time.YearMonth
 import kotlinx.coroutines.delay
 
 /** How long "Saved" and its Undo stay. */
@@ -123,6 +128,7 @@ fun GamachanApp() {
     // Kept up here so they are still there after a form is closed.
     var selected by rememberSaveable { mutableStateOf(Tab.Home) }
     var filter by rememberSaveable { mutableStateOf(HistoryFilter()) }
+    var historyView by rememberSaveable { mutableStateOf(HistoryView()) }
     var section by rememberSaveable { mutableStateOf(PlanSection.UPCOMING) }
     val historyScroll = rememberLazyListState()
 
@@ -136,6 +142,13 @@ fun GamachanApp() {
         }
     }
 
+    // Counting cash can start from Accounts, and Gama-chan answers it on Home.
+    LaunchedEffect(model.showHome) {
+        if (model.showHome) {
+            selected = Tab.Home
+            model.homeShown()
+        }
+    }
     // The reminder alarm is set again after every change to what is saved.
     val context = LocalContext.current.applicationContext
     LaunchedEffect(book) {
@@ -182,6 +195,7 @@ fun GamachanApp() {
                         book = saved,
                         onOpen = { model.open(Form.Account(it.toDetails())) },
                         onAdd = { model.open(Form.Account(AccountDetails())) },
+                        onCount = model::openCount,
                         bottom = bottom,
                         modifier = modifier,
                     )
@@ -190,7 +204,14 @@ fun GamachanApp() {
                         filter = filter,
                         onFilter = { filter = it },
                         scroll = historyScroll,
+                        view = historyView,
+                        onView = { historyView = it },
                         onOpen = ::open,
+                        onStatistics = {
+                            // The month being looked at in the calendar, or the current one.
+                            val month = historyView.month.takeIf { historyView.calendar }
+                            model.open(Form.Statistics(month ?: YearMonth.now().toString()))
+                        },
                         bottom = bottom,
                         modifier = modifier,
                     )
@@ -203,6 +224,7 @@ fun GamachanApp() {
                         onAddBill = { model.openPlanned() },
                         onAddPayDate = { model.openPayDate() },
                         onChangePayday = { model.openPayDate(it.scheduled, it.date) },
+                        onAhead = { model.open(Form.Ahead) },
                         onLoanEntry = { model.open(Form.Entry(it)) },
                         onPlanRepayment = model::openRepayment,
                         onChangePlanned = { model.openPlanned(it) },
@@ -227,6 +249,10 @@ fun GamachanApp() {
                         onOpen = ::open,
                         answer = model.answer,
                         onAnswered = model::answered,
+                        onCount = model::openCount,
+                        onSkipCount = model::skipCount,
+                        onRetype = model::openRetype,
+                        onSkipGap = model::skipGap,
                         bottom = bottom,
                         modifier = modifier,
                     )
@@ -347,6 +373,13 @@ fun GamachanApp() {
         }
         is Form.GoalMoney -> book?.let {
             GoalMoneyScreen(form, it, model.message, model::change, onSave = model::save, onClose = model::close)
+        }
+        is Form.Statistics -> book?.let {
+            StatisticsScreen(form, it, onChange = model::change, onClose = model::close)
+        }
+        is Form.Ahead -> book?.let { AheadScreen(it, onClose = model::close) }
+        is Form.Count -> book?.let {
+            CountScreen(form, it, model.message, model::change, onSave = model::save, onClose = model::close)
         }
         is Form.Person ->
             PersonScreen(form, model.message, model::change, onSave = model::save, onClose = model::close)

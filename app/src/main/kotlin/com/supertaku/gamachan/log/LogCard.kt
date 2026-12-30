@@ -7,6 +7,7 @@ import com.supertaku.gamachan.data.Store
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryType
+import com.supertaku.gamachan.entry.countedAlready
 import com.supertaku.gamachan.loans.leftOn
 import com.supertaku.gamachan.plan.Confirms
 import com.supertaku.gamachan.ui.plainAmount
@@ -317,18 +318,21 @@ fun LogCard.missing(accounts: List<AccountRow>): List<Missing> = buildList {
  * engine's message, and which entry it was when there are several.
  */
 fun List<LogCard>.save(store: Store, today: LocalDate = LocalDate.now()): List<Change> = store.together {
-    mapIndexed { index, card ->
+    val saved = mapIndexed { index, card ->
         try {
             card.save(store, today)
         } catch (e: IllegalArgumentException) {
             throw IllegalArgumentException(if (size == 1) e.message else "Entry ${index + 1}: ${e.message}")
         }
     }
+    // Once, after all of them: two may have been counted by the same correction. These come last.
+    val book = store.snapshot()
+    saved + store.lowerCorrections(mapNotNull { it.draft.countedAlready(book) }, today)
 }
 
 // A card tied to a bill or payday saves the entry and the mark together.
 private fun LogCard.save(store: Store, today: LocalDate): Change {
-    val target = confirms ?: return draft.save(store, today).single()
+    val target = confirms ?: return draft.saveEntry(store, today).single()
     // Already inside one change, so a person added here goes too if the save is refused.
     val event = draft.eventIn(store)
     val date = LocalDate.ofEpochDay(draft.date)

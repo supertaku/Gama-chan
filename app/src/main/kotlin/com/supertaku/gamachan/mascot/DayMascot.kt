@@ -25,10 +25,18 @@ private const val ASIDE_MILLIS = 8_000L
 
 /**
  * Gama-chan on Home. He talks about the day, answers what was just saved, and says why he is this size when
- * tapped. One line at a time: the last thing asked of him wins.
+ * tapped. One line at a time: the last thing asked of him wins. With [back] the owner has been away, and that
+ * is what he says about the day.
  */
 @Composable
-fun DayMascot(book: Book, home: Home, today: LocalDate, answer: Answer?, onAnswered: (Int) -> Unit) {
+fun DayMascot(
+    book: Book,
+    home: Home,
+    today: LocalDate,
+    answer: Answer?,
+    onAnswered: (Int) -> Unit,
+    back: Boolean = false,
+) {
     val resources = LocalResources.current
     val mood = remember(home, today) { book.mood(home, today) }
     val quiet = remember(book, today) { book.isQuiet(today) }
@@ -42,15 +50,15 @@ fun DayMascot(book: Book, home: Home, today: LocalDate, answer: Answer?, onAnswe
     }
 
     val lines = remember(resources, today, jokes) { Lines(resources, today, jokes) }
-    val day = remember(lines, mood) { lines.say(mood) }
+    val day = remember(lines, mood, back) { if (back) lines.say(Reaction.BackAfterGap) else lines.say(mood) }
     val fresh = answer?.takeIf { it.day == today }
     // The clip of the day plays when the tab is opened, and when he has something else to say about the day.
     // It does not play again when Home is seen again after a form, and an answer comes with a clip of its own.
     val entering = LocalEntrance.current
-    var played by remember { mutableStateOf(if (entering) null else mood.kind) }
-    LaunchedEffect(mood.kind) {
-        if (played != mood.kind && fresh == null) day.clip?.let(player::play)
-        played = mood.kind
+    var played by remember { mutableStateOf(if (entering) null else mood.kind to back) }
+    LaunchedEffect(mood.kind, back) {
+        if (played != mood.kind to back && fresh == null) day.clip?.let(player::play)
+        played = mood.kind to back
     }
 
     var why by remember { mutableStateOf<Speech?>(null) }

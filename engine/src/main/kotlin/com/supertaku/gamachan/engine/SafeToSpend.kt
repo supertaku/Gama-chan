@@ -142,7 +142,7 @@ internal fun Ledger.recorded(id: Long?, today: LocalDate): Boolean =
 internal fun Iterable<Long>.total(): Long = fold(0L) { sum, amount -> Math.addExact(sum, amount) }
 
 // Money a planned item will use up. A card payment is 0 because the card debt is already counted.
-private fun Event.moneyNeeded(): Long = when (this) {
+internal fun Event.moneyNeeded(): Long = when (this) {
     is Event.Expense -> amount
     is Event.CardPurchase -> amount
     is Event.CardCharge -> amount

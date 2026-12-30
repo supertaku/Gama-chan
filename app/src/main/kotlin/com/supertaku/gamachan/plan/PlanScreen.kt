@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.R
+import com.supertaku.gamachan.ahead.canLookAhead
 import com.supertaku.gamachan.budgets.BudgetState
 import com.supertaku.gamachan.budgets.BudgetsList
 import com.supertaku.gamachan.data.AccountRow
@@ -90,6 +91,7 @@ fun PlanScreen(
     onAddBill: () -> Unit,
     onAddPayDate: () -> Unit,
     onChangePayday: (Payday) -> Unit,
+    onAhead: () -> Unit,
     onLoanEntry: (EntryDraft) -> Unit,
     onPlanRepayment: (Long) -> Unit,
     onChangePlanned: (Long) -> Unit,
@@ -127,7 +129,7 @@ fun PlanScreen(
         key(section) {
             when (section) {
                 PlanSection.UPCOMING -> if (book != null) {
-                    UpcomingList(book, onDue, onPayday, onAddBill, onAddPayDate, onChangePayday)
+                    UpcomingList(book, onDue, onPayday, onAddBill, onAddPayDate, onChangePayday, onAhead)
                 }
                 PlanSection.LOANS -> if (book != null) {
                     LoansList(book, onLoanEntry, onDue, onPlanRepayment, onChangePlanned, onRenamePerson)
@@ -147,6 +149,7 @@ private fun UpcomingList(
     onAddBill: () -> Unit,
     onAddPayDate: () -> Unit,
     onChangePayday: (Payday) -> Unit,
+    onAhead: () -> Unit,
 ) {
     val today = LocalDate.now()
     val upcoming = remember(book, today) { book.upcoming(today) }
@@ -183,6 +186,13 @@ private fun UpcomingList(
         FloatingCard(Modifier.rise(2)) {
             CardHeading(stringResource(R.string.after_payday), formatPesos(-upcoming.afterTotal), "total_after")
             Bills(upcoming.after, looks, today, onDue)
+        }
+    }
+
+    val canLookAhead = remember(book, today) { book.canLookAhead(today) }
+    if (canLookAhead) {
+        FilledTonalButton(onAhead, Modifier.rise(2).fillMaxWidth().heightIn(min = 54.dp).testTag("balance_ahead")) {
+            Text(stringResource(R.string.ahead_title))
         }
     }
 

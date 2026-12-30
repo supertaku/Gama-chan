@@ -105,6 +105,11 @@ class MigrationTest {
             // Gama-chan starts out normal, with his jokes on.
             assertEquals(MascotMemory(), store.settings().mascot)
             assertEquals(false, store.settings().jokesMuted)
+            // Cash was never counted, and no gap was answered.
+            assertEquals(null, store.settings().coinsAskedOn)
+            assertEquals(null, store.settings().gapAnsweredOn)
+            store.countAsked(day)
+            assertEquals(day, store.settings().coinsAskedOn)
             store.muteJokes(true)
             assertEquals(true, store.settings().jokesMuted)
             // 500 kept out of 0 or less in cash, seen for the first time.

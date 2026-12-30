@@ -111,6 +111,8 @@ data class EntryDraft(
     val interestCategoryId: Long = SystemAccounts.INTEREST.id,
     /** For a new transfer: the goal whose money this is, so that it stays set aside where it goes. */
     val goalId: Long? = null,
+    /** For a new expense: the balance correction to lower by it, once the owner turns that on. */
+    val lowerCorrectionId: Long? = null,
 ) : Serializable {
 
     /** The name of the person on a loan, typed or picked. Empty until there is one. */
@@ -301,6 +303,12 @@ data class EntryDraft(
      * [IllegalArgumentException] with a message to show, having saved nothing.
      */
     fun save(store: Store, today: LocalDate = LocalDate.now()): List<Change> = store.together {
+        val saved = saveEntry(store, today)
+        saved + store.lowerCorrections(listOfNotNull(countedAlready(store.snapshot())), today)
+    }
+
+    /** [save] without the correction, for when several entries may lower the same one together. */
+    internal fun saveEntry(store: Store, today: LocalDate): List<Change> = store.together {
         val event = eventIn(store)
         val day = LocalDate.ofEpochDay(date)
         val end = (event as? Event.Installment)?.endedOn

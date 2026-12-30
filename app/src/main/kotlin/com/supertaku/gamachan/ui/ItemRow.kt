@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -102,14 +103,14 @@ fun DateTile(date: LocalDate, today: LocalDate, color: Color, onColor: Color, mo
 
 /**
  * One line of a card, tapped to act on it: a tile, a name with its amount, and a note under them. [bar] is a
- * `GrowBar` under all that, for a budget or a goal.
+ * `GrowBar` under all that, for a budget or a goal. With no [onClick] it is only read.
  */
 @Composable
 fun ItemRow(
     name: String,
     note: String,
     amount: String,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     amountColor: Color = LocalContentColor.current,
     noteColor: Color = softer(),
@@ -121,7 +122,13 @@ fun ItemRow(
         modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
+            .then(
+                if (onClick == null) {
+                    Modifier.semantics(mergeDescendants = true) {}
+                } else {
+                    Modifier.clickable(onClick = onClick)
+                },
+            )
             .heightIn(min = 62.dp)
             .padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),

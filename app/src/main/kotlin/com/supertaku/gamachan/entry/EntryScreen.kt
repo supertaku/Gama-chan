@@ -219,6 +219,7 @@ fun EntryFields(
     if (draft.type != EntryType.RUNNING) {
         DateField(LocalDate.ofEpochDay(draft.date)) { onChange(draft.copy(date = it.toEpochDay())) }
     }
+    CorrectionOffer(draft, book, onChange)
 
     if (!opening) {
         OutlinedTextField(

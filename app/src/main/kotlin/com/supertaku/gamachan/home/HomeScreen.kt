@@ -28,6 +28,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.Answer
 import com.supertaku.gamachan.R
+import com.supertaku.gamachan.count.BackCard
+import com.supertaku.gamachan.count.CoinCountCard
+import com.supertaku.gamachan.count.backAfterGap
+import com.supertaku.gamachan.count.coinCountOffered
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Entry
 import com.supertaku.gamachan.history.EntryRow
@@ -60,6 +64,10 @@ fun HomeScreen(
     /** What Gama-chan has to say to the last save, if he has not yet. */
     answer: Answer?,
     onAnswered: (Int) -> Unit,
+    onCount: () -> Unit,
+    onSkipCount: () -> Unit,
+    onRetype: () -> Unit,
+    onSkipGap: () -> Unit,
     /** Left free after the last row, for the bars that float over it. */
     bottom: Dp,
     modifier: Modifier = Modifier,
@@ -76,8 +84,14 @@ fun HomeScreen(
         Header(today, onSettings)
         if (book != null) {
             val home = remember(book, today) { book.home(today) }
-            DayMascot(book, home, today, answer, onAnswered)
+            val back = remember(book, today) { book.backAfterGap(today) }
+            DayMascot(book, home, today, answer, onAnswered, back)
+            if (back) BackCard(onRetype, onSkipGap, Modifier.rise(0))
             Contents(book, home, today, onAddPayDate, onDue, onOpen)
+            // One offer at a time.
+            if (!back && remember(book, today) { book.coinCountOffered(today) }) {
+                CoinCountCard(onCount, onSkipCount, Modifier.rise(2))
+            }
         }
     }
 }

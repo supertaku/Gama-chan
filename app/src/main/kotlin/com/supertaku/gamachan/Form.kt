@@ -2,6 +2,8 @@ package com.supertaku.gamachan
 
 import com.supertaku.gamachan.accounts.AccountDetails
 import com.supertaku.gamachan.budgets.BudgetDraft
+import com.supertaku.gamachan.count.CountDraft
+import com.supertaku.gamachan.data.Lowered
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.goals.GoalDraft
 import com.supertaku.gamachan.goals.GoalMoneyDraft
@@ -43,7 +45,13 @@ sealed interface Form : Serializable {
     data class Sweldo(val scheduled: Long, val draft: EntryDraft, val start: EntryDraft = draft) : Form
 
     /** Splitting the pay just recorded. [ids] are the entries saved with it, for Undo once this is done. */
-    data class Split(val draft: SplitDraft, val ids: List<Long>, val start: SplitDraft = draft) : Form
+    data class Split(
+        val draft: SplitDraft,
+        val ids: List<Long>,
+        val start: SplitDraft = draft,
+        /** Balance corrections lowered with the entries, for Undo too. */
+        val lowered: List<Lowered> = emptyList(),
+    ) : Form
 
     /** A new planned item, or one being changed. */
     data class Planned(val draft: PlannedDraft, val start: PlannedDraft = draft) : Form
@@ -62,6 +70,15 @@ sealed interface Form : Serializable {
 
     /** Another name for the person on a loan with this id. */
     data class Person(val id: Long, val name: String, val start: String = name) : Form
+
+    /** Spending and money in for a month, such as "2027-01". */
+    data class Statistics(val month: String) : Form
+
+    /** The guess of the money for spending in the days ahead. */
+    data object Ahead : Form
+
+    /** Cash being counted, or balances being typed again after days away. */
+    data class Count(val draft: CountDraft, val start: CountDraft = draft) : Form
 
     data object Settings : Form
 
