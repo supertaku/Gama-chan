@@ -246,7 +246,7 @@ class Component extends DCLogic {
         card('Payday', '8 days', [due(15, 'Bills', 'Salary', 'Counts once you confirm it', 0, { amt: '+₱18,000', tile: '#E2BE6A', tone: '#4A360B' })], { bg: 'var(--hero)', fg: '#FFFFFF' }),
         card('After payday', '−₱7,000', [due(20, 'Transport', 'BPI card', 'Already held back, not in this total', 1500), due(25, 'Family', 'Loan from Liza', '', 1000), due(28, 'Home', 'Rent', '', 6000)])],
       [card('Goals', '₱1,000 set aside', [row('Health', 'Emergency fund', '₱9,300 to go, of ₱10,000', 0, { amt: '₱700', bar: '7%' }), row('Fun', 'Boracay', '₱7,700 to go, of ₱8,000', 0, { amt: '₱300', bar: '3.75%' })])],
-      [card('I owe', '₱3,000', [row('Family', 'Liza', 'Next: ₱1,000 on Jan 25', 0, { amt: '₱3,000' })]), card('Owed to me', '₱1,000', [row('Transport', 'Marco', 'Not counted until paid', 0, { amt: '₱1,000' })])]
+      [card('I owe', '₱3,000', [row('Family', 'Liza', 'Next: ₱1,000 on Jan 25', 0, { amt: '₱3,000' })]), card('Owed to me', '₱1,000', [row('Transport', 'Marco', 'Not in safe to spend until paid', 0, { amt: '₱1,000' })])]
     ][s.seg];
     const cards = [
       [card('Next due', '', [due(8, 'Bills', 'Electricity', 'Tomorrow', 2100), due(10, 'Family', 'Money for Mom', 'In 3 days', 2000), due(12, 'Bills', 'Internet', 'In 5 days', 1500)]), card('Today', neg(226 + extra), today)],

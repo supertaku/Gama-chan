@@ -116,18 +116,15 @@ fun ConfirmScreen(
     }
 }
 
-// A planned repayment brings the interest it was planned with, unless some was typed already.
+// A planned repayment brings the interest it was planned with, unless some was typed already. Picking
+// something else takes it away again.
 private fun LogCard.confirming(picked: Confirms?, book: Book): LogCard {
-    val planned = (picked as? Confirms.Bill)?.let { bill -> book.plans.planned.find { it.id == bill.plannedId } }
-    val interest = planned?.interest
-    return copy(
-        confirms = picked,
-        draft = if (interest != null && draft.interest.isBlank()) {
-            draft.copy(interest = plainAmount(interest))
-        } else {
-            draft
-        },
-    )
+    fun planned(target: Confirms?): String = (target as? Confirms.Bill)
+        ?.let { bill -> book.plans.planned.find { it.id == bill.plannedId }?.interest }
+        ?.let(::plainAmount).orEmpty()
+
+    val typed = if (draft.interest == planned(confirms)) "" else draft.interest
+    return copy(confirms = picked, draft = draft.copy(interest = typed.ifBlank { planned(picked) }))
 }
 
 /** The bills and paydays this entry may be confirming. None is picked until the owner picks it. */

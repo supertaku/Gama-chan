@@ -36,19 +36,20 @@ Read this first, then only the parts of [SPEC.md](SPEC.md) that a task names. Ag
 | 8 | Bills, paydays, reminders, splitting pay | `da389ab`, fixes `ad93353` | read in full; **never built or tested** |
 | L | The new look, floating bar, moving icons | `31b385f`, `4fdb95c` | read; **never built or tested** |
 | 9 | Cards and installments | `3426479`, fix after it | read, money parts closely; **never built or tested** |
+| 10 | Loans, both ways; paluwagan removed | `3d0ad79`, fixes after it | read, money parts closely; **never built or tested** |
 | M | Mascot and his animations | `b3fdf59` | files checked; the owner approved his look and all 17 animations. Not tried on a phone yet |
 
 At `13cb330` all 318 tests pass (133 money engine, 185 app), the app builds, and it has no internet permission. The database is version 2.
 
-Tasks 8, L and 9 came after that and have not been built. Task 8 moves the database to version 3; the first build writes `app/schemas/.../3.json`, which must be committed. No phone or emulator has version 3 yet, so tasks before the first build can add to the same step from 2 to 3.
+Tasks 8, L, 9 and 10 came after that and have not been built. Task 8 moves the database to version 3; the first build writes `app/schemas/.../3.json`, which must be committed. No phone or emulator has version 3 yet, so tasks before the first build can add to the same step from 2 to 3.
 
 Not tried by hand yet: Undo of an edit, Undo of several entries at once, and the app with a screen reader. Tests cover the first two.
 
 ## Next
 
-1. **Task 10:** loans, both ways, and taking paluwagan out of the code.
-2. Then 11, 12, 13, 14 and 15, in the order of the table in `SPEC.md` section 7.
-3. **One review of everything,** one build, all tests, and a test on the emulator. Start with the "first build" lists in the notes of tasks 8, L and 9.
+1. **Task 11:** budgets, goals, Home.
+2. Then 12, 13, 14 and 15, in the order of the table in `SPEC.md` section 7.
+3. **One review of everything,** one build, all tests, and a test on the emulator. Start with the "first build" lists in the notes of tasks 8, L, 9 and 10.
 4. Task 16 on the phone.
 
 **Waiting for the owner**
@@ -103,7 +104,7 @@ These came out of the reviews and are not all in the spec.
 **Task 11: budgets, goals, Home**
 - Build Home and Plan as in [design/home-and-plan.html](design/home-and-plan.html) (open it in a browser and tap around).
 - `safeToSpend` returns only the total. It must also return each part, with a test that they add up. Bills and family are both planned expenses, so split them by category. Check that card debt and installment shares can be shown apart.
-- Add category editing. Put the settings gear on Home; task 14 fills in lock and backup.
+- Add category editing, and renaming a person on a loan. Put the settings gear on Home; task 14 fills in lock and backup.
 
 **Task 12: mascot in the app**
 - Play the clips from `art/mascot/export`. File names, lengths and how to play them are in `notes/mascot-handover.md`. To see them all, open [art/mascot/review.html](art/mascot/review.html) in a browser. Use the still pictures when animations are turned off on the phone.

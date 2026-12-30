@@ -155,7 +155,7 @@
     <string name="loans_next">Next: %1$s on %2$s</string>
     <string name="loans_overdue">Overdue: %1$s, due %2$s</string>
     <string name="loans_paid_off">Paid off</string>
-    <string name="loans_not_counted">Not counted until paid</string>
+    <string name="loans_not_counted">Not in safe to spend until paid</string>
     <string name="add_borrowed">I borrowed</string>
     <string name="add_lent">I lent</string>
     <string name="add_card_for">I paid for someone with my card</string>
