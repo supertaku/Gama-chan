@@ -4,6 +4,7 @@ import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.engine.AccountKind
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -200,5 +201,21 @@ class LineReaderTest {
     @Test
     fun pesosAfterTheNumberLeavesWithIt() {
         assertEquals("kape", read("80 pesos kape").note)
+    }
+
+    @Test
+    fun cashOutIsAWithdrawalButItsFeeIsNot() {
+        assertEquals(Action.WITHDRAW, read("cash out 500 gcash").action)
+        assertEquals(listOf("GCash"), names("cash out 500 gcash"))
+
+        assertNotEquals(Action.WITHDRAW, read("cash out fee 15 gcash").action)
+    }
+
+    @Test
+    fun aDownPaymentOnACardIsSpendingNotPayingTheCard() {
+        assertNotEquals(Action.PAID, read("down payment 5000 visa").action)
+        assertNotEquals(Action.PAID, read("downpayment 5000 visa").action)
+        assertEquals(Action.SPENT, read("paid down payment 5000 visa").action)
+        assertEquals(Action.PAID, read("visa payment 5000").action)
     }
 }

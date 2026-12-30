@@ -47,9 +47,46 @@ data class Paydays(
      */
     fun next(ledger: Ledger, today: LocalDate): Payday? =
         possible(today)
-            .map { Payday(it, edits[it] ?: expected(it)) }
+            .map { Payday(it, dateOf(it)) }
             .filter { it.date > today && !ledger.recorded(received[it.scheduled], today) }
             .minByOrNull { it.date }
+
+    /** When the money of the payday on [scheduled] is expected: after a weekend move or an edit. */
+    fun dateOf(scheduled: LocalDate): LocalDate = edits[scheduled] ?: expected(scheduled)
+
+    /**
+     * Every payday expected from [from] to [to], both included, earliest first, confirmed or not. An
+     * edited one is listed by its new date. This is how a payday that is late is found: [next] passes
+     * over it.
+     */
+    fun between(from: LocalDate, to: LocalDate): List<Payday> {
+        if (from > to) return emptyList()
+        // A weekend moves a payday back up to two days, so one scheduled just past [to] can fall inside.
+        val end = to.plusDays(2)
+        val regular = when (schedule) {
+            is PaySchedule.Irregular -> schedule.dates.toList()
+            is PaySchedule.Monthly ->
+                generateSequence(YearMonth.from(from)) { it.plusMonths(1) }
+                    .takeWhile { it <= YearMonth.from(end) }
+                    .flatMap { schedule.datesIn(it) }
+                    .toList()
+            is PaySchedule.Weekly ->
+                generateSequence(from.with(TemporalAdjusters.nextOrSame(schedule.day))) { it.plusWeeks(1) }
+                    .takeWhile { it <= end }
+                    .toList()
+        }
+        val edited = edits.keys.filter { scheduled ->
+            when (schedule) {
+                is PaySchedule.Irregular -> scheduled in schedule.dates
+                is PaySchedule.Monthly -> scheduled in schedule.datesIn(YearMonth.from(scheduled))
+                is PaySchedule.Weekly -> scheduled.dayOfWeek == schedule.day
+            }
+        }
+        return (regular + edited).distinct()
+            .map { Payday(it, dateOf(it)) }
+            .filter { it.date >= from && it.date <= to }
+            .sortedBy { it.date.toEpochDay() }
+    }
 
     // Scheduled weekends move to the Friday before. A date the owner typed stays as typed.
     private fun expected(scheduled: LocalDate): LocalDate = when {

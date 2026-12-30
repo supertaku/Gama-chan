@@ -7,6 +7,7 @@ import com.supertaku.gamachan.data.Store
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryType
+import com.supertaku.gamachan.plan.Confirms
 import com.supertaku.gamachan.ui.plainAmount
 import java.io.Serializable
 import java.time.LocalDate
@@ -28,6 +29,8 @@ data class LogCard(
     val toSuggested: Boolean = false,
     /** Words the owner made plain text. Nothing is guessed from them. */
     val plainWords: List<String> = emptyList(),
+    /** The bill or payday the owner picked for this entry to confirm. Never filled in by the app. */
+    val confirms: Confirms? = null,
 ) : Serializable
 
 /** What a typed text turns into. [utang] holds the lines that cannot be saved yet. */
@@ -256,9 +259,23 @@ fun LogCard.missing(accounts: List<AccountRow>): List<Missing> = buildList {
 fun List<LogCard>.save(store: Store, today: LocalDate = LocalDate.now()): List<Change> = store.together {
     mapIndexed { index, card ->
         try {
-            card.draft.save(store, today)
+            card.save(store, today)
         } catch (e: IllegalArgumentException) {
             throw IllegalArgumentException(if (size == 1) e.message else "Entry ${index + 1}: ${e.message}")
         }
     }
+}
+
+// A card tied to a bill or payday saves the entry and the mark together.
+private fun LogCard.save(store: Store, today: LocalDate): Change {
+    val target = confirms ?: return draft.save(store, today)
+    val event = draft.toEvent(store.accounts())
+    val date = LocalDate.ofEpochDay(draft.date)
+    val change = when (target) {
+        is Confirms.Bill ->
+            store.confirmPlanned(target.plannedId, LocalDate.ofEpochDay(target.due), date, event, draft.note, today)
+        is Confirms.Pay ->
+            store.confirmPayday(LocalDate.ofEpochDay(target.scheduled), date, event, draft.note, today)
+    }
+    return requireNotNull(change) { "That one is already confirmed. Tap the choice again to take it off." }
 }

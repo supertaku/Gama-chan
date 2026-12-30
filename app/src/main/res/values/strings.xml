@@ -172,6 +172,97 @@
     <string name="discard">Throw away</string>
     <string name="keep">Keep</string>
 
+    <string name="plan_budgets">Budgets</string>
+    <string name="plan_upcoming">Upcoming</string>
+    <string name="plan_goals">Goals</string>
+    <string name="plan_utang">Utang</string>
+    <string name="plan_later_update">Comes in a later update.</string>
+    <string name="before_payday">Before payday</string>
+    <string name="payday_header">Payday</string>
+    <string name="after_payday">After payday</string>
+    <string name="later_header">Later</string>
+    <string name="coming_up">Coming up</string>
+    <string name="no_pay_date">No pay date ahead. Add your next one.</string>
+    <string name="nothing_due">Nothing due.</string>
+    <string name="due_overdue">Overdue</string>
+    <string name="due_today">Due today</string>
+    <string name="due_tomorrow">Tomorrow</string>
+    <string name="held_back">Already held back, not in this total</string>
+    <string name="sweldo">Sweldo</string>
+    <string name="pay_counts">Counts once you confirm it</string>
+    <string name="pay_last">Last pay. Counts once you confirm it</string>
+    <string name="pay_late">Late. Confirm it when it arrives</string>
+    <string name="pay_due_today">Due today. Confirm it when it arrives</string>
+    <string name="add_planned">Add a bill or payday</string>
+    <string name="add_bill">Add a bill</string>
+    <string name="add_pay_date">Add a pay date</string>
+    <string name="change_payday">Change a payday</string>
+
+    <string name="planned_new">New bill</string>
+    <string name="planned_edit">Change bill</string>
+    <string name="planned_bill">Bill</string>
+    <string name="planned_card">Card payment</string>
+    <string name="planned_name">Name</string>
+    <string name="planned_name_hint">Electricity, Padala…</string>
+    <string name="planned_due">Due date</string>
+    <string name="planned_next_due">Next due date</string>
+    <string name="planned_card_field">Card</string>
+    <string name="repeat_label">Repeats</string>
+    <string name="repeat_once">Once</string>
+    <string name="repeat_weekly">Every week</string>
+    <string name="repeat_monthly">Every month</string>
+    <string name="repeat_yearly">Every year</string>
+    <string name="delete_planned_title">Delete this bill?</string>
+    <string name="delete_planned_text">It will no longer be counted. Past payments stay in History.</string>
+
+    <string name="bill_paid_title">Mark as paid</string>
+    <string name="bill_due">%1$s, due %2$s</string>
+    <string name="change_bill">Change this bill</string>
+    <string name="skip_bill">Skip this one time</string>
+    <string name="skip_title">Skip this payment?</string>
+    <string name="skip_text">It will not be counted, and nothing is saved as spending.</string>
+    <string name="skip">Skip</string>
+
+    <string name="pay_arrived_title">Pay arrived</string>
+    <string name="pay_expected">Payday of %1$s</string>
+    <string name="change_date">Change the date</string>
+
+    <string name="pay_date_new">Add a pay date</string>
+    <string name="pay_date_edit">Change a payday</string>
+    <string name="pay_date_which">Which payday</string>
+    <string name="pay_date_new_date">Move it to</string>
+    <string name="pay_date_date">Pay date</string>
+    <string name="pay_date_reset">Use the usual date</string>
+    <string name="pay_date_remove">Remove this date</string>
+
+    <string name="split_title">Sweldo Day</string>
+    <string name="split_pay">Pay: %1$s</string>
+    <string name="split_planned">Planned before your next payday: bills %1$s, family %2$s.</string>
+    <string name="split_bills">Bills</string>
+    <string name="split_family">Family</string>
+    <string name="split_savings">Savings</string>
+    <string name="split_left">Left for spending: %1$s</string>
+    <string name="split_over">That is %1$s more than the pay.</string>
+    <string name="split_bad">Type each amount like 1,250.50.</string>
+    <string name="split_note">This is your plan. No money is moved.</string>
+
+    <string name="offer_title">Is this one of these?</string>
+    <string name="offer_payday">Confirm the payday of %1$s</string>
+    <string name="offer_bill">Mark %1$s, due %2$s, as paid</string>
+
+    <string name="reminders_title">Reminders</string>
+    <string name="reminders_on">On for bills and paydays, around 9 in the morning.</string>
+    <string name="reminders_off">Off. Allow notifications to be reminded.</string>
+    <string name="reminders_allow">Turn on reminders</string>
+    <string name="reminders_autostart">On Xiaomi, Redmi and POCO phones, reminders can stop when the app is closed or the phone restarts. In the app settings, turn on Autostart.</string>
+    <string name="reminders_settings">Open app settings</string>
+    <string name="reminder_channel">Bills and paydays</string>
+    <string name="reminder_tomorrow">%1$s is due tomorrow.</string>
+    <string name="reminder_today">%1$s is due today.</string>
+    <string name="reminder_overdue">%1$s was due yesterday.</string>
+    <string name="reminder_pay_today">Payday today. Confirm it when the money arrives.</string>
+    <string name="reminder_pay_late">Did your pay arrive? Confirm it in the app.</string>
+
     <plurals name="months">
         <item quantity="one">%1$d month</item>
         <item quantity="other">%1$d months</item>

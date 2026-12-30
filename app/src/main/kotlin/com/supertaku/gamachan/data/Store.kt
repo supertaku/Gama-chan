@@ -52,10 +52,14 @@ class Store(private val database: GamachanDatabase) {
 
     val setupFinished: Flow<Boolean> = dao.setupFinished().map { it == true }.distinctUntilChanged()
 
-    /** The accounts and entries, sent again after every change to them. */
-    val book: Flow<Book> = database.invalidationTracker.createFlow("accounts", "transactions")
+    /** The accounts, entries and plans, sent again after every change to them. */
+    val book: Flow<Book> = database.invalidationTracker
+        .createFlow("accounts", "transactions", "settings", "planned", "settled", "paydays", "splits")
         .map { readBook() }
         .flowOn(Dispatchers.IO)
+
+    /** The same as [book], read once. */
+    fun snapshot(): Book = readBook()
 
     fun accounts(): List<AccountRow> = dao.accounts()
 
@@ -157,10 +161,126 @@ class Store(private val database: GamachanDatabase) {
             transaction
         }
 
+    /** Also forgets whatever this entry confirmed, so that bill or payday is waiting again. */
     fun delete(id: Long) {
         database.runInTransaction {
             load().delete(id)
             dao.deleteTransaction(id)
+            dao.unsettle(id)
+            dao.unconfirm(id)
+            dao.deleteSplit(id)
+        }
+    }
+
+    fun plans(): Plans = database.runInTransaction<Plans> {
+        Plans(dao.planned(), dao.settled(), dao.paydays(), dao.lastSplit())
+    }
+
+    /** Adds a planned item, or changes the one with the same id. Returns its id. */
+    fun savePlanned(item: PlannedRow): Long = database.runInTransaction<Long> {
+        val row = item.copy(name = item.name.trim())
+        requireUsable(row)
+        if (row.id == 0L) {
+            dao.insert(row)
+        } else {
+            val old = requireNotNull(dao.plannedItem(row.id)) { "That bill is not saved" }
+            dao.update(row)
+            // With a new date it starts over, so skips from then on no longer mean anything.
+            if (old.firstDue != row.firstDue) dao.deleteSkips(row.id, row.firstDue)
+            row.id
+        }
+    }
+
+    /** Payments already made stay, so they are still known to have been for a bill. */
+    fun deletePlanned(id: Long) {
+        database.runInTransaction {
+            dao.deletePlanned(id)
+            dao.deleteSkips(id, Long.MIN_VALUE)
+        }
+    }
+
+    /**
+     * Records that the payment due on [due] was made: saves the entry and marks that date paid, or neither.
+     * [date] is when the money moved, so today for a bill paid early. Returns null, saving nothing, if
+     * that date was already paid or skipped.
+     */
+    fun confirmPlanned(
+        plannedId: Long,
+        due: LocalDate,
+        date: LocalDate,
+        event: Event,
+        note: String,
+        today: LocalDate = LocalDate.now(),
+    ): Change? = database.runInTransaction<Change?> {
+        val item = requireNotNull(dao.plannedItem(plannedId)) { "That bill is not saved" }
+        if (isSettled(plannedId, due)) return@runInTransaction null
+        requirePays(item, event)
+        val transaction = add(date, event, note, today)
+        dao.save(SettledRow(plannedId, due.toEpochDay(), transaction.id))
+        Change(transaction.id)
+    }
+
+    /** Passes over one due date without recording any spending. */
+    fun skipPlanned(plannedId: Long, due: LocalDate) {
+        database.runInTransaction {
+            if (dao.plannedItem(plannedId) == null || isSettled(plannedId, due)) return@runInTransaction
+            dao.save(SettledRow(plannedId, due.toEpochDay()))
+        }
+    }
+
+    /** Moves the payday the schedule puts on [scheduled]. A null [to] puts it back on its usual date. */
+    fun changePayday(scheduled: LocalDate, to: LocalDate?) {
+        database.runInTransaction {
+            val old = dao.payday(scheduled.toEpochDay()) ?: PaydayRow(scheduled.toEpochDay())
+            val next = old.copy(changedTo = to?.toEpochDay())
+            if (next.changedTo == null && next.transactionId == null) {
+                dao.deletePayday(next.scheduled)
+            } else {
+                dao.save(next)
+            }
+        }
+    }
+
+    /** A date the owner expects irregular pay on. */
+    fun addPayDate(date: LocalDate) = changePayDates { it + date }
+
+    /** Takes a date of irregular pay away. One whose money was confirmed stays. */
+    fun removePayDate(date: LocalDate) {
+        database.runInTransaction {
+            require(dao.payday(date.toEpochDay())?.transactionId == null) { "That payday is already confirmed" }
+            changePayDates { it - date }
+            dao.deletePayday(date.toEpochDay())
+        }
+    }
+
+    /**
+     * Records that the money of the payday on [scheduled] arrived: saves the income and links the two, or
+     * neither. Returns null, saving nothing, if that payday was already confirmed.
+     */
+    fun confirmPayday(
+        scheduled: LocalDate,
+        date: LocalDate,
+        event: Event,
+        note: String,
+        today: LocalDate = LocalDate.now(),
+    ): Change? = database.runInTransaction<Change?> {
+        require(event is Event.Income) { "A payday is confirmed with money received" }
+        val old = dao.payday(scheduled.toEpochDay())
+        val confirmedBy = old?.transactionId
+        if (confirmedBy != null && dao.transaction(confirmedBy) != null) return@runInTransaction null
+        val transaction = add(date, event, note, today)
+        dao.save((old ?: PaydayRow(scheduled.toEpochDay())).copy(transactionId = transaction.id))
+        Change(transaction.id)
+    }
+
+    /** Remembers how a payday's money was split. It moves no money. */
+    fun saveSplit(split: SplitRow) {
+        database.runInTransaction {
+            require(dao.transaction(split.transactionId) != null) { "That entry is not saved" }
+            require(split.bills >= 0 && split.family >= 0 && split.savings >= 0 && split.spending >= 0) {
+                "No part of the split can be below zero"
+            }
+            dao.save(split)
         }
     }
 
@@ -211,7 +331,43 @@ class Store(private val database: GamachanDatabase) {
         val accounts = dao.accounts()
         val byId = accounts.associate { it.id to Account(it.id, it.kind) }
         val entries = dao.transactions().map { Entry(it.toTransaction(byId), it.note.orEmpty()) }
-        Book(accounts, entries, Ledger.load(entries.map { it.transaction }, row().lastTransactionId))
+        val ledger = Ledger.load(entries.map { it.transaction }, row().lastTransactionId)
+        Book(accounts, entries, ledger, settings(), plans())
+    }
+
+    // Skipped, or paid by an entry that is still there.
+    private fun isSettled(plannedId: Long, due: LocalDate): Boolean {
+        val row = dao.settledItem(plannedId, due.toEpochDay()) ?: return false
+        val paidBy = row.transactionId ?: return true
+        return dao.transaction(paidBy) != null
+    }
+
+    // The same rules the engine has for the event that paying it will record.
+    private fun requireUsable(item: PlannedRow) {
+        require(item.name.isNotEmpty()) { "Give it a name." }
+        require(item.repeats in REPEAT_CODES) { "Choose how often it repeats." }
+        item.event(savedAccounts())
+    }
+
+    // The entry has to be the kind of payment that was planned, or something else would mark the bill paid.
+    private fun requirePays(item: PlannedRow, event: Event) {
+        if (item.cardId != null) {
+            require(event is Event.CardPayment && event.card.id == item.cardId) {
+                "This one is a payment to its card"
+            }
+        } else {
+            require(event is Event.Expense || event is Event.CardPurchase) { "A bill is paid as an expense" }
+        }
+    }
+
+    private fun changePayDates(change: (Set<LocalDate>) -> Set<LocalDate>) {
+        database.runInTransaction {
+            val settings = row()
+            val schedule = PayScheduleText.read(settings.paySchedule)
+            require(schedule is PaySchedule.Irregular) { "Only irregular pay has dates of its own" }
+            val next = PaySchedule.Irregular(change(schedule.dates))
+            dao.save(settings.copy(paySchedule = PayScheduleText.write(next)))
+        }
     }
 
     // An event naming an account that is not saved, or with the wrong kind, would stop everything loading.

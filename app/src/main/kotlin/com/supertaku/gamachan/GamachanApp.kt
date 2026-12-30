@@ -33,6 +33,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -55,6 +56,14 @@ import com.supertaku.gamachan.history.HistoryFilter
 import com.supertaku.gamachan.history.HistoryScreen
 import com.supertaku.gamachan.log.ConfirmScreen
 import com.supertaku.gamachan.log.LogBar
+import com.supertaku.gamachan.plan.PayArrivedScreen
+import com.supertaku.gamachan.plan.PayBillScreen
+import com.supertaku.gamachan.plan.PayDateScreen
+import com.supertaku.gamachan.plan.PlanScreen
+import com.supertaku.gamachan.plan.PlanSection
+import com.supertaku.gamachan.plan.PlannedScreen
+import com.supertaku.gamachan.plan.SplitScreen
+import com.supertaku.gamachan.remind.Reminders
 import com.supertaku.gamachan.ui.DiscardDialog
 import java.time.LocalDate
 import kotlinx.coroutines.delay
@@ -78,7 +87,15 @@ fun GamachanApp() {
     // Kept up here so they are still there after a form is closed.
     var selected by rememberSaveable { mutableStateOf(Tab.Home) }
     var filter by rememberSaveable { mutableStateOf(HistoryFilter()) }
+    var section by rememberSaveable { mutableStateOf(PlanSection.UPCOMING) }
     val historyScroll = rememberLazyListState()
+
+    // The reminder alarm is set again after every change to what is saved.
+    val context = LocalContext.current.applicationContext
+    LaunchedEffect(book) {
+        val saved = book
+        if (saved != null) Reminders.schedule(context, saved)
+    }
 
     when (val form = model.form) {
         null -> Tabs(
@@ -121,6 +138,17 @@ fun GamachanApp() {
                     },
                     modifier = modifier,
                 )
+                selected == Tab.Plan -> PlanScreen(
+                    book = saved,
+                    section = section,
+                    onSection = { section = it },
+                    onDue = model::openDue,
+                    onPayday = model::openPayday,
+                    onAddBill = { model.openPlanned() },
+                    onAddPayDate = { model.openPayDate() },
+                    onChangePayday = { model.openPayDate(it.scheduled, it.date) },
+                    modifier = modifier,
+                )
                 else -> EmptyTab(selected, modifier)
             }
         }
@@ -156,6 +184,59 @@ fun GamachanApp() {
             onSave = model::save,
             onClose = model::close,
         )
+        is Form.Bill -> book?.let {
+            PayBillScreen(
+                form = form,
+                book = it,
+                message = model.message,
+                onChange = model::change,
+                onSave = model::save,
+                onEdit = { model.openPlanned(form.plannedId) },
+                onSkip = model::skipBill,
+                onClose = model::close,
+            )
+        }
+        is Form.Sweldo -> book?.let {
+            PayArrivedScreen(
+                form = form,
+                book = it,
+                message = model.message,
+                onChange = model::change,
+                onSave = model::save,
+                onMove = { scheduled, date -> model.openPayDate(scheduled, date) },
+                onClose = model::close,
+            )
+        }
+        is Form.Split -> SplitScreen(
+            form = form,
+            message = model.message,
+            onChange = model::change,
+            onSave = model::save,
+            onClose = model::close,
+        )
+        is Form.Planned -> book?.let {
+            PlannedScreen(
+                form = form,
+                book = it,
+                message = model.message,
+                onChange = model::change,
+                onSave = model::save,
+                onDelete = model::deletePlanned,
+                onClose = model::close,
+            )
+        }
+        is Form.PayDate -> book?.let {
+            PayDateScreen(
+                form = form,
+                book = it,
+                message = model.message,
+                onChange = model::change,
+                onSave = model::save,
+                onUsualDate = model::resetPayday,
+                onRemove = model::removePayDate,
+                onClose = model::close,
+            )
+        }
     }
 }
 
@@ -255,7 +336,7 @@ private fun SnackLine(snack: Snack, onUndo: () -> Unit) {
     }
 }
 
-/** Home and Plan get their content in a later task. */
+/** Home gets its content in a later task. */
 @Composable
 private fun EmptyTab(tab: Tab, modifier: Modifier = Modifier) {
     Column(

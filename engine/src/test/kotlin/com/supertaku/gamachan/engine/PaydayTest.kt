@@ -172,4 +172,39 @@ class PaydayTest {
         assertThrows(IllegalArgumentException::class.java) { Monthly(setOf(0)) }
         assertThrows(IllegalArgumentException::class.java) { Monthly(setOf(32)) }
     }
+
+    @Test
+    fun everyPaydayInARangeIsListedConfirmedOrNot() {
+        val paydays = Paydays(received = mapOf(date(1, 15) to receive(date(1, 15))))
+
+        assertEquals(
+            listOf(date(1, 15), date(1, 29), date(2, 15)),
+            paydays.between(date(1, 1), date(2, 15)).map { it.date },
+        )
+        assertEquals(emptyList<Payday>(), paydays.between(date(2, 15), date(1, 1)))
+    }
+
+    @Test
+    fun aPaydayMovedByAWeekendIsFoundByTheDateItIsPaid() {
+        // 31 January 2027 is a Sunday, so it is paid on the 29th and still named by the 31st.
+        assertEquals(listOf(Payday(date(1, 31), date(1, 29))), Paydays().between(date(1, 16), date(1, 29)))
+        assertEquals(emptyList<Payday>(), Paydays().between(date(1, 30), date(2, 14)))
+    }
+
+    @Test
+    fun anEditedPaydayIsListedByItsNewDate() {
+        val paydays = Paydays(edits = mapOf(date(1, 15) to date(2, 1)))
+
+        assertEquals(listOf(date(1, 29), date(2, 1)), paydays.between(date(1, 1), date(2, 10)).map { it.date })
+        assertEquals(date(2, 1), paydays.dateOf(date(1, 15)))
+        assertEquals(date(1, 29), paydays.dateOf(date(1, 31)))
+    }
+
+    @Test
+    fun irregularPayListsTheDatesTyped() {
+        // 9 January 2027 is a Saturday: a date the owner typed stays as typed.
+        val paydays = Paydays(Irregular(setOf(date(3, 6), date(2, 1), date(1, 9))))
+
+        assertEquals(listOf(date(1, 9), date(2, 1)), paydays.between(date(1, 1), date(2, 28)).map { it.date })
+    }
 }

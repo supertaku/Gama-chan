@@ -1,0 +1,51 @@
+package com.supertaku.gamachan.remind
+
+import com.supertaku.gamachan.R
+import com.supertaku.gamachan.data.Book
+import com.supertaku.gamachan.plan.FAR_DAYS
+import com.supertaku.gamachan.plan.isReceived
+import com.supertaku.gamachan.plan.openDues
+import com.supertaku.gamachan.plan.paydays
+import java.time.LocalDate
+
+// Plain rules for what to remind of and when. Nothing here touches the phone.
+
+/** Something to be reminded of: a planned item's due date, or with [pay] a payday. */
+data class Reminding(val name: String, val due: LocalDate, val pay: Boolean = false) {
+    /** A bill: the day before, the day and the day after. Pay: the day and the day after. */
+    fun days(): List<LocalDate> =
+        if (pay) listOf(due, due.plusDays(1)) else listOf(due.minusDays(1), due, due.plusDays(1))
+
+    /** What to say on [day], one of [days], with [name] to fill in. */
+    fun message(day: LocalDate): Int = when {
+        pay -> if (day == due) R.string.reminder_pay_today else R.string.reminder_pay_late
+        day < due -> R.string.reminder_tomorrow
+        day == due -> R.string.reminder_today
+        else -> R.string.reminder_overdue
+    }
+}
+
+fun remindersOn(items: List<Reminding>, day: LocalDate): List<Reminding> = items.filter { day in it.days() }
+
+/** The first day from [today] on with something to say, leaving out [shown], which has had its turn. */
+fun nextReminderDay(items: List<Reminding>, today: LocalDate, shown: LocalDate?): LocalDate? = items
+    .flatMap { it.days() }
+    .filter { it >= today && it != shown }
+    .minByOrNull { it.toEpochDay() }
+
+/** Bills not yet paid or skipped, and paydays not yet confirmed, that still have a reminder from [today]. */
+fun Book.reminding(today: LocalDate): List<Reminding> {
+    val from = today.minusDays(1)
+    val to = today.plusDays(FAR_DAYS)
+    val bills = openDues(to)
+        .filter { it.date >= from }
+        .map { Reminding(it.item.name, it.date) }
+
+    // Paydays from before the records started are in the opening balances.
+    val since = settings.recordsSince ?: return bills
+    val paydays = paydays()
+    val pay = paydays.between(from, to)
+        .filter { it.date > since && !isReceived(paydays, it.scheduled, today) }
+        .map { Reminding("", it.date, pay = true) }
+    return bills + pay
+}

@@ -73,6 +73,60 @@ data class SettingsRow(
     val lastTransactionId: Long = 0,
 )
 
+/**
+ * A bill, family support or other payment the owner expects, once or again and again. It has no
+ * postings: confirming one payment saves an ordinary transaction, listed in [SettledRow].
+ */
+@Entity(tableName = "planned")
+data class PlannedRow(
+    /** SQLite hands out 1 and up and never reuses one, so old [SettledRow]s cannot attach to a new item. */
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val amount: Long,
+    /** The first due date, as days since 1970-01-01. The others are counted from it. */
+    val firstDue: Long,
+    /** "once", "weekly", "monthly" or "yearly". */
+    val repeats: String,
+    /** Where it is paid from: cash, bank, e-wallet or, for a bill, a card. */
+    val accountId: Long,
+    /** The expense category of a bill. Null for a card payment. */
+    val categoryId: Long? = null,
+    /** The card being paid, for a card payment. Null for a bill. */
+    val cardId: Long? = null,
+)
+
+/** One due date of a planned item that is dealt with: paid by an entry, or skipped. */
+@Entity(tableName = "settled", primaryKeys = ["plannedId", "due"])
+data class SettledRow(
+    val plannedId: Long,
+    /** Days since 1970-01-01. */
+    val due: Long,
+    /** The entry that paid it. Null when the owner skipped this one. */
+    val transactionId: Long? = null,
+)
+
+/** A payday the owner moved, or whose money the owner confirmed, or both. */
+@Entity(tableName = "paydays")
+data class PaydayRow(
+    /** The schedule's own date, as days since 1970-01-01. It names the payday. */
+    @PrimaryKey val scheduled: Long,
+    /** Where the owner moved it, as days since 1970-01-01. */
+    val changedTo: Long? = null,
+    /** The entry that recorded the money. */
+    val transactionId: Long? = null,
+)
+
+/** How one Sweldo Day's pay was split. A plan to look back at: it moves no money. */
+@Entity(tableName = "splits")
+data class SplitRow(
+    /** The entry that recorded the pay, so that removing it removes the split too. */
+    @PrimaryKey val transactionId: Long,
+    val bills: Long,
+    val family: Long,
+    val savings: Long,
+    val spending: Long,
+)
+
 @Dao
 interface GamachanDao {
     @Query("SELECT * FROM accounts ORDER BY id")
@@ -107,10 +161,77 @@ interface GamachanDao {
 
     @Upsert
     fun save(settings: SettingsRow)
+
+    @Query("SELECT * FROM planned ORDER BY id")
+    fun planned(): List<PlannedRow>
+
+    @Query("SELECT * FROM planned WHERE id = :id")
+    fun plannedItem(id: Long): PlannedRow?
+
+    @Insert
+    fun insert(planned: PlannedRow): Long
+
+    @Update
+    fun update(planned: PlannedRow)
+
+    @Query("DELETE FROM planned WHERE id = :id")
+    fun deletePlanned(id: Long)
+
+    @Query("SELECT * FROM settled ORDER BY due, plannedId")
+    fun settled(): List<SettledRow>
+
+    @Query("SELECT * FROM settled WHERE plannedId = :plannedId AND due = :due")
+    fun settledItem(plannedId: Long, due: Long): SettledRow?
+
+    @Upsert
+    fun save(settled: SettledRow)
+
+    @Query("DELETE FROM settled WHERE transactionId = :transactionId")
+    fun unsettle(transactionId: Long)
+
+    /** Forgets the skips of an item from [start] on. Payments stay. */
+    @Query("DELETE FROM settled WHERE plannedId = :plannedId AND transactionId IS NULL AND due >= :start")
+    fun deleteSkips(plannedId: Long, start: Long)
+
+    @Query("SELECT * FROM paydays ORDER BY scheduled")
+    fun paydays(): List<PaydayRow>
+
+    @Query("SELECT * FROM paydays WHERE scheduled = :scheduled")
+    fun payday(scheduled: Long): PaydayRow?
+
+    @Upsert
+    fun save(payday: PaydayRow)
+
+    @Query("UPDATE paydays SET transactionId = NULL WHERE transactionId = :transactionId")
+    fun unconfirm(transactionId: Long)
+
+    @Query("DELETE FROM paydays WHERE scheduled = :scheduled")
+    fun deletePayday(scheduled: Long)
+
+    /** Ids only go up, so the highest is the last Sweldo Day. */
+    @Query("SELECT * FROM splits ORDER BY transactionId DESC LIMIT 1")
+    fun lastSplit(): SplitRow?
+
+    @Upsert
+    fun save(split: SplitRow)
+
+    @Query("DELETE FROM splits WHERE transactionId = :transactionId")
+    fun deleteSplit(transactionId: Long)
 }
 
 /** A change of layout needs a new version and a migration. Never let Room wipe the data instead. */
-@Database(entities = [AccountRow::class, TransactionRow::class, SettingsRow::class], version = 2)
+@Database(
+    entities = [
+        AccountRow::class,
+        TransactionRow::class,
+        SettingsRow::class,
+        PlannedRow::class,
+        SettledRow::class,
+        PaydayRow::class,
+        SplitRow::class,
+    ],
+    version = 3,
+)
 abstract class GamachanDatabase : RoomDatabase() {
     abstract fun dao(): GamachanDao
 
@@ -124,9 +245,34 @@ abstract class GamachanDatabase : RoomDatabase() {
             }
         }
 
+        /** Version 3 adds planned payments, paydays and Sweldo Day. It only adds tables. */
+        private val ADD_PLANS = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `planned` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`name` TEXT NOT NULL, `amount` INTEGER NOT NULL, `firstDue` INTEGER NOT NULL, " +
+                        "`repeats` TEXT NOT NULL, `accountId` INTEGER NOT NULL, `categoryId` INTEGER, " +
+                        "`cardId` INTEGER)",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `settled` (`plannedId` INTEGER NOT NULL, `due` INTEGER NOT NULL, " +
+                        "`transactionId` INTEGER, PRIMARY KEY(`plannedId`, `due`))",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `paydays` (`scheduled` INTEGER NOT NULL, `changedTo` INTEGER, " +
+                        "`transactionId` INTEGER, PRIMARY KEY(`scheduled`))",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `splits` (`transactionId` INTEGER NOT NULL, `bills` INTEGER NOT NULL, " +
+                        "`family` INTEGER NOT NULL, `savings` INTEGER NOT NULL, `spending` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`transactionId`))",
+                )
+            }
+        }
+
         fun open(context: Context): GamachanDatabase =
             Room.databaseBuilder(context, GamachanDatabase::class.java, FILE)
-                .addMigrations(ADD_NOTE)
+                .addMigrations(ADD_NOTE, ADD_PLANS)
                 .build()
     }
 }

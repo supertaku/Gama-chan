@@ -1,0 +1,119 @@
+package com.supertaku.gamachan.plan
+
+import com.supertaku.gamachan.data.Book
+import com.supertaku.gamachan.data.event
+import com.supertaku.gamachan.engine.Account
+import com.supertaku.gamachan.engine.AccountKind
+import com.supertaku.gamachan.engine.Budget
+import com.supertaku.gamachan.engine.Commitment
+import com.supertaku.gamachan.engine.Event
+import com.supertaku.gamachan.engine.Payday
+import com.supertaku.gamachan.engine.Paydays
+import com.supertaku.gamachan.engine.PlannedItem
+import java.time.LocalDate
+
+/** A payday that has passed unconfirmed this long ago or less is still asked about. */
+private const val LATE_DAYS = 31L
+
+/** The engine's paydays, from what is stored. */
+fun Book.paydays(): Paydays = Paydays(
+    schedule = settings.paySchedule,
+    edits = plans.paydays.mapNotNull { row ->
+        row.changedTo?.let { LocalDate.ofEpochDay(row.scheduled) to LocalDate.ofEpochDay(it) }
+    }.toMap(),
+    received = plans.paydays.mapNotNull { row ->
+        row.transactionId?.let { LocalDate.ofEpochDay(row.scheduled) to it }
+    }.toMap(),
+)
+
+/** True if the money of this payday is recorded, on [today] or before. */
+fun Book.isReceived(paydays: Paydays, scheduled: LocalDate, today: LocalDate): Boolean {
+    val id = paydays.received[scheduled] ?: return false
+    return entries.any { it.transaction.id == id && it.transaction.date <= today }
+}
+
+/**
+ * Paydays whose money should be in and is not confirmed, today's included, oldest first. Only ones after
+ * the day records started: what came before is in the opening balances.
+ */
+fun Book.latePaydays(today: LocalDate): List<Payday> {
+    val since = settings.recordsSince ?: return emptyList()
+    val paydays = paydays()
+    return paydays.between(today.minusDays(LATE_DAYS), today)
+        .filter { it.date > since && !isReceived(paydays, it.scheduled, today) }
+}
+
+/** What the last confirmed payday brought in, or null before the first. */
+fun Book.lastPay(): Long? {
+    val id = plans.paydays.mapNotNull { it.transactionId }.maxOrNull() ?: return null
+    val event = entries.find { it.transaction.id == id }?.transaction?.event
+    return (event as? Event.Income)?.amount
+}
+
+/** The Upcoming section of the Plan tab. */
+data class Upcoming(
+    /** The next payday, or null when pay is irregular and no date is ahead. */
+    val payday: Payday?,
+    /** Paydays due or late, not confirmed. */
+    val late: List<Payday>,
+    /** Due before [payday], overdue ones included. Everything known when there is no payday. */
+    val before: List<Due>,
+    /** Due from [payday] up to the day before the payday after it. */
+    val after: List<Due>,
+    /** The next due date of each item that falls beyond all of that, so it can still be reached. */
+    val later: List<Due>,
+) {
+    val beforeTotal: Long get() = total(before)
+    val afterTotal: Long get() = total(after)
+}
+
+// A card payment is left out: safe to spend has already taken the card debt off.
+private fun total(dues: List<Due>): Long = dues.filter { it.item.cardId == null }.sumOf { it.item.amount }
+
+fun Book.upcoming(today: LocalDate): Upcoming {
+    val paydays = paydays()
+    val next = paydays.next(ledger, today)
+    val following = next?.let { paydays.next(ledger, it.date) }
+    // Up to the day before the payday after. With no such date, a month past the next one.
+    val last = following?.date?.minusDays(1) ?: (next?.date ?: today).plusDays(31)
+
+    val (window, beyond) = openDues(today.plusDays(FAR_DAYS)).partition { it.date <= last }
+    val (before, after) = window.partition { next == null || it.date < next.date }
+    val shown = window.map { it.item.id }.toSet()
+    val later = beyond.distinctBy { it.item.id }.filter { it.item.id !in shown }
+    return Upcoming(next, latePaydays(today), before, after, later)
+}
+
+/**
+ * The engine's [Budget], from what is stored, for safe to spend and usual spending. Money set aside for
+ * goals comes in a later task.
+ */
+fun Book.budget(today: LocalDate): Budget {
+    val paydays = paydays()
+    // The engine takes off only what is due before the next payday, so nothing later is needed.
+    val last = paydays.next(ledger, today)?.date ?: today.plusDays(FAR_DAYS)
+    val byId = accounts.associate { it.id to Account(it.id, it.kind) }
+    val made = entries.associate { it.transaction.id to it.transaction }
+
+    // Paid ones stay listed, so that they never count as usual spending.
+    val paid = plans.settled.mapNotNull { row ->
+        val id = row.transactionId ?: return@mapNotNull null
+        val transaction = made[id] ?: return@mapNotNull null
+        Commitment(PlannedItem(LocalDate.ofEpochDay(row.due), transaction.event), confirmedAs = id)
+    }
+    val open = openDues(last).map { Commitment(PlannedItem(it.date, it.item.event(byId))) }
+
+    fun account(id: Long, kind: AccountKind) = Account(id, kind)
+    return Budget(
+        spendingAccounts = accounts.filter { it.forSpending && it.kind.isMoney }
+            .map { account(it.id, it.kind) }.toSet(),
+        paydays = paydays,
+        commitments = paid + open,
+        cardDueDays = accounts.filter { it.kind == AccountKind.CREDIT_CARD }
+            .mapNotNull { row -> row.dueDay?.let { account(row.id, row.kind) to it } }.toMap(),
+        fixedCategories = accounts.filter { it.kind == AccountKind.EXPENSE && it.neverFlexible }
+            .map { account(it.id, it.kind) }.toSet(),
+        recordsSince = settings.recordsSince,
+        cushion = settings.cushion,
+    )
+}

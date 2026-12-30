@@ -124,7 +124,9 @@ private val RECEIVED_WORDS = setOf("received", "receive", "natanggap", "nareceiv
 private val PAID_WORDS = setOf("paid", "bayad", "nagbayad", "binayad", "binayaran", "bayaran")
 
 // These mean something only beside a card: elsewhere "down payment" or "overtime pay" is just the item.
+// A down payment is money spent even beside a card.
 private val PAY_WORDS = setOf("pay", "payment")
+private val FEE_WORDS = setOf("fee", "charge")
 private val SPENT_WORDS = setOf("spent", "spend", "gastos", "gumastos", "nagastos", "ginastos")
 private val SALARY_WORDS = setOf("salary", "sweldo", "suweldo", "sahod")
 
@@ -174,8 +176,9 @@ fun readLine(
     }
     val marks = mutableListOf<Mark>()
 
-    // "cash in" before the accounts, or its "cash" would be taken as the Cash account.
-    val cashIn = takeCashIn(words, accounts, marks)
+    // "cash in" and "cash out" before the accounts, or their "cash" would be taken as the Cash account.
+    val cashIn = takeCash(words, accounts, marks, way = "in")
+    val cashOut = !cashIn && takeCash(words, accounts, marks, way = "out")
     // Names before amounts, so that a number in one is never an amount.
     val named = takeAccounts(words, accounts, marks)
     val categories = accounts
@@ -184,7 +187,7 @@ fun readLine(
         .filter { it.second.isNotEmpty() }
     val date = takeDate(words, today, marks)
     val card = named.any { it.account.kind == AccountKind.CREDIT_CARD }
-    val (action, salary) = takeAction(words, card, cashIn, marks)
+    val (action, salary) = takeAction(words, card, cashIn, cashOut, marks)
     val (amounts, note) = takeAmounts(words, marks)
 
     // Last, so that a word which is also the action, such as "salary", is marked once.
@@ -219,10 +222,11 @@ private fun places(words: List<Word>, name: String): List<IntRange> {
 }
 
 /**
- * "cash in" or "cash-in": money put into an e-wallet or bank. The two words also turn up in ordinary lines,
- * so they count only at the start or with such an account named, and never beside "paid", "withdraw" and the like.
+ * "cash in" or "cash-in": money put into an e-wallet or bank. "cash out": money taken out of one. [way] is
+ * "in" or "out". The two words also turn up in ordinary lines, so they count only at the start or with such
+ * an account named, and never beside "paid", "withdraw" and the like. A "cash out fee" is money spent.
  */
-private fun takeCashIn(words: List<Word>, accounts: List<AccountRow>, marks: MutableList<Mark>): Boolean {
+private fun takeCash(words: List<Word>, accounts: List<AccountRow>, marks: MutableList<Mark>, way: String): Boolean {
     // "withdraw cash in BDO" takes money out.
     val others = PAID_WORDS + SPENT_WORDS + WITHDRAW_WORDS + REFUND_WORDS + RECEIVED_WORDS + SALARY_WORDS
     if (words.any { it.free && it.plain in others }) return false
@@ -230,15 +234,17 @@ private fun takeCashIn(words: List<Word>, accounts: List<AccountRow>, marks: Mut
     fun named() = accounts.any {
         (it.kind == AccountKind.BANK || it.kind == AccountKind.EWALLET) && places(words, it.name).isNotEmpty()
     }
-    val one = words.indexOfFirst { it.free && it.plain == "cashin" }
+    val one = words.indexOfFirst { it.free && it.plain == "cash$way" }
     val two = (0 until words.size - 1).firstOrNull {
-        words[it].free && words[it].plain == "cash" && words[it + 1].free && words[it + 1].plain == "in"
+        words[it].free && words[it].plain == "cash" && words[it + 1].free && words[it + 1].plain == way
     }
     val place = when {
         one >= 0 -> one..one
         two != null && (two == 0 || named()) -> two..two + 1
         else -> return false
     }
+    // "cash out fee 15" is the fee itself.
+    if (way == "out" && words.getOrNull(place.last + 1)?.plain in FEE_WORDS) return false
     place.forEach { words[it].used = true }
     marks += mark(words, place, Meaning.ACTION)
     return true
@@ -322,6 +328,7 @@ private fun takeAction(
     words: List<Word>,
     card: Boolean,
     cashIn: Boolean,
+    cashOut: Boolean,
     marks: MutableList<Mark>,
 ): Pair<Action?, Boolean> {
     fun any(set: Set<String>) = words.any { it.free && it.plain in set }
@@ -329,7 +336,15 @@ private fun takeAction(
         .onEach { marks += mark(words, it..it, Meaning.ACTION) }
     fun take(set: Set<String>) = highlight(set).forEach { words[it].used = true }
 
-    val paid = if (card) PAID_WORDS + PAY_WORDS else PAID_WORDS
+    // "down payment", "down-payment" or "downpayment".
+    val downPayment = words.indices.any { index ->
+        val word = words[index]
+        word.free && (
+            word.plain == "downpayment" ||
+                word.plain == "down" && words.getOrNull(index + 1)?.let { it.free && it.plain == "payment" } == true
+            )
+    }
+    val paid = if (card && !downPayment) PAID_WORDS + PAY_WORDS else PAID_WORDS
 
     return when {
         any(UTANG_WORDS) || any(setOf(UTANG)) && !(card && any(paid)) -> {
@@ -338,6 +353,7 @@ private fun takeAction(
             Action.UTANG to false
         }
         cashIn -> Action.CASH_IN.also { take(TRANSFER_WORDS) } to false
+        cashOut -> Action.WITHDRAW.also { take(TRANSFER_WORDS) } to false
         any(TRANSFER_WORDS) -> Action.TRANSFER.also { take(TRANSFER_WORDS) } to false
         any(WITHDRAW_WORDS) -> Action.WITHDRAW.also { take(WITHDRAW_WORDS) } to false
         any(REFUND_WORDS) -> Action.REFUND.also { take(REFUND_WORDS + RECEIVED_WORDS) } to false
@@ -346,6 +362,8 @@ private fun takeAction(
             take(RECEIVED_WORDS + SALARY_WORDS)
             Action.INCOME to salary
         }
+        // Bought on the card, not paid to it.
+        card && downPayment && any(paid) -> Action.SPENT.also { take(paid) } to false
         any(paid) -> Action.PAID.also { take(if (card) paid + UTANG else paid) } to false
         any(SPENT_WORDS) -> Action.SPENT.also { take(SPENT_WORDS) } to false
         any(SALARY_WORDS) -> Action.INCOME.also { take(SALARY_WORDS) } to true

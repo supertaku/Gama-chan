@@ -66,7 +66,8 @@ fun EntryScreen(
 
 /**
  * The fields of one entry, used by the form and by a card on the confirm screen. A hint is shown under
- * the account, destination or category it is about.
+ * the account, destination or category it is about. With [fixedType] the type cannot be changed, as when
+ * paying a bill.
  */
 @Composable
 fun EntryFields(
@@ -76,13 +77,14 @@ fun EntryFields(
     accountHint: String? = null,
     categoryHint: String? = null,
     toHint: String? = null,
+    fixedType: Boolean = false,
 ) {
     val opening = draft.type == EntryType.OPENING
     val account = accounts.find { it.id == draft.accountId }
     if (opening) {
         Text(stringResource(R.string.kind_opening_balance))
         Text(stringResource(R.string.field_account, account?.name.orEmpty()))
-    } else {
+    } else if (!fixedType) {
         val resources = LocalResources.current
         Choice(
             label = null,
@@ -252,9 +254,13 @@ private fun DateField(date: LocalDate, onPick: (LocalDate) -> Unit) {
     }
 }
 
-/** Deleting asks first. */
+/** Deleting asks first, with [title] and [text]. */
 @Composable
-fun DeleteButton(onDelete: () -> Unit) {
+fun DeleteButton(
+    @StringRes title: Int = R.string.delete_title,
+    @StringRes text: Int = R.string.delete_text,
+    onDelete: () -> Unit,
+) {
     var asking by rememberSaveable { mutableStateOf(false) }
 
     TextButton({ asking = true }, Modifier.heightIn(min = 48.dp).testTag("delete")) {
@@ -263,8 +269,8 @@ fun DeleteButton(onDelete: () -> Unit) {
     if (asking) {
         AlertDialog(
             onDismissRequest = { asking = false },
-            title = { Text(stringResource(R.string.delete_title)) },
-            text = { Text(stringResource(R.string.delete_text)) },
+            title = { Text(stringResource(title)) },
+            text = { Text(stringResource(text)) },
             confirmButton = {
                 TextButton(
                     onClick = {

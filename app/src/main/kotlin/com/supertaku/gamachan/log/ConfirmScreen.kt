@@ -29,10 +29,13 @@ import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryFields
 import com.supertaku.gamachan.entry.EntryType
 import com.supertaku.gamachan.entry.accountLabel
+import com.supertaku.gamachan.plan.Confirms
+import com.supertaku.gamachan.plan.offers
 import com.supertaku.gamachan.setup.parseCentavos
 import com.supertaku.gamachan.ui.FormScreen
 import com.supertaku.gamachan.ui.formatDay
 import com.supertaku.gamachan.ui.formatPesos
+import com.supertaku.gamachan.ui.shortDay
 import java.time.LocalDate
 
 /** What was typed, one card to an entry. Nothing is saved until Save, which saves them all or none. */
@@ -59,8 +62,13 @@ fun ConfirmScreen(
         )
     }
 
-    fun replace(index: Int, card: LogCard) =
-        onChange(form.copy(cards = cards.mapIndexed { i, old -> if (i == index) card else old }))
+    fun replace(index: Int, card: LogCard) {
+        // A bill or payday picked for this entry is dropped once the entry no longer fits it.
+        val fits = card.confirms == null ||
+            book.offers(card.draft, LocalDate.now()).any { it.confirms == card.confirms }
+        val next = if (fits) card else card.copy(confirms = null)
+        onChange(form.copy(cards = cards.mapIndexed { i, old -> if (i == index) next else old }))
+    }
 
     FormScreen(
         title = pluralStringResource(R.plurals.confirm_title, cards.size, cards.size),
@@ -92,6 +100,7 @@ fun ConfirmScreen(
                         } else {
                             Summary(card, book.accounts, "card_${index}_")
                         }
+                        Offers(card, book, index, onPick = { replace(index, card.copy(confirms = it)) })
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(
                                 { onChange(form.copy(open = if (open) null else index)) },
@@ -111,6 +120,32 @@ fun ConfirmScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+/** The bills and paydays this entry may be confirming. None is picked until the owner picks it. */
+@Composable
+private fun Offers(card: LogCard, book: Book, cardIndex: Int, onPick: (Confirms?) -> Unit) {
+    val today = LocalDate.now()
+    val offers = book.offers(card.draft, today)
+    if (offers.isEmpty()) return
+    Text(stringResource(R.string.offer_title), style = MaterialTheme.typography.titleSmall)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        offers.forEachIndexed { index, offer ->
+            val selected = offer.confirms == card.confirms
+            val day = shortDay(offer.date, today)
+            val label = when (offer.confirms) {
+                is Confirms.Pay -> stringResource(R.string.offer_payday, day)
+                is Confirms.Bill -> stringResource(R.string.offer_bill, offer.name, day)
+            }
+            FilterChip(
+                selected = selected,
+                // A second tap takes it off again.
+                onClick = { onPick(offer.confirms.takeUnless { selected }) },
+                label = { Text(label) },
+                modifier = Modifier.testTag("offer_${cardIndex}_$index"),
+            )
         }
     }
 }

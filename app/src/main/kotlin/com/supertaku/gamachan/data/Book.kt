@@ -2,13 +2,29 @@ package com.supertaku.gamachan.data
 
 import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.Ledger
+import com.supertaku.gamachan.engine.PaySchedule
 import com.supertaku.gamachan.engine.Transaction
 
 /** A recorded transaction and the note typed with it. The engine never sees the note. */
 data class Entry(val transaction: Transaction, val note: String = "")
 
+/** What is planned and what became of it, as saved. */
+data class Plans(
+    val planned: List<PlannedRow> = emptyList(),
+    val settled: List<SettledRow> = emptyList(),
+    val paydays: List<PaydayRow> = emptyList(),
+    /** How the last Sweldo Day was split, or null before the first. */
+    val split: SplitRow? = null,
+)
+
 /** Everything a screen shows, read in one go so that no part of it is older than another. */
-class Book(val accounts: List<AccountRow>, val entries: List<Entry>, val ledger: Ledger) {
+class Book(
+    val accounts: List<AccountRow>,
+    val entries: List<Entry>,
+    val ledger: Ledger,
+    val settings: Settings = Settings(PaySchedule.DEFAULT, 500_00, recordsSince = null, setupFinished = false),
+    val plans: Plans = Plans(),
+) {
     fun balance(account: AccountRow): Long = ledger.balance(Account(account.id, account.kind))
 }
 

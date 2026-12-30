@@ -24,9 +24,9 @@ class MigrationTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val day = LocalDate.of(2026, 12, 30)
 
-    /** The database as version 1 of the app made it, from the layout exported then. */
-    private fun makeVersion1(fill: (SQLiteDatabase) -> Unit) {
-        val file = File("schemas/com.supertaku.gamachan.data.GamachanDatabase/1.json")
+    /** The database as an older version of the app made it, from the layout exported then. */
+    private fun makeVersion(version: Int, fill: (SQLiteDatabase) -> Unit) {
+        val file = File("schemas/com.supertaku.gamachan.data.GamachanDatabase/$version.json")
         val schema = JSONObject(file.readText()).getJSONObject("database")
         val path = context.getDatabasePath(GamachanDatabase.FILE)
         path.parentFile!!.mkdirs()
@@ -39,13 +39,13 @@ class MigrationTest {
             val setup = schema.getJSONArray("setupQueries")
             for (i in 0 until setup.length()) database.execSQL(setup.getString(i))
             fill(database)
-            database.version = 1
+            database.version = version
         }
     }
 
     @Test
     fun version1KeepsItsDataAndGainsAnEmptyNote() {
-        makeVersion1 {
+        makeVersion(1) {
             it.execSQL("INSERT INTO accounts VALUES (1, 'CASH', 'Cash', 1, NULL, 0)")
             it.execSQL("INSERT INTO accounts VALUES (2, 'EXPENSE', 'Food', 0, NULL, 0)")
             it.execSQL(
@@ -70,6 +70,53 @@ class MigrationTest {
             val added = store.add(day, Event.Expense(cash, food, 1_00), note = "coffee", today = day)
             assertEquals(5L, added.id)
             assertEquals(listOf("", "coffee"), store.book.first().entries.map { it.note })
+        }
+        database.close()
+    }
+
+    @Test
+    fun version2KeepsItsDataAndGainsTheTablesForPlans() {
+        makeVersion(2) {
+            it.execSQL("INSERT INTO accounts VALUES (1, 'CASH', 'Cash', 1, NULL, 0)")
+            it.execSQL("INSERT INTO accounts VALUES (2, 'EXPENSE', 'Food', 0, NULL, 0)")
+            it.execSQL(
+                "INSERT INTO transactions (id, date, type, accountId, otherId, amount, note) " +
+                    "VALUES (4, ${day.toEpochDay()}, 'expense', 1, 2, 8000, 'coffee')",
+            )
+            it.execSQL("INSERT INTO settings VALUES (1, 'weekly:5', 50000, ${day.toEpochDay()}, 1, 4)")
+        }
+        val cash = Account(1, AccountKind.CASH)
+        val food = Account(2, AccountKind.EXPENSE)
+        val old = Transaction(4, day, Event.Expense(cash, food, 80_00))
+
+        // Room checks every table against the entities as it opens, so wrong SQL fails here.
+        val database = GamachanDatabase.open(context)
+        runBlocking(Dispatchers.IO) {
+            val store = Store(database)
+            val book = store.book.first()
+            assertEquals(listOf(Entry(old, note = "coffee")), book.entries)
+            assertEquals(Plans(), book.plans)
+
+            // Each new table takes what is saved in it.
+            val id = store.savePlanned(
+                PlannedRow(
+                    name = "Internet",
+                    amount = 1_699_00,
+                    firstDue = day.toEpochDay(),
+                    repeats = "monthly",
+                    accountId = 1,
+                    categoryId = 2,
+                ),
+            )
+            assertEquals(1L, id)
+            val paid = store.confirmPlanned(id, day, day, Event.Expense(cash, food, 1_699_00), "", today = day)!!
+            store.changePayday(day.plusDays(2), day.plusDays(3))
+            store.saveSplit(SplitRow(paid.id, 1, 2, 3, 4))
+
+            val after = store.plans()
+            assertEquals(listOf(SettledRow(id, day.toEpochDay(), paid.id)), after.settled)
+            assertEquals(day.plusDays(2).toEpochDay(), after.paydays.single().scheduled)
+            assertEquals(SplitRow(paid.id, 1, 2, 3, 4), after.split)
         }
         database.close()
     }

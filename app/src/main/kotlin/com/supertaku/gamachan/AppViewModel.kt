@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Change
 import com.supertaku.gamachan.data.Store
+import com.supertaku.gamachan.engine.Payday
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.log.LogCard
 import com.supertaku.gamachan.log.Span
@@ -17,6 +18,17 @@ import com.supertaku.gamachan.log.Typed
 import com.supertaku.gamachan.log.missing
 import com.supertaku.gamachan.log.readLog
 import com.supertaku.gamachan.log.save
+import com.supertaku.gamachan.plan.Confirms
+import com.supertaku.gamachan.plan.Due
+import com.supertaku.gamachan.plan.FAR_DAYS
+import com.supertaku.gamachan.plan.PayDateDraft
+import com.supertaku.gamachan.plan.newPlanned
+import com.supertaku.gamachan.plan.openDues
+import com.supertaku.gamachan.plan.payDraft
+import com.supertaku.gamachan.plan.payingDraft
+import com.supertaku.gamachan.plan.startSplit
+import com.supertaku.gamachan.plan.toPlannedDraft
+import com.supertaku.gamachan.setup.parseCentavos
 import java.time.LocalDate
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.SharingStarted
@@ -27,6 +39,15 @@ import kotlinx.coroutines.launch
 private const val FORM = "form"
 private const val TYPED = "typed"
 private const val LINE_LIMIT = 1_000
+
+/** What a confirm card saved, and the split to ask about if a payday was among it. */
+private data class Confirmed(val changes: List<Change>, val split: Form.Split?)
+
+// Reads the database, so it is called off the main thread.
+private fun Store.splitAfter(pay: Change, draft: EntryDraft, ids: List<Long>): Form.Split {
+    val amount = parseCentavos(draft.amount) ?: 0L
+    return Form.Split(snapshot().startSplit(pay.id, amount, LocalDate.now()), ids)
+}
 
 /** Said over the tabs for a few seconds. [number] tells one from the next. */
 sealed interface Snack {
@@ -75,8 +96,11 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     /** Closing the confirm card throws away what was typed: the screen has asked first. */
     fun close() {
         if (busy) return
-        if (form is Form.Confirm) keep(Typed())
+        val open = form
+        if (open is Form.Confirm) keep(Typed())
         show(null)
+        // The pay was saved before the split was asked about, so it can still be taken back.
+        if (open is Form.Split) offerUndo(open.ids.map { Change(it) })
     }
 
     fun type(text: String) {
@@ -113,6 +137,36 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         show(Form.Confirm(cards, start = cards))
     }
 
+    /** The form that pays this date of a planned item. */
+    fun openDue(due: Due) {
+        val draft = payingDraft(due.item, LocalDate.now())
+        show(Form.Bill(due.item.id, due.date.toEpochDay(), draft))
+    }
+
+    /** The form that records the money of this payday arriving. */
+    fun openPayday(payday: Payday) {
+        val book = book.value ?: return
+        show(Form.Sweldo(payday.scheduled.toEpochDay(), book.payDraft(LocalDate.now())))
+    }
+
+    /** The form for a new planned item, or for changing the one with this id. */
+    fun openPlanned(id: Long? = null) {
+        val book = book.value ?: return
+        val today = LocalDate.now()
+        val item = book.plans.planned.find { it.id == id }
+        val draft = if (item == null) {
+            newPlanned(book.accounts, today)
+        } else {
+            val next = book.openDues(today.plusDays(FAR_DAYS)).find { it.item.id == item.id }
+            item.toPlannedDraft(next?.date)
+        }
+        show(Form.Planned(draft))
+    }
+
+    /** Adding a date of irregular pay, or with [scheduled], moving that payday from [date]. */
+    fun openPayDate(scheduled: LocalDate? = null, date: LocalDate = LocalDate.now()) =
+        show(Form.PayDate(PayDateDraft(scheduled?.toEpochDay(), date.toEpochDay())))
+
     /** What was typed. Ignored during the moment a save takes, so it cannot be lost. */
     fun change(next: Form) {
         if (!busy) {
@@ -129,13 +183,76 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             // An account cannot be removed, so there is nothing to offer.
             is Form.Account -> write { open.details.save(it) }
             is Form.Confirm -> write(
-                done = { changes: List<Change> ->
+                done = { confirmed: Confirmed ->
                     keepUtang(open)
-                    offerUndo(changes)
+                    // With a split to follow, Undo waits until that is done.
+                    if (confirmed.split == null) offerUndo(confirmed.changes)
                 },
-            ) { open.cards.save(it) }
+                next = { it.split },
+            ) { store ->
+                val changes = open.cards.save(store)
+                val pay = open.cards.indexOfFirst { it.confirms is Confirms.Pay }
+                val split = if (pay < 0) {
+                    null
+                } else {
+                    store.splitAfter(changes[pay], open.cards[pay].draft, changes.map { it.id })
+                }
+                Confirmed(changes, split)
+            }
+            // Null means that date was already paid, so nothing was saved and there is nothing to undo.
+            is Form.Bill -> write({ change: Change? -> if (change != null) offerUndo(listOf(change)) }) {
+                val draft = open.draft
+                it.confirmPlanned(
+                    open.plannedId,
+                    LocalDate.ofEpochDay(open.due),
+                    LocalDate.ofEpochDay(draft.date),
+                    draft.toEvent(it.accounts()),
+                    draft.note,
+                )
+            }
+            is Form.Sweldo -> write(next = { split: Form.Split? -> split }) { store ->
+                val draft = open.draft
+                val change = store.confirmPayday(
+                    LocalDate.ofEpochDay(open.scheduled),
+                    LocalDate.ofEpochDay(draft.date),
+                    draft.toEvent(store.accounts()),
+                    draft.note,
+                )
+                change?.let { store.splitAfter(it, draft, listOf(it.id)) }
+            }
+            is Form.Split -> write({ _: Unit -> offerUndo(open.ids.map { Change(it) }) }) {
+                it.saveSplit(open.draft.toRow())
+            }
+            is Form.Planned -> write { it.savePlanned(open.draft.toRow()) }
+            is Form.PayDate -> write {
+                val scheduled = open.draft.scheduled
+                val date = LocalDate.ofEpochDay(open.draft.date)
+                if (scheduled == null) it.addPayDate(date) else it.changePayday(LocalDate.ofEpochDay(scheduled), date)
+            }
             is Form.View, null -> {}
         }
+    }
+
+    /** Passes over the due date in the open form, saving no entry. */
+    fun skipBill() {
+        val open = form as? Form.Bill ?: return
+        write { it.skipPlanned(open.plannedId, LocalDate.ofEpochDay(open.due)) }
+    }
+
+    fun deletePlanned(id: Long) {
+        if (form != null) write { it.deletePlanned(id) }
+    }
+
+    /** Takes away the date of irregular pay in the open form. */
+    fun removePayDate() {
+        val scheduled = (form as? Form.PayDate)?.draft?.scheduled ?: return
+        write { it.removePayDate(LocalDate.ofEpochDay(scheduled)) }
+    }
+
+    /** Puts the payday in the open form back on its usual date. */
+    fun resetPayday() {
+        val scheduled = (form as? Form.PayDate)?.draft?.scheduled ?: return
+        write { it.changePayday(LocalDate.ofEpochDay(scheduled), null) }
     }
 
     // Utang cannot be saved yet, so those lines wait in the bar.
@@ -184,8 +301,9 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         if (next != null) snack = null
     }
 
-    // [busy] is set before anything is started, so a second tap does nothing.
-    private fun <T> write(done: (T) -> Unit = {}, action: (Store) -> T) {
+    // [busy] is set before anything is started, so a second tap does nothing. [next] is the form that
+    // follows, if one does.
+    private fun <T> write(done: (T) -> Unit = {}, next: (T) -> Form? = { null }, action: (Store) -> T) {
         if (busy) return
         busy = true
         message = null
@@ -203,7 +321,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             outcome
                 .onSuccess {
                     done(it)
-                    show(null)
+                    show(next(it))
                 }
                 .onFailure { message = it.message.orEmpty() }
         }
