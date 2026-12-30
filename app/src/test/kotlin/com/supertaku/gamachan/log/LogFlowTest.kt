@@ -77,7 +77,7 @@ class LogFlowTest {
     fun aLineIsCheckedOnTheCardThenSaved() {
         send("coffee 80 Cash")
         value("card_0_type").assertTextEquals("Expense")
-        value("card_0_amount").assertTextEquals("P80.00")
+        value("card_0_amount").assertTextEquals("₱80.00")
         value("card_0_account").assertTextEquals("Cash")
         value("card_0_category").assertTextEquals("Food")
         value("card_0_category_suggested").assertTextEquals("Suggested")
@@ -295,12 +295,12 @@ class LogFlowTest {
         test.click("log_bar")
 
         test.waitFor("usual_0")
-        test.node("usual_0").assertTextEquals("kape P80.00 · Cash")
+        test.node("usual_0").assertTextEquals("kape ₱80.00 · Cash")
         test.node("usual_1").assertDoesNotExist()
 
         test.click("usual_0")
         test.waitFor("screen_Confirm")
-        value("card_0_amount").assertTextEquals("P80.00")
+        value("card_0_amount").assertTextEquals("₱80.00")
         value("card_0_date").assertTextEquals("Today")
         // Nothing is saved without the card, and closing it untouched has nothing to ask.
         assertEquals(3, added().size)

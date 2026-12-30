@@ -1,0 +1,175 @@
+package com.supertaku.gamachan.ui
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathMeasure
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.supertaku.gamachan.ui.theme.LocalMotion
+import kotlin.math.PI
+import kotlin.math.sin
+
+// Icons with parts that move. Each makes one short move, under half a second, and only as the answer to
+// something the owner did. None ever moves by itself or over and over.
+
+/** Drawn on a 24 by 24 grid. `progress` runs from 0 to 1, and at 1 the icon is at rest. */
+class LiveIcon internal constructor(internal val draw: DrawScope.(progress: Float, tint: Color) -> Unit)
+
+private val LINE = Stroke(width = 2f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+
+private fun path(data: String): Path = PathParser().parsePathString(data).toPath()
+
+private fun DrawScope.line(path: Path, tint: Color) = drawPath(path, tint, style = LINE)
+
+/** Out and back again. */
+private fun swing(progress: Float): Float = sin(progress * PI.toFloat())
+
+object LiveIcons {
+    /** The house hops. */
+    val Home = path("M4 11l8-7 8 7v9h-5v-6H9v6H4z").let { house ->
+        LiveIcon { progress, tint -> translate(top = -2.6f * swing(progress)) { line(house, tint) } }
+    }
+
+    /** The flap of the wallet opens and falls shut. */
+    val Accounts = run {
+        val flap = path("M4 8V6.5A1.5 1.5 0 0 1 5.5 5H17v3")
+        val wallet = path("M4 8h15a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z")
+        val clasp = path("M16 13.5h.01")
+        LiveIcon { progress, tint ->
+            rotate(-13f * swing(progress), pivot = Offset(4f, 8f)) { line(flap, tint) }
+            line(wallet, tint)
+            translate(left = -1.8f * swing(progress)) { line(clasp, tint) }
+        }
+    }
+
+    /** The three ticks are written again, one after another. */
+    val Plan = run {
+        val lines = path("M12 6.5h8M12 12.5h8M12 18.5h8")
+        val ticks = listOf("M4 6.5l1.5 1.5L8 5", "M4 12.5l1.5 1.5L8 11", "M4 18.5l1.5 1.5L8 17").map(::path)
+        val measure = PathMeasure()
+        val written = Path()
+        LiveIcon { progress, tint ->
+            line(lines, tint)
+            ticks.forEachIndexed { index, tick ->
+                val part = (progress * 1.6f - index * 0.3f).coerceIn(0f, 1f)
+                if (part >= 1f) {
+                    line(tick, tint)
+                } else if (part > 0f) {
+                    measure.setPath(tick, forceClosed = false)
+                    written.rewind()
+                    measure.getSegment(0f, measure.length * part, written, startWithMoveTo = true)
+                    line(written, tint)
+                }
+            }
+        }
+    }
+
+    /** The clock turns back. */
+    val History = run {
+        val arrow = path("M12 4a8 8 0 1 1-7.4 5M4 4.5V9h4.5")
+        val hands = path("M12 8v4.5l3 2")
+        LiveIcon { progress, tint ->
+            rotate(-32f * swing(progress), pivot = Offset(12f, 12f)) { line(arrow, tint) }
+            rotate(-360f * progress, pivot = Offset(12f, 12.5f)) { line(hands, tint) }
+        }
+    }
+
+    /** Makes a quarter turn, after which it looks the same again. */
+    val Add = path("M12 5v14M5 12h14").let { plus ->
+        LiveIcon { progress, tint -> rotate(90f * progress, pivot = Offset(12f, 12f)) { line(plus, tint) } }
+    }
+
+    /** The arrow jumps up: there is something to send. */
+    val Send = path("M12 19V5M6 11l6-6 6 6").let { arrow ->
+        LiveIcon { progress, tint -> translate(top = -3f * swing(progress)) { line(arrow, tint) } }
+    }
+}
+
+/** [progress] is read while drawing, so a moving icon is only drawn again. */
+@Composable
+fun LiveIcon(
+    icon: LiveIcon,
+    progress: () -> Float,
+    tint: Color,
+    modifier: Modifier = Modifier,
+    description: String? = null,
+    size: Dp = 24.dp,
+) {
+    val named = if (description == null) Modifier else Modifier.semantics { contentDescription = description }
+    Spacer(
+        modifier.then(named).size(size).drawBehind {
+            scale(this.size.width / 24f, pivot = Offset.Zero) { icon.draw(this, progress(), tint) }
+        },
+    )
+}
+
+/** Runs from 0 to 1 once each time [active] becomes true, not when it already is as the screen opens. */
+@Composable
+fun playedWhen(active: Boolean): () -> Float {
+    val motion = LocalMotion.current
+    val progress = remember { Animatable(1f) }
+    var was by remember { mutableStateOf(active) }
+    LaunchedEffect(active) {
+        val turned = active && !was
+        was = active
+        if (turned && motion) {
+            progress.snapTo(0f)
+            progress.animateTo(1f, tween(440, easing = FastOutSlowInEasing))
+        } else {
+            progress.snapTo(1f)
+        }
+    }
+    return remember(progress) { { progress.value } }
+}
+
+/** Runs to 1 while [touch] is held down and springs back to 0. */
+@Composable
+fun playedByPress(touch: InteractionSource): () -> Float {
+    val pressed by touch.collectIsPressedAsState()
+    val progress = animateFloatAsState(
+        if (pressed) 1f else 0f,
+        spring(dampingRatio = 0.55f, stiffness = 420f),
+        label = "press",
+    )
+    return remember(progress) { { progress.value } }
+}
+
+/** Gives way a little under the finger. */
+@Composable
+fun Modifier.givesWay(touch: InteractionSource): Modifier {
+    val press = playedByPress(touch)
+    return graphicsLayer {
+        val size = 1f - 0.035f * press()
+        scaleX = size
+        scaleY = size
+    }
+}

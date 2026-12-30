@@ -45,14 +45,14 @@ class AccountFlowTest {
 
     @Test
     fun showsNetWorthAndWhatACardOwes() {
-        test.field("net_worth").assertTextEquals("P5,700.00")
+        test.field("net_worth").assertTextEquals("₱5,700.00")
         compose.onNodeWithText("Counts all debt in full, installments too.").assertExists()
-        waitForText("Owed P300.00")
+        waitForText("Owed ₱300.00")
     }
 
     @Test
     fun anAccountAddedHereUpdatesTheScreen() {
-        test.field("new_account").performClick()
+        test.press("new_account")
         test.field("account_name").performTextInput("GCash")
         test.field("kind_EWALLET").performClick()
         test.field("account_balance").performTextInput("250")
@@ -65,7 +65,7 @@ class AccountFlowTest {
         test.click("save")
         test.waitForGone("screen_Account")
 
-        waitForText("P5,950.00")
+        waitForText("₱5,950.00")
         val wallet = test.book().accounts.last()
         assertEquals(AccountKind.EWALLET, wallet.kind)
         assertEquals(true, wallet.forSpending)
@@ -76,7 +76,7 @@ class AccountFlowTest {
 
     @Test
     fun aNameAlreadyUsedIsRefused() {
-        test.field("new_account").performClick()
+        test.press("new_account")
         test.field("account_name").performTextInput("cash")
         test.click("save")
 
@@ -89,7 +89,7 @@ class AccountFlowTest {
     @Test
     fun aCardCanBeRenamedAndGivenADueDay() {
         val visa = test.id("Visa")
-        test.field("account_row_$visa").performClick()
+        test.press("account_row_$visa")
         // Its kind is fixed, and there is nothing to delete.
         test.node("kind_CASH").assertDoesNotExist()
         test.node("delete").assertDoesNotExist()
@@ -110,7 +110,7 @@ class AccountFlowTest {
     @Test
     fun forSpendingCanBeTurnedOff() {
         val cash = test.id("Cash")
-        test.field("account_row_$cash").performClick()
+        test.press("account_row_$cash")
         test.field("account_spending").performClick()
         test.click("save")
         test.waitForGone("screen_Account")

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Only what Android needs before Compose starts. App colours live in ui/theme/Color.kt. -->
 <resources>
-    <color name="window_background">#F6F8F5</color>
+    <color name="window_background">#EAF0EA</color>
     <color name="pine">#0B5C43</color>
 </resources>

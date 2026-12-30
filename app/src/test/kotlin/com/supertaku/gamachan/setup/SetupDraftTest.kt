@@ -25,11 +25,13 @@ class SetupDraftTest {
             ".05" to 5L,
             "20." to 20_00L,
             " 0.10 " to 10L,
+            "₱250" to 250_00L,
+            "₱ 1,250.50" to 1_250_50L,
             "999999999999.99" to 999_999_999_999_99L,
         )
         good.forEach { (typed, centavos) -> assertEquals(typed, centavos, parseCentavos(typed)) }
 
-        listOf(".", "-5", "1.234", "12,50", "1,2500", "abc", "1.2.3", "1000000000000").forEach {
+        listOf(".", "₱", "-5", "1.234", "12,50", "1,2500", "abc", "1.2.3", "1000000000000").forEach {
             assertNull(it, parseCentavos(it))
         }
     }

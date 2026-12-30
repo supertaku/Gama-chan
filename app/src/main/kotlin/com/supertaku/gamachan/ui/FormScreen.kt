@@ -4,7 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,10 +17,8 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -42,6 +40,7 @@ import com.supertaku.gamachan.R
 /**
  * A whole screen for typing something in. Save and any refusal sit at the bottom, within reach of a thumb.
  * [onSave] is null when there is nothing to save. With [unsaved], Close and Back ask before [onClose].
+ * The content sits on one card, unless [carded] is false because it brings its own.
  */
 @Composable
 fun FormScreen(
@@ -52,6 +51,7 @@ fun FormScreen(
     onSave: (() -> Unit)?,
     unsaved: Boolean = false,
     canSave: Boolean = true,
+    carded: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     var asking by rememberSaveable { mutableStateOf(false) }
@@ -69,25 +69,24 @@ fun FormScreen(
 
     Scaffold(
         bottomBar = {
-            Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .imePadding()
-                        .padding(horizontal = 20.dp, vertical = 8.dp),
-                ) {
-                    if (message != null) {
-                        Text(message, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("message"))
-                    }
-                    if (onSave != null) {
-                        Button(
-                            onSave,
-                            Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("save"),
-                            enabled = canSave,
-                        ) {
-                            Text(stringResource(R.string.save))
-                        }
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (message != null) {
+                    Text(message, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("message"))
+                }
+                if (onSave != null) {
+                    Button(
+                        onSave,
+                        Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("save"),
+                        enabled = canSave,
+                    ) {
+                        Text(stringResource(R.string.save), style = MaterialTheme.typography.titleMedium)
                     }
                 }
             }
@@ -100,7 +99,7 @@ fun FormScreen(
                 .verticalScroll(rememberScrollState())
                 .testTag(tag)
                 .padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -110,7 +109,11 @@ fun FormScreen(
                 )
                 TextButton(close, Modifier.testTag("close")) { Text(stringResource(R.string.close)) }
             }
-            content()
+            if (carded) {
+                FloatingCard(padding = PaddingValues(20.dp), spacing = 14.dp, content = content)
+            } else {
+                content()
+            }
         }
     }
 }
@@ -129,31 +132,6 @@ fun DiscardDialog(onDiscard: () -> Unit, onKeep: () -> Unit) {
             TextButton(onKeep, Modifier.testTag("keep")) { Text(stringResource(R.string.keep)) }
         },
     )
-}
-
-/** A labelled row of chips to pick one from. [selected] is null until the owner picks. */
-@Composable
-fun <T> Choice(
-    label: String?,
-    options: List<T>,
-    selected: T?,
-    name: @Composable (T) -> String,
-    tag: (T) -> String,
-    onPick: (T) -> Unit,
-) {
-    Column {
-        if (label != null) Text(label, style = MaterialTheme.typography.titleSmall)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            options.forEach { option ->
-                FilterChip(
-                    selected = option == selected,
-                    onClick = { onPick(option) },
-                    label = { Text(name(option)) },
-                    modifier = Modifier.testTag(tag(option)),
-                )
-            }
-        }
-    }
 }
 
 /** The "For spending" switch, used in setup and on the Accounts tab. */

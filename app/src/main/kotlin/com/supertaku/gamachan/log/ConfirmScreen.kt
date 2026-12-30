@@ -6,9 +6,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -32,7 +29,10 @@ import com.supertaku.gamachan.entry.accountLabel
 import com.supertaku.gamachan.plan.Confirms
 import com.supertaku.gamachan.plan.offers
 import com.supertaku.gamachan.setup.parseCentavos
+import com.supertaku.gamachan.ui.FieldLabel
+import com.supertaku.gamachan.ui.FloatingCard
 import com.supertaku.gamachan.ui.FormScreen
+import com.supertaku.gamachan.ui.PillChip
 import com.supertaku.gamachan.ui.formatDay
 import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.shortDay
@@ -79,6 +79,7 @@ fun ConfirmScreen(
         // A usual entry was not typed, so closing it untouched loses nothing.
         unsaved = cards != form.start,
         canSave = needed.isEmpty(),
+        carded = false,
     ) {
         form.utang.forEach {
             Text(
@@ -89,33 +90,28 @@ fun ConfirmScreen(
         }
         cards.forEachIndexed { index, card ->
             key(index) {
-                Card(Modifier.fillMaxWidth().testTag("card_$index")) {
-                    Column(
-                        Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        val open = form.open == index
-                        if (open) {
-                            OpenCard(card, book, onChange = { replace(index, it) })
-                        } else {
-                            Summary(card, book.accounts, "card_${index}_")
-                        }
-                        Offers(card, book, index, onPick = { replace(index, card.copy(confirms = it)) })
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FloatingCard(Modifier.testTag("card_$index"), spacing = 10.dp) {
+                    val open = form.open == index
+                    if (open) {
+                        OpenCard(card, book, onChange = { replace(index, it) })
+                    } else {
+                        Summary(card, book.accounts, "card_${index}_")
+                    }
+                    Offers(card, book, index, onPick = { replace(index, card.copy(confirms = it)) })
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(
+                            { onChange(form.copy(open = if (open) null else index)) },
+                            Modifier.heightIn(min = 48.dp).testTag(if (open) "done_$index" else "change_$index"),
+                        ) { Text(stringResource(if (open) R.string.done else R.string.change)) }
+                        if (cards.size > 1) {
                             TextButton(
-                                { onChange(form.copy(open = if (open) null else index)) },
-                                Modifier.heightIn(min = 48.dp).testTag(if (open) "done_$index" else "change_$index"),
-                            ) { Text(stringResource(if (open) R.string.done else R.string.change)) }
-                            if (cards.size > 1) {
-                                TextButton(
-                                    {
-                                        onChange(
-                                            form.copy(cards = cards.filterIndexed { i, _ -> i != index }, open = null),
-                                        )
-                                    },
-                                    Modifier.heightIn(min = 48.dp).testTag("remove_$index"),
-                                ) { Text(stringResource(R.string.remove)) }
-                            }
+                                {
+                                    onChange(
+                                        form.copy(cards = cards.filterIndexed { i, _ -> i != index }, open = null),
+                                    )
+                                },
+                                Modifier.heightIn(min = 48.dp).testTag("remove_$index"),
+                            ) { Text(stringResource(R.string.remove)) }
                         }
                     }
                 }
@@ -130,8 +126,11 @@ private fun Offers(card: LogCard, book: Book, cardIndex: Int, onPick: (Confirms?
     val today = LocalDate.now()
     val offers = book.offers(card.draft, today)
     if (offers.isEmpty()) return
-    Text(stringResource(R.string.offer_title), style = MaterialTheme.typography.titleSmall)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FieldLabel(stringResource(R.string.offer_title))
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         offers.forEachIndexed { index, offer ->
             val selected = offer.confirms == card.confirms
             val day = shortDay(offer.date, today)
@@ -139,11 +138,11 @@ private fun Offers(card: LogCard, book: Book, cardIndex: Int, onPick: (Confirms?
                 is Confirms.Pay -> stringResource(R.string.offer_payday, day)
                 is Confirms.Bill -> stringResource(R.string.offer_bill, offer.name, day)
             }
-            FilterChip(
+            PillChip(
+                label,
                 selected = selected,
                 // A second tap takes it off again.
                 onClick = { onPick(offer.confirms.takeUnless { selected }) },
-                label = { Text(label) },
                 modifier = Modifier.testTag("offer_${cardIndex}_$index"),
             )
         }
@@ -154,13 +153,16 @@ private fun Offers(card: LogCard, book: Book, cardIndex: Int, onPick: (Confirms?
 @Composable
 private fun OpenCard(card: LogCard, book: Book, onChange: (LogCard) -> Unit) {
     if (card.amounts.isNotEmpty()) {
-        Text(stringResource(R.string.amount_which), style = MaterialTheme.typography.titleSmall)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FieldLabel(stringResource(R.string.amount_which))
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             card.amounts.forEachIndexed { index, choice ->
-                FilterChip(
+                PillChip(
+                    choice.amount,
                     selected = choice.amount == card.draft.amount,
                     onClick = { onChange(card.pick(choice)) },
-                    label = { Text(choice.amount) },
                     modifier = Modifier.testTag("pick_$index"),
                 )
             }
@@ -189,23 +191,27 @@ private fun Summary(card: LogCard, accounts: List<AccountRow>, tag: String) {
     Line(R.string.field_type, type, "${tag}type")
 
     val cents = parseCentavos(draft.amount)
-    Line(
-        R.string.field_amount,
-        value = when {
-            draft.amount.isBlank() && card.amounts.isNotEmpty() -> null
-            cents == null || draft.amount.isBlank() -> draft.amount.ifBlank { null }
-            else -> formatPesos(cents)
-        },
-        tag = "${tag}amount",
-        missing = if (card.amounts.isEmpty()) R.string.amount_type else R.string.amount_which,
-        large = true,
-    )
+    val amount = when {
+        draft.amount.isBlank() && card.amounts.isNotEmpty() -> null
+        cents == null || draft.amount.isBlank() -> draft.amount.ifBlank { null }
+        else -> formatPesos(cents)
+    }
+    val whichAmount = if (card.amounts.isEmpty()) R.string.amount_type else R.string.amount_which
+    Column {
+        FieldLabel(stringResource(R.string.field_amount))
+        Text(
+            amount ?: stringResource(whichAmount),
+            style = with(MaterialTheme.typography) { if (amount == null) headlineSmall else displaySmall },
+            color = if (amount == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.testTag("${tag}amount"),
+        )
+    }
     Line(accountLabel(draft.type), name(draft.accountId), "${tag}account", suggested = card.accountSuggested)
     if (draft.type == EntryType.TRANSFER) {
         Line(R.string.field_to, name(draft.toId), "${tag}to", suggested = card.toSuggested)
     }
     if (draft.takesFee(accounts) && draft.fee.isNotBlank()) {
-        Line(R.string.fee, draft.fee, "${tag}fee")
+        Line(R.string.fee, parseCentavos(draft.fee)?.let(::formatPesos) ?: draft.fee, "${tag}fee")
     }
     if (draft.categoryChoices(accounts).isNotEmpty()) {
         Line(R.string.field_category, name(draft.categoryId), "${tag}category", suggested = card.categorySuggested)
@@ -219,14 +225,7 @@ private fun date(draft: EntryDraft): String =
     formatDay(LocalResources.current, LocalDate.ofEpochDay(draft.date), LocalDate.now())
 
 @Composable
-private fun Line(
-    label: Int,
-    value: String?,
-    tag: String,
-    missing: Int = R.string.choose,
-    suggested: Boolean = false,
-    large: Boolean = false,
-) {
+private fun Line(label: Int, value: String?, tag: String, suggested: Boolean = false) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
             stringResource(label),
@@ -236,8 +235,8 @@ private fun Line(
         )
         Column(Modifier.weight(0.65f)) {
             Text(
-                value ?: stringResource(missing),
-                style = if (large) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.bodyLarge,
+                value ?: stringResource(R.string.choose),
+                style = MaterialTheme.typography.bodyLarge,
                 color = if (value == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.testTag(tag),
             )

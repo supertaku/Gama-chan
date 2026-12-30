@@ -1,38 +1,44 @@
 package com.supertaku.gamachan.log
 
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SuggestionChip
-import androidx.compose.material3.Surface
+import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -52,8 +58,17 @@ import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryType
 import com.supertaku.gamachan.setup.parseCentavos
+import com.supertaku.gamachan.ui.FloatingCard
+import com.supertaku.gamachan.ui.LiveIcon
+import com.supertaku.gamachan.ui.LiveIcons
+import com.supertaku.gamachan.ui.PillChip
 import com.supertaku.gamachan.ui.formatPesos
+import com.supertaku.gamachan.ui.playedByPress
+import com.supertaku.gamachan.ui.playedWhen
+import com.supertaku.gamachan.ui.popIn
 import java.time.LocalDate
+
+private val ButtonShape = RoundedCornerShape(16.dp)
 
 /**
  * "Log anything": type an entry and send it to the confirm card. The button on the left opens the full
@@ -99,66 +114,107 @@ fun LogBar(
         ),
     )
 
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp)) {
-            if (notice != null) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (notice != null) {
+            FloatingCard(Modifier.padding(horizontal = 16.dp), padding = PaddingValues(16.dp, 12.dp)) {
                 Text(
                     stringResource(notice),
                     color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(horizontal = 8.dp).testTag("log_notice"),
+                    modifier = Modifier.testTag("log_notice"),
                 )
             }
-            // The understood words, and the plain ones so that they can be read again.
-            val words = (marks.map { it.span to it.meaning } + typed.plain.map { it to null })
-                .sortedBy { it.first.start }
-            if (words.isNotEmpty()) {
-                ChipRow {
-                    words.forEachIndexed { index, (span, meaning) ->
+        }
+        // The understood words, and the plain ones so that they can be read again.
+        val words = (marks.map { it.span to it.meaning } + typed.plain.map { it to null })
+            .sortedBy { it.first.start }
+        if (words.isNotEmpty()) {
+            ChipRow {
+                words.forEachIndexed { index, (span, meaning) ->
+                    key(span.start) {
                         WordChip(typed.text.substring(span.start, span.end), meaning, "word_$index") { onToggle(span) }
                     }
                 }
-            } else if (focused && typed.text.isBlank() && book != null && usual.isNotEmpty()) {
-                ChipRow {
-                    usual.forEachIndexed { index, draft ->
-                        SuggestionChip(
-                            onClick = {
-                                focus.clearFocus()
-                                onUsual(draft)
-                            },
-                            label = { Text(usualLabel(draft, book.accounts)) },
-                            modifier = Modifier.testTag("usual_$index"),
-                        )
-                    }
+            }
+        } else if (focused && typed.text.isBlank() && book != null && usual.isNotEmpty()) {
+            ChipRow {
+                usual.forEachIndexed { index, draft ->
+                    SuggestionChip(
+                        onClick = {
+                            focus.clearFocus()
+                            onUsual(draft)
+                        },
+                        label = { Text(usualLabel(draft, book.accounts), style = MaterialTheme.typography.titleSmall) },
+                        modifier = Modifier.popIn(index).heightIn(min = 48.dp).testTag("usual_$index"),
+                        shape = CircleShape,
+                        colors = SuggestionChipDefaults.suggestionChipColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            labelColor = MaterialTheme.colorScheme.onSurface,
+                        ),
+                    )
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
-                // The text field has room above its box for a label; the padding lines the buttons up with it.
-                FilledTonalIconButton(onForm, Modifier.padding(bottom = 4.dp).size(48.dp).testTag("add_entry")) {
-                    Icon(painterResource(R.drawable.ic_add), stringResource(R.string.log_form))
-                }
-                // Empty, it shows no hint. A screen reader still says what it is for.
-                val label = stringResource(R.string.log_label)
-                OutlinedTextField(
-                    value = typed.text,
-                    onValueChange = onType,
-                    maxLines = 4,
-                    visualTransformation = highlight,
-                    modifier = Modifier
-                        .weight(1f)
-                        .onFocusChanged { focused = it.isFocused }
-                        .semantics { if (typed.text.isEmpty()) contentDescription = label }
-                        .testTag("log_bar"),
+        }
+        Row(
+            Modifier
+                .padding(horizontal = 16.dp)
+                .floatingBar(RoundedCornerShape(22.dp))
+                .fillMaxWidth()
+                .padding(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            val touch = remember { MutableInteractionSource() }
+            FilledTonalIconButton(
+                onForm,
+                Modifier.size(48.dp).testTag("add_entry"),
+                shape = ButtonShape,
+                interactionSource = touch,
+            ) {
+                LiveIcon(
+                    LiveIcons.Add,
+                    playedByPress(touch),
+                    LocalContentColor.current,
+                    description = stringResource(R.string.log_form),
                 )
-                FilledIconButton(
-                    onClick = {
-                        focus.clearFocus()
-                        onSend()
-                    },
-                    enabled = book != null && typed.text.isNotBlank(),
-                    modifier = Modifier.padding(bottom = 4.dp).size(48.dp).testTag("log_send"),
-                ) {
-                    Icon(painterResource(R.drawable.ic_send), stringResource(R.string.log_send))
-                }
+            }
+            // Empty, it shows no hint. A screen reader still says what it is for.
+            val label = stringResource(R.string.log_label)
+            BasicTextField(
+                value = typed.text,
+                onValueChange = onType,
+                maxLines = 4,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                visualTransformation = highlight,
+                modifier = Modifier
+                    .weight(1f)
+                    .onFocusChanged { focused = it.isFocused }
+                    .semantics { if (typed.text.isEmpty()) contentDescription = label }
+                    .testTag("log_bar"),
+                decorationBox = { field ->
+                    Box(
+                        Modifier.heightIn(min = 48.dp).padding(horizontal = 6.dp, vertical = 4.dp),
+                        contentAlignment = Alignment.CenterStart,
+                    ) { field() }
+                },
+            )
+            val ready = book != null && typed.text.isNotBlank()
+            FilledIconButton(
+                onClick = {
+                    focus.clearFocus()
+                    onSend()
+                },
+                enabled = ready,
+                shape = ButtonShape,
+                modifier = Modifier.size(48.dp).testTag("log_send"),
+            ) {
+                // It jumps when there is something to send.
+                LiveIcon(
+                    LiveIcons.Send,
+                    playedWhen(ready),
+                    LocalContentColor.current,
+                    description = stringResource(R.string.log_send),
+                )
             }
         }
     }
@@ -168,7 +224,11 @@ fun LogBar(
 @Composable
 private fun ChipRow(content: @Composable RowScope.() -> Unit) {
     Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("chip_row"),
+        Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .testTag("chip_row")
+            .padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         content = content,
     )
@@ -188,15 +248,16 @@ private fun WordChip(text: String, meaning: Meaning?, tag: String, onClick: () -
         },
     )
     val state = stringResource(if (meaning == null) R.string.word_plain else R.string.word_read)
-    FilterChip(
+    PillChip(
+        stringResource(R.string.word_chip, text, name),
         selected = meaning != null,
         onClick = onClick,
-        label = { Text(stringResource(R.string.word_chip, text, name)) },
-        modifier = Modifier.testTag(tag).semantics { stateDescription = state },
+        modifier = Modifier.popIn().testTag(tag).semantics { stateDescription = state },
+        color = MaterialTheme.colorScheme.surfaceContainer,
     )
 }
 
-/** Such as "coffee P80.00 · Cash". */
+/** Such as "coffee ₱80.00 · Cash". */
 @Composable
 private fun usualLabel(draft: EntryDraft, accounts: List<AccountRow>): String {
     fun find(id: Long?) = accounts.find { it.id == id }

@@ -1,45 +1,50 @@
 package com.supertaku.gamachan.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 
 // Every slot is set on purpose: any left out falls back to Material's purple.
+// Cards, menus and dialogs are "surfaceContainer", the line between things "outlineVariant".
 private val LightColors = lightColorScheme(
     primary = Pine,
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFCDEBDC),
-    onPrimaryContainer = Color(0xFF00281B),
-    inversePrimary = Mint,
-    secondary = FrogGreen,
+    primaryContainer = Tint,
+    onPrimaryContainer = Ink,
+    inversePrimary = SnackMint,
+    secondary = Pine,
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFD3EAD9),
-    onSecondaryContainer = Color(0xFF0A2914),
-    tertiary = Color(0xFF4F625A),
+    secondaryContainer = Tint,
+    onSecondaryContainer = Ink,
+    tertiary = SoftInk,
     onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFD9E2DE),
-    onTertiaryContainer = Color(0xFF111F19),
-    background = Paper,
-    onBackground = Color(0xFF17201C),
-    surface = Paper,
-    onSurface = Color(0xFF17201C),
-    surfaceVariant = Color(0xFFE1E8E3),
-    onSurfaceVariant = Color(0xFF45514B),
+    tertiaryContainer = Line,
+    onTertiaryContainer = Ink,
+    background = Page,
+    onBackground = Ink,
+    surface = Page,
+    onSurface = Ink,
+    surfaceVariant = Line,
+    onSurfaceVariant = SoftInk,
     surfaceTint = Pine,
-    inverseSurface = Color(0xFF2B322E),
-    inverseOnSurface = Color(0xFFEDF2EE),
-    surfaceBright = Paper,
-    surfaceDim = Color(0xFFD7DCD8),
+    inverseSurface = Ink,
+    inverseOnSurface = Color.White,
+    surfaceBright = Color.White,
+    surfaceDim = Line,
     surfaceContainerLowest = Color.White,
     surfaceContainerLow = Color.White,
-    surfaceContainer = Color(0xFFEDF1ED),
-    surfaceContainerHigh = Color(0xFFE7ECE8),
-    surfaceContainerHighest = Color(0xFFE1E7E2),
-    outline = Color(0xFF75827B),
-    outlineVariant = Color(0xFFC3CDC7),
+    surfaceContainer = Color.White,
+    surfaceContainerHigh = Color.White,
+    surfaceContainerHighest = Line,
+    outline = Color(0xFF74827A),
+    outlineVariant = Line,
     error = Brick,
     onError = Color.White,
     errorContainer = Color(0xFFFFDAD4),
@@ -48,40 +53,49 @@ private val LightColors = lightColorScheme(
 
 private val DarkColors = darkColorScheme(
     primary = Mint,
-    onPrimary = Color(0xFF00382A),
-    primaryContainer = Pine,
-    onPrimaryContainer = Color(0xFFCDEBDC),
-    inversePrimary = Pine,
-    secondary = Color(0xFF8FD3A0),
-    onSecondary = Color(0xFF00391A),
-    secondaryContainer = Color(0xFF1F4D33),
-    onSecondaryContainer = Color(0xFFD3EAD9),
-    tertiary = Color(0xFFB5CAC0),
-    onTertiary = Color(0xFF21352C),
-    tertiaryContainer = Color(0xFF374B42),
-    onTertiaryContainer = Color(0xFFD9E2DE),
-    background = Night,
-    onBackground = Color(0xFFE0E6E1),
-    surface = Night,
-    onSurface = Color(0xFFE0E6E1),
-    surfaceVariant = Color(0xFF3F4944),
-    onSurfaceVariant = Color(0xFFBEC9C2),
+    onPrimary = DeepPine,
+    primaryContainer = NightTint,
+    onPrimaryContainer = NightInk,
+    inversePrimary = SnackMint,
+    secondary = Mint,
+    onSecondary = DeepPine,
+    secondaryContainer = NightTint,
+    onSecondaryContainer = NightInk,
+    tertiary = NightSoftInk,
+    onTertiary = NightPage,
+    tertiaryContainer = NightLine,
+    onTertiaryContainer = NightInk,
+    background = NightPage,
+    onBackground = NightInk,
+    surface = NightPage,
+    onSurface = NightInk,
+    surfaceVariant = NightLine,
+    onSurfaceVariant = NightSoftInk,
     surfaceTint = Mint,
-    inverseSurface = Color(0xFFE0E6E1),
-    inverseOnSurface = Color(0xFF2B322E),
-    surfaceBright = Color(0xFF343B37),
-    surfaceDim = Night,
-    surfaceContainerLowest = Color(0xFF09100D),
-    surfaceContainerLow = Color(0xFF151D19),
-    surfaceContainer = Color(0xFF19211D),
-    surfaceContainerHigh = Color(0xFF232B27),
-    surfaceContainerHighest = Color(0xFF2E3632),
-    outline = Color(0xFF89938D),
-    outlineVariant = Color(0xFF3F4944),
-    error = Color(0xFFFFB4A6),
+    // The "Saved" line is near-black in dark mode too, set apart by its outline.
+    inverseSurface = Ink,
+    inverseOnSurface = Color.White,
+    surfaceBright = NightLine,
+    surfaceDim = NightPage,
+    surfaceContainerLowest = NightCard,
+    surfaceContainerLow = NightCard,
+    surfaceContainer = NightCard,
+    surfaceContainerHigh = NightCard,
+    surfaceContainerHighest = NightLine,
+    outline = Color(0xFF7F9087),
+    outlineVariant = NightLine,
+    error = NightBrick,
     onError = Color(0xFF5F150B),
     errorContainer = Color(0xFF802A1D),
     onErrorContainer = Color(0xFFFFDAD4),
+)
+
+private val GamachanShapes = Shapes(
+    extraSmall = RoundedCornerShape(16.dp), // text fields and menus
+    small = RoundedCornerShape(18.dp),
+    medium = RoundedCornerShape(22.dp),
+    large = RoundedCornerShape(26.dp), // cards
+    extraLarge = RoundedCornerShape(30.dp), // dialogs
 )
 
 /** Follows the phone's light or dark setting. No wallpaper-based colours: the app stays green. */
@@ -90,9 +104,15 @@ fun GamachanTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
-    MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
-        typography = GamachanTypography,
-        content = content,
-    )
+    CompositionLocalProvider(
+        LocalLook provides if (darkTheme) DarkLook else LightLook,
+        LocalMotion provides motionIsOn(),
+    ) {
+        MaterialTheme(
+            colorScheme = if (darkTheme) DarkColors else LightColors,
+            shapes = GamachanShapes,
+            typography = GamachanTypography,
+            content = content,
+        )
+    }
 }

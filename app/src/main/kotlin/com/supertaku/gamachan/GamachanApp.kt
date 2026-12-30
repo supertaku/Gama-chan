@@ -3,45 +3,59 @@ package com.supertaku.gamachan
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
-import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Snackbar
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
 import com.supertaku.gamachan.accounts.AccountDetails
@@ -65,17 +79,23 @@ import com.supertaku.gamachan.plan.PlannedScreen
 import com.supertaku.gamachan.plan.SplitScreen
 import com.supertaku.gamachan.remind.Reminders
 import com.supertaku.gamachan.ui.DiscardDialog
+import com.supertaku.gamachan.ui.LiveIcon
+import com.supertaku.gamachan.ui.LiveIcons
+import com.supertaku.gamachan.ui.LocalEntrance
+import com.supertaku.gamachan.ui.floatingBar
+import com.supertaku.gamachan.ui.popIn
+import com.supertaku.gamachan.ui.rememberRubberBand
 import java.time.LocalDate
 import kotlinx.coroutines.delay
 
 /** How long "Saved" and its Undo stay. */
 private const val SNACK_MILLIS = 6_000L
 
-enum class Tab(@StringRes val label: Int, @DrawableRes val icon: Int) {
-    Home(R.string.tab_home, R.drawable.ic_home),
-    Accounts(R.string.tab_accounts, R.drawable.ic_accounts),
-    Plan(R.string.tab_plan, R.drawable.ic_plan),
-    History(R.string.tab_history, R.drawable.ic_history),
+enum class Tab(@StringRes val label: Int, val icon: LiveIcon) {
+    Home(R.string.tab_home, LiveIcons.Home),
+    Accounts(R.string.tab_accounts, LiveIcons.Accounts),
+    Plan(R.string.tab_plan, LiveIcons.Plan),
+    History(R.string.tab_history, LiveIcons.History),
 }
 
 @Composable
@@ -89,6 +109,16 @@ fun GamachanApp() {
     var filter by rememberSaveable { mutableStateOf(HistoryFilter()) }
     var section by rememberSaveable { mutableStateOf(PlanSection.UPCOMING) }
     val historyScroll = rememberLazyListState()
+
+    // A tab makes its entrance when it is opened, not when it is seen again after a form is closed.
+    val view = if (selected == Tab.Plan) "${selected.name} ${section.name}" else selected.name
+    var risen by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(view, book != null) {
+        if (book != null) {
+            withFrameNanos {}
+            risen = view
+        }
+    }
 
     // The reminder alarm is set again after every change to what is saved.
     val context = LocalContext.current.applicationContext
@@ -118,38 +148,43 @@ fun GamachanApp() {
                     onForm = { model.open(Form.Entry(EntryDraft(date = LocalDate.now().toEpochDay()))) },
                 )
             },
-        ) { modifier ->
+        ) { modifier, bottom ->
             val saved = book
-            when {
-                selected == Tab.Accounts && saved != null -> AccountsScreen(
-                    book = saved,
-                    onOpen = { model.open(Form.Account(it.toDetails())) },
-                    onAdd = { model.open(Form.Account(AccountDetails())) },
-                    modifier = modifier,
-                )
-                selected == Tab.History && saved != null -> HistoryScreen(
-                    book = saved,
-                    filter = filter,
-                    onFilter = { filter = it },
-                    scroll = historyScroll,
-                    onOpen = { entry ->
-                        val draft = entry.toDraft()
-                        model.open(if (draft == null) Form.View(entry.transaction.id) else Form.Entry(draft))
-                    },
-                    modifier = modifier,
-                )
-                selected == Tab.Plan -> PlanScreen(
-                    book = saved,
-                    section = section,
-                    onSection = { section = it },
-                    onDue = model::openDue,
-                    onPayday = model::openPayday,
-                    onAddBill = { model.openPlanned() },
-                    onAddPayDate = { model.openPayDate() },
-                    onChangePayday = { model.openPayDate(it.scheduled, it.date) },
-                    modifier = modifier,
-                )
-                else -> EmptyTab(selected, modifier)
+            CompositionLocalProvider(LocalEntrance provides (risen != view)) {
+                when {
+                    selected == Tab.Accounts && saved != null -> AccountsScreen(
+                        book = saved,
+                        onOpen = { model.open(Form.Account(it.toDetails())) },
+                        onAdd = { model.open(Form.Account(AccountDetails())) },
+                        bottom = bottom,
+                        modifier = modifier,
+                    )
+                    selected == Tab.History && saved != null -> HistoryScreen(
+                        book = saved,
+                        filter = filter,
+                        onFilter = { filter = it },
+                        scroll = historyScroll,
+                        onOpen = { entry ->
+                            val draft = entry.toDraft()
+                            model.open(if (draft == null) Form.View(entry.transaction.id) else Form.Entry(draft))
+                        },
+                        bottom = bottom,
+                        modifier = modifier,
+                    )
+                    selected == Tab.Plan -> PlanScreen(
+                        book = saved,
+                        section = section,
+                        onSection = { section = it },
+                        onDue = model::openDue,
+                        onPayday = model::openPayday,
+                        onAddBill = { model.openPlanned() },
+                        onAddPayDate = { model.openPayDate() },
+                        onChangePayday = { model.openPayDate(it.scheduled, it.date) },
+                        bottom = bottom,
+                        modifier = modifier,
+                    )
+                    else -> EmptyTab(selected, modifier)
+                }
             }
         }
         is Form.Entry -> book?.let {
@@ -253,7 +288,8 @@ private fun Tabs(
     onUndo: () -> Unit,
     onDismiss: (Int) -> Unit,
     logBar: @Composable () -> Unit,
-    content: @Composable (Modifier) -> Unit,
+    /** Is told how much of its bottom the bars float over, to be left free after its last row. */
+    content: @Composable (modifier: Modifier, bottom: Dp) -> Unit,
 ) {
     var asking by rememberSaveable { mutableStateOf(false) }
     // Back from another tab returns to Home; back on Home leaves the app.
@@ -282,57 +318,79 @@ private fun Tabs(
         onDismiss(snack.number)
     }
 
+    val page = MaterialTheme.colorScheme.background
+    // Up here, so that a bar taken away by the keyboard while it is dragged still comes to rest.
+    val band = rememberRubberBand()
     Scaffold(
-        snackbarHost = { if (snack != null) SnackLine(snack, onUndo) },
+        snackbarHost = { if (snack != null) key(snack.number) { SnackLine(snack, onUndo) } },
         bottomBar = {
-            // With the keyboard up, the bar sits right on it and the tabs make way.
+            // With the keyboard up, the log bar sits right on it and the tabs make way.
             val keyboardUp = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-            Column(Modifier.imePadding()) {
-                logBar()
-                if (!keyboardUp) {
-                    NavigationBar {
-                        Tab.entries.forEach { tab ->
-                            NavigationBarItem(
-                                selected = tab == selected,
-                                onClick = { onSelect(tab) },
-                                icon = { Icon(painterResource(tab.icon), contentDescription = null) },
-                                label = { Text(stringResource(tab.label)) },
-                                // Material's default label colour is too faint at this size in light mode.
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedTextColor = MaterialTheme.colorScheme.primary,
-                                ),
-                            )
-                        }
-                    }
-                }
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    // What scrolls behind the bars fades into the page.
+                    .background(Brush.verticalGradient(0f to page.copy(alpha = 0f), 0.78f to page))
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .padding(top = 20.dp, bottom = if (keyboardUp) 8.dp else 16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Box(
+                    // It follows the tab bar a little.
+                    Modifier.graphicsLayer {
+                        translationX = band.offset.x * 0.3f
+                        translationY = band.offset.y * 0.3f
+                    },
+                ) { logBar() }
+                if (!keyboardUp) TabBar(selected, onSelect, band, Modifier.padding(horizontal = 16.dp))
             }
         },
     ) { innerPadding ->
-        content(Modifier.padding(innerPadding))
+        val direction = LocalLayoutDirection.current
+        content(
+            Modifier.padding(
+                start = innerPadding.calculateStartPadding(direction),
+                top = innerPadding.calculateTopPadding(),
+                end = innerPadding.calculateEndPadding(direction),
+            ),
+            innerPadding.calculateBottomPadding(),
+        )
     }
 }
 
 /** "Saved" with "Undo", or why Undo was refused. */
 @Composable
 private fun SnackLine(snack: Snack, onUndo: () -> Unit) {
-    Snackbar(
-        modifier = Modifier.padding(12.dp).testTag("snack").semantics { liveRegion = LiveRegionMode.Polite },
-        action = {
-            if (snack is Snack.Saved) {
-                TextButton(
-                    onUndo,
-                    Modifier.heightIn(min = 48.dp).testTag("undo"),
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.inversePrimary),
-                ) { Text(stringResource(R.string.undo)) }
-            }
-        },
+    Row(
+        Modifier
+            .padding(horizontal = 16.dp)
+            .fillMaxWidth()
+            .popIn()
+            .floatingBar(RoundedCornerShape(26.dp), MaterialTheme.colorScheme.inverseSurface)
+            .heightIn(min = 52.dp)
+            .padding(start = 22.dp, end = 8.dp)
+            .testTag("snack")
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             when (snack) {
                 is Snack.Saved -> stringResource(R.string.saved)
                 is Snack.NotUndone -> snack.why
             },
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.inverseOnSurface,
+            modifier = Modifier.weight(1f).padding(vertical = 10.dp),
         )
+        if (snack is Snack.Saved) {
+            TextButton(
+                onUndo,
+                Modifier.heightIn(min = 48.dp).testTag("undo"),
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.inversePrimary),
+            ) { Text(stringResource(R.string.undo)) }
+        }
     }
 }
 
@@ -343,7 +401,7 @@ private fun EmptyTab(tab: Tab, modifier: Modifier = Modifier) {
         modifier
             .fillMaxSize()
             .testTag("screen_${tab.name}")
-            .padding(horizontal = 20.dp, vertical = 24.dp),
+            .padding(horizontal = 20.dp, vertical = 16.dp),
     ) {
         Text(
             text = stringResource(tab.label),

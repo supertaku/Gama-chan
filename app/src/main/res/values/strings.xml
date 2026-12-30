@@ -19,7 +19,7 @@
     <string name="type_credit_card">Credit card</string>
     <string name="amount_balance">Balance today</string>
     <string name="amount_owed">What you owe today</string>
-    <string name="peso_prefix">"P "</string>
+    <string name="peso_prefix">₱</string>
     <string name="card_note">Leave out running installments. You can add them later.</string>
     <string name="for_spending">For spending</string>
     <string name="for_spending_note">Counts in safe to spend</string>

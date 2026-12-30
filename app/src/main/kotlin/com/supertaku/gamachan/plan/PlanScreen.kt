@@ -9,33 +9,29 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -43,13 +39,26 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.engine.PaySchedule
 import com.supertaku.gamachan.engine.Payday
+import com.supertaku.gamachan.ui.CardHeading
+import com.supertaku.gamachan.ui.DateTile
+import com.supertaku.gamachan.ui.FloatingCard
+import com.supertaku.gamachan.ui.ItemRow
+import com.supertaku.gamachan.ui.SectionSwitch
 import com.supertaku.gamachan.ui.formatPesos
-import com.supertaku.gamachan.ui.shortDay
+import com.supertaku.gamachan.ui.onTile
+import com.supertaku.gamachan.ui.rise
+import com.supertaku.gamachan.ui.softer
+import com.supertaku.gamachan.ui.theme.CategoryLook
+import com.supertaku.gamachan.ui.theme.Gold
+import com.supertaku.gamachan.ui.theme.LocalLook
+import com.supertaku.gamachan.ui.theme.OnGold
+import com.supertaku.gamachan.ui.tile
 import java.time.LocalDate
 
 /** The four parts of the Plan tab, one shown at a time. Only Upcoming is built so far. */
@@ -71,6 +80,8 @@ fun PlanScreen(
     onAddBill: () -> Unit,
     onAddPayDate: () -> Unit,
     onChangePayday: (Payday) -> Unit,
+    /** Left free after the last row, for the bars that float over it. */
+    bottom: Dp,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -78,28 +89,30 @@ fun PlanScreen(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .testTag("screen_Plan")
-            .padding(horizontal = 20.dp, vertical = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+            .padding(start = 20.dp, top = 16.dp, end = 20.dp, bottom = bottom),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(
             stringResource(R.string.tab_plan),
             style = MaterialTheme.typography.headlineMedium,
             modifier = Modifier.semantics { heading() },
         )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PlanSection.entries.forEach {
-                FilterChip(
-                    selected = it == section,
-                    onClick = { onSection(it) },
-                    label = { Text(stringResource(it.label)) },
-                    modifier = Modifier.testTag("section_${it.name}"),
-                )
+        SectionSwitch(
+            options = PlanSection.entries,
+            selected = section,
+            name = { stringResource(it.label) },
+            tag = { "section_${it.name}" },
+            onPick = onSection,
+        )
+        // Each section makes an entrance of its own.
+        key(section) {
+            if (section != PlanSection.UPCOMING) {
+                FloatingCard(Modifier.rise(0), padding = PaddingValues(20.dp)) {
+                    Text(stringResource(R.string.plan_later_update))
+                }
+            } else if (book != null) {
+                UpcomingList(book, onDue, onPayday, onAddBill, onAddPayDate, onChangePayday)
             }
-        }
-        if (section != PlanSection.UPCOMING) {
-            Text(stringResource(R.string.plan_later_update), modifier = Modifier.padding(top = 16.dp))
-        } else if (book != null) {
-            UpcomingList(book, onDue, onPayday, onAddBill, onAddPayDate, onChangePayday)
         }
     }
 }
@@ -116,45 +129,50 @@ private fun UpcomingList(
     val today = LocalDate.now()
     val upcoming = remember(book, today) { book.upcoming(today) }
     val lastPay = remember(book) { book.lastPay() }
+    val names = remember(book) { book.accounts.associate { it.id to it.name } }
     val next = upcoming.payday
 
-    if (next == null) {
-        Text(
-            stringResource(R.string.no_pay_date),
-            modifier = Modifier.padding(top = 12.dp).testTag("no_pay_date"),
-        )
+    if (next == null) Text(stringResource(R.string.no_pay_date), modifier = Modifier.testTag("no_pay_date"))
+    FloatingCard(Modifier.rise(0)) {
+        val title = if (next == null) R.string.coming_up else R.string.before_payday
+        CardHeading(stringResource(title), formatPesos(-upcoming.beforeTotal), "total_before")
+        Bills(upcoming.before, names, today, onDue)
     }
-    Header(if (next == null) R.string.coming_up else R.string.before_payday, upcoming.beforeTotal, "total_before")
-    Bills(upcoming.before, today, onDue)
-    if (upcoming.before.isEmpty()) Text(stringResource(R.string.nothing_due))
 
     if (next != null || upcoming.late.isNotEmpty()) {
-        Header(R.string.payday_header)
-        upcoming.late.forEach { late ->
-            val note = if (late.date == today) R.string.pay_due_today else R.string.pay_late
-            PayLine(late, note, amount = null, today, "payday_late_${late.scheduled.toEpochDay()}") { onPayday(late) }
-        }
-        if (next != null) {
-            val note = if (lastPay == null) R.string.pay_counts else R.string.pay_last
-            PayLine(next, note, lastPay, today, "payday_next") { onPayday(next) }
+        FloatingCard(Modifier.rise(1), color = LocalLook.current.hero, contentColor = Color.White) {
+            CardHeading(stringResource(R.string.payday_header))
+            upcoming.late.forEach { late ->
+                val note = if (late.date == today) R.string.pay_due_today else R.string.pay_late
+                PayRow(late, note, amount = null, today, "payday_late_${late.scheduled.toEpochDay()}") {
+                    onPayday(late)
+                }
+            }
+            if (next != null) {
+                val note = if (lastPay == null) R.string.pay_counts else R.string.pay_last
+                PayRow(next, note, lastPay, today, "payday_next") { onPayday(next) }
+            }
         }
     }
 
     if (next != null) {
-        Header(R.string.after_payday, upcoming.afterTotal, "total_after")
-        Bills(upcoming.after, today, onDue)
-        if (upcoming.after.isEmpty()) Text(stringResource(R.string.nothing_due))
+        FloatingCard(Modifier.rise(2)) {
+            CardHeading(stringResource(R.string.after_payday), formatPesos(-upcoming.afterTotal), "total_after")
+            Bills(upcoming.after, names, today, onDue)
+        }
     }
 
     if (upcoming.later.isNotEmpty()) {
-        Header(R.string.later_header)
-        Bills(upcoming.later, today, onDue)
+        FloatingCard(Modifier.rise(3)) {
+            CardHeading(stringResource(R.string.later_header))
+            Bills(upcoming.later, names, today, onDue)
+        }
     }
 
     var adding by rememberSaveable { mutableStateOf(false) }
-    Button(
+    FilledTonalButton(
         { adding = true },
-        Modifier.fillMaxWidth().padding(top = 16.dp).heightIn(min = 48.dp).testTag("add_planned"),
+        Modifier.rise(4).fillMaxWidth().heightIn(min = 54.dp).testTag("add_planned"),
     ) {
         Text(stringResource(R.string.add_planned))
     }
@@ -192,32 +210,10 @@ private fun Choose(@StringRes label: Int, tag: String, onClick: () -> Unit) {
     }
 }
 
-/** A part of the list and, unless [total] is null, what goes out in it. */
 @Composable
-private fun Header(@StringRes title: Int, total: Long? = null, tag: String = "") {
-    Row(
-        Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text(
-            stringResource(title),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.semantics { heading() },
-        )
-        if (total != null) {
-            Text(
-                if (total == 0L) formatPesos(0) else "-" + formatPesos(total),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.testTag(tag),
-            )
-        }
-    }
-}
-
-@Composable
-private fun Bills(dues: List<Due>, today: LocalDate, onDue: (Due) -> Unit) {
+private fun Bills(dues: List<Due>, names: Map<Long, String>, today: LocalDate, onDue: (Due) -> Unit) {
+    if (dues.isEmpty()) Text(stringResource(R.string.nothing_due), Modifier.padding(bottom = 8.dp))
+    val resources = LocalResources.current
     dues.forEach { due ->
         val notes = listOfNotNull(
             when {
@@ -228,20 +224,20 @@ private fun Bills(dues: List<Due>, today: LocalDate, onDue: (Due) -> Unit) {
             },
             R.string.held_back.takeIf { due.item.cardId != null },
         )
-        val resources = LocalResources.current
-        Line(
-            day = shortDay(due.date, today),
+        val look = CategoryLook.of(due.item.categoryId?.let { names[it] })
+        ItemRow(
             name = due.item.name,
             note = notes.joinToString(" · ") { resources.getString(it) },
-            amount = "-" + formatPesos(due.item.amount),
-            tag = "due_${due.item.id}_${due.date.toEpochDay()}",
+            amount = formatPesos(-due.item.amount),
             onClick = { onDue(due) },
-        )
+            modifier = Modifier.testTag("due_${due.item.id}_${due.date.toEpochDay()}"),
+            noteColor = if (due.date < today) MaterialTheme.colorScheme.error else softer(),
+        ) { DateTile(due.date, today, look.tile(), look.onTile()) }
     }
 }
 
 @Composable
-private fun PayLine(
+private fun PayRow(
     payday: Payday,
     @StringRes note: Int,
     amount: Long?,
@@ -249,48 +245,13 @@ private fun PayLine(
     tag: String,
     onClick: () -> Unit,
 ) {
-    Line(
-        day = shortDay(payday.date, today),
+    ItemRow(
         name = stringResource(R.string.sweldo),
         note = stringResource(note),
         amount = amount?.let { "+" + formatPesos(it) }.orEmpty(),
-        tag = tag,
         onClick = onClick,
-    )
-}
-
-/** One dated row, tapped to act on it. */
-@Composable
-private fun Line(day: String, name: String, note: String, amount: String, tag: String, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .heightIn(min = 48.dp)
-            .padding(vertical = 8.dp)
-            .testTag(tag),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            day,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(56.dp),
-        )
-        Column(Modifier.weight(1f)) {
-            Text(name, style = MaterialTheme.typography.bodyLarge)
-            if (note.isNotEmpty()) {
-                Text(
-                    note,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        Text(amount, style = MaterialTheme.typography.titleMedium)
-    }
-    HorizontalDivider()
+        modifier = Modifier.testTag(tag),
+    ) { DateTile(payday.date, today, Gold, OnGold) }
 }
 
 /** Whether reminders can be shown, and what some phones need so that they keep coming. */
@@ -304,13 +265,8 @@ private fun Reminders() {
     }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
-    Column(Modifier.fillMaxWidth().padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            stringResource(R.string.reminders_title),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.semantics { heading() },
-        )
+    FloatingCard(Modifier.rise(5), spacing = 4.dp) {
+        CardHeading(stringResource(R.string.reminders_title))
         Text(stringResource(if (allowed) R.string.reminders_on else R.string.reminders_off))
         if (!allowed && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             TextButton(

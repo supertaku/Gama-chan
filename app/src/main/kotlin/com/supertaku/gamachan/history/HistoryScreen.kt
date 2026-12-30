@@ -1,34 +1,29 @@
 package com.supertaku.gamachan.history
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
@@ -37,20 +32,28 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Entry
 import com.supertaku.gamachan.engine.AccountKind
+import com.supertaku.gamachan.ui.CardHeading
+import com.supertaku.gamachan.ui.CategoryTile
+import com.supertaku.gamachan.ui.FloatingCard
+import com.supertaku.gamachan.ui.ItemRow
+import com.supertaku.gamachan.ui.PillChip
 import com.supertaku.gamachan.ui.formatDay
+import com.supertaku.gamachan.ui.rise
+import com.supertaku.gamachan.ui.theme.CategoryLook
 import java.time.LocalDate
 
 /** The colour that goes with a sign. */
 @Composable
 fun Way.color(): Color = when (this) {
     Way.IN -> MaterialTheme.colorScheme.primary
-    Way.OUT -> MaterialTheme.colorScheme.error
-    Way.NONE -> MaterialTheme.colorScheme.onSurface
+    // Red is only for what is over budget or overdue. Spending is neither.
+    Way.OUT, Way.NONE -> MaterialTheme.colorScheme.onSurface
 }
 
 @Composable
@@ -60,6 +63,8 @@ fun HistoryScreen(
     onFilter: (HistoryFilter) -> Unit,
     scroll: LazyListState,
     onOpen: (Entry) -> Unit,
+    /** Left free after the last row, for the bars that float over it. */
+    bottom: Dp,
     modifier: Modifier = Modifier,
 ) {
     val resources = LocalResources.current
@@ -73,10 +78,11 @@ fun HistoryScreen(
     LazyColumn(
         state = scroll,
         modifier = modifier.fillMaxSize().testTag("screen_History"),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 24.dp),
+        contentPadding = PaddingValues(start = 20.dp, top = 16.dp, end = 20.dp, bottom = bottom),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item(key = "header") {
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     stringResource(R.string.tab_history),
                     style = MaterialTheme.typography.headlineMedium,
@@ -88,6 +94,11 @@ fun HistoryScreen(
                     label = { Text(stringResource(R.string.search)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    shape = MaterialTheme.shapes.large,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    ),
                     modifier = Modifier.fillMaxWidth().testTag("search"),
                 )
                 Filters(book, names, filter, onFilter)
@@ -95,51 +106,34 @@ fun HistoryScreen(
         }
         if (days.isEmpty()) {
             item {
-                Text(
-                    stringResource(if (book.entries.isEmpty()) R.string.history_empty else R.string.history_no_match),
-                    modifier = Modifier.padding(top = 16.dp),
-                )
+                Text(stringResource(if (book.entries.isEmpty()) R.string.history_empty else R.string.history_no_match))
             }
         }
-        days.forEach { (date, entries) ->
+        days.entries.forEachIndexed { index, (date, entries) ->
             item(key = "day_${date.toEpochDay()}") {
-                Text(
-                    formatDay(resources, date, today),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(top = 16.dp, bottom = 4.dp).semantics { heading() },
-                )
-            }
-            items(entries, key = { "entry_${it.transaction.id}" }) { entry ->
-                EntryRow(entry, describe(resources, entry, names, today)) { onOpen(entry) }
-                HorizontalDivider()
+                FloatingCard(Modifier.rise(index)) {
+                    CardHeading(formatDay(resources, date, today))
+                    entries.forEach { entry ->
+                        key(entry.transaction.id) {
+                            EntryRow(entry, describe(resources, entry, names, today), names) { onOpen(entry) }
+                        }
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun EntryRow(entry: Entry, words: EntryText, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .heightIn(min = 56.dp)
-            .padding(vertical = 8.dp)
-            .testTag("entry_${entry.transaction.id}"),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(words.title, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                words.detail,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Text(words.amount, style = MaterialTheme.typography.titleMedium, color = words.way.color())
-    }
+private fun EntryRow(entry: Entry, words: EntryText, names: Map<Long, String>, onClick: () -> Unit) {
+    ItemRow(
+        name = words.title,
+        note = words.detail,
+        amount = words.amount,
+        onClick = onClick,
+        modifier = Modifier.testTag("entry_${entry.transaction.id}"),
+        amountColor = words.way.color(),
+    ) { CategoryTile(CategoryLook.of(entry.transaction.event.category()?.let { names[it.id] })) }
 }
 
 @Composable
@@ -163,7 +157,10 @@ private fun Filters(book: Book, names: Map<Long, String>, filter: HistoryFilter,
     val used = remember(book) { book.entries.map { it.transaction.event.group() }.toSet() }
     val types = TypeGroup.entries.filter { it <= TypeGroup.REFUND || it in used || it == filter.type }
 
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         Picker(R.string.filter_account, "filter_account", accounts, filter.accountId) {
             onFilter(filter.copy(accountId = it))
         }
@@ -177,7 +174,7 @@ private fun Filters(book: Book, names: Map<Long, String>, filter: HistoryFilter,
             filter.type,
         ) { onFilter(filter.copy(type = it)) }
         if (!filter.isEmpty) {
-            TextButton({ onFilter(HistoryFilter()) }, Modifier.testTag("filter_clear")) {
+            TextButton({ onFilter(HistoryFilter()) }, Modifier.heightIn(min = 48.dp).testTag("filter_clear")) {
                 Text(stringResource(R.string.filter_clear))
             }
         }
@@ -197,11 +194,12 @@ private fun <T : Any> Picker(
     val picked = options.find { it.first == selected }?.second
 
     Box {
-        FilterChip(
+        PillChip(
+            picked ?: stringResource(label),
             selected = picked != null,
             onClick = { open = true },
-            label = { Text(picked ?: stringResource(label)) },
             modifier = Modifier.testTag(tag),
+            color = MaterialTheme.colorScheme.surfaceContainer,
         )
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(

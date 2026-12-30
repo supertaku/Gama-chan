@@ -25,6 +25,8 @@ class LineReaderTest {
         assertEquals(listOf(1_500_00L), amounts("1.5k"))
         assertEquals(listOf(250_00L), amounts("₱250"))
         assertEquals(listOf(250_00L), amounts("P 250"))
+        assertEquals(listOf(250_00L), amounts("₱ 250"))
+        assertEquals(listOf(1_250_50L), amounts("₱1,250.50"))
         assertEquals(listOf(1_250_00L), amounts("P1,250."))
         assertEquals(listOf(2_000_00L), amounts("load 2K"))
     }

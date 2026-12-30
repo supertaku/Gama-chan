@@ -75,8 +75,9 @@ data class SetupDraft(
     }
 }
 
-// Commas only where they separate thousands, so "12,50" is not read as 1,250.
-private val AMOUNT = Regex("""(\d{1,3}(?:,\d{3})+|\d*)(?:\.(\d{0,2}))?""")
+// The peso sign may come along with a pasted amount. Commas only where they separate thousands, so
+// "12,50" is not read as 1,250.
+private val AMOUNT = Regex("""(?:₱\s*)?(\d{1,3}(?:,\d{3})+|\d*)(?:\.(\d{0,2}))?""")
 
 /** Centavos from what was typed, such as "1,250.50". Blank is zero. Null if it is not an amount. */
 fun parseCentavos(text: String): Long? {

@@ -1,0 +1,121 @@
+package com.supertaku.gamachan.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.supertaku.gamachan.ui.theme.CategoryLook
+import java.time.LocalDate
+import java.time.format.TextStyle
+import java.util.Locale
+
+private val TileShape = RoundedCornerShape(15.dp)
+
+/** The pale background of a category's tile: a little of its colour on the card. */
+@Composable
+fun CategoryLook.tile(): Color = color.copy(alpha = 0.17f).compositeOver(MaterialTheme.colorScheme.surfaceContainer)
+
+/** What is drawn on that tile: the colour, darker in light mode and lighter in dark. */
+@Composable
+fun CategoryLook.onTile(): Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f).compositeOver(color)
+
+/** The icon of a category. It says nothing by itself: the name stands beside it. */
+@Composable
+fun CategoryTile(look: CategoryLook, modifier: Modifier = Modifier) {
+    Box(modifier.size(46.dp).background(look.tile(), TileShape), contentAlignment = Alignment.Center) {
+        Icon(painterResource(look.icon), contentDescription = null, Modifier.size(24.dp), tint = look.onTile())
+    }
+}
+
+/** The month over the day, and the year when it is needed. A screen reader hears "Jan 8". */
+@Composable
+fun DateTile(date: LocalDate, today: LocalDate, color: Color, onColor: Color, modifier: Modifier = Modifier) {
+    val spoken = shortDay(date, today)
+    Column(
+        modifier
+            .sizeIn(minWidth = 46.dp, minHeight = 46.dp)
+            .background(color, TileShape)
+            .padding(horizontal = 6.dp, vertical = 4.dp)
+            .clearAndSetSemantics { text = AnnotatedString(spoken) },
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        val month = date.month.getDisplayName(TextStyle.SHORT, Locale.ENGLISH)
+        Text(month, style = MaterialTheme.typography.labelSmall, color = onColor)
+        Text(date.dayOfMonth.toString(), style = MaterialTheme.typography.titleMedium, color = onColor)
+        if (needsYear(date, today)) {
+            Text(date.year.toString(), style = MaterialTheme.typography.labelSmall, color = onColor)
+        }
+    }
+}
+
+/** One line of a card, tapped to act on it: a tile, a name with its amount, and a note under them. */
+@Composable
+fun ItemRow(
+    name: String,
+    note: String,
+    amount: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    amountColor: Color = LocalContentColor.current,
+    noteColor: Color = softer(),
+    tile: @Composable () -> Unit,
+) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+            .heightIn(min = 62.dp)
+            .padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        tile()
+        Column(Modifier.weight(1f)) {
+            // The amount moves to its own line when the name or the letters are too large for one.
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(
+                    name,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(end = 10.dp),
+                )
+                if (amount.isNotEmpty()) {
+                    Text(
+                        amount,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = amountColor,
+                    )
+                }
+            }
+            if (note.isNotEmpty()) Text(note, style = MaterialTheme.typography.bodySmall, color = noteColor)
+        }
+    }
+}

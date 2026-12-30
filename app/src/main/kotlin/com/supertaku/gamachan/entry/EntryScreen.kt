@@ -1,6 +1,8 @@
 package com.supertaku.gamachan.entry
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.text.KeyboardOptions
@@ -30,7 +32,9 @@ import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.engine.AccountKind
+import com.supertaku.gamachan.ui.CategoryChoice
 import com.supertaku.gamachan.ui.Choice
+import com.supertaku.gamachan.ui.FieldLabel
 import com.supertaku.gamachan.ui.FormScreen
 import com.supertaku.gamachan.ui.formatDay
 import java.time.LocalDate
@@ -133,14 +137,9 @@ fun EntryFields(
     }
     val categories = draft.categoryChoices(accounts)
     if (categories.isNotEmpty()) {
-        Choice(
-            label = stringResource(R.string.field_category),
-            options = categories,
-            selected = categories.find { it.id == draft.categoryId },
-            name = { it.name },
-            tag = { "category_${it.id}" },
-            onPick = { onChange(draft.copy(categoryId = it.id)) },
-        )
+        CategoryChoice(stringResource(R.string.field_category), categories, draft.categoryId) {
+            onChange(draft.copy(categoryId = it))
+        }
         if (categoryHint != null) Hint(categoryHint, "category_hint")
     }
 
@@ -218,9 +217,11 @@ private fun DateField(date: LocalDate, onPick: (LocalDate) -> Unit) {
     var picking by rememberSaveable { mutableStateOf(false) }
     val today = LocalDate.now()
 
-    Text(stringResource(R.string.field_date), style = MaterialTheme.typography.titleSmall)
-    OutlinedButton({ picking = true }, Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("date")) {
-        Text(formatDay(LocalResources.current, date, today))
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        FieldLabel(stringResource(R.string.field_date))
+        OutlinedButton({ picking = true }, Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("date")) {
+            Text(formatDay(LocalResources.current, date, today))
+        }
     }
 
     if (picking) {

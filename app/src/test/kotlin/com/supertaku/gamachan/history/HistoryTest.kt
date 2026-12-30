@@ -60,49 +60,49 @@ class HistoryTest {
         val january = YearMonth.of(2027, 1)
         val events = listOf(
             Event.Income(bank, salary, 10_000_00) to
-                text("Salary", "Income · BDO", "+P10,000.00", Way.IN),
+                text("Salary", "Income · BDO", "+₱10,000.00", Way.IN),
             Event.Expense(cash, food, 80_00) to
-                text("Food", "Expense · Cash", "-P80.00", Way.OUT),
+                text("Food", "Expense · Cash", "−₱80.00", Way.OUT),
             Event.Transfer(bank, cash, 1_000_00, fee = 15_00) to
-                text("Transfer", "BDO → Cash · fee P15.00", "P1,000.00", Way.NONE),
+                text("Transfer", "BDO → Cash · fee ₱15.00", "₱1,000.00", Way.NONE),
             Event.CardPurchase(card, food, 100_00) to
-                text("Food", "Card purchase · Visa", "-P100.00", Way.OUT),
+                text("Food", "Card purchase · Visa", "−₱100.00", Way.OUT),
             Event.CardPayment(bank, card, 100_00) to
-                text("Card payment", "BDO → Visa", "P100.00", Way.NONE),
+                text("Card payment", "BDO → Visa", "₱100.00", Way.NONE),
             Event.CardCharge(card, SystemAccounts.FEES, 100_00) to
-                text("Fees", "Card fee or interest · Visa", "-P100.00", Way.OUT),
+                text("Fees", "Card fee or interest · Visa", "−₱100.00", Way.OUT),
             Event.InstallmentPurchase(card, shopping, 3_000_00, 3) to
-                text("Shopping", "Installment purchase · Visa · 3 months", "-P3,000.00", Way.OUT),
+                text("Shopping", "Installment purchase · Visa · 3 months", "−₱3,000.00", Way.OUT),
             Event.RunningInstallment(card, shopping, 500_00, 1, january, endedOn = today) to
-                text("Shopping", "Running installment · Visa · 1 month left · ended Today", "P500.00", Way.NONE),
+                text("Shopping", "Running installment · Visa · 1 month left · ended Today", "₱500.00", Way.NONE),
             Event.Refund(cash, food, 10_00) to
-                text("Food", "Refund · Cash", "+P10.00", Way.IN),
+                text("Food", "Refund · Cash", "+₱10.00", Way.IN),
             Event.Borrow(cash, ben, 500_00) to
-                text("Borrowed", "Ben → Cash", "P500.00", Way.NONE),
+                text("Borrowed", "Ben → Cash", "₱500.00", Way.NONE),
             Event.Repay(cash, ben, principal = 100_00, interest = 5_00) to
-                text("Repaid", "Cash → Ben · interest P5.00", "P105.00", Way.NONE),
+                text("Repaid", "Cash → Ben · interest ₱5.00", "₱105.00", Way.NONE),
             Event.Lend(cash, ana, 300_00) to
-                text("Lent", "Cash → Ana", "P300.00", Way.NONE),
+                text("Lent", "Cash → Ana", "₱300.00", Way.NONE),
             Event.Collect(cash, ana, 100_00) to
-                text("Collected", "Ana → Cash", "P100.00", Way.NONE),
+                text("Collected", "Ana → Cash", "₱100.00", Way.NONE),
             Event.GiveUpLoan(ana, food, 50_00) to
-                text("Food", "Loan given up · Ana", "-P50.00", Way.OUT),
+                text("Food", "Loan given up · Ana", "−₱50.00", Way.OUT),
             Event.CardPurchaseForSomeone(card, ana, 40_00) to
-                text("Card purchase for someone", "Visa → Ana", "P40.00", Way.NONE),
+                text("Card purchase for someone", "Visa → Ana", "₱40.00", Way.NONE),
             Event.PaluwaganContribution(cash, pool, 100_00) to
-                text("Paluwagan payment", "Cash → Office", "P100.00", Way.NONE),
+                text("Paluwagan payment", "Cash → Office", "₱100.00", Way.NONE),
             Event.PaluwaganPayout(cash, pool, 300_00) to
-                text("Paluwagan payout", "Office → Cash", "P300.00", Way.NONE),
+                text("Paluwagan payout", "Office → Cash", "₱300.00", Way.NONE),
             Event.BalanceCorrection(cash, -20_00) to
-                text("Untracked spending", "Balance correction · Cash", "-P20.00", Way.OUT),
+                text("Untracked spending", "Balance correction · Cash", "−₱20.00", Way.OUT),
             Event.BalanceCorrection(cash, 20_00) to
-                text("Correction", "Balance correction · Cash", "+P20.00", Way.IN),
+                text("Correction", "Balance correction · Cash", "+₱20.00", Way.IN),
             Event.OpeningBalance(bank, 5_000_00) to
-                text("Opening balance", "BDO", "P5,000.00", Way.NONE),
+                text("Opening balance", "BDO", "₱5,000.00", Way.NONE),
             Event.OpeningBalance(card, 100_00) to
-                text("Opening balance", "Visa · owed", "P100.00", Way.NONE),
+                text("Opening balance", "Visa · owed", "₱100.00", Way.NONE),
             Event.OpeningBalance(pool, -100_00) to
-                text("Opening balance", "Office · owed", "P100.00", Way.NONE),
+                text("Opening balance", "Office · owed", "₱100.00", Way.NONE),
         )
         val everyKind = Event::class.java.declaredClasses
             .filter { Event::class.java.isAssignableFrom(it) && !it.isInterface }
@@ -114,11 +114,11 @@ class HistoryTest {
     @Test
     fun aNoteBecomesTheTitleAndTheRestMovesDown() {
         assertEquals(
-            text("coffee", "Expense · Food · Cash", "-P80.00", Way.OUT),
+            text("coffee", "Expense · Food · Cash", "−₱80.00", Way.OUT),
             words(Event.Expense(cash, food, 80_00), "coffee"),
         )
         assertEquals(
-            text("rent share", "Transfer · BDO → Cash", "P80.00", Way.NONE),
+            text("rent share", "Transfer · BDO → Cash", "₱80.00", Way.NONE),
             words(Event.Transfer(bank, cash, 80_00), "rent share"),
         )
     }

@@ -35,8 +35,7 @@ class PlanFlowTest {
     @Test
     fun aBillAddedOnThePlanTabIsPaidFromThere() {
         compose.onNodeWithText("Plan").performClick()
-        test.waitFor("add_planned")
-        test.field("add_planned").performClick()
+        test.press("add_planned")
         test.click("choose_bill")
         test.waitFor("screen_Planned")
         test.field("planned_name").performTextInput("Internet")
@@ -47,8 +46,7 @@ class PlanFlowTest {
 
         val id = test.book().plans.planned.single().id
         val row = "due_${id}_${LocalDate.now().toEpochDay()}"
-        test.waitFor(row)
-        test.field(row).performClick()
+        test.press(row)
         test.waitFor("screen_Bill")
         test.click("save")
         test.waitForGone("screen_Bill")

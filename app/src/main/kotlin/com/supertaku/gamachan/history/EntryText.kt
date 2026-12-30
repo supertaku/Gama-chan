@@ -5,8 +5,10 @@ import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Entry
 import com.supertaku.gamachan.engine.Account
+import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.engine.SystemAccounts
+import com.supertaku.gamachan.ui.MINUS
 import com.supertaku.gamachan.ui.formatDay
 import com.supertaku.gamachan.ui.formatPesos
 import java.time.LocalDate
@@ -14,7 +16,7 @@ import java.time.LocalDate
 /** Whether money came in, went out, or only moved. The sign and the colour both come from this. */
 enum class Way(val sign: String) {
     IN("+"),
-    OUT("-"),
+    OUT(MINUS),
     NONE(""),
 }
 
@@ -56,6 +58,9 @@ fun Event.named(): List<Account> = when (this) {
         listOf(account, if (change < 0) SystemAccounts.UNTRACKED_SPENDING else SystemAccounts.CORRECTION)
     is Event.OpeningBalance -> listOf(account, SystemAccounts.OPENING_BALANCE)
 }
+
+/** What an entry was for or came from, or null when money only moved between accounts. */
+fun Event.category(): Account? = named().find { it.kind == AccountKind.EXPENSE || it.kind == AccountKind.INCOME }
 
 /**
  * [names] comes from [accountNames]. Money that only moves (transfers, loans, paluwagan, opening

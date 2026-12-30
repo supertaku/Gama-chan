@@ -1,10 +1,12 @@
 package com.supertaku.gamachan
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.NewAccount
@@ -26,7 +28,7 @@ class TestApp(private val compose: AndroidComposeTestRule<*, MainActivity>) {
 
     fun id(account: String): Long = book().accounts.first { it.name == account }.id
 
-    /** Skips first-run setup with P1,000 in cash, P5,000 in BDO and a card that is owed P300. */
+    /** Skips first-run setup with ₱1,000 in cash, ₱5,000 in BDO and a card that is owed ₱300. */
     fun setUp() {
         read {
             app.store.finishSetup(
@@ -56,5 +58,11 @@ class TestApp(private val compose: AndroidComposeTestRule<*, MainActivity>) {
     fun click(tag: String) {
         waitFor(tag)
         node(tag).performClick()
+    }
+
+    /** For something in the content of a tab, which may lie behind the bars where a finger would hit those. */
+    fun press(tag: String) {
+        waitFor(tag)
+        node(tag).performSemanticsAction(SemanticsActions.OnClick)
     }
 }

@@ -1,6 +1,8 @@
 package com.supertaku.gamachan.plan
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.text.KeyboardOptions
@@ -33,7 +35,9 @@ import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.engine.PaySchedule
 import com.supertaku.gamachan.entry.DeleteButton
 import com.supertaku.gamachan.entry.EntryFields
+import com.supertaku.gamachan.ui.CategoryChoice
 import com.supertaku.gamachan.ui.Choice
+import com.supertaku.gamachan.ui.FieldLabel
 import com.supertaku.gamachan.ui.FormScreen
 import com.supertaku.gamachan.ui.formatDay
 import com.supertaku.gamachan.ui.formatPesos
@@ -200,14 +204,9 @@ fun PlannedScreen(
         if (from.isEmpty()) Text(stringResource(R.string.no_accounts))
         if (!draft.card) {
             val categories = draft.categoryChoices(accounts)
-            Choice(
-                label = stringResource(R.string.field_category),
-                options = categories,
-                selected = categories.find { it.id == draft.categoryId },
-                name = { it.name },
-                tag = { "category_${it.id}" },
-                onPick = { change(draft.copy(categoryId = it.id)) },
-            )
+            CategoryChoice(stringResource(R.string.field_category), categories, draft.categoryId) {
+                change(draft.copy(categoryId = it))
+            }
         }
         DateButton(
             label = if (draft.id == 0L) R.string.planned_due else R.string.planned_next_due,
@@ -377,9 +376,11 @@ private fun DateButton(
 ) {
     var picking by rememberSaveable { mutableStateOf(false) }
 
-    Text(stringResource(label), style = MaterialTheme.typography.titleSmall)
-    OutlinedButton({ picking = true }, Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("date")) {
-        Text(formatDay(LocalResources.current, date, LocalDate.now()))
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        FieldLabel(stringResource(label))
+        OutlinedButton({ picking = true }, Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("date")) {
+            Text(formatDay(LocalResources.current, date, LocalDate.now()))
+        }
     }
 
     if (picking) {

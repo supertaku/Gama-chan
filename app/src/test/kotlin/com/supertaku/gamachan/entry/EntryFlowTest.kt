@@ -78,7 +78,7 @@ class EntryFlowTest {
         openHistory()
         test.node("search").performTextInput("coff")
         test.waitFor("entry_${saved.transaction.id}")
-        compose.onNodeWithText("-P80.00").assertIsDisplayed()
+        compose.onNodeWithText("−₱80.00").assertIsDisplayed()
 
         test.click("entry_${saved.transaction.id}")
         test.field("amount").assertTextContains("80.00")
@@ -88,7 +88,7 @@ class EntryFlowTest {
 
         // Back on History, still searching, with the list already up to date.
         test.node("search").assertTextContains("coff")
-        compose.waitUntil(10_000) { countOf("-P95.50") == 1 }
+        compose.waitUntil(10_000) { countOf("−₱95.50") == 1 }
         assertEquals("coffee", added().single().note)
 
         test.click("entry_${saved.transaction.id}")
