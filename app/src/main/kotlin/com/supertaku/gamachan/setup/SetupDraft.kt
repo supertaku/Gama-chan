@@ -1,0 +1,87 @@
+package com.supertaku.gamachan.setup
+
+import androidx.annotation.StringRes
+import com.supertaku.gamachan.R
+import com.supertaku.gamachan.data.NewAccount
+import com.supertaku.gamachan.engine.AccountKind
+import com.supertaku.gamachan.engine.PaySchedule
+import java.io.Serializable
+import java.time.DayOfWeek
+
+enum class PayChoice(@StringRes val label: Int) {
+    TWICE_A_MONTH(R.string.pay_twice_a_month),
+    MONTHLY(R.string.pay_monthly),
+    WEEKLY(R.string.pay_weekly),
+    IRREGULAR(R.string.pay_irregular),
+}
+
+/** One account as typed. [key] only tells the rows apart on screen. */
+data class AccountDraft(
+    val key: Int,
+    val kind: AccountKind = AccountKind.CASH,
+    val name: String = "",
+    val balance: String = "",
+    val forSpending: Boolean = true,
+) : Serializable
+
+/** Everything typed in first-run setup. Nothing is saved from it until the owner finishes. */
+data class SetupDraft(
+    val accounts: List<AccountDraft> = listOf(AccountDraft(key = 1)),
+    val pay: PayChoice = PayChoice.TWICE_A_MONTH,
+    /** For monthly pay. */
+    val monthDay: String = "",
+    /** For weekly pay. */
+    val weekday: DayOfWeek = DayOfWeek.FRIDAY,
+) : Serializable {
+
+    fun addAccount() = copy(accounts = accounts + AccountDraft(key = accounts.maxOf { it.key } + 1))
+
+    fun change(account: AccountDraft) = copy(accounts = accounts.map { if (it.key == account.key) account else it })
+
+    fun remove(account: AccountDraft) = copy(accounts = accounts.filter { it.key != account.key })
+
+    /** The first thing to fix before setup can finish, or null. */
+    @StringRes
+    fun problem(): Int? {
+        val names = accounts.map { it.name.trim().lowercase() }
+        return when {
+            names.any { it.isEmpty() } -> R.string.problem_name
+            names.distinct().size != names.size -> R.string.problem_same_name
+            accounts.any { parseCentavos(it.balance) == null } -> R.string.problem_amount
+            pay == PayChoice.MONTHLY && monthDay.toIntOrNull() !in 1..31 -> R.string.problem_month_day
+            else -> null
+        }
+    }
+
+    // The next two need [problem] to be null.
+
+    fun newAccounts() = accounts.map {
+        NewAccount(
+            name = it.name.trim(),
+            kind = it.kind,
+            balance = requireNotNull(parseCentavos(it.balance)),
+            forSpending = it.forSpending && it.kind.isMoney,
+        )
+    }
+
+    fun paySchedule(): PaySchedule = when (pay) {
+        PayChoice.TWICE_A_MONTH -> PaySchedule.DEFAULT
+        PayChoice.MONTHLY -> PaySchedule.Monthly(setOf(monthDay.toInt()))
+        PayChoice.WEEKLY -> PaySchedule.Weekly(weekday)
+        // The dates are typed in later, as they become known.
+        PayChoice.IRREGULAR -> PaySchedule.Irregular(emptySet())
+    }
+}
+
+// Commas only where they separate thousands, so "12,50" is not read as 1,250.
+private val AMOUNT = Regex("""(\d{1,3}(?:,\d{3})+|\d*)(?:\.(\d{0,2}))?""")
+
+/** Centavos from what was typed, such as "1,250.50". Blank is zero. Null if it is not an amount. */
+fun parseCentavos(text: String): Long? {
+    val typed = text.trim()
+    if (typed.isEmpty()) return 0
+    val (grouped, cents) = AMOUNT.matchEntire(typed)?.destructured ?: return null
+    val pesos = grouped.replace(",", "")
+    if (pesos.length > 12 || pesos.isEmpty() && cents.isEmpty()) return null
+    return pesos.ifEmpty { "0" }.toLong() * 100 + cents.padEnd(2, '0').toLong()
+}

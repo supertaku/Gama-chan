@@ -36,6 +36,26 @@ class Ledger {
 
     val transactions: List<Transaction> get() = byId.values.toList()
 
+    companion object {
+        /**
+         * Rebuilds a ledger from saved transactions, keeping their ids. [lastId] is the highest id ever
+         * given out, so the id of a deleted transaction is not used again. Loans are not checked here: a
+         * saved history is valid as a whole, but an edited one can fail partway when added one at a time.
+         * Every change made afterwards is checked as usual.
+         */
+        fun load(saved: List<Transaction>, lastId: Long): Ledger {
+            val ledger = Ledger()
+            for (transaction in saved.sortedBy { it.id }) {
+                require(transaction.id in 1..lastId) { "Transaction id ${transaction.id} is not from 1 to $lastId" }
+                require(ledger.byId.put(transaction.id, transaction) == null) {
+                    "Transaction id ${transaction.id} is there twice"
+                }
+            }
+            ledger.lastId = lastId
+            return ledger
+        }
+    }
+
     fun add(date: LocalDate, event: Event): Transaction {
         val transaction = Transaction(lastId + 1, date, event)
         requireLoansHold(old = null, new = transaction)

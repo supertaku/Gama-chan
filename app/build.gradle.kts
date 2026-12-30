@@ -1,6 +1,8 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.room)
 }
 
 android {
@@ -32,7 +34,15 @@ android {
     }
 }
 
+// The database layout of every version is kept in the repo, so a later change can be migrated and tested.
+room {
+    schemaDirectory("$projectDir/schemas")
+}
+
 dependencies {
+    implementation(project(":engine"))
+    implementation(libs.room.runtime)
+    ksp(libs.room.compiler)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
