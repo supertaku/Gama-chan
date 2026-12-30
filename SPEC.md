@@ -1,6 +1,6 @@
 # Gama-chan version 1 spec
 
-Private Android budget tracker. Kotlin, Jetpack Compose, Room, Android 10+ (API 29). No internet permission, no accounts, no AI models. Agreed choices are in [DECISIONS.md](DECISIONS.md).
+Private Android budget tracker. Kotlin, Jetpack Compose, Room, Android 10+ (API 29). No internet permission, no accounts, no AI models except a receipt text reader that works only on the phone. Agreed choices are in [DECISIONS.md](DECISIONS.md).
 
 ## 1. Money engine
 
@@ -85,6 +85,8 @@ Per day = safe to spend / days from today up to the day before payday. If negati
 - Account not mentioned: suggest the one usually used for that item, otherwise require a choice. Never silently use the last one.
 - Category guess: count words from past confirmed entries; fall back to a small starter list.
 
+**Receipt reader.** Take a photo; the text is read on the phone and fills in the entry form. Always confirmed before saving. The photo is not kept.
+
 **Sweldo Day.** After confirming pay: bills, family, savings, spending. Remembers the last split.
 
 **Weekly coin count.** Type the cash you hold. A difference becomes a visible correction.
@@ -146,9 +148,11 @@ One fresh session and one commit each. Read only the sections listed. Every task
 | 9 | Cards and installments | 1, 2, 3 | Sonnet |
 | 10 | Utang and paluwagan | 1, 2, 3 | Sonnet |
 | 11 | Budgets, goals, Home | 2, 3 | Sonnet |
-| 12 | Frog art, sizes and lines | 4, 5 | Sonnet |
+| M | Mascot and all his animations, made in Blender. Runs alongside the other tasks, finished before 12 | 4, 5 | **Opus** |
+| 12 | Mascot in the app: his art, sizes and lines | 4, 5 | Sonnet |
 | 13 | Statistics, coin count, return after a gap | 1, 3 | Sonnet |
 | 14 | Lock, hidden amounts, backup, export, widget | 6 | Sonnet |
-| 15 | Install on phone, fix what real use shows | all | Sonnet |
+| 15 | Receipt reader | 3, 6 | Sonnet |
+| 16 | Install on phone, fix what real use shows | all | Sonnet |
 
 Before task 1: Android Studio installed and its first-run setup finished.

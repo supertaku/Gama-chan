@@ -8,7 +8,7 @@ Short record of what is agreed. Background: [findings](research/findings.md), [e
 2. **Build order:** small correct core first, used for two paydays, then "later" features one at a time. Not a full Tarsi copy up front.
 3. **Main number:** Home leads with *safe to spend until payday*, not net worth.
 4. **Local:** no internet permission, Android automatic backup off, owner-saved locked backup file.
-5. **No AI models.** Word-counting for category guesses is allowed. The receipt text reader (ML Kit) is undecided.
+5. **No AI models.** Word-counting for category guesses is allowed. A receipt text reader (ML Kit) that works only on the phone is also allowed.
 6. **Stack:** Kotlin with Jetpack Compose, Android only.
 7. **Must support:** paydays on the 15th and the last working day of the month, credit cards, installments, utang, paluwagan and family support.
 8. **Colour:** deep pine #0B5C43 on warm paper #F6F8F5, silver clasp details.
@@ -51,7 +51,11 @@ Live prices, multiple currencies, multiple profiles, tax/invoice/warranty/shoppi
 3. **Installments already running at setup:** enter what is left and the months left. Not a new purchase.
 4. **Installments that end early:** the owner marks them as ended. The app never guesses.
 5. **Loans:** an edit or delete that would take a loan below zero is refused.
+6. **Account not typed:** suggest the one usually used for that item, to confirm or change. With no past entries, ask.
+7. **Widget:** one quick-add button that shows no amounts is enough.
+8. **Receipt reader:** built after the backup task and before the app goes on the phone.
+9. **Mascot:** made and animated in Blender, alongside the other tasks.
 
 ## Working style
 
-Sonnet 5.6 by default. Opus 5.6 only for the money engine design and its review.
+Sonnet 5.6 by default. Opus 5.6 for planning, reviews and the Blender mascot.
