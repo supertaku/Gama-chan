@@ -3,6 +3,7 @@ package com.supertaku.gamachan.goals
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.supertaku.gamachan.Form
 import com.supertaku.gamachan.data.Change
 import com.supertaku.gamachan.data.GamachanDatabase
 import com.supertaku.gamachan.data.GoalRow
@@ -17,12 +18,16 @@ import com.supertaku.gamachan.engine.safeToSpend
 import com.supertaku.gamachan.engine.safeToSpendParts
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryType
+import com.supertaku.gamachan.plan.SpendingMove
 import com.supertaku.gamachan.plan.budget
 import com.supertaku.gamachan.plan.centavos
 import com.supertaku.gamachan.plan.goalShares
 import com.supertaku.gamachan.plan.payDraft
 import com.supertaku.gamachan.plan.safeAfterPay
+import com.supertaku.gamachan.plan.savePay
+import com.supertaku.gamachan.plan.spendingAfter
 import com.supertaku.gamachan.plan.typed
+import com.supertaku.gamachan.plan.usualSpending
 import java.time.LocalDate
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -143,6 +148,35 @@ class GoalsTest {
         assertEquals(this.free + 15_000_00 - 1_000_00, after.amount)
         // Only looked at: nothing was saved.
         assertEquals(this.free, safe())
+    }
+
+    @Test
+    fun payIntoSavingsOnlyGrowsSafeToSpendByWhatMovesOn() {
+        // Pay that used to go to Cash from there is what is offered.
+        val gcash = store.addAccount(AccountKind.EWALLET, "GCash", forSpending = true)
+        store.add(today, Event.Transfer(bank, gcash, 100_00), today = today)
+        val book = store.snapshot()
+        val before = safe()
+        assertEquals("GCash", book.usualSpending(bank.id)?.name)
+        // One for spending has nothing to move on.
+        assertEquals(emptyList<Any>(), book.spendingAfter(cash.id))
+
+        val payday = date(1, 15)
+        val pay = book.payDraft(today).copy(amount = "15000", accountId = bank.id)
+        fun after(move: SpendingMove) =
+            (book.safeAfterPay(pay, payday, emptyMap(), today, move) as SafeToSpend.Enough).amount
+        assertEquals(before, after(SpendingMove()))
+        assertEquals(before + 6_000_00, after(SpendingMove("6000")))
+
+        val form = Form.Sweldo(payday.toEpochDay(), pay, move = SpendingMove("6000", cash.id))
+        val changes = store.together { savePay(store, form, today) }
+        assertEquals(2, changes.size)
+        assertEquals(before + 6_000_00, safe())
+        assertEquals(20_000_00L, store.ledger().balance(cash))
+        // One Undo takes both back.
+        store.takeBack(changes, today)
+        assertEquals(before, safe())
+        assertEquals(14_000_00L, store.ledger().balance(cash))
     }
 
     @Test

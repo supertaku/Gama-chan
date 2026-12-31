@@ -127,6 +127,20 @@ Nothing is open. How it was discussed is in [notes/round-8-review.md](notes/roun
 23. **Small fixes from the check of every flow** ([notes/round-8-flows.md](notes/round-8-flows.md)): the "Saved" line of the widget has Undo, and with the app lock on, "Is this one of your bills?" waits for the app. The full form asks that question too, so that a bill is not counted twice. "Add a bill" in Upcoming opens New bill at once, and a payday is moved from the payday card. With no fixed paydays, the goals are offered each time pay is recorded. "Count cash" and "Update balances" are called "Fix balance" as well. Closing an account moves its bills and goals to the account that gets the money. When a category the app relies on is deleted, such as Salary, the app uses the one its records went to. "Fees", "Interest" and "Untracked spending" are renamed in Categories and cannot be deleted.
 24. **The look stays professional and premium,** and consistent with the app as it is now, which the owner likes. Every new or changed screen is made from the parts the app already has (cards, purse, sheets, icons, movement, Figtree, the colours of `SPEC.md` section 5), as good as the screens beside it or better. No finished drawings are approved first: the app itself is the reference, and new screens are compared with it on the emulator, in light and dark. The drawings shown in the chat settle what is on a screen and in what order.
 
+### The 20 improvements (agreed 31 December 2026, after the owner saw the list)
+
+The owner picked all 20 of [notes/round-8-improvements.md](notes/round-8-improvements.md). These change something written above:
+
+1. **Pay into an account for savings** (20): the pay sheet says that safe to spend only grows by what is moved, and offers to move some to an account for spending. It is saved with the pay as a transfer, and one Undo takes both back.
+2. **A day adds up in one way** on Home, in the list and in the calendar of History: money in and spending side by side, as "+₱18,000 · −₱165". A balance correction is neither. On an account's page it has a line of its own.
+3. **The last used account** is picked when the full form opens, and on a new bill the account of the last bill. Typing in the bar still never does this.
+4. **Gold days** in Upcoming (2): the closest payday, and any payday whose pay is not confirmed yet.
+5. **A page is left with an X.** "Close" is only for an account that is no longer used.
+6. **Adding to a list** is a small + beside its heading. The wide button is there only while the list is empty.
+7. **An error** takes the form to its field and marks it, as well as saying why above Save.
+8. **Settings:** money, reminders, backup, look and sound, privacy, help, Gama-chan. The two sound switches are on a page of their own.
+9. **People** have their initial, blue when they owe the owner and pink when the owner owes them.
+
 ## Working style
 
 Sonnet 5.6 by default. Opus 5.6 for planning, everything about look and feel, the Blender mascot, and one review of everything before the build.

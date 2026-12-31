@@ -23,6 +23,7 @@ import com.supertaku.gamachan.ui.CategoryTile
 import com.supertaku.gamachan.ui.FloatingCard
 import com.supertaku.gamachan.ui.FormScreen
 import com.supertaku.gamachan.ui.GrowBar
+import com.supertaku.gamachan.ui.HeadingAdd
 import com.supertaku.gamachan.ui.ItemRow
 import com.supertaku.gamachan.ui.SectionSwitch
 import com.supertaku.gamachan.ui.Sound
@@ -47,29 +48,34 @@ private fun leftText(left: Long): String =
 
 /** The Budgets part of the Plan tab: what is left of each, this month and until the next payday. */
 @Composable
-fun BudgetsList(book: Book, onAdd: () -> Unit, onChange: (BudgetState) -> Unit) {
+fun BudgetsList(book: Book, onAdd: (Boolean) -> Unit, onChange: (BudgetState) -> Unit) {
     val today = LocalDate.now()
     val budgets = remember(book, today) { book.budgets(today) }
     val canAdd = remember(book) { book.unbudgeted().isNotEmpty() }
+    val adds = stringResource(R.string.budget_add)
 
     if (budgets.rows.isEmpty()) {
         EmptyNote(book, stringResource(R.string.budgets_empty), Clip.COIN_COUNT, "budgets_empty")
     } else {
         val period = budgets.period
         if (budgets.monthly.isNotEmpty()) {
-            BudgetCard(fullMonth(budgets.month), budgets.monthly, "budgets_left", onChange, Modifier.rise(0))
+            val add = HeadingAdd(adds, "add_budget") { onAdd(false) }.takeIf { canAdd }
+            BudgetCard(fullMonth(budgets.month), budgets.monthly, "budgets_left", add, onChange, Modifier.rise(0))
         }
         if (budgets.eachPayday.isNotEmpty()) {
+            val add = HeadingAdd(adds, "add_budget_payday") { onAdd(true) }.takeIf { canAdd }
             val to = period?.to
             val title = when {
                 period == null -> stringResource(R.string.budget_payday)
                 to == null -> stringResource(R.string.budget_since, shortDay(period.from, today))
                 else -> stringResource(R.string.budget_period, shortDay(period.from, today), shortDay(to, today))
             }
-            BudgetCard(title, budgets.eachPayday, "budgets_left_payday", onChange, Modifier.rise(1))
+            BudgetCard(title, budgets.eachPayday, "budgets_left_payday", add, onChange, Modifier.rise(1))
         }
     }
-    if (canAdd) WideButton(stringResource(R.string.budget_add), onAdd, Modifier.rise(2).testTag("add_budget"))
+    if (canAdd && budgets.rows.isEmpty()) {
+        WideButton(adds, { onAdd(false) }, Modifier.rise(2).testTag("add_budget"))
+    }
 }
 
 /** The budgets of one stretch of time, with what is left of them together. */
@@ -78,11 +84,12 @@ private fun BudgetCard(
     title: String,
     rows: List<BudgetState>,
     tag: String,
+    add: HeadingAdd?,
     onChange: (BudgetState) -> Unit,
     modifier: Modifier,
 ) {
     FloatingCard(modifier) {
-        CardHeading(title, leftText(rows.left), tag)
+        CardHeading(title, leftText(rows.left), tag, add)
         rows.forEach { budget ->
             val look = budget.category.look
             val bad = MaterialTheme.colorScheme.error

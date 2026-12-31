@@ -34,6 +34,7 @@ import com.supertaku.gamachan.cards.openingOf
 import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.OwnName
+import com.supertaku.gamachan.data.Spot
 import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.engine.SystemAccounts
 import com.supertaku.gamachan.goals.goalsIn
@@ -53,6 +54,8 @@ import com.supertaku.gamachan.ui.SwitchRow
 import com.supertaku.gamachan.ui.TextButton
 import com.supertaku.gamachan.ui.formatDay
 import com.supertaku.gamachan.ui.formatPesos
+import com.supertaku.gamachan.ui.spot
+import com.supertaku.gamachan.ui.troubled
 import java.time.LocalDate
 
 private const val DAY_MILLIS = 86_400_000L
@@ -237,17 +240,18 @@ fun EntryFields(
             options = draft.toChoices(accounts),
             selected = draft.toId,
             tag = "to",
+            spot = Spot.TO,
             onPick = { onChange(draft.copy(toId = it)) },
         )
         if (toHint != null) Hint(toHint, "to_hint")
         if (draft.takesFee(accounts)) {
-            AmountField(draft.fee, R.string.field_fee, "fee") { onChange(draft.copy(fee = it)) }
+            AmountField(draft.fee, R.string.field_fee, "fee", Spot.FEE) { onChange(draft.copy(fee = it)) }
             if (draft.id == null) GoalOfTransfer(draft, book, onChange)
         }
     }
     if (draft.onCard(accounts)) PaymentsFields(draft, accounts, onChange)
     if (draft.type == EntryType.REPAY) {
-        AmountField(draft.interest, R.string.field_interest, "interest") { onChange(draft.copy(interest = it)) }
+        AmountField(draft.interest, R.string.field_interest, "interest", Spot.INTEREST) { onChange(draft.copy(interest = it)) }
     }
     if (draft.type == EntryType.CHARGE) ChargeChoice(draft, book, onChange)
     val categories = draft.categoryChoices(accounts)
@@ -331,6 +335,7 @@ private fun ChargeChoice(draft: EntryDraft, book: Book, onChange: (EntryDraft) -
             }
         },
         tag = { "charge_$it" },
+        spot = Spot.CATEGORY,
         onPick = { onChange(draft.copy(categoryId = it)) },
     )
 }
@@ -346,7 +351,13 @@ private fun Hint(text: String, tag: String) {
 }
 
 @Composable
-internal fun AmountField(value: String, @StringRes label: Int, tag: String, onChange: (String) -> Unit) {
+internal fun AmountField(
+    value: String,
+    @StringRes label: Int,
+    tag: String,
+    spot: Spot = Spot.AMOUNT,
+    onChange: (String) -> Unit,
+) {
     OutlinedTextField(
         value = value,
         onValueChange = { onChange(it.take(20)) },
@@ -355,7 +366,8 @@ internal fun AmountField(value: String, @StringRes label: Int, tag: String, onCh
         singleLine = true,
         textStyle = MaterialTheme.typography.headlineSmall,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
-        modifier = Modifier.fillMaxWidth().testTag(tag),
+        isError = troubled(spot),
+        modifier = Modifier.spot(spot).fillMaxWidth().testTag(tag),
     )
 }
 
@@ -367,14 +379,17 @@ internal fun AccountChoice(
     selected: Long?,
     tag: String,
     @StringRes none: Int = R.string.no_accounts,
+    name: @Composable (AccountRow) -> String = { it.name },
+    spot: Spot = Spot.ACCOUNT,
     onPick: (Long) -> Unit,
 ) {
     Choice(
         label = stringResource(label),
         options = options,
         selected = options.find { it.id == selected },
-        name = { it.name },
+        name = name,
         tag = { "${tag}_${it.id}" },
+        spot = spot,
         onPick = { onPick(it.id) },
     )
     if (options.isEmpty()) Text(stringResource(none))

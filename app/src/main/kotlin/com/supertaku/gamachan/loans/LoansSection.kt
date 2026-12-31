@@ -20,7 +20,9 @@ import com.supertaku.gamachan.ui.CardHeading
 import com.supertaku.gamachan.ui.CategoryTile
 import com.supertaku.gamachan.ui.FloatingCard
 import com.supertaku.gamachan.ui.GrowBar
+import com.supertaku.gamachan.ui.HeadingAdd
 import com.supertaku.gamachan.ui.ItemRow
+import com.supertaku.gamachan.ui.PersonTile
 import com.supertaku.gamachan.ui.WideButton
 import com.supertaku.gamachan.ui.capitalized
 import com.supertaku.gamachan.ui.formatPesos
@@ -29,8 +31,6 @@ import com.supertaku.gamachan.ui.rise
 import com.supertaku.gamachan.ui.shortDay
 import com.supertaku.gamachan.ui.softer
 import com.supertaku.gamachan.ui.theme.CategoryLook
-import com.supertaku.gamachan.ui.theme.IOweLook
-import com.supertaku.gamachan.ui.theme.OwedToMeLook
 import java.time.LocalDate
 
 /**
@@ -42,12 +42,16 @@ fun LoansList(
     book: Book,
     onPerson: (AccountRow) -> Unit,
     onInstallment: (Long) -> Unit,
-    onNewLoan: () -> Unit,
+    onNewLoan: (Boolean?) -> Unit,
     onNewInstallment: () -> Unit,
 ) {
     val today = LocalDate.now()
     val loans = remember(book, today) { book.loans(today) }
     val installments = remember(book, today) { book.allInstallments(today) }
+    val newLoan = stringResource(R.string.loan_new)
+    val newInstallment = stringResource(R.string.installment_new)
+    // Only something bought with a card or pay later can be paid in installments.
+    val hasCard = book.accounts.any { it.kind.isCard && !it.hidden }
 
     if (loans.isEmpty && installments.isEmpty()) {
         EmptyNote(book, stringResource(R.string.loans_empty), Clip.COMFORTABLE, "loans_empty")
@@ -55,27 +59,28 @@ fun LoansList(
     if (installments.isNotEmpty()) {
         FloatingCard(Modifier.rise(0)) {
             val total = stringResource(R.string.a_month, formatPesos(installments.sumOf { it.share }))
-            CardHeading(stringResource(R.string.installments_header), total, "total_installments")
+            val addInstallment = HeadingAdd(newInstallment, "add_installment", onNewInstallment).takeIf { hasCard }
+            CardHeading(stringResource(R.string.installments_header), total, "total_installments", addInstallment)
             installments.forEach { row -> InstallmentRow(row, book, today) { onInstallment(row.entry.transaction.id) } }
         }
     }
     if (loans.iOwe.isNotEmpty()) {
         FloatingCard(Modifier.rise(1)) {
-            CardHeading(stringResource(R.string.loans_i_owe), formatPesos(loans.iOweTotal), "total_i_owe")
+            CardHeading(stringResource(R.string.loans_i_owe), formatPesos(loans.iOweTotal), "total_i_owe", HeadingAdd(newLoan, "add_i_owe") { onNewLoan(true) })
             loans.iOwe.forEach { row -> PersonRow(row, today) { onPerson(row.person) } }
         }
     }
     if (loans.owedToMe.isNotEmpty()) {
         FloatingCard(Modifier.rise(2)) {
-            CardHeading(stringResource(R.string.loans_owed_to_me), formatPesos(loans.owedToMeTotal), "total_owed_to_me")
+            CardHeading(stringResource(R.string.loans_owed_to_me), formatPesos(loans.owedToMeTotal), "total_owed_to_me", HeadingAdd(newLoan, "add_owed_to_me") { onNewLoan(false) })
             loans.owedToMe.forEach { row -> PersonRow(row, today) { onPerson(row.person) } }
         }
     }
-    WideButton(stringResource(R.string.loan_new), onNewLoan, Modifier.rise(3).testTag("add_loan"))
-    // Only something bought with a card or pay later can be paid in installments.
-    if (book.accounts.any { it.kind.isCard && !it.hidden }) {
+    // With nothing to stand beside yet, each has a button of its own.
+    if (loans.isEmpty) WideButton(newLoan, { onNewLoan(null) }, Modifier.rise(3).testTag("add_loan"))
+    if (hasCard && installments.isEmpty()) {
         WideButton(
-            stringResource(R.string.installment_new),
+            newInstallment,
             onNewInstallment,
             Modifier.rise(3).testTag("add_installment"),
         )
@@ -91,15 +96,22 @@ internal fun InstallmentState.category(book: Book): AccountRow? {
 }
 
 @Composable
-internal fun InstallmentRow(row: InstallmentState, book: Book, today: LocalDate, onClick: () -> Unit) {
+internal fun InstallmentRow(
+    row: InstallmentState,
+    book: Book,
+    today: LocalDate,
+    /** Whether to say what it was bought with. Its own page has said so already. */
+    named: Boolean = true,
+    onClick: () -> Unit,
+) {
     val category = row.category(book)
     val look = category?.look ?: CategoryLook.OTHER
     ItemRow(
         name = row.title(category),
-        note = listOf(
+        note = listOfNotNull(
             pluralStringResource(R.plurals.paid_of, row.count, row.paid, row.count),
             stringResource(R.string.next_on, shortDay(row.next, today)),
-            row.card.name,
+            row.card.name.takeIf { named },
         ).joinToString(" · "),
         amount = formatPesos(row.share),
         onClick = onClick,
@@ -119,7 +131,7 @@ private fun PersonRow(row: PersonLoan, today: LocalDate, onClick: () -> Unit) {
         onClick = onClick,
         modifier = Modifier.testTag("loan_row_${row.person.id}"),
         noteColor = if (overdue) MaterialTheme.colorScheme.error else softer(),
-    ) { CategoryTile(if (row.person.kind == AccountKind.I_OWE) IOweLook else OwedToMeLook) }
+    ) { PersonTile(row.person) }
 }
 
 /** How a loan stands, in a few words: what is planned next, or that it is not counted yet. */

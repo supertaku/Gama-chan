@@ -51,6 +51,7 @@ import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryScreen
 import com.supertaku.gamachan.entry.EntryType
 import com.supertaku.gamachan.entry.ViewEntryScreen
+import com.supertaku.gamachan.entry.newEntry
 import com.supertaku.gamachan.entry.toDraft
 import com.supertaku.gamachan.files.FilesPage
 import com.supertaku.gamachan.goals.GoalDraft
@@ -84,6 +85,7 @@ import com.supertaku.gamachan.settings.CushionScreen
 import com.supertaku.gamachan.settings.OwnNameScreen
 import com.supertaku.gamachan.settings.PaySettingScreen
 import com.supertaku.gamachan.settings.SettingsScreen
+import com.supertaku.gamachan.settings.SoundsScreen
 import com.supertaku.gamachan.settings.toSetupDraft
 import com.supertaku.gamachan.setup.Setup
 import com.supertaku.gamachan.setup.SetupStep
@@ -94,6 +96,7 @@ import com.supertaku.gamachan.ui.LiveIcons
 import com.supertaku.gamachan.ui.LocalEntrance
 import com.supertaku.gamachan.ui.LocalFresh
 import com.supertaku.gamachan.ui.LocalHold
+import com.supertaku.gamachan.ui.LocalProblem
 import com.supertaku.gamachan.ui.LocalSheetBefore
 import com.supertaku.gamachan.ui.LocalSounds
 import com.supertaku.gamachan.ui.Sound
@@ -188,7 +191,7 @@ fun GamachanApp(
     // An entry saved over a locked phone may have been a bill, which only the app may ask.
     val waiting = app.preferences.toAsk
     val unasked = remember(book, waiting, today) { book?.unasked(waiting, today) }
-    LaunchedEffect(book, unasked) {
+    LaunchedEffect(book, unasked, waiting) {
         val saved = book
         if (saved != null && unasked == null && waiting.isNotEmpty()) model.nothingToAsk(saved)
     }
@@ -249,7 +252,7 @@ fun GamachanApp(
                         onToggle = model::toggle,
                         onUsual = model::openUsual,
                         onSend = { model.read() },
-                        onForm = { model.open(Form.Entry(EntryDraft(date = LocalDate.now().toEpochDay()))) },
+                        onForm = { model.open(Form.Entry(book.newEntry(LocalDate.now()))) },
                         onClose = { add(false) },
                         unfolded = unfolded,
                         ready = typing,
@@ -299,7 +302,7 @@ fun GamachanApp(
                             onDue = model::openDue,
                             onGoalDue = model::openGoalDue,
                             onPayday = model::openPayday,
-                            onAddBill = { model.openPlanned() },
+                            onAddBill = { model.openPlanned(due = it) },
                             onAddPayDate = { model.openPayDate() },
                             onChangePayday = { model.openPayDate(it.scheduled, it.date) },
                             onPaydays = {
@@ -310,15 +313,20 @@ fun GamachanApp(
                             onAhead = { model.open(Form.Ahead) },
                             onPerson = { model.open(Form.Record(Form.Record.Of.PERSON, it.id)) },
                             onInstallment = { model.open(Form.Record(Form.Record.Of.INSTALLMENT, it)) },
-                            onNewLoan = {
-                                val draft = EntryDraft(date = LocalDate.now().toEpochDay(), type = EntryType.LOAN)
+                            onNewLoan = { borrowed ->
+                                val type = when (borrowed) {
+                                    null -> EntryType.LOAN
+                                    true -> EntryType.BORROW
+                                    false -> EntryType.LEND
+                                }
+                                val draft = EntryDraft(date = LocalDate.now().toEpochDay(), type = type)
                                 model.open(Form.Entry(draft, door = Door.LOAN))
                             },
                             onNewInstallment = {
                                 val draft = EntryDraft(date = LocalDate.now().toEpochDay(), installment = true)
                                 model.open(Form.Entry(draft, door = Door.INSTALLMENT))
                             },
-                            onAddBudget = { model.open(Form.Budget(BudgetDraft())) },
+                            onAddBudget = { model.open(Form.Budget(BudgetDraft(eachPayday = it))) },
                             onChangeBudget = { model.open(Form.Budget(it.toDraft())) },
                             onAddGoal = { model.open(Form.Goal(GoalDraft())) },
                             onGoal = { model.open(Form.Record(Form.Record.Of.GOAL, it.goal.id)) },
@@ -401,9 +409,18 @@ private class Behind {
     var sheet = false
 }
 
-/** The screen or sheet for what is open over the tabs. */
+/** The screen or sheet for what is open over the tabs. It knows which of its fields the last save was refused for. */
 @Composable
 internal fun OpenForm(
+    form: Form?,
+    book: Book?,
+    model: AppViewModel,
+    app: GamachanApplication,
+    onLock: (Boolean) -> Unit,
+) = CompositionLocalProvider(LocalProblem provides model.problem) { FormOf(form, book, model, app, onLock) }
+
+@Composable
+private fun FormOf(
     form: Form?,
     book: Book?,
     model: AppViewModel,
@@ -577,6 +594,7 @@ internal fun OpenForm(
             PaySettingScreen(form, model.message, model::change, onSave = model::save, onClose = model::close)
         is Form.Cushion ->
             CushionScreen(form, model.message, model::change, onSave = model::save, onClose = model::close)
+        is Form.Sounds -> SoundsScreen(app.preferences, onClose = model::close)
         is Form.Categories -> book?.let { CategoriesScreen(it, onOpen = model::open, onClose = model::close) }
         is Form.Category -> book?.let {
             CategoryScreen(

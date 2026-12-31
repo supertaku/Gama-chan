@@ -273,7 +273,7 @@ class Store(private val database: GamachanDatabase) {
     fun person(kind: AccountKind, name: String): Account = database.runInTransaction<Account> {
         require(kind.isLoan) { "Only a person on a loan" }
         val wanted = name.trim()
-        require(wanted.isNotEmpty()) { "Choose who, or type a name." }
+        demand(wanted.isNotEmpty(), Spot.PERSON) { "Choose who, or type a name." }
         val rows = dao.accounts()
         val saved = rows.find { it.kind == kind && it.isNamed(wanted) }
         if (saved != null) return@runInTransaction Account(saved.id, saved.kind)
@@ -290,7 +290,7 @@ class Store(private val database: GamachanDatabase) {
             val rows = dao.accounts()
             val person = requireNotNull(rows.find { it.id == id && it.kind.isLoan }) { "That person is not saved" }
             val wanted = name.trim()
-            require(wanted.isNotEmpty()) { "Type a name." }
+            demand(wanted.isNotEmpty(), Spot.NAME) { "Type a name." }
             requireNoAccountNamed(wanted, rows)
 
             val people = rows.filter { it.kind.isLoan }
@@ -299,7 +299,7 @@ class Store(private val database: GamachanDatabase) {
                 other.isNamed(wanted) && same.none { it.id == other.id } && same.any { it.kind == other.kind }
             }
             val used = usedIds()
-            require(others.none { it.id in used }) { "Someone on your loans already has that name." }
+            demand(others.none { it.id in used }, Spot.NAME) { "Someone on your loans already has that name." }
             // Nobody sees a person left over from an entry that was undone. They take the name given up.
             others.forEach { dao.update(it.copy(name = person.name)) }
             same.forEach { dao.update(it.copy(name = wanted)) }
@@ -419,7 +419,7 @@ class Store(private val database: GamachanDatabase) {
     fun setBudget(categoryId: Long, amount: Long, eachPayday: Boolean = false): BudgetChange =
         database.runInTransaction<BudgetChange> {
             require(category(categoryId).kind == AccountKind.EXPENSE) { "Only spending has a budget." }
-            require(amount > 0) { "Type an amount more than zero." }
+            demand(amount > 0, Spot.AMOUNT) { "Type an amount more than zero." }
             val schedule = settings().paySchedule
             require(!eachPayday || schedule !is PaySchedule.Irregular || schedule.dates.isNotEmpty()) {
                 "Add a pay date first, in Plan, Upcoming."
@@ -442,11 +442,11 @@ class Store(private val database: GamachanDatabase) {
      */
     fun saveGoal(goal: GoalRow, today: LocalDate = LocalDate.now()): Long = database.runInTransaction<Long> {
         val row = goal.copy(name = goal.name.trim())
-        require(row.name.isNotEmpty()) { "Give it a name." }
+        demand(row.name.isNotEmpty(), Spot.NAME) { "Give it a name." }
         require(row.target >= 0) { "The amount cannot be below zero." }
         require(row.perPayday == null || row.wantedBy == null) { "Plan an amount or a date, not both." }
-        require(row.perPayday == null || row.perPayday > 0) { "Plan an amount more than zero." }
-        require(row.wantedBy == null || row.target > 0) { "Type how much you need, or leave the date out." }
+        demand(row.perPayday == null || row.perPayday > 0, Spot.EACH_PAYDAY) { "Plan an amount more than zero." }
+        demand(row.wantedBy == null || row.target > 0, Spot.TARGET) { "Type how much you need, or leave the date out." }
         val saved = if (row.id == 0L) null else savedGoal(row.id)
         require(row.wantedBy == null || row.wantedBy == saved?.wantedBy || row.wantedBy > today.toEpochDay()) {
             "Pick a date that is still to come."
@@ -1099,12 +1099,12 @@ class Store(private val database: GamachanDatabase) {
 
     // One name to a category, whether it is spending or income, or a filter could not tell them apart.
     private fun requireFreeCategoryName(name: String, except: Long?) {
-        require(name.isNotBlank()) { "Give the category a name." }
+        demand(name.isNotBlank(), Spot.NAME) { "Give the category a name." }
         val other = dao.accounts().find {
             it.kind.isCategory && it.id != except && it.isNamed(name)
         } ?: return
-        require(!other.hidden) { "A hidden category has that name. Show that one again, or use another name." }
-        throw IllegalArgumentException("Another category has that name.")
+        demand(!other.hidden, Spot.NAME) { "A hidden category has that name. Show that one again, or use another name." }
+        throw Refused(Spot.NAME, "Another category has that name.")
     }
 
     private fun budget(categoryId: Long): BudgetRow? = dao.budgets().find { it.categoryId == categoryId }
@@ -1123,7 +1123,7 @@ class Store(private val database: GamachanDatabase) {
 
     private fun saveGoalMove(move: GoalMoveRow): GoalChange = database.runInTransaction<GoalChange> {
         require(savedGoal(move.goalId).finishedOn == null) { "That goal is finished. Open it again first." }
-        require(move.amount > 0) { "Type an amount more than zero." }
+        demand(move.amount > 0, Spot.AMOUNT) { "Type an amount more than zero." }
         require(move.fromId != move.toId) { "Choose two different accounts." }
         listOfNotNull(move.fromId, move.toId).forEach { moneyAccount(it) }
         if (move.fromId != null) {
@@ -1175,7 +1175,7 @@ class Store(private val database: GamachanDatabase) {
 
     // The same rules the engine has for the event that paying it will record.
     private fun requireUsable(item: PlannedRow) {
-        require(item.name.isNotEmpty()) { "Give it a name." }
+        demand(item.name.isNotEmpty(), Spot.NAME) { "Give it a name." }
         require(item.repeats in REPEAT_CODES) { "Choose how often it repeats." }
         require(item.payments == null || item.payments in 1..MOST_PAYMENTS) { "Type how many payments there are." }
         val event = item.event(savedAccounts())
@@ -1234,7 +1234,7 @@ class Store(private val database: GamachanDatabase) {
         this.name.trim().equals(name.trim(), ignoreCase = true)
 
     private fun requireNoAccountNamed(name: String, rows: List<AccountRow>) =
-        require(rows.none { (it.kind.isMoney || it.kind.isCard) && it.isNamed(name) }) {
+        demand(rows.none { (it.kind.isMoney || it.kind.isCard) && it.isNamed(name) }, Spot.PERSON) {
             "An account already has that name. Give the person another one."
         }
 
@@ -1253,8 +1253,8 @@ class Store(private val database: GamachanDatabase) {
         val (people, others) = dao.accounts()
             .filter { it.kind.countsInNetWorth && it.id != except }
             .partition { it.kind.isLoan }
-        nameProblem(others.map { it.name } + name)?.let { throw IllegalArgumentException(it.message) }
-        require(people.none { it.id in used && it.name.trim().equals(name.trim(), ignoreCase = true) }) {
+        nameProblem(others.map { it.name } + name)?.let { throw Refused(Spot.NAME, it.message) }
+        demand(people.none { it.id in used && it.name.trim().equals(name.trim(), ignoreCase = true) }, Spot.NAME) {
             "Someone on your loans has that name. Give the account another one."
         }
     }

@@ -179,7 +179,7 @@ fun FormScreen(
     }
 }
 
-/** The name of a page, and Close. It stays put, so that a long page can be closed from anywhere in it. */
+/** The name of a page, and an X. It stays put, so that a long page can be closed from anywhere in it. */
 @Composable
 internal fun PageBar(title: String, onClose: () -> Unit) {
     Row(
@@ -194,7 +194,7 @@ internal fun PageBar(title: String, onClose: () -> Unit) {
             style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.weight(1f).semantics { heading() },
         )
-        TextButton(onClose, Modifier.testTag("close"), sound = Sound.CLOSE) { Text(stringResource(R.string.close)) }
+        CloseButton(stringResource(R.string.close), onClose, Modifier.testTag("close"))
     }
 }
 

@@ -20,7 +20,7 @@ import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Entry
 import com.supertaku.gamachan.data.PlannedRow
-import com.supertaku.gamachan.engine.AccountKind
+import com.supertaku.gamachan.data.Spot
 import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.entry.AccountChoice
 import com.supertaku.gamachan.entry.AmountField
@@ -37,6 +37,7 @@ import com.supertaku.gamachan.ui.BigAmount
 import com.supertaku.gamachan.ui.CategoryTile
 import com.supertaku.gamachan.ui.LiveIcons
 import com.supertaku.gamachan.ui.Movement
+import com.supertaku.gamachan.ui.PersonTile
 import com.supertaku.gamachan.ui.Sheet
 import com.supertaku.gamachan.ui.SheetHead
 import com.supertaku.gamachan.ui.SheetList
@@ -50,8 +51,6 @@ import com.supertaku.gamachan.ui.look
 import com.supertaku.gamachan.ui.shortDay
 import com.supertaku.gamachan.ui.softer
 import com.supertaku.gamachan.ui.theme.CategoryLook
-import com.supertaku.gamachan.ui.theme.IOweLook
-import com.supertaku.gamachan.ui.theme.OwedToMeLook
 import java.time.LocalDate
 
 /**
@@ -123,13 +122,10 @@ fun MoneySheet(
         ) {
             if (card != null) {
                 BankTile(card)
+            } else if (person != null) {
+                PersonTile(person)
             } else {
-                CategoryTile(
-                    when {
-                        person != null -> if (person.kind == AccountKind.I_OWE) IOweLook else OwedToMeLook
-                        else -> accounts.find { it.id == draft.categoryId }?.look ?: CategoryLook.OTHER
-                    },
-                )
+                CategoryTile(accounts.find { it.id == draft.categoryId }?.look ?: CategoryLook.OTHER)
             }
         }
         BigAmount(draft.amount, { change(draft.copy(amount = it)) }, "amount", focus = form.start.amount.isBlank())
@@ -240,7 +236,7 @@ internal fun WhereAndWhen(draft: EntryDraft, book: Book, onChange: (EntryDraft) 
             )
             DateField(date) { onChange(draft.copy(date = it.toEpochDay())) }
             if (draft.type == EntryType.REPAY) {
-                AmountField(draft.interest, R.string.field_interest, "interest") { onChange(draft.copy(interest = it)) }
+                AmountField(draft.interest, R.string.field_interest, "interest", Spot.INTEREST) { onChange(draft.copy(interest = it)) }
             }
         }
         if (draft.paymentsMissing(accounts)) PaymentsFields(draft, accounts, onChange)

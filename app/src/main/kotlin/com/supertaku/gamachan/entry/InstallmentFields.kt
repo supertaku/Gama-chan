@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
+import com.supertaku.gamachan.data.Spot
 import com.supertaku.gamachan.setup.parseCentavos
 import com.supertaku.gamachan.ui.CategoryChoice
 import com.supertaku.gamachan.ui.Choice
@@ -30,6 +31,8 @@ import com.supertaku.gamachan.ui.TextButton
 import com.supertaku.gamachan.ui.formatTypedPesos
 import com.supertaku.gamachan.ui.monthName
 import com.supertaku.gamachan.ui.shortDay
+import com.supertaku.gamachan.ui.spot
+import com.supertaku.gamachan.ui.troubled
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -94,7 +97,8 @@ internal fun InstallmentForm(draft: EntryDraft, book: Book, onChange: (EntryDraf
             placeholder = { Text("0") },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-            modifier = Modifier.fillMaxWidth().testTag("paid"),
+            isError = troubled(Spot.PAID),
+            modifier = Modifier.spot(Spot.PAID).fillMaxWidth().testTag("paid"),
         )
     }
     FirstPayment(draft, onChange)
@@ -132,6 +136,7 @@ private fun PaymentCount(draft: EntryDraft, onChange: (EntryDraft) -> Unit, atOn
         },
         name = { if (it == OTHER) another else it.toString() },
         tag = { "payments_$it" },
+        spot = Spot.PAYMENTS,
         onPick = {
             other = it == OTHER
             onChange(
@@ -150,7 +155,8 @@ private fun PaymentCount(draft: EntryDraft, onChange: (EntryDraft) -> Unit, atOn
             label = { Text(stringResource(R.string.field_payments)) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-            modifier = Modifier.fillMaxWidth().testTag("months"),
+            isError = troubled(Spot.PAYMENTS),
+            modifier = Modifier.spot(Spot.PAYMENTS).fillMaxWidth().testTag("months"),
         )
     }
 }
@@ -158,7 +164,7 @@ private fun PaymentCount(draft: EntryDraft, onChange: (EntryDraft) -> Unit, atOn
 @Composable
 private fun MonthlyField(draft: EntryDraft, onChange: (EntryDraft) -> Unit, required: Boolean = false) {
     val label = if (required) R.string.field_monthly else R.string.field_monthly_optional
-    AmountField(draft.monthly, label, "monthly") { onChange(draft.copy(monthly = it)) }
+    AmountField(draft.monthly, label, "monthly", Spot.MONTHLY) { onChange(draft.copy(monthly = it)) }
 }
 
 @Composable
@@ -174,6 +180,7 @@ private fun FirstPayment(draft: EntryDraft, onChange: (EntryDraft) -> Unit) {
         selected = picked,
         name = { monthName(it) },
         tag = { "month_$it" },
+        spot = Spot.FIRST_PAYMENT,
         onPick = { onChange(draft.copy(firstMonth = it.toString())) },
     )
 }

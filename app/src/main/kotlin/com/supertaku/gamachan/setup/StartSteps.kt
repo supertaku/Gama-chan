@@ -45,8 +45,9 @@ import com.supertaku.gamachan.budgets.BudgetsList
 import com.supertaku.gamachan.budgets.budgets
 import com.supertaku.gamachan.budgets.toDraft
 import com.supertaku.gamachan.data.Book
-import com.supertaku.gamachan.entry.EntryDraft
+import com.supertaku.gamachan.entry.newEntry
 import com.supertaku.gamachan.entry.toDraft
+import com.supertaku.gamachan.guide.EntryExample
 import com.supertaku.gamachan.guide.ReminderDemo
 import com.supertaku.gamachan.guide.ShakeDemo
 import com.supertaku.gamachan.guide.WidgetDemo
@@ -103,12 +104,12 @@ internal fun There(step: SetupStep, book: Book, model: AppViewModel, onNext: () 
                 SetupStep.ACCOUNTS -> Accounts(book, model)
                 SetupStep.BILLS -> Bills(book, model)
                 SetupStep.BUDGET -> {
-                    val add = { model.open(Form.Budget(BudgetDraft())) }
+                    val add = { each: Boolean -> model.open(Form.Budget(BudgetDraft(eachPayday = each))) }
                     // Empty for a moment while the first one is being saved, or when the last one was removed.
                     if (book.hasBudgets()) {
                         BudgetsList(book, add) { model.open(Form.Budget(it.toDraft())) }
                     } else {
-                        WideButton(stringResource(R.string.budget_add), add, Modifier.testTag("add_budget"))
+                        WideButton(stringResource(R.string.budget_add), { add(false) }, Modifier.testTag("add_budget"))
                     }
                 }
                 else -> Unit
@@ -176,10 +177,12 @@ private fun Bills(book: Book, model: AppViewModel) {
 internal fun FirstEntry(
     book: Book,
     model: AppViewModel,
+    player: MascotPlayer,
     onTakePhoto: () -> Unit,
     onChoosePicture: () -> Unit,
     onNext: () -> Unit,
 ) {
+    val sounds = LocalSounds.current
     val today = LocalDate.now()
     val resources = LocalResources.current
     val focus = LocalFocusManager.current
@@ -193,11 +196,15 @@ internal fun FirstEntry(
     Column(Modifier.fillMaxSize()) {
         StepPage(Modifier.weight(1f).testTag("start_ENTRY")) {
             if (entries.isEmpty()) {
-                Text(
-                    stringResource(R.string.start_entry_try, stringResource(R.string.log_example)),
-                    Modifier.fillMaxWidth().padding(top = 24.dp),
-                    style = MaterialTheme.typography.bodyLarge,
-                    textAlign = TextAlign.Center,
+                EntryExample()
+                MascotSays(
+                    player = player,
+                    line = stringResource(R.string.start_entry_try),
+                    modifier = Modifier.padding(top = 8.dp),
+                    onTap = {
+                        sounds.play(Sound.MASCOT)
+                        player.play(Clip.POKED)
+                    },
                 )
             } else {
                 val names = remember(book, resources) { accountNames(resources, book.accounts, book.settings.names) }
@@ -229,7 +236,7 @@ internal fun FirstEntry(
                     onToggle = model::toggle,
                     onUsual = model::openUsual,
                     onSend = { model.read() },
-                    onForm = { model.open(Form.Entry(EntryDraft(date = today.toEpochDay()))) },
+                    onForm = { model.open(Form.Entry(book.newEntry(today))) },
                     onClose = { adding = false },
                     unfolded = unfolded,
                     ready = typing,

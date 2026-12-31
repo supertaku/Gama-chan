@@ -58,11 +58,16 @@ fun CorrectionOffer(draft: EntryDraft, book: Book, onChange: (EntryDraft) -> Uni
         else -> stringResource(R.string.correction_none)
     }
 
+    val on = draft.lowerCorrectionId == correction.transaction.id
     SwitchRow(
         title = stringResource(R.string.correction_offer, day),
-        note = stringResource(R.string.correction_offer_note, day, difference(event.change), difference(after)),
-        checked = draft.lowerCorrectionId == correction.transaction.id,
-        onChange = { on -> onChange(draft.copy(lowerCorrectionId = if (on) correction.transaction.id else null)) },
+        note = if (on) {
+            stringResource(R.string.correction_lowered, difference(event.change), difference(after))
+        } else {
+            stringResource(R.string.correction_offer_note)
+        },
+        checked = on,
+        onChange = { yes -> onChange(draft.copy(lowerCorrectionId = if (yes) correction.transaction.id else null)) },
         modifier = Modifier.testTag(tag),
     )
 }

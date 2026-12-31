@@ -31,15 +31,19 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.Form
 import com.supertaku.gamachan.R
+import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.engine.SafeToSpend
+import com.supertaku.gamachan.entry.AccountChoice
 import com.supertaku.gamachan.setup.parseCentavos
+import com.supertaku.gamachan.ui.BankTile
 import com.supertaku.gamachan.ui.BigAmount
 import com.supertaku.gamachan.ui.CategoryTile
 import com.supertaku.gamachan.ui.DateTile
 import com.supertaku.gamachan.ui.PaydayPurse
 import com.supertaku.gamachan.ui.Sheet
 import com.supertaku.gamachan.ui.SheetHead
+import com.supertaku.gamachan.ui.TapText
 import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.formatTypedPesos
 import com.supertaku.gamachan.ui.shortDay
@@ -70,24 +74,33 @@ fun PaySheet(
     val shares = remember(book, today) { book.goalShares(today) }
     val pay = parseCentavos(draft.amount)?.takeIf { it > 0 }
     val aside = form.goals.values.map(::parseCentavos).let { all -> if (null in all) null else all.sumOf { it ?: 0L } }
-    val over = pay != null && aside != null && aside > pay
-    val after = remember(book, draft, form.goals, today) {
-        if (pay == null || aside == null || over) null else book.safeAfterPay(draft, scheduled, form.goals.centavos(), today)
+    // With pay kept in an account for savings, safe to spend only grows by what is moved on.
+    val saving = book.accounts.find { it.id == draft.accountId }?.takeIf { !it.forSpending }
+    val spending = remember(book, draft.accountId) { book.spendingAfter(draft.accountId) }
+    val moved = if (spending.isEmpty()) 0L else parseCentavos(form.move.amount)
+    val gone = if (aside == null || moved == null) null else aside + moved
+    val over = pay != null && gone != null && gone > pay
+    val after = remember(book, draft, form.goals, form.move, today) {
+        if (pay == null || gone == null || over) {
+            null
+        } else {
+            book.safeAfterPay(draft, scheduled, form.goals.centavos(), today, form.move)
+        }
     }
 
     Sheet(
         title = stringResource(R.string.pay_arrived_title),
         tag = "screen_Sweldo",
         message = message ?: when {
-            aside == null -> stringResource(R.string.goal_amounts_bad)
-            over -> stringResource(R.string.goal_amounts_over, formatTypedPesos(checkNotNull(aside) - checkNotNull(pay)))
+            gone == null -> stringResource(R.string.goal_amounts_bad)
+            over -> stringResource(R.string.goal_amounts_over, formatTypedPesos(checkNotNull(gone) - checkNotNull(pay)))
             else -> null
         },
         action = stringResource(R.string.save),
         onClose = onClose,
         onSave = onSave,
-        unsaved = draft != form.start || form.goals != form.startGoals,
-        canSave = pay != null && aside != null && !over && draft.accountId != null,
+        unsaved = draft != form.start || form.goals != form.startGoals || form.move.amount.isNotBlank(),
+        canSave = pay != null && gone != null && !over && draft.accountId != null,
     ) {
         SheetHead(
             stringResource(R.string.pay_arrived_title),
@@ -95,8 +108,80 @@ fun PaySheet(
         ) { DateTile(date, today, Gold, OnGold) }
         BigAmount(draft.amount, { onChange(form.copy(draft = draft.copy(amount = it))) }, "amount", focus = form.start.amount.isBlank())
         WhereAndWhen(draft, book) { onChange(form.copy(draft = it)) }
+        if (saving != null) {
+            val usual = remember(book, saving) { book.usualSpending(saving.id) }
+            MoveOn(saving, spending, form.move.toId ?: usual?.id, form.move) { onChange(form.copy(move = it)) }
+        }
         GoalAmounts(shares, form.goals) { onChange(form.copy(goals = it)) }
         SafeAfter(after)
+    }
+}
+
+/** Why safe to spend stays as it is with pay in [saving], and how much of the pay to move on for spending. */
+@Composable
+private fun MoveOn(
+    saving: AccountRow,
+    choices: List<AccountRow>,
+    selected: Long?,
+    move: SpendingMove,
+    onChange: (SpendingMove) -> Unit,
+) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        val to = choices.find { it.id == selected }
+        if (to != null) {
+            Text(stringResource(R.string.pay_move_title), style = MaterialTheme.typography.titleSmall)
+            AmountRow(
+                tile = { BankTile(to) },
+                value = move.amount,
+                spoken = stringResource(R.string.pay_move_to, to.name),
+                tag = "pay_move",
+                onChange = { onChange(move.copy(amount = it)) },
+            ) {
+                if (choices.size > 1) {
+                    TapText(to.name, { open = !open }, Modifier.testTag("pay_move_account"))
+                } else {
+                    Text(to.name, fontWeight = FontWeight.SemiBold)
+                }
+            }
+            if (open) {
+                AccountChoice(R.string.field_to, choices, selected, "pay_move_to") {
+                    open = false
+                    onChange(move.copy(toId = it))
+                }
+            }
+        }
+        Text(
+            stringResource(if (to == null) R.string.pay_saved_only else R.string.pay_move_note, saving.name),
+            Modifier.testTag("pay_move_note"),
+            style = MaterialTheme.typography.bodySmall,
+            color = softer(),
+        )
+    }
+}
+
+/** A tile, what it is, and an amount to type for it. */
+@Composable
+private fun AmountRow(
+    tile: @Composable () -> Unit,
+    value: String,
+    spoken: String,
+    tag: String,
+    onChange: (String) -> Unit,
+    name: @Composable () -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        tile()
+        Column(Modifier.weight(1f)) { name() }
+        OutlinedTextField(
+            value = value,
+            onValueChange = { onChange(it.take(14)) },
+            prefix = { Text(stringResource(R.string.peso_prefix)) },
+            placeholder = { Text("0") },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+            modifier = Modifier.width(136.dp).testTag(tag).semantics { contentDescription = spoken },
+        )
     }
 }
 
@@ -109,32 +194,23 @@ internal fun GoalAmounts(shares: List<GoalShare>, typed: Map<Long, String>, tag:
         shares.forEach { share ->
             val goal = share.goal.goal
             val spoken = stringResource(R.string.goal_amount_for, goal.name)
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                CategoryTile(goalLook(goal.name))
-                Column(Modifier.weight(1f)) {
-                    Text(goal.name, fontWeight = FontWeight.SemiBold)
-                    val toGo = share.goal.toGo
-                    Text(
-                        if (toGo == null) {
-                            stringResource(R.string.goals_set_aside, formatPesos(share.goal.saved))
-                        } else {
-                            stringResource(R.string.amount_to_go, formatPesos(toGo))
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = softer(),
-                    )
-                }
-                OutlinedTextField(
-                    value = typed[goal.id].orEmpty(),
-                    onValueChange = { onChange(typed + (goal.id to it.take(14))) },
-                    prefix = { Text(stringResource(R.string.peso_prefix)) },
-                    placeholder = { Text("0") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
-                    modifier = Modifier
-                        .width(136.dp)
-                        .testTag("${tag}goal_share_${goal.id}")
-                        .semantics { contentDescription = spoken },
+            AmountRow(
+                tile = { CategoryTile(goalLook(goal.name)) },
+                value = typed[goal.id].orEmpty(),
+                spoken = spoken,
+                tag = "${tag}goal_share_${goal.id}",
+                onChange = { onChange(typed + (goal.id to it)) },
+            ) {
+                Text(goal.name, fontWeight = FontWeight.SemiBold)
+                val toGo = share.goal.toGo
+                Text(
+                    if (toGo == null) {
+                        stringResource(R.string.goals_set_aside, formatPesos(share.goal.saved))
+                    } else {
+                        stringResource(R.string.amount_to_go, formatPesos(toGo))
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = softer(),
                 )
             }
         }

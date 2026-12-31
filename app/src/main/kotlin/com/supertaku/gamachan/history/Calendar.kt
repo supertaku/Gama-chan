@@ -1,6 +1,7 @@
 package com.supertaku.gamachan.history
 
 import com.supertaku.gamachan.data.Entry
+import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.SystemAccounts
 import java.io.Serializable
@@ -36,8 +37,12 @@ data class HistoryView(
  */
 fun spentOn(entries: List<Entry>): Long = entries
     .flatMap { it.transaction.postings }
-    .filter { it.account.kind == AccountKind.EXPENSE && it.account != SystemAccounts.UNTRACKED_SPENDING }
+    .filter { it.account.isSpending }
     .sumOf { it.amount }
+
+/** Whether what is put here was spent. A balance correction has an account of its own. */
+internal val Account.isSpending: Boolean
+    get() = kind == AccountKind.EXPENSE && this != SystemAccounts.UNTRACKED_SPENDING
 
 /** The days of one month that have entries, and what each spent. */
 data class MonthDays(

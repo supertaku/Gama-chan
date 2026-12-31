@@ -213,10 +213,9 @@ fun HistoryScreen(
                             Text(stringResource(R.string.calendar_pick), Modifier.padding(bottom = 8.dp))
                         } else {
                             val entries = inMonth.entries[picked].orEmpty()
-                            val spent = inMonth.spent(picked)
                             CardHeading(
                                 headingDay(resources, picked, today),
-                                if (entries.isEmpty()) null else stringResource(R.string.calendar_spent, spentText(spent)),
+                                remember(entries) { dayMoney(entries) }?.signed(),
                                 "picked_spent",
                             )
                             if (entries.isEmpty()) {
@@ -249,7 +248,7 @@ fun HistoryScreen(
         days.entries.forEachIndexed { index, (date, entries) ->
             item(key = "day_${date.toEpochDay()}") {
                 FloatingCard(Modifier.rise(index)) {
-                    val total = remember(entries) { dayTotal(entries) }?.let(::signedPesos)
+                    val total = remember(entries) { dayMoney(entries) }?.signed()
                     CardHeading(headingDay(resources, date, today), total, "day_total_${date.toEpochDay()}")
                     entries.forEach { entry ->
                         key(entry.transaction.id) {

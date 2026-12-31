@@ -38,6 +38,7 @@ import com.supertaku.gamachan.goals.GoalDue
 import com.supertaku.gamachan.ui.CardHeading
 import com.supertaku.gamachan.ui.DateTile
 import com.supertaku.gamachan.ui.FloatingCard
+import com.supertaku.gamachan.ui.HeadingAdd
 import com.supertaku.gamachan.ui.ItemRow
 import com.supertaku.gamachan.ui.MonthDay
 import com.supertaku.gamachan.ui.MonthGrid
@@ -71,7 +72,8 @@ internal fun UpcomingList(
     onDue: (Due) -> Unit,
     onGoalDue: (GoalDue) -> Unit,
     onPayday: (Payday) -> Unit,
-    onAddBill: () -> Unit,
+    /** With the day it is due, when one was picked. */
+    onAddBill: (LocalDate?) -> Unit,
     onAddPayDate: () -> Unit,
     onChangePayday: (Payday) -> Unit,
     onPaydays: () -> Unit,
@@ -81,6 +83,8 @@ internal fun UpcomingList(
     val upcoming = remember(book, today) { book.upcoming(today) }
     val looks = remember(book) { book.looks() }
     val next = upcoming.payday
+    // One that has come counts until its pay is confirmed.
+    val paydays = upcoming.late + listOfNotNull(next)
     // Kept as text and a number, which a rotation can keep too.
     var shown by rememberSaveable { mutableStateOf<String?>(null) }
     var picked by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -90,7 +94,7 @@ internal fun UpcomingList(
 
     DueCalendar(
         days,
-        next?.date,
+        paydays.map { it.date }.toSet(),
         today,
         day,
         onMonth = {
@@ -103,6 +107,7 @@ internal fun UpcomingList(
     )
 
     val lastPay = remember(book) { book.lastPay() }
+    val add = HeadingAdd(stringResource(R.string.add_bill), "add_planned") { onAddBill(day) }
 
     @Composable
     fun Rows(list: List<Coming>) = ComingRows(list, looks, today, onDue, onGoalDue)
@@ -115,14 +120,23 @@ internal fun UpcomingList(
                 headingDay(LocalResources.current, day, today),
                 list.takeIf { it.isNotEmpty() }?.let { all -> formatPesos(all.sumOf { it.amount }) },
                 "total_day",
+                add,
             )
-            if (day == next?.date) PayRow(next, R.string.pay_counts, lastPay, today, "payday_day") { onPayday(next) }
-            if (list.isNotEmpty() || day != next?.date) Rows(list)
+            val pays = paydays.filter { it.date == day }
+            pays.forEach { pay ->
+                val note = when {
+                    pay == next -> R.string.pay_counts
+                    day == today -> R.string.pay_due_today
+                    else -> R.string.pay_late
+                }
+                PayRow(pay, note, lastPay, today, "payday_day") { onPayday(pay) }
+            }
+            if (list.isNotEmpty() || pays.isEmpty()) Rows(list)
         }
     } else {
         FloatingCard(Modifier.rise(1)) {
             val title = if (next == null) R.string.coming_up else R.string.before_payday
-            CardHeading(stringResource(title), formatPesos(upcoming.beforeTotal), "total_before")
+            CardHeading(stringResource(title), formatPesos(upcoming.beforeTotal), "total_before", add)
             Rows(coming(upcoming.before, upcoming.goalsNow))
         }
         PaydayCard(book, upcoming, today, onPayday, onAddPayDate, onChangePayday, onPaydays, Modifier.rise(2))
@@ -148,7 +162,6 @@ internal fun UpcomingList(
         }
     }
 
-    WideButton(stringResource(R.string.add_bill), onAddBill, Modifier.rise(5).testTag("add_planned"))
     val canLookAhead = remember(book, today) { book.canLookAhead(today) }
     if (canLookAhead) {
         WideButton(stringResource(R.string.ahead_title), onAhead, Modifier.rise(5).testTag("balance_ahead"))
@@ -202,11 +215,11 @@ private fun OnHero(@StringRes text: Int, tag: String, onClick: () -> Unit) {
     ) { Text(stringResource(text)) }
 }
 
-/** The month with a dot for each kind of thing due on a day, and the closest payday in gold. */
+/** The month with a dot for each kind of thing due on a day, and in gold the closest payday, and any whose pay is still to be confirmed. */
 @Composable
 private fun DueCalendar(
     days: DueDays,
-    payday: LocalDate?,
+    paydays: Set<LocalDate>,
     today: LocalDate,
     picked: LocalDate?,
     onMonth: (YearMonth) -> Unit,
@@ -216,7 +229,7 @@ private fun DueCalendar(
     val first = YearMonth.from(today)
     val resources = LocalResources.current
     val marks = days.days.values.flatten().map { it.mark }.distinct().sorted()
-    val paid = payday?.takeIf { YearMonth.from(it) == days.month }
+    val paid = paydays.any { YearMonth.from(it) == days.month }
     MonthGrid(
         days.month,
         first,
@@ -224,20 +237,20 @@ private fun DueCalendar(
         onMonth,
         modifier.testTag("due_calendar"),
         foot = {
-            if (marks.isNotEmpty() || paid != null) {
+            if (marks.isNotEmpty() || paid) {
                 FlowRow(
                     Modifier.fillMaxWidth().padding(start = 10.dp, top = 8.dp, end = 10.dp, bottom = 2.dp),
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    if (paid != null) Key(Gold, R.string.payday_header)
+                    if (paid) Key(Gold, R.string.payday_header)
                     marks.forEach { Key(it.color, it.label) }
                 }
             }
         },
     ) { date, room ->
         val list = days.days[date].orEmpty()
-        val isPayday = date == payday
+        val isPayday = date in paydays
         val spoken = listOfNotNull(
             headingDay(resources, date, today),
             if (isPayday) stringResource(R.string.payday_header) else null,
@@ -254,7 +267,7 @@ private fun DueCalendar(
             spoken = spoken,
             onClick = { onDay(date) },
             modifier = room,
-            faint = date < today && list.isEmpty(),
+            faint = date < today && list.isEmpty() && !isPayday,
             fill = Gold.takeIf { isPayday },
             onFill = OnGold.takeIf { isPayday },
         ) {

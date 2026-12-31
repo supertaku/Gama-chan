@@ -18,20 +18,21 @@ import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
+import com.supertaku.gamachan.data.Spot
+import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.loans.knownPeople
 import com.supertaku.gamachan.loans.left
 import com.supertaku.gamachan.loans.loans
-import com.supertaku.gamachan.engine.AccountKind
-import com.supertaku.gamachan.ui.CategoryTile
+import com.supertaku.gamachan.ui.Choice
 import com.supertaku.gamachan.ui.FieldLabel
 import com.supertaku.gamachan.ui.ItemRow
+import com.supertaku.gamachan.ui.PersonTile
 import com.supertaku.gamachan.ui.SwitchRow
 import com.supertaku.gamachan.ui.WideButton
-import com.supertaku.gamachan.ui.theme.IOweLook
-import com.supertaku.gamachan.ui.theme.OwedToMeLook
-import java.time.LocalDate
-import com.supertaku.gamachan.ui.Choice
 import com.supertaku.gamachan.ui.formatPesos
+import com.supertaku.gamachan.ui.spot
+import com.supertaku.gamachan.ui.troubled
+import java.time.LocalDate
 
 /**
  * What happened with a loan. [LOAN][EntryType.LOAN] itself is none of them, so nothing is picked for it. Paying
@@ -46,6 +47,7 @@ internal fun LoanChoice(draft: EntryDraft, accounts: List<AccountRow>, onChange:
         selected = if (draft.type.lends) EntryType.LEND else draft.type.takeIf { it != EntryType.LOAN },
         name = { names.getValue(it) },
         tag = { "loan_${it.name}" },
+        spot = Spot.LOAN,
         onPick = { onChange(draft.withType(it, accounts)) },
     )
 }
@@ -72,7 +74,7 @@ internal fun LoanPeople(book: Book, onPerson: (AccountRow) -> Unit, onNew: () ->
                     amount = formatPesos(row.left),
                     onClick = { onPerson(row.person) },
                     modifier = Modifier.testTag("loan_person_${row.person.id}"),
-                ) { CategoryTile(if (owed) IOweLook else OwedToMeLook) }
+                ) { PersonTile(row.person) }
             }
         }
     }
@@ -111,6 +113,7 @@ internal fun LoanForm(draft: EntryDraft, book: Book, onChange: (EntryDraft) -> U
         selected = borrowed.takeIf { chosen },
         name = { if (it) owing else lent },
         tag = { if (it) "loan_BORROW" else "loan_LEND" },
+        spot = Spot.LOAN,
         onPick = { say(it, before) },
     )
     AmountField(draft.amount, if (before) R.string.field_opening_owed else R.string.field_amount, "amount") {
@@ -168,6 +171,7 @@ internal fun PersonField(draft: EntryDraft, book: Book, onChange: (EntryDraft) -
                     selected = chips.find { draft.newName.isBlank() && it.name.trim().equals(name, ignoreCase = true) },
                     name = { it.name },
                     tag = { "person_${it.id}" },
+                    spot = Spot.PERSON.takeUnless { draft.type.addsPerson },
                     onPick = { onChange(draft.copy(personId = it.id, newName = "")) },
                 )
             } else if (!draft.type.addsPerson) {
@@ -183,7 +187,8 @@ internal fun PersonField(draft: EntryDraft, book: Book, onChange: (EntryDraft) -
                         capitalization = KeyboardCapitalization.Words,
                         imeAction = ImeAction.Done,
                     ),
-                    modifier = Modifier.fillMaxWidth().testTag("new_person"),
+                    isError = troubled(Spot.PERSON),
+                    modifier = Modifier.spot(Spot.PERSON).fillMaxWidth().testTag("new_person"),
                 )
             }
         }

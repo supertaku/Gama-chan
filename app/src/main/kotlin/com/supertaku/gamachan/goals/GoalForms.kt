@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.Form
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.Book
+import com.supertaku.gamachan.data.Spot
 import com.supertaku.gamachan.entry.AccountChoice
 import com.supertaku.gamachan.entry.DeleteButton
 import com.supertaku.gamachan.plan.DateButton
@@ -50,7 +51,9 @@ import com.supertaku.gamachan.ui.monthName
 import com.supertaku.gamachan.ui.plainAmount
 import com.supertaku.gamachan.ui.shortDay
 import com.supertaku.gamachan.ui.softer
+import com.supertaku.gamachan.ui.spot
 import com.supertaku.gamachan.ui.theme.goalLook
+import com.supertaku.gamachan.ui.troubled
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -98,9 +101,10 @@ fun GoalScreen(
                 capitalization = KeyboardCapitalization.Sentences,
                 imeAction = ImeAction.Next,
             ),
-            modifier = Modifier.fillMaxWidth().testTag("goal_name"),
+            isError = troubled(Spot.NAME),
+            modifier = Modifier.spot(Spot.NAME).fillMaxWidth().testTag("goal_name"),
         )
-        MoneyField(draft.target, R.string.goal_target, "goal_target") {
+        MoneyField(draft.target, R.string.goal_target, "goal_target", Spot.TARGET) {
             // A date means nothing without an amount to reach by then.
             val none = (parseCentavos(it) ?: 0L) == 0L
             change(draft.copy(target = it, wantedBy = draft.wantedBy.takeUnless { none }))
@@ -128,6 +132,7 @@ fun GoalScreen(
             if (each == null) draft.perPayday else plainAmount(each),
             R.string.goal_each_payday,
             "goal_each",
+            Spot.EACH_PAYDAY,
         ) { change(draft.copy(perPayday = it, wantedBy = null)) }
         val typed = parseCentavos(draft.perPayday) ?: 0L
         val reached = if (each == null && needed > 0) book.reachedOn(needed, typed, today) else null
@@ -277,6 +282,8 @@ fun GoalMoneySheet(
     val accounts = draft.accountChoices(book)
     val account = accounts.find { it.id == draft.accountId }
     val aside = draft.way == GoalWay.SET_ASIDE
+    // Kept in more than one place, each is there to pick with its part.
+    val parts = !aside && accounts.size > 1
     var open by rememberSaveable { mutableStateOf(account == null) }
     fun change(next: GoalMoneyDraft) = onChange(form.copy(draft = next))
     // The share of a payday that has come can be passed over.
@@ -302,18 +309,17 @@ fun GoalMoneySheet(
             null
         },
     ) {
-        val held = account?.let { goal.held[it.id] } ?: 0L
         SheetHead(
             title,
             when {
-                !aside -> stringResource(R.string.goal_held_there, formatPesos(held))
+                !aside -> stringResource(R.string.goals_set_aside, formatPesos(goal.saved))
                 due != null -> dueWords(due.date, today)
                 else -> goal.toGo?.let { stringResource(R.string.amount_to_go, formatPesos(it)) }.orEmpty()
             },
         ) { CategoryTile(goalLook(goal.goal.name)) }
         BigAmount(draft.amount, { change(draft.copy(amount = it)) }, "goal_amount", focus = form.start.amount.isBlank())
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            TapText(
+            if (!parts) TapText(
                 if (account == null) {
                     stringResource(R.string.where_none)
                 } else {
@@ -323,8 +329,14 @@ fun GoalMoneySheet(
                 Modifier.testTag("where"),
                 color = if (account == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
             )
-            if (open) {
-                AccountChoice(R.string.goal_account, accounts, draft.accountId, "account") { id ->
+            if (open || parts) {
+                AccountChoice(
+                    label = if (aside) R.string.goal_account else R.string.goal_take_from,
+                    options = accounts,
+                    selected = draft.accountId,
+                    tag = "account",
+                    name = { if (parts) stringResource(R.string.goal_part, it.name, formatPesos(goal.held[it.id] ?: 0L)) else it.name },
+                ) { id ->
                     // Taking back starts from all there is in the account picked.
                     val all = goal.held[id]?.takeIf { !aside }?.let(::plainAmount)
                     change(draft.copy(accountId = id, amount = all ?: draft.amount))

@@ -1,18 +1,21 @@
 package com.supertaku.gamachan.ahead
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -26,7 +29,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.Book
@@ -37,6 +43,7 @@ import com.supertaku.gamachan.ui.DateTile
 import com.supertaku.gamachan.ui.FloatingCard
 import com.supertaku.gamachan.ui.FormScreen
 import com.supertaku.gamachan.ui.ItemRow
+import com.supertaku.gamachan.ui.aboutPesos
 import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.shortDay
 import com.supertaku.gamachan.ui.softer
@@ -78,9 +85,13 @@ private fun Guess(guess: Ahead.Guess, cushion: Long, today: LocalDate) {
 
     FloatingCard(spacing = 8.dp) {
         CardHeading(stringResource(R.string.ahead_guess))
-        Text(stringResource(R.string.ahead_intro, formatPesos(ahead.usual)))
+        Text(
+            stringResource(R.string.ahead_intro, aboutPesos(ahead.usual)),
+            style = MaterialTheme.typography.bodyMedium,
+            color = softer(),
+        )
         Line(ahead)
-        Row(Modifier.fillMaxWidth().clearAndSetSemantics {}) {
+        Row(Modifier.fillMaxWidth().padding(bottom = 6.dp).clearAndSetSemantics {}) {
             Text(
                 stringResource(R.string.today),
                 style = MaterialTheme.typography.labelMedium,
@@ -89,38 +100,11 @@ private fun Guess(guess: Ahead.Guess, cushion: Long, today: LocalDate) {
             )
             Text(shortDay(last.date, today), style = MaterialTheme.typography.labelMedium, color = softer())
         }
-        // The marks on the line, in words.
-        Text(
-            stringResource(R.string.ahead_lowest_line, formatPesos(lowest.money), shortDay(lowest.date, today)),
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.Bold,
-            color = if (lowest.money < 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.testTag("ahead_lowest"),
-        )
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(
-                stringResource(R.string.ahead_today_line, formatPesos(first.money)),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(end = 12.dp).testTag("ahead_today"),
-            )
-            Text(
-                stringResource(R.string.ahead_end_line, formatPesos(last.money), shortDay(last.date, today)),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.testTag("ahead_end"),
-            )
-        }
-        Text(
-            stringResource(R.string.ahead_zero_mark),
-            style = MaterialTheme.typography.bodySmall,
-            color = softer(),
-        )
-        if (ahead.payday <= last.date) {
-            Text(
-                stringResource(R.string.ahead_payday_mark, shortDay(ahead.payday, today)),
-                style = MaterialTheme.typography.bodySmall,
-                color = softer(),
-            )
-        }
+        // The lowest day may be the first or the last one, which is then said once.
+        if (lowest != first) Sum(stringResource(R.string.today), first.money, "ahead_today")
+        Sum(stringResource(R.string.ahead_lowest_line, shortDay(lowest.date, today)), lowest.money, "ahead_lowest", ringed = true)
+        if (lowest != last) Sum(shortDay(last.date, today), last.money, "ahead_end")
+        Spacer(Modifier.height(4.dp))
     }
 
     FloatingCard(spacing = 8.dp) {
@@ -147,7 +131,7 @@ private fun Guess(guess: Ahead.Guess, cushion: Long, today: LocalDate) {
         val days = ChronoUnit.DAYS
         changes.forEach { day ->
             key(day.date) {
-                val left = stringResource(R.string.ahead_after, formatPesos(day.money))
+                val left = stringResource(R.string.ahead_after, aboutPesos(day.money))
                 val number = days.between(today, day.date)
                 if (day.pay != 0L) {
                     ItemRow(
@@ -175,6 +159,23 @@ private fun Guess(guess: Ahead.Guess, cushion: Long, today: LocalDate) {
     }
 }
 
+/** One day of the line in words. The lowest has the ring it has on the line. */
+@Composable
+private fun Sum(name: String, money: Long, tag: String, ringed: Boolean = false) {
+    val colors = MaterialTheme.colorScheme
+    val color = if (money < 0) colors.error else colors.onSurface
+    Row(
+        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.testTag(tag),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val weight = if (ringed) FontWeight.Bold else FontWeight.Normal
+        Text(name, fontWeight = weight, color = color)
+        if (ringed) Spacer(Modifier.size(13.dp).border(3.dp, if (money < 0) color else colors.primary, CircleShape))
+        Text(aboutPesos(money), Modifier.weight(1f), fontWeight = FontWeight.Bold, color = color, textAlign = TextAlign.End)
+    }
+}
+
 @Composable
 private fun Tile(date: LocalDate, today: LocalDate) =
     DateTile(date, today, MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
@@ -194,7 +195,7 @@ private fun payNote(guess: Ahead.Guess, today: LocalDate): String? {
 
 /**
  * The line itself. It does not move. The lowest day has a ring round it, payday a dashed line up and nothing
- * left a dashed line across, so that no colour is needed to tell them.
+ * left a dashed line across, both with their names on them.
  */
 @Composable
 private fun Line(ahead: BalanceAhead) {
@@ -204,20 +205,24 @@ private fun Line(ahead: BalanceAhead) {
         R.string.ahead_chart,
         shortDay(today, today),
         shortDay(ahead.days.last().date, today),
-        formatPesos(ahead.days.first().money),
-        formatPesos(lowest.money),
+        aboutPesos(ahead.days.first().money),
+        aboutPesos(lowest.money),
         shortDay(lowest.date, today),
-        formatPesos(ahead.days.last().money),
+        aboutPesos(ahead.days.last().money),
     )
     val line = MaterialTheme.colorScheme.primary
     val soft = MaterialTheme.colorScheme.outline
     val card = MaterialTheme.colorScheme.surfaceContainer
     val bad = MaterialTheme.colorScheme.error
+    val measurer = rememberTextMeasurer()
+    val letters = MaterialTheme.typography.labelMedium.copy(color = softer())
+    val payText = stringResource(R.string.ahead_payday_mark, shortDay(ahead.payday, today))
+    val zeroText = stringResource(R.string.ahead_zero_mark)
 
     Spacer(
         Modifier
             .fillMaxWidth()
-            .height(180.dp)
+            .height(200.dp)
             .padding(horizontal = 6.dp, vertical = 8.dp)
             .testTag("ahead_line")
             .semantics { contentDescription = spoken }
@@ -227,14 +232,23 @@ private fun Line(ahead: BalanceAhead) {
                 val top = maxOf(0L, days.maxOf { it.money })
                 val floor = minOf(0L, days.minOf { it.money })
                 val range = (top - floor).coerceAtLeast(1L).toDouble()
+                val payday = days.indexOfFirst { it.date == ahead.payday }
+                val named = measurer.measure(payText, letters, maxLines = 1)
+                // The name of payday has a line of its own over the rest.
+                val head = if (payday >= 0) named.size.height + 6.dp.toPx() else 0f
+                val room = size.height - head
                 fun x(index: Int) = if (days.size == 1) 0f else size.width * index / (days.size - 1)
-                fun y(money: Long) = (size.height * ((top - money) / range)).toFloat()
+                fun y(money: Long) = head + (room * ((top - money) / range)).toFloat()
 
                 val dash = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx()))
                 drawLine(soft, Offset(0f, y(0)), Offset(size.width, y(0)), 1.dp.toPx(), pathEffect = dash)
-                val payday = days.indexOfFirst { it.date == ahead.payday }
+                val zero = measurer.measure(zeroText, letters, maxLines = 1)
+                // Over its line, or under it when everything else is over it only by being less than nothing.
+                drawText(zero, topLeft = Offset(0f, if (top > 0) y(0) - zero.size.height - 2.dp.toPx() else y(0) + 2.dp.toPx()))
                 if (payday >= 0) {
-                    drawLine(soft, Offset(x(payday), 0f), Offset(x(payday), size.height), 1.dp.toPx(), pathEffect = dash)
+                    val left = (x(payday) - named.size.width / 2f).coerceIn(0f, maxOf(0f, size.width - named.size.width))
+                    drawText(named, topLeft = Offset(left, 0f))
+                    drawLine(soft, Offset(x(payday), head), Offset(x(payday), size.height), 1.dp.toPx(), pathEffect = dash)
                 }
 
                 val path = Path()

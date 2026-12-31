@@ -51,7 +51,7 @@ import com.supertaku.gamachan.Snack
 import com.supertaku.gamachan.SnackFor
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Change
-import com.supertaku.gamachan.entry.EntryDraft
+import com.supertaku.gamachan.entry.newEntry
 import com.supertaku.gamachan.lock.blankPreview
 import com.supertaku.gamachan.log.ConfirmScreen
 import com.supertaku.gamachan.log.LogBar
@@ -214,7 +214,7 @@ class QuickAddActivity : ComponentActivity() {
                     onToggle = model::toggle,
                     onUsual = {},
                     onSend = { model.read(quiet = locked) },
-                    onForm = { openApp(Asked.Open(Form.Entry(EntryDraft(date = LocalDate.now().toEpochDay())))) },
+                    onForm = { openApp(Asked.Open(Form.Entry(book.newEntry(LocalDate.now())))) },
                     onClose = ::finish,
                     unfolded = unfolded,
                     ready = typing,

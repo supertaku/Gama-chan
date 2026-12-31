@@ -47,11 +47,11 @@ import com.supertaku.gamachan.engine.nextDueDate
 import com.supertaku.gamachan.loans.loans
 import com.supertaku.gamachan.ui.BankTile
 import com.supertaku.gamachan.ui.CardHeading
-import com.supertaku.gamachan.ui.CategoryTile
 import com.supertaku.gamachan.ui.CountingAmount
 import com.supertaku.gamachan.ui.FloatingCard
 import com.supertaku.gamachan.ui.ItemRow
 import com.supertaku.gamachan.ui.LocalEntrance
+import com.supertaku.gamachan.ui.PersonTile
 import com.supertaku.gamachan.ui.Purse
 import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.WideButton
@@ -61,9 +61,7 @@ import com.supertaku.gamachan.ui.oneLine
 import com.supertaku.gamachan.ui.purseLook
 import com.supertaku.gamachan.ui.rise
 import com.supertaku.gamachan.ui.shortDay
-import com.supertaku.gamachan.ui.theme.IOweLook
 import com.supertaku.gamachan.ui.theme.LocalMotion
-import com.supertaku.gamachan.ui.theme.OwedToMeLook
 import com.supertaku.gamachan.ui.theme.SettleEasing
 import java.time.LocalDate
 
@@ -170,7 +168,7 @@ fun AccountsScreen(
                             amount = formatPesos(row.left),
                             onClick = onPeople,
                             modifier = Modifier.testTag("person_row_${row.person.id}"),
-                        ) { CategoryTile(if (mine) IOweLook else OwedToMeLook) }
+                        ) { PersonTile(row.person) }
                     }
                 }
             }

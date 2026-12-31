@@ -331,7 +331,10 @@ fun sharesOf(total: Long, months: Int): Shares {
 
 private fun move(from: Account, to: Account, amount: Long) = listOf(Posting(to, amount), Posting(from, -amount))
 
-private fun requirePositive(amount: Long) = require(amount > 0) { "The amount must be more than zero" }
+/** Why an amount of nothing is refused. */
+const val AMOUNT_IS_ZERO = "The amount must be more than zero"
+
+private fun requirePositive(amount: Long) = require(amount > 0) { AMOUNT_IS_ZERO }
 
 private fun requireKind(account: Account, kind: AccountKind) =
     require(account.kind == kind) { "Expected a $kind account, got ${account.kind}" }

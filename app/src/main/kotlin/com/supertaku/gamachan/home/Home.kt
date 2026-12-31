@@ -10,7 +10,8 @@ import com.supertaku.gamachan.engine.SafeToSpendParts
 import com.supertaku.gamachan.engine.lastsUntil
 import com.supertaku.gamachan.engine.safeToSpend
 import com.supertaku.gamachan.engine.safeToSpendParts
-import com.supertaku.gamachan.history.dayTotal
+import com.supertaku.gamachan.history.DayMoney
+import com.supertaku.gamachan.history.dayMoney
 import com.supertaku.gamachan.plan.Coming
 import com.supertaku.gamachan.plan.budget
 import com.supertaku.gamachan.plan.coming
@@ -46,7 +47,7 @@ data class Home(
     /** What was recorded today, the newest first. */
     val entries: List<Entry>,
     /** What those come to, or null when money only moved. */
-    val total: Long?,
+    val total: DayMoney?,
 )
 
 fun Book.home(today: LocalDate): Home {
@@ -64,7 +65,7 @@ fun Book.home(today: LocalDate): Home {
         },
         dues = coming(upcoming.before + upcoming.after + upcoming.later, upcoming.goalsNow + upcoming.goalsAfter).take(DUES),
         entries = entries,
-        total = dayTotal(entries),
+        total = dayMoney(entries),
     )
 }
 

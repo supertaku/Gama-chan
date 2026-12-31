@@ -47,6 +47,7 @@ import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.CategoryUse
 import com.supertaku.gamachan.data.MoveTo
 import com.supertaku.gamachan.data.OwnName
+import com.supertaku.gamachan.data.Spot
 import com.supertaku.gamachan.data.isCategory
 import com.supertaku.gamachan.data.isRandom
 import com.supertaku.gamachan.engine.AccountKind
@@ -57,7 +58,6 @@ import com.supertaku.gamachan.files.lastBackupText
 import com.supertaku.gamachan.history.label
 import com.supertaku.gamachan.history.ownName
 import com.supertaku.gamachan.plan.MoneyField
-import com.supertaku.gamachan.plan.appSettings
 import com.supertaku.gamachan.setup.PayFields
 import com.supertaku.gamachan.ui.CardHeading
 import com.supertaku.gamachan.ui.CategoryTile
@@ -76,7 +76,9 @@ import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.heard
 import com.supertaku.gamachan.ui.look
 import com.supertaku.gamachan.ui.softer
+import com.supertaku.gamachan.ui.spot
 import com.supertaku.gamachan.ui.theme.CategoryLook
+import com.supertaku.gamachan.ui.troubled
 import java.time.format.TextStyle
 import java.util.Locale
 
@@ -94,7 +96,6 @@ fun SettingsScreen(
     onMute: (Boolean) -> Unit,
     onClose: () -> Unit,
 ) {
-    val sounds = LocalSounds.current
     FormScreen(
         title = stringResource(R.string.settings),
         tag = "screen_Settings",
@@ -119,6 +120,34 @@ fun SettingsScreen(
             ) { onOpen(Form.Categories) }
         }
         FloatingCard {
+            CardHeading(stringResource(R.string.reminders_title))
+            val reminders = rememberReminders()
+            SettingRow(
+                R.string.settings_reminders,
+                stringResource(if (reminders.on) R.string.settings_reminders_on else R.string.settings_reminders_off),
+                "settings_reminders",
+                reminders.change,
+            )
+            if (stopsReminders(Build.MANUFACTURER)) {
+                val context = LocalContext.current
+                SettingRow(R.string.reminders_keep, stringResource(R.string.reminders_autostart), "settings_autostart") {
+                    openAutostart(context)
+                }
+            }
+        }
+        FloatingCard {
+            CardHeading(stringResource(R.string.settings_backup))
+            SettingRow(R.string.backup_title, lastBackupText(book.settings.lastBackupOn), "settings_backup") {
+                onFiles(FilesPage.BACKUP)
+            }
+            SettingRow(R.string.settings_restore, stringResource(R.string.settings_restore_note), "settings_restore") {
+                onFiles(FilesPage.RESTORE)
+            }
+            SettingRow(R.string.export_title, stringResource(R.string.settings_export_note), "settings_export") {
+                onFiles(FilesPage.EXPORT)
+            }
+        }
+        FloatingCard {
             CardHeading(stringResource(R.string.settings_look))
             SwitchRow(
                 title = stringResource(R.string.settings_shake),
@@ -127,6 +156,66 @@ fun SettingsScreen(
                 onChange = { preferences.shake = it },
                 modifier = Modifier.testTag("settings_shake").padding(vertical = 9.dp),
             )
+            SettingRow(R.string.settings_sounds, soundsText(preferences), "settings_sounds") { onOpen(Form.Sounds) }
+        }
+        FloatingCard {
+            CardHeading(stringResource(R.string.settings_privacy))
+            val on = book.settings.appLock
+            SwitchRow(
+                title = stringResource(R.string.lock_title),
+                note = stringResource(
+                    when {
+                        phoneSecured -> R.string.lock_note
+                        on -> R.string.lock_note_paused
+                        else -> R.string.lock_note_none
+                    },
+                ),
+                checked = on,
+                onChange = onLock,
+                modifier = Modifier.testTag("settings_lock").padding(vertical = 9.dp),
+            )
+        }
+        FloatingCard {
+            CardHeading(stringResource(R.string.settings_help))
+            SettingRow(R.string.guide_open, stringResource(R.string.guide_open_note), "settings_guide", onGuide)
+        }
+        FloatingCard {
+            CardHeading(stringResource(R.string.app_name))
+            SwitchRow(
+                title = stringResource(R.string.settings_jokes),
+                note = stringResource(R.string.settings_jokes_note),
+                checked = !book.settings.jokesMuted,
+                onChange = { onMute(!it) },
+                modifier = Modifier.testTag("settings_jokes").padding(vertical = 9.dp),
+            )
+        }
+    }
+}
+
+/** Which sounds are on, in a few words. */
+@Composable
+private fun soundsText(preferences: Preferences): String = stringResource(
+    when {
+        preferences.iconSounds && preferences.buttonSounds -> R.string.settings_sounds_all
+        preferences.iconSounds -> R.string.settings_sounds_icons
+        preferences.buttonSounds -> R.string.settings_sounds_buttons
+        else -> R.string.settings_sounds_none
+    },
+)
+
+/** The sounds of icons and of buttons, each with a switch of its own. */
+@Composable
+fun SoundsScreen(preferences: Preferences, onClose: () -> Unit) {
+    val sounds = LocalSounds.current
+    FormScreen(
+        title = stringResource(R.string.settings_sounds),
+        tag = "screen_Sounds",
+        message = null,
+        onClose = onClose,
+        onSave = null,
+        carded = false,
+    ) {
+        FloatingCard {
             SwitchRow(
                 title = stringResource(R.string.settings_icon_sounds),
                 note = stringResource(R.string.settings_icon_sounds_note),
@@ -149,58 +238,6 @@ fun SettingsScreen(
                 Modifier.padding(bottom = 9.dp),
                 style = MaterialTheme.typography.bodySmall,
                 color = softer(),
-            )
-        }
-        if (stopsReminders(Build.MANUFACTURER)) {
-            val context = LocalContext.current
-            FloatingCard {
-                CardHeading(stringResource(R.string.reminders_title))
-                SettingRow(R.string.reminders_keep, stringResource(R.string.reminders_autostart), "settings_autostart") {
-                    openAutostart(context)
-                }
-            }
-        }
-        FloatingCard {
-            CardHeading(stringResource(R.string.settings_help))
-            SettingRow(R.string.guide_open, stringResource(R.string.guide_open_note), "settings_guide", onGuide)
-        }
-        FloatingCard {
-            CardHeading(stringResource(R.string.settings_privacy))
-            val on = book.settings.appLock
-            SwitchRow(
-                title = stringResource(R.string.lock_title),
-                note = stringResource(
-                    when {
-                        phoneSecured -> R.string.lock_note
-                        on -> R.string.lock_note_paused
-                        else -> R.string.lock_note_none
-                    },
-                ),
-                checked = on,
-                onChange = onLock,
-                modifier = Modifier.testTag("settings_lock").padding(vertical = 9.dp),
-            )
-        }
-        FloatingCard {
-            CardHeading(stringResource(R.string.settings_backup))
-            SettingRow(R.string.backup_title, lastBackupText(book.settings.lastBackupOn), "settings_backup") {
-                onFiles(FilesPage.BACKUP)
-            }
-            SettingRow(R.string.settings_restore, stringResource(R.string.settings_restore_note), "settings_restore") {
-                onFiles(FilesPage.RESTORE)
-            }
-            SettingRow(R.string.export_title, stringResource(R.string.settings_export_note), "settings_export") {
-                onFiles(FilesPage.EXPORT)
-            }
-        }
-        FloatingCard {
-            CardHeading(stringResource(R.string.app_name))
-            SwitchRow(
-                title = stringResource(R.string.settings_jokes),
-                note = stringResource(R.string.settings_jokes_note),
-                checked = !book.settings.jokesMuted,
-                onChange = { onMute(!it) },
-                modifier = Modifier.testTag("settings_jokes").padding(vertical = 9.dp),
             )
         }
     }
@@ -405,7 +442,8 @@ fun CategoryScreen(
                 capitalization = KeyboardCapitalization.Sentences,
                 imeAction = ImeAction.Done,
             ),
-            modifier = Modifier.fillMaxWidth().testTag("category_name"),
+            isError = troubled(Spot.NAME),
+            modifier = Modifier.spot(Spot.NAME).fillMaxWidth().testTag("category_name"),
         )
         if (!draft.income) {
             SwitchRow(
@@ -518,7 +556,8 @@ fun OwnNameScreen(
                 capitalization = KeyboardCapitalization.Sentences,
                 imeAction = ImeAction.Done,
             ),
-            modifier = Modifier.fillMaxWidth().testTag("own_name"),
+            isError = troubled(Spot.NAME),
+            modifier = Modifier.spot(Spot.NAME).fillMaxWidth().testTag("own_name"),
         )
         Text(
             stringResource(R.string.own_name_note, stringResource(form.own.label)),

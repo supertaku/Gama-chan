@@ -29,6 +29,11 @@ class MoneyTest {
     }
 
     @Test
+    fun aGuessIsSaidInWholePesos() {
+        assertEquals(listOf("₱17,832", "₱17,833", "₱0", "−₱12"), listOf(17_832_49L, 17_832_50L, 0L, -12_30L).map(::aboutPesos))
+    }
+
+    @Test
     fun anAmountCountsInWholeCentavosOntoTheExactOne() {
         assertEquals(100_00L, counted(100_00, 200_01, 0f))
         assertEquals(150_00L, counted(100_00, 200_00, 0.5f))

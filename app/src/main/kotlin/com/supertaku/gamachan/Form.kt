@@ -11,6 +11,7 @@ import com.supertaku.gamachan.log.LogCard
 import com.supertaku.gamachan.plan.Confirms
 import com.supertaku.gamachan.plan.PayDateDraft
 import com.supertaku.gamachan.plan.PlannedDraft
+import com.supertaku.gamachan.plan.SpendingMove
 import com.supertaku.gamachan.settings.CategoryDraft
 import com.supertaku.gamachan.setup.SetupDraft
 import java.io.Serializable
@@ -76,12 +77,13 @@ sealed interface Form : Serializable {
 
     /**
      * Recording that the money of the payday on [scheduled] arrived, with what goes to each goal in [goals], by goal
-     * id and as typed.
+     * id and as typed, and what of it moves on for spending.
      */
     data class Sweldo(
         val scheduled: Long,
         val draft: EntryDraft,
         val goals: Map<Long, String> = emptyMap(),
+        val move: SpendingMove = SpendingMove(),
         val start: EntryDraft = draft,
         val startGoals: Map<Long, String> = goals,
     ) : Form {
@@ -138,6 +140,10 @@ sealed interface Form : Serializable {
     }
 
     data class Cushion(val amount: String, val start: String = amount) : Form {
+        override val under: Form get() = Settings
+    }
+
+    data object Sounds : Form {
         override val under: Form get() = Settings
     }
 

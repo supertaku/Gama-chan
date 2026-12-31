@@ -3,14 +3,18 @@ package com.supertaku.gamachan.data
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.supertaku.gamachan.accounts.InAndOut
 import com.supertaku.gamachan.accounts.canDelete
+import com.supertaku.gamachan.accounts.inAndOut
 import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.engine.PaySchedule
 import com.supertaku.gamachan.engine.SystemAccounts
 import com.supertaku.gamachan.entry.EntryDraft
+import com.supertaku.gamachan.entry.newEntry
 import com.supertaku.gamachan.goals.goals
+import com.supertaku.gamachan.plan.newPlanned
 import java.time.LocalDate
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -197,5 +201,31 @@ class ClosingTest {
 
         store.rename(OwnName.FEES, "")
         assertEquals(emptyMap<OwnName, String>(), store.settings().names)
+    }
+
+    @Test
+    fun aCorrectionHasItsOwnLineInTheMonthOfAnAccount() {
+        store.add(today, Event.Expense(account("Cash"), account("Food"), 165_00), today = today)
+        store.add(today, Event.BalanceCorrection(account("Cash"), -200_00), today = today)
+        store.add(today, Event.Transfer(account("BDO"), account("Cash"), 500_00), today = today)
+
+        val month = store.snapshot().inAndOut(row("Cash"), today)
+        assertEquals(InAndOut(cameIn = 500_00, wentOut = 165_00, corrected = -200_00), month)
+        // Together they are what the balance changed by.
+        assertEquals(store.ledger().balance(account("Cash")) - 5_000_00, month.cameIn - month.wentOut + month.corrected)
+    }
+
+    @Test
+    fun aNewFormStartsWithTheAccountUsedLast() {
+        // Nothing to go by yet, and more than one to pick from.
+        assertEquals(null, store.snapshot().newEntry(today).accountId)
+        store.add(today, Event.Expense(account("BDO"), account("Food"), 80_00), today = today)
+        store.add(today, Event.Income(account("Cash"), account("Salary"), 80_00), today = today)
+        assertEquals(row("BDO").id, store.snapshot().newEntry(today).accountId)
+        assertEquals(row("BDO").id, store.snapshot().newPlanned(today).accountId)
+
+        // A bill goes by the bill before it.
+        bill("Cash")
+        assertEquals(row("Cash").id, store.snapshot().newPlanned(today).accountId)
     }
 }

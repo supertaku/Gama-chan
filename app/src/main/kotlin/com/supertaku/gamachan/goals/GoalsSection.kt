@@ -14,6 +14,7 @@ import com.supertaku.gamachan.ui.CardHeading
 import com.supertaku.gamachan.ui.CategoryTile
 import com.supertaku.gamachan.ui.FloatingCard
 import com.supertaku.gamachan.ui.GrowBar
+import com.supertaku.gamachan.ui.HeadingAdd
 import com.supertaku.gamachan.ui.ItemRow
 import com.supertaku.gamachan.ui.WideButton
 import com.supertaku.gamachan.ui.formatPesos
@@ -44,7 +45,7 @@ fun GoalsList(
     if (open.isNotEmpty()) {
         FloatingCard(Modifier.rise(0)) {
             val total = stringResource(R.string.goals_set_aside, formatPesos(open.sumOf { it.saved }))
-            CardHeading(stringResource(R.string.plan_goals), total, "goals_total")
+            CardHeading(stringResource(R.string.plan_goals), total, "goals_total", HeadingAdd(stringResource(R.string.goal_add), "add_goal", onAdd))
             open.forEach { goal -> GoalLine(goal, dues[goal.goal.id]?.first(), today) { onOpen(goal) } }
         }
     }
@@ -54,7 +55,7 @@ fun GoalsList(
             finished.forEach { goal -> GoalLine(goal, null, today) { onChange(goal) } }
         }
     }
-    WideButton(stringResource(R.string.goal_add), onAdd, Modifier.rise(2).testTag("add_goal"))
+    if (open.isEmpty()) WideButton(stringResource(R.string.goal_add), onAdd, Modifier.rise(2).testTag("add_goal"))
 }
 
 @Composable

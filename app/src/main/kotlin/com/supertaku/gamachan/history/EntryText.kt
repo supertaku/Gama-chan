@@ -1,20 +1,20 @@
 package com.supertaku.gamachan.history
 
-import com.supertaku.gamachan.ui.capitalized
 import android.content.res.Resources
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.supertaku.gamachan.R
-import com.supertaku.gamachan.data.Book
-import com.supertaku.gamachan.data.OwnName
 import com.supertaku.gamachan.data.AccountRow
+import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Entry
+import com.supertaku.gamachan.data.OwnName
 import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.engine.SystemAccounts
 import com.supertaku.gamachan.ui.MINUS
+import com.supertaku.gamachan.ui.capitalized
 import com.supertaku.gamachan.ui.formatDay
 import com.supertaku.gamachan.ui.formatPesos
 import java.time.LocalDate
@@ -88,19 +88,28 @@ fun Event.named(): List<Account> = when (this) {
 /** What an entry was for or came from, or null when money only moved between accounts. */
 fun Event.category(): Account? = named().find { it.kind == AccountKind.EXPENSE || it.kind == AccountKind.INCOME }
 
+/** What a day adds up to: money that came in, and what was spent. Both zero or more. */
+data class DayMoney(val cameIn: Long, val spent: Long)
+
 /**
- * What came in less what was spent in these entries, fees and interest included. Money that only moved does
- * not count, and with nothing else there it is null.
+ * The money that came in and the money spent in these entries, kept apart as pay would hide the spending. What only
+ * moved and what was corrected do not count, and with nothing else there it is null. When more came back than was
+ * spent, it came in.
  */
-fun dayTotal(entries: List<Entry>): Long? = entries.flatMap { it.transaction.postings }
-    .filter {
-        it.account.kind == AccountKind.INCOME || it.account.kind == AccountKind.EXPENSE ||
-            it.account.kind == AccountKind.CORRECTION
-    }
-    .map { it.amount }
-    .ifEmpty { null }
-    // Spending adds to its category, so the sign is turned round.
-    ?.let { -it.sum() }
+fun dayMoney(entries: List<Entry>): DayMoney? {
+    val postings = entries.flatMap { it.transaction.postings }
+    val income = postings.filter { it.account.kind == AccountKind.INCOME }
+    if (income.isEmpty() && postings.none { it.account.isSpending }) return null
+    val cameIn = -income.sumOf { it.amount }
+    val spent = spentOn(entries)
+    return DayMoney(cameIn - minOf(0L, spent), maxOf(0L, spent))
+}
+
+/** "+₱500 · −₱80", or the one there is. */
+fun DayMoney.signed(): String = listOf(cameIn, -spent)
+    .filter { it != 0L }
+    .joinToString(" · ", transform = ::signedPesos)
+    .ifEmpty { signedPesos(0L) }
 
 /** "+₱80.00", "−₱80.00", or an empty text when there is no total. */
 fun signedPesos(total: Long?): String = when {

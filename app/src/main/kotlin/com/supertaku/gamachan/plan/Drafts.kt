@@ -3,9 +3,13 @@ package com.supertaku.gamachan.plan
 import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.PlannedRow
+import com.supertaku.gamachan.data.Spot
+import com.supertaku.gamachan.data.demand
+import com.supertaku.gamachan.data.demandNotNull
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryType
+import com.supertaku.gamachan.entry.lastUsed
 import com.supertaku.gamachan.log.guessAccount
 import com.supertaku.gamachan.setup.parseCentavos
 import com.supertaku.gamachan.ui.plainAmount
@@ -74,21 +78,21 @@ data class PlannedDraft(
     /** What to save. Throws [IllegalArgumentException] with a message to show. */
     fun toRow(): PlannedRow {
         // A repayment left without a name gets the person's when it is saved.
-        require(repayment || name.isNotBlank()) { "Give it a name." }
-        val cents = requireNotNull(parseCentavos(amount)) { "Type the amount like 1,250.50." }
-        val from = requireNotNull(accountId) { "Choose an account." }
+        demand(repayment || name.isNotBlank(), Spot.NAME) { "Give it a name." }
+        val cents = demandNotNull(parseCentavos(amount), Spot.AMOUNT) { "Type the amount like 1,250.50." }
+        val from = demandNotNull(accountId, Spot.ACCOUNT) { "Choose an account." }
         // Opened on its next date and left alone, it keeps counting from its first one. With a new repeat it
         // starts over from the date shown, or dates long past would turn up as overdue.
         val untouched = due == shownDue && repeat == savedRepeat
         val first = if (savedFirst != null && untouched) savedFirst else due
         val count = if (limited && repeat != Repeat.ONCE) {
-            requireNotNull(payments.trim().toIntOrNull()?.takeIf { it > 0 }) { "Type how many payments there are." }
+            demandNotNull(payments.trim().toIntOrNull()?.takeIf { it > 0 }, Spot.PAYMENTS) { "Type how many payments there are." }
         } else {
             null
         }
         if (repayment) {
-            val extra = requireNotNull(parseCentavos(interest)) { "Type the interest like 15.00." }
-            require(extra <= cents) { "The interest cannot be more than the amount." }
+            val extra = demandNotNull(parseCentavos(interest), Spot.INTEREST) { "Type the interest like 15.00." }
+            demand(extra <= cents, Spot.INTEREST) { "The interest cannot be more than the amount." }
             return PlannedRow(
                 id = id,
                 name = name.trim(),
@@ -96,7 +100,7 @@ data class PlannedDraft(
                 firstDue = first,
                 repeats = repeat.code,
                 accountId = from,
-                lenderId = requireNotNull(lenderId) { "Choose who you owe." },
+                lenderId = demandNotNull(lenderId, Spot.PERSON) { "Choose who you owe." },
                 interest = extra.takeIf { it > 0 },
                 payments = count,
             )
@@ -108,16 +112,24 @@ data class PlannedDraft(
             firstDue = first,
             repeats = repeat.code,
             accountId = from,
-            categoryId = if (card) null else requireNotNull(categoryId) { "Choose a category." },
-            cardId = if (card) requireNotNull(cardId) { "Choose the card." } else null,
+            categoryId = if (card) null else demandNotNull(categoryId, Spot.CATEGORY) { "Choose a category." },
+            cardId = if (card) demandNotNull(cardId, Spot.CARD) { "Choose the card." } else null,
             payments = count,
         )
     }
 }
 
-/** A new bill. The category starts on Bills, and an account is filled in only when there is one. */
-fun newPlanned(accounts: List<AccountRow>, today: LocalDate) = PlannedDraft(
-    due = today.toEpochDay(),
+/** A new bill, due on [due]. The category starts on Bills, and the account on the last bill's, or the last one used. */
+fun Book.newPlanned(due: LocalDate): PlannedDraft {
+    val draft = newPlanned(accounts, due)
+    val choices = draft.accountChoices(accounts)
+    val last = plans.planned.filter { it.cardId == null && it.lenderId == null }.maxByOrNull { it.id }?.accountId
+    return draft.copy(accountId = last?.takeIf { id -> choices.any { it.id == id } } ?: lastUsed(choices))
+}
+
+/** A new bill with an account filled in only when there is one. */
+fun newPlanned(accounts: List<AccountRow>, due: LocalDate) = PlannedDraft(
+    due = due.toEpochDay(),
     categoryId = accounts.find { it.kind == AccountKind.EXPENSE && !it.hidden && it.isStarter("Bills") }?.id,
     accountId = accounts.singleOrNull { it.kind.isMoney && !it.hidden }?.id,
 )

@@ -1,6 +1,6 @@
 # Round 8: UI/UX review, for the owner to pick from
 
-Made 31 December 2026, after trying version 0.3.0 on the emulator with made-up data. Checked against Nielsen's ten heuristics, Android's accessibility guide (touch areas of 48dp, text contrast of 4.5:1) and WCAG 2.2. **Nothing below is built. The owner picks first, and nothing is pushed until the owner says it is final.**
+Made 31 December 2026, after trying version 0.3.0 on the emulator with made-up data. Checked against Nielsen's ten heuristics, Android's accessibility guide (touch areas of 48dp, text contrast of 4.5:1) and WCAG 2.2. **The owner picked all 20, and all 20 are built** (what was decided along the way is in [DECISIONS.md](../DECISIONS.md)). Nothing is pushed until the owner says it is final.
 
 ## Can confuse
 

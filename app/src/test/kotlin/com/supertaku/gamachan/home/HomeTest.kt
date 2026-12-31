@@ -12,8 +12,9 @@ import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.engine.PaySchedule
 import com.supertaku.gamachan.engine.SafeToSpend
-import com.supertaku.gamachan.plan.Repeat
+import com.supertaku.gamachan.history.DayMoney
 import com.supertaku.gamachan.plan.Coming
+import com.supertaku.gamachan.plan.Repeat
 import java.time.LocalDate
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -147,6 +148,6 @@ class HomeTest {
         val second = spend(today, 20_00)
 
         assertEquals(listOf(second, first), home().entries.map { it.transaction.id })
-        assertEquals(-100_00L, home().total)
+        assertEquals(DayMoney(cameIn = 0, spent = 100_00), home().total)
     }
 }

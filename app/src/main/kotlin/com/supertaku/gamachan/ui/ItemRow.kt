@@ -36,6 +36,8 @@ import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.ui.theme.CategoryLook
+import com.supertaku.gamachan.ui.theme.IOweLook
+import com.supertaku.gamachan.ui.theme.OwedToMeLook
 import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
@@ -86,6 +88,13 @@ internal fun LetterTile(
     ) {
         Text(name.trim().take(1).uppercase(), style = MaterialTheme.typography.titleMedium, color = onColor)
     }
+}
+
+/** Someone there is a loan with: their initial, in the colour of the side they are on. */
+@Composable
+fun PersonTile(person: AccountRow) {
+    val look = if (person.kind == AccountKind.I_OWE) IOweLook else OwedToMeLook
+    LetterTile(person.name, look.tile(), look.onTile())
 }
 
 /** The month over the day, and the year when it is needed. A screen reader hears "Jan 8". */

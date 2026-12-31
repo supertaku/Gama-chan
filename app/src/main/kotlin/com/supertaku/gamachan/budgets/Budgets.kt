@@ -2,8 +2,10 @@ package com.supertaku.gamachan.budgets
 
 import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
+import com.supertaku.gamachan.data.Spot
 import com.supertaku.gamachan.data.Store
 import com.supertaku.gamachan.data.Undoable
+import com.supertaku.gamachan.data.demandNotNull
 import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.PaySchedule
@@ -113,8 +115,8 @@ data class BudgetDraft(
 
     /** Throws [IllegalArgumentException] with a message to show. */
     fun save(store: Store): Undoable {
-        val category = requireNotNull(categoryId) { "Choose a category." }
-        val cents = requireNotNull(parseCentavos(amount)) { "Type the amount like 1,250.50." }
+        val category = demandNotNull(categoryId, Spot.CATEGORY) { "Choose a category." }
+        val cents = demandNotNull(parseCentavos(amount), Spot.AMOUNT) { "Type the amount like 1,250.50." }
         return store.setBudget(category, cents, eachPayday)
     }
 }

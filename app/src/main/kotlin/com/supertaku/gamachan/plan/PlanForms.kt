@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.Form
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.Book
+import com.supertaku.gamachan.data.Spot
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.PaySchedule
 import com.supertaku.gamachan.entry.DeleteButton
@@ -44,6 +45,8 @@ import com.supertaku.gamachan.ui.SwitchRow
 import com.supertaku.gamachan.ui.TextButton
 import com.supertaku.gamachan.ui.formatDay
 import com.supertaku.gamachan.ui.shortDay
+import com.supertaku.gamachan.ui.spot
+import com.supertaku.gamachan.ui.troubled
 import java.time.LocalDate
 
 private const val DAY_MILLIS = 86_400_000L
@@ -97,6 +100,7 @@ fun PlannedScreen(
                     selected = owed.find { it.id == draft.lenderId },
                     name = { it.name },
                     tag = { "lender_${it.id}" },
+                    spot = Spot.PERSON,
                     onPick = { change(draft.copy(lenderId = it.id)) },
                 )
             }
@@ -114,11 +118,12 @@ fun PlannedScreen(
             },
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            modifier = Modifier.fillMaxWidth().testTag("planned_name"),
+            isError = troubled(Spot.NAME),
+            modifier = Modifier.spot(Spot.NAME).fillMaxWidth().testTag("planned_name"),
         )
         MoneyField(draft.amount, R.string.field_amount, "planned_amount") { change(draft.copy(amount = it)) }
         if (draft.repayment) {
-            MoneyField(draft.interest, R.string.planned_interest, "planned_interest") {
+            MoneyField(draft.interest, R.string.planned_interest, "planned_interest", Spot.INTEREST) {
                 change(draft.copy(interest = it))
             }
         }
@@ -129,6 +134,7 @@ fun PlannedScreen(
                 selected = cards.find { it.id == draft.cardId },
                 name = { it.name },
                 tag = { "card_${it.id}" },
+                spot = Spot.CARD,
                 onPick = { change(draft.copy(cardId = it.id)) },
             )
         }
@@ -139,6 +145,7 @@ fun PlannedScreen(
             selected = from.find { it.id == draft.accountId },
             name = { it.name },
             tag = { "account_${it.id}" },
+            spot = Spot.ACCOUNT,
             onPick = { change(draft.copy(accountId = it.id)) },
         )
         if (from.isEmpty()) Text(stringResource(R.string.no_accounts))
@@ -183,7 +190,8 @@ fun PlannedScreen(
                     label = { Text(stringResource(R.string.field_payments)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-                    modifier = Modifier.fillMaxWidth().testTag("planned_payments"),
+                    isError = troubled(Spot.PAYMENTS),
+                    modifier = Modifier.spot(Spot.PAYMENTS).fillMaxWidth().testTag("planned_payments"),
                 )
             }
         }
@@ -256,7 +264,13 @@ fun PayDateScreen(
 }
 
 @Composable
-internal fun MoneyField(value: String, @StringRes label: Int, tag: String, onChange: (String) -> Unit) {
+internal fun MoneyField(
+    value: String,
+    @StringRes label: Int,
+    tag: String,
+    spot: Spot = Spot.AMOUNT,
+    onChange: (String) -> Unit,
+) {
     OutlinedTextField(
         value = value,
         onValueChange = { onChange(it.take(20)) },
@@ -264,7 +278,8 @@ internal fun MoneyField(value: String, @StringRes label: Int, tag: String, onCha
         prefix = { Text(stringResource(R.string.peso_prefix)) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
-        modifier = Modifier.fillMaxWidth().testTag(tag),
+        isError = troubled(spot),
+        modifier = Modifier.spot(spot).fillMaxWidth().testTag(tag),
     )
 }
 

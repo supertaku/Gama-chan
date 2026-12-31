@@ -2,6 +2,8 @@ package com.supertaku.gamachan.entry
 
 import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Entry
+import com.supertaku.gamachan.data.Refused
+import com.supertaku.gamachan.data.Spot
 import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
@@ -40,6 +42,16 @@ class EntryDraftTest {
 
     private fun refusal(draft: EntryDraft) =
         assertThrows(IllegalArgumentException::class.java) { event(draft) }.message
+
+    @Test
+    fun aRefusalSaysWhichFieldItIsAbout() {
+        fun spot(draft: EntryDraft) = assertThrows(Refused::class.java) { event(draft) }.spot
+        val draft = EntryDraft(date = 0, amount = "80")
+        assertEquals(Spot.AMOUNT, spot(draft.copy(amount = "8o")))
+        assertEquals(Spot.ACCOUNT, spot(draft))
+        assertEquals(Spot.CATEGORY, spot(draft.copy(accountId = 3)))
+        assertEquals(Spot.LOAN, spot(draft.copy(type = EntryType.LOAN)))
+    }
 
     @Test
     fun aNewEntryHasNothingPicked() {

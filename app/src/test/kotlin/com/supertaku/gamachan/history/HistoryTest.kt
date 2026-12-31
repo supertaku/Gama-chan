@@ -10,6 +10,8 @@ import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.engine.SystemAccounts
 import com.supertaku.gamachan.engine.Transaction
+import com.supertaku.gamachan.history.dayMoney
+import com.supertaku.gamachan.history.signed
 import java.time.LocalDate
 import java.time.YearMonth
 import org.junit.Assert.assertEquals
@@ -176,24 +178,26 @@ class HistoryTest {
     }
 
     private fun total(vararg events: Event) =
-        dayTotal(events.mapIndexed { index, event -> entry(index + 1L, today, event) })
+        dayMoney(events.mapIndexed { index, event -> entry(index + 1L, today, event) })?.signed()
 
     @Test
-    fun aDayAddsUpWhatCameInLessWhatWasSpent() {
-        assertEquals(-640_00L, total(Event.Expense(cash, food, 140_00), Event.CardPurchase(card, food, 500_00)))
+    fun aDaySaysWhatCameInAndWhatWasSpentApart() {
+        assertEquals("−₱640", total(Event.Expense(cash, food, 140_00), Event.CardPurchase(card, food, 500_00)))
+        // Pay does not hide the spending of its day, and a refund is less spent.
         assertEquals(
-            9_930_00L,
+            "+₱10,000 · −₱70",
             total(
                 Event.Income(bank, salary, 10_000_00),
                 Event.Expense(cash, food, 80_00),
                 Event.Refund(cash, food, 10_00),
             ),
         )
-        // Fees and interest are spending too, and so is money that went missing.
-        assertEquals(-15_00L, total(Event.Transfer(bank, cash, 1_000_00, fee = 15_00)))
-        assertEquals(-5_00L, total(Event.Repay(cash, ben, principal = 100_00, interest = 5_00)))
-        assertEquals(-20_00L, total(Event.BalanceCorrection(cash, -20_00)))
-        assertEquals(20_00L, total(Event.BalanceCorrection(cash, 20_00)))
+        assertEquals("+₱10", total(Event.Refund(cash, food, 10_00)))
+        // Fees and interest are spending too.
+        assertEquals("−₱15", total(Event.Transfer(bank, cash, 1_000_00, fee = 15_00)))
+        assertEquals("−₱5", total(Event.Repay(cash, ben, principal = 100_00, interest = 5_00)))
+        // A correction was neither spent nor earned that day.
+        assertEquals(null, total(Event.BalanceCorrection(cash, -20_00), Event.BalanceCorrection(cash, 20_00)))
     }
 
     @Test

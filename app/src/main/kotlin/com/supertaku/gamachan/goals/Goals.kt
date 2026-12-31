@@ -4,8 +4,10 @@ import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.GoalMoveRow
 import com.supertaku.gamachan.data.GoalRow
+import com.supertaku.gamachan.data.Spot
 import com.supertaku.gamachan.data.Store
 import com.supertaku.gamachan.data.Undoable
+import com.supertaku.gamachan.data.demandNotNull
 import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.GoalPlan
 import com.supertaku.gamachan.engine.PaySchedule
@@ -169,9 +171,9 @@ data class GoalDraft(
     fun toRow() = GoalRow(
         id = id,
         name = name,
-        target = requireNotNull(parseCentavos(target)) { "Type the amount like 1,250.50." },
+        target = demandNotNull(parseCentavos(target), Spot.TARGET) { "Type the amount like 1,250.50." },
         perPayday = if (wantedBy == null) {
-            requireNotNull(parseCentavos(perPayday)) { "Type the amount for each payday like 1,250.50." }
+            demandNotNull(parseCentavos(perPayday), Spot.EACH_PAYDAY) { "Type the amount for each payday like 1,250.50." }
                 .takeIf { it > 0 }
         } else {
             null
@@ -208,8 +210,8 @@ data class GoalMoneyDraft(
 
     /** Throws [IllegalArgumentException] with a message to show, having saved nothing. */
     fun save(store: Store, today: LocalDate = LocalDate.now()): Undoable {
-        val cents = requireNotNull(parseCentavos(amount)) { "Type the amount like 1,250.50." }
-        val account = requireNotNull(accountId) { "Choose an account." }
+        val cents = demandNotNull(parseCentavos(amount), Spot.AMOUNT) { "Type the amount like 1,250.50." }
+        val account = demandNotNull(accountId, Spot.ACCOUNT) { "Choose an account." }
         return when (way) {
             GoalWay.SET_ASIDE -> store.setAside(goalId, account, cents, today)
             GoalWay.TAKE_BACK -> store.takeFromGoal(goalId, account, cents, today)

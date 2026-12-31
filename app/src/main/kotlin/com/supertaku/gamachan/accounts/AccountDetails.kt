@@ -1,7 +1,9 @@
 package com.supertaku.gamachan.accounts
 
 import com.supertaku.gamachan.data.AccountRow
+import com.supertaku.gamachan.data.Spot
 import com.supertaku.gamachan.data.Store
+import com.supertaku.gamachan.data.demandNotNull
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.setup.parseCentavos
 import java.io.Serializable
@@ -22,14 +24,14 @@ data class AccountDetails(
     fun save(store: Store, today: LocalDate = LocalDate.now()) {
         val spending = forSpending && kind.isMoney
         val due = if (kind.isCard && dueDay.isNotBlank()) {
-            requireNotNull(dueDay.trim().toIntOrNull()?.takeIf { it in 1..31 }) {
+            demandNotNull(dueDay.trim().toIntOrNull()?.takeIf { it in 1..31 }, Spot.DUE_DAY) {
                 "Type a due day from 1 to 31, or leave it empty."
             }
         } else {
             null
         }
         if (id == null) {
-            val amount = requireNotNull(parseCentavos(balance)) { "Type the amount like 1,250.50." }
+            val amount = demandNotNull(parseCentavos(balance), Spot.AMOUNT) { "Type the amount like 1,250.50." }
             store.openAccount(kind, name, amount, spending, due, today)
         } else {
             store.changeAccount(id, name, spending, due)

@@ -30,6 +30,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
@@ -39,13 +43,20 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.data.AccountRow
+import com.supertaku.gamachan.data.Spot
 import kotlin.math.PI
 import kotlin.math.sin
 
 /** The words over a field or a group of chips. */
 @Composable
-fun FieldLabel(text: String) {
-    Text(text, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+fun FieldLabel(text: String, spot: Spot? = null) {
+    val colors = MaterialTheme.colorScheme
+    Text(
+        text,
+        Modifier.spot(spot),
+        style = MaterialTheme.typography.titleSmall,
+        color = if (troubled(spot)) colors.error else colors.onSurfaceVariant,
+    )
 }
 
 /** A round chip. The one picked has a ring as well as a tint. [color] is for one that is not picked. */
@@ -78,6 +89,17 @@ fun PillChip(
     )
 }
 
+/** A red line down the side of choices that still need one, as the red outline does for a field that is typed in. */
+@Composable
+private fun Modifier.ringed(bad: Boolean): Modifier {
+    val color = MaterialTheme.colorScheme.error
+    if (!bad) return this
+    return drawBehind {
+        val wide = 3.dp.toPx()
+        drawRoundRect(color, Offset(-10.dp.toPx(), 0f), Size(wide, size.height), CornerRadius(wide / 2))
+    }
+}
+
 /** A labelled row of chips to pick one from. [selected] is null until the owner picks. */
 @Composable
 fun <T> Choice(
@@ -86,11 +108,14 @@ fun <T> Choice(
     selected: T?,
     name: @Composable (T) -> String,
     tag: (T) -> String,
+    /** Marked, and gone to, when a save is refused for it. */
+    spot: Spot? = null,
     onPick: (T) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (label != null) FieldLabel(label)
+    Column(Modifier.spot(spot.takeIf { label == null }), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (label != null) FieldLabel(label, spot)
         FlowRow(
+            Modifier.ringed(troubled(spot)),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -106,8 +131,8 @@ fun <T> Choice(
 fun CategoryChoice(label: String, options: List<AccountRow>, selected: Long?, onPick: (Long) -> Unit) {
     val columns = if (largeLetters()) 2 else 4
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        FieldLabel(label)
-        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        FieldLabel(label, Spot.CATEGORY)
+        Column(Modifier.selectableGroup().ringed(troubled(Spot.CATEGORY)), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             options.chunked(columns).forEach { line ->
                 Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     line.forEach { category ->

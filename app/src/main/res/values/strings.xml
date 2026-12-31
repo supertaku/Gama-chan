@@ -465,6 +465,8 @@
     <string name="goal_set_aside">Set aside</string>
     <string name="goal_take_back">Take back</string>
     <string name="goal_account">Account</string>
+    <string name="goal_take_from">Take it from</string>
+    <string name="goal_part">%1$s · %2$s</string>
     <!-- An account, and what is set aside in it for this goal. -->
     <string name="goal_set_aside_note">It stays in the account and is taken off safe to spend. No money is moved.</string>
     <string name="goal_take_back_note">It goes back into safe to spend. No money is moved.</string>
@@ -481,6 +483,14 @@
     <string name="settings_look">Look and sound</string>
     <string name="settings_shake">Shake to switch</string>
     <string name="settings_shake_note">Shake the phone to go from light to dark and back</string>
+    <string name="settings_sounds">Sounds</string>
+    <string name="settings_sounds_all">Icons and buttons</string>
+    <string name="settings_sounds_icons">Icons only</string>
+    <string name="settings_sounds_buttons">Buttons only</string>
+    <string name="settings_sounds_none">Off</string>
+    <string name="settings_reminders">Bills, paydays and goals</string>
+    <string name="settings_reminders_on">On</string>
+    <string name="settings_reminders_off">Off. Tap to turn them on.</string>
     <string name="settings_icon_sounds">Icon sounds</string>
     <string name="settings_icon_sounds_note">The tabs, the + and other icons</string>
     <string name="settings_button_sounds">Button sounds</string>
@@ -530,12 +540,10 @@
 
     <string name="ahead_title">Balance ahead</string>
     <string name="ahead_guess">A guess</string>
-    <string name="ahead_intro">The money in your accounts for spending, day by day, from planned items and usual spending of %1$s a day.</string>
-    <string name="ahead_lowest_line">Lowest: %1$s on %2$s, ringed on the line</string>
-    <string name="ahead_today_line">Today: %1$s</string>
-    <string name="ahead_end_line">By %2$s: %1$s</string>
-    <string name="ahead_zero_mark">The flat dashed line is zero.</string>
-    <string name="ahead_payday_mark">The upright dashed line is payday, %1$s.</string>
+    <string name="ahead_intro">Your money for spending, from what is planned and your usual %1$s a day.</string>
+    <string name="ahead_lowest_line">Lowest, %1$s</string>
+    <string name="ahead_zero_mark">Zero</string>
+    <string name="ahead_payday_mark">Payday, %1$s</string>
     <string name="ahead_chart">A guess from %1$s to %2$s. It starts at %3$s, is lowest at %4$s on %5$s, and ends at %6$s.</string>
     <string name="ahead_counted">What is counted</string>
     <string name="ahead_held">Held back from the start: card debt %1$s and goal money %2$s. Your cushion of %3$s is still in the line.</string>
@@ -567,7 +575,8 @@
     <string name="gap_unconfirmed">Some pay or payments are not confirmed yet. If they already happened, confirm them first, or they will be counted twice.</string>
 
     <string name="correction_offer">Already counted on %1$s?</string>
-    <string name="correction_offer_note">Turn on if this was paid before you typed your balance on %1$s, so that it is not taken off twice. That correction goes from %2$s to %3$s.</string>
+    <string name="correction_offer_note">Turn on if you paid it before typing that balance.</string>
+    <string name="correction_lowered">That correction goes from %1$s to %2$s.</string>
     <string name="correction_missing">%1$s missing</string>
     <string name="correction_extra">%1$s extra</string>
     <string name="correction_none">nothing, and is removed</string>
@@ -692,8 +701,8 @@
     <string name="edit">Edit</string>
     <string name="pick_date">Pick a date</string>
     <string name="mark_bill">Bill</string>
-    <string name="mark_card">Card or pay later</string>
-    <string name="mark_repayment">Repayment</string>
+    <string name="mark_card">Card</string>
+    <string name="mark_repayment">Loan</string>
     <string name="mark_goal">Goal</string>
     <string name="my_paydays">My paydays</string>
     <string name="after_held">%1$s of it is already set aside from safe to spend.</string>
@@ -726,6 +735,10 @@
     <string name="goal_amounts_note">It stays in the account your pay goes into. Leave one empty to skip it.</string>
     <string name="goal_amounts_bad">Type each amount like 1,250.50.</string>
     <string name="goal_amounts_over">That is %1$s more than the pay.</string>
+    <string name="pay_move_title">Move some for spending</string>
+    <string name="pay_move_note">%1$s is for savings, so safe to spend only grows by what you move.</string>
+    <string name="pay_move_to">Amount to move to %1$s</string>
+    <string name="pay_saved_only">%1$s is for savings, so safe to spend stays the same.</string>
     <string name="goal_amount_for">Amount for %1$s</string>
     <string name="safe_after">%1$s safe to spend after this</string>
     <string name="short_after">%1$s short after this</string>
@@ -755,7 +768,6 @@
     <string name="goal_moved_over">From %1$s to %2$s, %3$s</string>
     <string name="goal_set_aside_for">Set aside for %1$s</string>
     <string name="goal_take_back_from">Take back from %1$s</string>
-    <string name="goal_held_there">%1$s set aside there</string>
     <string name="goal_kept_in">Kept in %1$s</string>
     <string name="goal_from">From %1$s</string>
 
@@ -790,14 +802,17 @@
     <string name="cards_and_pay_later">Cards and pay later</string>
     <string name="fix_balance">Fix balance</string>
     <string name="fix_balances">Fix balances</string>
-    <string name="fix_ask">What is really in it now?</string>
-    <string name="fix_ask_owed">What do you really owe on it now?</string>
+    <string name="fix_ask">How much is in it now?</string>
+    <string name="fix_ask_owed">How much do you owe on it now?</string>
     <string name="fix_note">The difference is saved as a balance correction.</string>
     <string name="pay">Pay</string>
     <string name="came_in">Came in</string>
     <string name="went_out">Went out</string>
     <string name="card_paid">Paid</string>
     <string name="card_added">Added to it</string>
+    <string name="corrected">Balance corrected by</string>
+    <string name="card_corrected_more">Owed more than recorded</string>
+    <string name="card_corrected_less">Owed less than recorded</string>
     <string name="account_empty">Nothing recorded with this account yet.</string>
     <string name="account_delete_title">Delete this account?</string>
     <string name="account_delete_text">Nothing was recorded with it, so nothing else changes.</string>
@@ -805,9 +820,10 @@
     <string name="account_close_title">Close %1$s?</string>
     <string name="account_close_text">It is no longer offered or listed. Its entries stay in History with its name, and you can open it again from the bottom of Accounts.</string>
     <string name="account_close_owed">You still owe %1$s on it. Pay that first.</string>
-    <string name="account_close_bills">Bills: %1$s</string>
-    <string name="account_close_goals">Goals: %1$s</string>
-    <string name="account_close_to">Where does what is left go?</string>
+    <string name="account_close_left">%1$s left in it</string>
+    <string name="account_close_bills">Pays for: %1$s</string>
+    <string name="account_close_goals">Holds goal money: %1$s</string>
+    <string name="account_close_to">Move it to</string>
     <string name="account_closed">Closed</string>
     <string name="account_reopen">Open it again</string>
     <string name="closed_accounts">Closed accounts</string>
@@ -833,8 +849,10 @@
     <string name="start_budget_said">Pick one thing to keep an eye on, and how much it may take.</string>
     <string name="start_budget_food">Food</string>
     <string name="start_entry">Your first entry</string>
+    <string name="start_entry_again">Add an entry</string>
     <string name="start_entry_said">Tap the + and type what you spent. You check it before it is saved.</string>
-    <string name="start_entry_try">Try it with something you bought today, such as “%1$s”.</string>
+    <string name="start_entry_example">For example</string>
+    <string name="start_entry_try">Try it with something you bought today.</string>
     <string name="start_extras">Make it easier</string>
     <string name="start_extras_said">Three small things that help every day.</string>
     <string name="start_bill_next">%1$s, next %2$s</string>

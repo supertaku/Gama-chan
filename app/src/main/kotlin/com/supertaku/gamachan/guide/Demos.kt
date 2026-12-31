@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -44,6 +45,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -53,6 +55,7 @@ import androidx.compose.ui.unit.sp
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.engine.AccountKind
+import com.supertaku.gamachan.ui.CardHeading
 import com.supertaku.gamachan.ui.CategoryTile
 import com.supertaku.gamachan.ui.FloatingCard
 import com.supertaku.gamachan.ui.ItemRow
@@ -178,6 +181,47 @@ internal fun BudgetDemo(playing: Boolean) {
 /** When something is bought in [BudgetDemo], and for how much. */
 private val BUDGET_BUYS = listOf(1f to 450_00L, 2.3f to 800_00L, 3.6f to 350_00L)
 
+/** One word that was typed, and what it was understood as. */
+@Composable
+private fun Meaning(word: String, @StringRes meaning: Int, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier
+            .background(colors.primaryContainer, RoundedCornerShape(14.dp))
+            .padding(horizontal = 11.dp, vertical = 5.dp),
+    ) {
+        Text(word, style = MaterialTheme.typography.titleSmall, color = colors.onPrimaryContainer, maxLines = 1)
+        Text(
+            stringResource(meaning),
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.onPrimaryContainer,
+            maxLines = 1,
+        )
+    }
+}
+
+/** The same without moving: what is typed, and what it becomes. */
+@Composable
+internal fun EntryExample() {
+    val line = stringResource(R.string.log_example)
+    val (amount, text, category) = remember(line) { (line.split(' ') + listOf("", "")).take(3) }
+    FloatingCard {
+        CardHeading(stringResource(R.string.start_entry_example))
+        FlowRow(
+            Modifier.padding(vertical = 4.dp).clearAndSetSemantics { contentDescription = line },
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Meaning(amount, R.string.meaning_amount)
+            Meaning(text, R.string.meaning_text)
+            Meaning(category, R.string.meaning_category)
+        }
+        ItemRow(name = text, note = category, amount = formatTypedPesos(-200_00), onClick = null) {
+            CategoryTile(CategoryLook.FOOD)
+        }
+    }
+}
+
 /** An entry typed in one line: the + opens the bar, the words are understood, and it is saved. */
 @Composable
 internal fun AddDemo(playing: Boolean) {
@@ -201,7 +245,7 @@ internal fun AddDemo(playing: Boolean) {
             ItemRow(
                 name = parts.getOrElse(1) { "" },
                 note = parts.getOrElse(2) { "" },
-                amount = formatTypedPesos(200_00),
+                amount = formatTypedPesos(-200_00),
                 onClick = null,
             ) { CategoryTile(CategoryLook.FOOD) }
         }
@@ -216,30 +260,16 @@ internal fun AddDemo(playing: Boolean) {
                 Triple(parts.getOrElse(2) { "" }, R.string.meaning_category, 3.6f),
             )
             words.forEach { (word, meaning, at) ->
-                Column(
-                    Modifier
-                        .graphicsLayer {
-                            val into = PopEasing.transform(clock.part(at, at + 0.3f))
-                            alpha = clock.part(at, at + 0.15f) * (1f - clock.part(5f, 5.2f))
-                            scaleX = 0.7f + 0.3f * into
-                            scaleY = scaleX
-                        }
-                        .background(colors.primaryContainer, RoundedCornerShape(14.dp))
-                        .padding(horizontal = 11.dp, vertical = 5.dp),
-                ) {
-                    Text(
-                        word,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = colors.onPrimaryContainer,
-                        maxLines = 1,
-                    )
-                    Text(
-                        stringResource(meaning),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colors.onPrimaryContainer,
-                        maxLines = 1,
-                    )
-                }
+                Meaning(
+                    word,
+                    meaning,
+                    Modifier.graphicsLayer {
+                        val into = PopEasing.transform(clock.part(at, at + 0.3f))
+                        alpha = clock.part(at, at + 0.15f) * (1f - clock.part(5f, 5.2f))
+                        scaleX = 0.7f + 0.3f * into
+                        scaleY = scaleX
+                    },
+                )
             }
         }
         // The + in its place, which moves aside for the bar.

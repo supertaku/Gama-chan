@@ -62,6 +62,7 @@ import com.supertaku.gamachan.ui.shortDay
 import com.supertaku.gamachan.ui.softer
 import java.time.LocalDate
 import java.time.YearMonth
+import kotlin.math.abs
 
 /** What can be done from the page of an account. */
 class AccountActions(
@@ -140,7 +141,7 @@ fun AccountPage(account: AccountRow, book: Book, snack: Snack?, actions: Account
                                 Text(stringResource(R.string.installments_none), color = softer())
                             }
                             installments.forEach { row ->
-                                InstallmentRow(row, book, today) { actions.onInstallment(row.entry.transaction.id) }
+                                InstallmentRow(row, book, today, named = false) { actions.onInstallment(row.entry.transaction.id) }
                             }
                             if (!account.hidden) {
                                 TextButton(actions.onCharge, Modifier.heightIn(min = 48.dp).testTag("add_charge")) {
@@ -250,6 +251,21 @@ private fun MonthCard(account: AccountRow, book: Book, today: LocalDate, modifie
                 if (card || month.wentOut == 0L) formatPesos(month.wentOut) else signedPesos(-month.wentOut),
                 "went_out",
                 Modifier.weight(1f),
+            )
+        }
+        // Without it, the two would not explain the balance.
+        if (month.corrected != 0L) {
+            Figure(
+                stringResource(
+                    when {
+                        !card -> R.string.corrected
+                        month.corrected < 0 -> R.string.card_corrected_more
+                        else -> R.string.card_corrected_less
+                    },
+                ),
+                if (card) formatPesos(abs(month.corrected)) else signedPesos(month.corrected),
+                "corrected",
+                Modifier.fillMaxWidth().padding(bottom = 8.dp),
             )
         }
     }

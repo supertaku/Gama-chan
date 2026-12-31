@@ -116,7 +116,7 @@ What Home and Plan hold: [design/home-and-plan.html](design/home-and-plan.html).
 - Actions: spent; salary/sweldo/received; transfer/lipat; paid/bayad; lent/pahiram; borrowed/umutang.
 - Accounts match by the longest name first, so "MariBank Credit" never becomes "MariBank".
 - Several entries: one per line or separated by `;`.
-- Account not mentioned: suggest the one usually used for that item, otherwise require a choice. Never silently use the last one.
+- Account not mentioned: suggest the one usually used for that item, otherwise require a choice. Never silently use the last one. That is for what is typed in the bar: the full form and a new bill open with the last used account picked, in plain sight.
 - Category guess: count words from past confirmed entries; fall back to a small starter list.
 - Words it understood are highlighted while typing. Each can be tapped to make it plain text again.
 - Usual entries: with the bar open and empty, up to 4 buttons for what is logged most often. A tap opens the filled confirm card. They are never shown on Home itself.

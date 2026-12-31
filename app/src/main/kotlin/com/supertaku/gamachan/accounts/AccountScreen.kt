@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
+import com.supertaku.gamachan.data.Spot
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.entry.AccountChoice
 import com.supertaku.gamachan.entry.DeleteButton
@@ -38,6 +39,8 @@ import com.supertaku.gamachan.ui.FormScreen
 import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.TextButton
 import com.supertaku.gamachan.ui.formatPesos
+import com.supertaku.gamachan.ui.spot
+import com.supertaku.gamachan.ui.troubled
 import java.time.LocalDate
 
 internal val KINDS = mapOf(
@@ -84,7 +87,8 @@ fun AccountScreen(
             placeholder = { Text(stringResource(R.string.account_name_hint)) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
-            modifier = Modifier.fillMaxWidth().testTag("account_name"),
+            isError = troubled(Spot.NAME),
+            modifier = Modifier.spot(Spot.NAME).fillMaxWidth().testTag("account_name"),
         )
 
         if (new) {
@@ -110,7 +114,8 @@ fun AccountScreen(
                 },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
-                modifier = Modifier.fillMaxWidth().testTag("account_balance"),
+                isError = troubled(Spot.AMOUNT),
+                modifier = Modifier.spot(Spot.AMOUNT).fillMaxWidth().testTag("account_balance"),
             )
         } else {
             Text(stringResource(R.string.account_kind, stringResource(KINDS.getValue(details.kind))))
@@ -124,7 +129,8 @@ fun AccountScreen(
                 supportingText = { Text(stringResource(R.string.due_day_note)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-                modifier = Modifier.fillMaxWidth().testTag("due_day"),
+                isError = troubled(Spot.DUE_DAY),
+                modifier = Modifier.spot(Spot.DUE_DAY).fillMaxWidth().testTag("due_day"),
             )
         } else {
             ForSpendingSwitch(
@@ -171,7 +177,7 @@ private fun CloseAccount(account: AccountRow, book: Book, onClose: (Long?) -> Un
                 }
                 if (moves) {
                     val what = listOfNotNull(
-                        if (left.money > 0) formatPesos(left.money) else null,
+                        if (left.money > 0) stringResource(R.string.account_close_left, formatPesos(left.money)) else null,
                         if (left.bills.isEmpty()) null else stringResource(R.string.account_close_bills, left.bills.joinToString()),
                         if (left.goals.isEmpty()) {
                             null

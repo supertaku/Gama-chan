@@ -87,6 +87,7 @@ import com.supertaku.gamachan.mascot.MascotSays
 import com.supertaku.gamachan.mascot.MascotSize
 import com.supertaku.gamachan.settings.toSetupDraft
 import com.supertaku.gamachan.ui.Button
+import com.supertaku.gamachan.ui.CloseButton
 import com.supertaku.gamachan.ui.LocalSounds
 import com.supertaku.gamachan.ui.LocalStep
 import com.supertaku.gamachan.ui.Sound
@@ -276,12 +277,15 @@ fun StartScreen(
                     .fillMaxSize()
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
             ) {
+                // Not the first one for someone who set up long ago. It stays as it was while one is added here.
+                val again = remember(step, saved == null) { saved?.done?.isNotEmpty() == true }
                 Head(
                     step,
+                    if (step == SetupStep.ENTRY && again) R.string.start_entry_again else step.title,
                     demo,
                     onLater = { frame.leave { model.close(); leave() } }
                         .takeIf { finished && !(demo && formOpened) },
-                    later = if (opened.fromSettings) R.string.close else R.string.start_later,
+                    fromSettings = opened.fromSettings,
                     onShow = { demo = true },
                     modifier = Modifier.coming(coming, (-24).dp),
                 )
@@ -318,7 +322,7 @@ fun StartScreen(
                             OpenForm(form, saved, model, app, onLock = {})
                         }
                         step == SetupStep.EXTRAS -> Extras(app.preferences, player, onDone = ::goOn)
-                        step == SetupStep.ENTRY -> FirstEntry(saved, model, onTakePhoto, onChoosePicture, ::goOn)
+                        step == SetupStep.ENTRY -> FirstEntry(saved, model, player, onTakePhoto, onChoosePicture, ::goOn)
                         else -> There(step, saved, model, onNext = ::goOn)
                     }
                 }
@@ -343,9 +347,10 @@ private fun Modifier.coming(into: () -> Float, far: Dp) = graphicsLayer {
 @Composable
 private fun Head(
     step: SetupStep,
+    @StringRes title: Int,
     demo: Boolean,
     onLater: (() -> Unit)?,
-    @StringRes later: Int,
+    fromSettings: Boolean,
     onShow: () -> Unit,
     modifier: Modifier,
 ) {
@@ -355,16 +360,18 @@ private fun Head(
     Column(modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, bottom = 8.dp)) {
         Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
             Dots(step, Modifier.padding(start = 4.dp).weight(1f))
-            if (onLater != null) {
+            if (onLater != null && fromSettings) {
+                CloseButton(stringResource(R.string.close), onLater, Modifier.testTag("start_later"))
+            } else if (onLater != null) {
                 TextButton(onLater, Modifier.heightIn(min = 48.dp).testTag("start_later"), sound = Sound.CLOSE) {
-                    Text(stringResource(later), style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.start_later), style = MaterialTheme.typography.titleSmall)
                 }
             }
         }
         // As tall as it is with the button, so that the title stays where it is when the demo makes way.
         Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                stringResource(step.title),
+                stringResource(title),
                 Modifier.weight(1f).semantics { heading() },
                 style = MaterialTheme.typography.headlineMedium,
             )

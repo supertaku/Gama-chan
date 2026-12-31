@@ -59,5 +59,8 @@ fun formatPesos(centavos: Long): String =
 fun formatTypedPesos(centavos: Long): String =
     peso(centavos) + plainAmount(centavos).removeSuffix(".00")
 
+/** A guess, to the nearest whole peso: centavos would say more than is known. */
+fun aboutPesos(centavos: Long): String = formatPesos(Math.floorDiv(centavos + 50, 100L) * 100)
+
 /** The whole pesos in an amount, rounded down, for "a day" and other guides. Less than a peso stays as it is. */
 fun wholePesos(centavos: Long): Long = if (centavos >= 100) centavos - centavos % 100 else centavos

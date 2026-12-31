@@ -17,12 +17,16 @@ import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Change
 import com.supertaku.gamachan.data.MoveTo
+import com.supertaku.gamachan.data.Refused
+import com.supertaku.gamachan.data.Spot
 import com.supertaku.gamachan.data.Store
 import com.supertaku.gamachan.data.Undoable
+import com.supertaku.gamachan.engine.AMOUNT_IS_ZERO
 import com.supertaku.gamachan.engine.Payday
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryType
 import com.supertaku.gamachan.entry.countedAlready
+import com.supertaku.gamachan.entry.newEntry
 import com.supertaku.gamachan.entry.toDraft
 import com.supertaku.gamachan.goals.GoalDue
 import com.supertaku.gamachan.goals.GoalState
@@ -46,13 +50,13 @@ import com.supertaku.gamachan.plan.PayDateDraft
 import com.supertaku.gamachan.plan.PlannedKind
 import com.supertaku.gamachan.plan.cardDraft
 import com.supertaku.gamachan.plan.cardPayment
-import com.supertaku.gamachan.plan.centavos
 import com.supertaku.gamachan.plan.goalShares
 import com.supertaku.gamachan.plan.newPlanned
 import com.supertaku.gamachan.plan.nextCardDue
 import com.supertaku.gamachan.plan.openDues
 import com.supertaku.gamachan.plan.payDraft
 import com.supertaku.gamachan.plan.payingDraft
+import com.supertaku.gamachan.plan.savePay
 import com.supertaku.gamachan.plan.toPlannedDraft
 import com.supertaku.gamachan.plan.typed
 import com.supertaku.gamachan.receipt.ReadPicture
@@ -61,6 +65,7 @@ import com.supertaku.gamachan.settings.saveCushion
 import com.supertaku.gamachan.settings.savePayday
 import com.supertaku.gamachan.setup.SetupDraft
 import com.supertaku.gamachan.setup.SetupStep
+import com.supertaku.gamachan.ui.Problem
 import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.savedSound
 import java.time.LocalDate
@@ -115,6 +120,17 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     var message by mutableStateOf<String?>(null)
         private set
 
+    /** The field that refusal is about, where it is about one. */
+    var problem by mutableStateOf<Problem?>(null)
+        private set
+    private var refusals = 0
+
+    private fun refused(why: Throwable) {
+        message = why.message.orEmpty()
+        val spot = (why as? Refused)?.spot ?: Spot.AMOUNT.takeIf { why.message == AMOUNT_IS_ZERO }
+        problem = spot?.let { Problem(it, ++refusals) }
+    }
+
     /** What is typed in the log bar. It stays until it is saved or thrown away. */
     var typed by mutableStateOf(saved[TYPED] ?: Typed())
         private set
@@ -151,7 +167,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         when (form) {
             null -> Unit
             is Form.Settings, is Form.Statistics, is Form.Ahead, is Form.View, is Form.Categories, is Form.Record,
-            is Form.AccountPage,
+            is Form.AccountPage, is Form.Sounds,
             -> leave()
             else -> return false
         }
@@ -216,7 +232,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         val book = book.value ?: return
         val receipt = read.receipt
         if (receipt == null) {
-            show(Form.Entry(EntryDraft(date = today.toEpochDay()), photoFailed = true))
+            show(Form.Entry(book.newEntry(today), photoFailed = true))
             return
         }
         val card = receiptCard(receipt, book.accounts, book.entries, today)
@@ -330,12 +346,12 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     }
 
     /** The form for a new planned item, or for changing the one with this id. */
-    fun openPlanned(id: Long? = null) {
+    fun openPlanned(id: Long? = null, due: LocalDate? = null) {
         val book = book.value ?: return
         val today = LocalDate.now()
         val item = book.plans.planned.find { it.id == id }
         val draft = if (item == null) {
-            newPlanned(book.accounts, today)
+            book.newPlanned(due ?: today)
         } else {
             val next = book.openDues(today.plusDays(FAR_DAYS)).find { it.item.id == item.id }
             item.toPlannedDraft(next?.date)
@@ -396,6 +412,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             saved[FORM] = next
             // Why the last save was refused may no longer be true.
             message = null
+            problem = null
         }
     }
 
@@ -435,15 +452,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                 }
             }
             // Null here too: that payday was confirmed already.
-            is Form.Sweldo -> write({ change: Change? -> if (change != null) offerUndo(listOf(change)) }) { store ->
-                val draft = open.draft
-                store.confirmPayday(
-                    LocalDate.ofEpochDay(open.scheduled),
-                    LocalDate.ofEpochDay(draft.date),
-                    draft.toEvent(store.accounts()),
-                    draft.note,
-                    goals = open.goals.centavos(),
-                )
+            is Form.Sweldo -> write({ changes: List<Change> -> if (changes.isNotEmpty()) offerUndo(changes) }) { store ->
+                store.together { savePay(store, open) }
             }
             is Form.Planned -> write { it.savePlanned(open.draft.toRow()) }
             is Form.PayDate -> write {
@@ -462,7 +472,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                 if (open.name != open.start) it.rename(open.own, open.name)
             }
             is Form.Record, is Form.View, is Form.Statistics, is Form.Ahead, is Form.Settings, is Form.Categories,
-            is Form.AccountPage, null,
+            is Form.AccountPage, is Form.Sounds, null,
             -> {}
         }
     }
@@ -657,6 +667,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         form = next
         saved[FORM] = next
         message = null
+        problem = null
         // An entry may be changed in a form, and Undo must only ever act on it as it was saved.
         if (next != null && next !is Form.AccountPage) snack = null
     }
@@ -678,6 +689,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         if (busy) return
         busy = true
         message = null
+        problem = null
         snack = null
         forgetAnswer()
         viewModelScope.launch {
@@ -703,7 +715,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                     if (heard != null) this@AppViewModel.done = Done(heard, ++saves)
                     show(next(result))
                 }
-                .onFailure { message = it.message.orEmpty() }
+                .onFailure(::refused)
         }
     }
 }

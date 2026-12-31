@@ -26,6 +26,7 @@ import com.supertaku.gamachan.ui.CategoryTile
 import com.supertaku.gamachan.ui.GrowBar
 import com.supertaku.gamachan.ui.LiveIcons
 import com.supertaku.gamachan.ui.Movement
+import com.supertaku.gamachan.ui.PersonTile
 import com.supertaku.gamachan.ui.Sheet
 import com.supertaku.gamachan.ui.SheetAmount
 import com.supertaku.gamachan.ui.SheetHead
@@ -105,7 +106,7 @@ fun PersonSheet(
             person.name,
             personNote(row, today),
             noteColor = if (overdue) MaterialTheme.colorScheme.error else softer(),
-        ) { CategoryTile(look) }
+        ) { PersonTile(person) }
         SheetAmount(
             formatPesos(row.left),
             if (open) {

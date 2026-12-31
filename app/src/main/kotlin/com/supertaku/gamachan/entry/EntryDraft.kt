@@ -3,9 +3,14 @@ package com.supertaku.gamachan.entry
 import androidx.annotation.StringRes
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.AccountRow
+import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Change
 import com.supertaku.gamachan.data.Entry
+import com.supertaku.gamachan.data.Spot
 import com.supertaku.gamachan.data.Store
+import com.supertaku.gamachan.data.demand
+import com.supertaku.gamachan.data.demandNotNull
+import com.supertaku.gamachan.engine.AMOUNT_IS_ZERO
 import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
@@ -245,35 +250,39 @@ data class EntryDraft(
      * [ledger], to split what was paid. A new person has to be saved first: see [eventIn].
      */
     fun toEvent(accounts: List<AccountRow>, ledger: Ledger? = null): Event {
-        require(type != EntryType.LOAN) { "Choose what happened with this loan." }
-        val cents = requireNotNull(parseCentavos(amount)) {
+        demand(type != EntryType.LOAN, Spot.LOAN) { "Choose what happened with this loan." }
+        val cents = demandNotNull(parseCentavos(amount), Spot.AMOUNT) {
             if (installment || type == EntryType.RUNNING) "Type the price like 1,250.50." else "Type the amount like 1,250.50."
         }
 
-        fun find(id: Long?, missing: String): Account = when (id) {
+        // It is the first field, so it is asked for first. The engine refuses it for the others.
+        val first = type == EntryType.EXPENSE && !installment || type == EntryType.INCOME || type == EntryType.TRANSFER
+        demand(cents > 0 || !first, Spot.AMOUNT) { AMOUNT_IS_ZERO }
+
+        fun find(id: Long?, missing: String, spot: Spot = Spot.CATEGORY): Account = when (id) {
             SystemAccounts.FEES.id -> SystemAccounts.FEES
             SystemAccounts.INTEREST.id -> SystemAccounts.INTEREST
             else -> {
-                val row = requireNotNull(accounts.find { it.id == id }) { missing }
+                val row = demandNotNull(accounts.find { it.id == id }, spot) { missing }
                 Account(row.id, row.kind)
             }
         }
-        fun account() = find(accountId, "Choose an account.")
+        fun account() = find(accountId, "Choose an account.", Spot.ACCOUNT)
         fun category() = find(categoryId, "Choose a category.")
         fun count(): Int {
-            requireNotNull(monthCount()) { "Type how many payments, from 1 to $MOST_MONTHS." }
-            return requireNotNull(paymentsLeft()) { "The payments already made must be fewer than all of them." }
+            demandNotNull(monthCount(), Spot.PAYMENTS) { "Type how many payments, from 1 to $MOST_MONTHS." }
+            return demandNotNull(paymentsLeft(), Spot.PAID) { "The payments already made must be fewer than all of them." }
         }
         fun totalOwed(): Long {
-            requireNotNull(parseCentavos(monthly)) { "Type what is paid each month like 1,250.50." }
-            require(monthly.isNotBlank() || cents > 0) { "Type what is paid each month." }
-            return requireNotNull(total()) { "What is paid each month must be more than zero." }
+            demandNotNull(parseCentavos(monthly), Spot.MONTHLY) { "Type what is paid each month like 1,250.50." }
+            demand(monthly.isNotBlank() || cents > 0, Spot.MONTHLY) { "Type what is paid each month." }
+            return demandNotNull(total(), Spot.MONTHLY) { "What is paid each month must be more than zero." }
         }
         fun ended() = endedOn?.let(LocalDate::ofEpochDay)?.also {
             require(it.toEpochDay() >= date) { "It cannot end before its date." }
         }
         fun person(): Account {
-            val row = requireNotNull(personRow(accounts)) {
+            val row = demandNotNull(personRow(accounts), Spot.PERSON) {
                 when (type) {
                     EntryType.REPAY -> "Choose who you are paying back. If they are not listed, record the loan first."
                     EntryType.COLLECT, EntryType.GIVE_UP ->
@@ -290,11 +299,11 @@ data class EntryDraft(
                 if (!from.kind.isCard) {
                     Event.Expense(from, category(), cents)
                 } else if (!installment) {
-                    require(!paymentsMissing(accounts)) { "Choose how many payments." }
+                    demand(!paymentsMissing(accounts), Spot.PAYMENTS) { "Choose how many payments." }
                     Event.CardPurchase(from, category(), cents)
                 } else {
                     val first = checkNotNull(firstPayment())
-                    require(first >= YearMonth.from(LocalDate.ofEpochDay(date))) {
+                    demand(first >= YearMonth.from(LocalDate.ofEpochDay(date)), Spot.FIRST_PAYMENT) {
                         "The first payment cannot be before the month of the purchase."
                     }
                     val count = count()
@@ -304,11 +313,11 @@ data class EntryDraft(
             EntryType.INCOME -> Event.Income(account(), category(), cents)
             EntryType.TRANSFER -> {
                 val from = account()
-                val to = find(toId, "Choose where it goes.")
+                val to = find(toId, "Choose where it goes.", Spot.TO)
                 if (to.kind.isCard) {
                     Event.CardPayment(from, to, cents)
                 } else {
-                    val feeCents = requireNotNull(parseCentavos(fee)) { "Type the fee like 15.00." }
+                    val feeCents = demandNotNull(parseCentavos(fee), Spot.FEE) { "Type the fee like 15.00." }
                     Event.Transfer(from, to, cents, feeCents, find(feeCategoryId, "Choose a category."))
                 }
             }
@@ -322,7 +331,7 @@ data class EntryDraft(
                     category(),
                     totalOwed(),
                     count,
-                    requireNotNull(firstPayment()) { "Choose the month of the next payment." },
+                    demandNotNull(firstPayment(), Spot.FIRST_PAYMENT) { "Choose the month of the next payment." },
                     ended(),
                     paidCount() ?: 0,
                 )
@@ -330,7 +339,7 @@ data class EntryDraft(
             // Turned away above.
             EntryType.LOAN -> error("A loan with nothing chosen")
             EntryType.BORROW -> Event.Borrow(account(), person(), cents)
-            EntryType.REPAY -> repayment(account(), person(), cents, ledger, ::find)
+            EntryType.REPAY -> repayment(account(), person(), cents, ledger) { id, missing -> find(id, missing) }
             EntryType.LEND -> Event.Lend(account(), person(), cents)
             EntryType.COLLECT -> Event.Collect(account(), person(), cents)
             EntryType.GIVE_UP -> Event.GiveUpLoan(person(), category(), cents)
@@ -347,8 +356,8 @@ data class EntryDraft(
         ledger: Ledger?,
         find: (Long?, String) -> Account,
     ): Event.Repay {
-        val extra = requireNotNull(parseCentavos(interest)) { "Type the interest like 15.00." }
-        require(extra <= paid) { "The interest cannot be more than what was paid." }
+        val extra = demandNotNull(parseCentavos(interest), Spot.INTEREST) { "Type the interest like 15.00." }
+        demand(extra <= paid, Spot.INTEREST) { "The interest cannot be more than what was paid." }
         val category = find(interestCategoryId, "Choose a category.")
         if (extra == paid) return Event.Repay(from, lender, 0, extra, category)
         val split = checkNotNull(ledger) { "A repayment is split against the loan" }
@@ -473,4 +482,21 @@ fun Entry.toDraft(): EntryDraft? {
         }
         is Event.BalanceCorrection -> null
     }
+}
+
+/** The account or card the last expense was paid from, if it is still offered, or the only one there is. */
+fun Book.lastUsed(choices: List<AccountRow>): Long? {
+    val ids = choices.map { it.id }.toSet()
+    val last = done.filter { it.toDraft()?.takeIf { draft -> draft.type == EntryType.EXPENSE }?.accountId in ids }
+        .maxWithOrNull(compareBy({ it.transaction.date }, { it.transaction.id }))
+    return last?.toDraft()?.accountId ?: choices.singleOrNull()?.id
+}
+
+/**
+ * The full form as it opens. The account used last is picked there, in plain sight, unlike when a line is typed: that
+ * one is only ever suggested by what was bought.
+ */
+fun Book?.newEntry(today: LocalDate): EntryDraft {
+    val draft = EntryDraft(date = today.toEpochDay())
+    return if (this == null) draft else draft.copy(accountId = lastUsed(draft.accountChoices(accounts)))
 }

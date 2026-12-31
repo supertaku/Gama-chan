@@ -47,7 +47,7 @@ import com.supertaku.gamachan.goals.GoalDue
 import com.supertaku.gamachan.history.EntryRow
 import com.supertaku.gamachan.history.accountNames
 import com.supertaku.gamachan.history.describe
-import com.supertaku.gamachan.history.signedPesos
+import com.supertaku.gamachan.history.signed
 import com.supertaku.gamachan.mascot.DayMascot
 import com.supertaku.gamachan.mascot.isQuiet
 import com.supertaku.gamachan.plan.BillOffers
@@ -230,7 +230,7 @@ private fun Contents(
     FloatingCard(Modifier.rise(2)) {
         val resources = LocalResources.current
         val names = remember(book, resources) { accountNames(resources, book.accounts, book.settings.names) }
-        CardHeading(stringResource(R.string.today), home.total?.let(::signedPesos), "today_total")
+        CardHeading(stringResource(R.string.today), home.total?.signed(), "today_total")
         if (home.entries.isEmpty()) {
             val none = if (book.done.isEmpty()) R.string.today_first else R.string.today_empty
             Text(stringResource(none), Modifier.padding(bottom = 8.dp).testTag("today_empty"))

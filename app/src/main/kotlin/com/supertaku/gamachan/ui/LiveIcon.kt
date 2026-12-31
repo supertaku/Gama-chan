@@ -266,6 +266,11 @@ object LiveIcons {
         }
     }
 
+    /** The two strokes turn a quarter. */
+    val Cross = path("M6.500 6.500l11 11M17.500 6.500l-11 11").let { cross ->
+        LiveIcon { progress, tint -> rotate(90f * swing(progress), pivot = Offset(12f, 12f)) { line(cross, tint) } }
+    }
+
     /** Points down. Its place says which way it is turned. */
     val Chevron = path("M6 9l6 6 6-6").let { chevron -> LiveIcon { _, tint -> line(chevron, tint) } }
 }

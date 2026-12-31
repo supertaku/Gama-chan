@@ -2,12 +2,18 @@ package com.supertaku.gamachan.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -84,12 +90,29 @@ fun FloatingCard(
     }
 }
 
-/** What a card is about and, unless [total] is null, what it adds up to. */
+/** The small + beside a heading, which adds to the list under it. [name] says to a screen reader what it adds. */
+class HeadingAdd(val name: String, val tag: String, val onClick: () -> Unit)
+
+/** What a card is about and, unless [total] is null, what it adds up to. With [add], a + stands at the end. */
 @Composable
-fun CardHeading(title: String, total: String? = null, totalTag: String = "") {
+fun CardHeading(title: String, total: String? = null, totalTag: String = "", add: HeadingAdd? = null) {
+    if (add == null) return HeadingWords(title, total, totalTag, Modifier.fillMaxWidth())
+    Row(Modifier.fillMaxWidth()) {
+        HeadingWords(title, total, totalTag, Modifier.weight(1f))
+        // The heading keeps its height: the button reaches out above and below it.
+        Box(
+            Modifier.padding(start = 4.dp).offset(x = 8.dp).width(48.dp).height(26.dp).wrapContentHeight(unbounded = true),
+        ) {
+            RoundIcon(LiveIcons.Plus, add.name, Sound.OPEN, add.onClick, Modifier.testTag(add.tag), filled = true)
+        }
+    }
+}
+
+@Composable
+private fun HeadingWords(title: String, total: String?, totalTag: String, modifier: Modifier) {
     // Side by side, or one under the other when the letters are large.
     FlowRow(
-        Modifier.fillMaxWidth().padding(bottom = 6.dp),
+        modifier.padding(bottom = 6.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(

@@ -1,5 +1,8 @@
 package com.supertaku.gamachan.entry
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
@@ -117,7 +120,9 @@ class EntryFlowTest {
         test.click("save")
 
         compose.waitUntil(10_000) { countOf("The amount must be more than zero") == 1 }
-        test.field("amount").assertTextContains("0")
+        // The field it is about is marked, until it is typed in again.
+        val marked = SemanticsMatcher.keyIsDefined(SemanticsProperties.Error)
+        test.field("amount").assertTextContains("0").assert(marked)
         test.field("account_${test.id("Cash")}").assertIsSelected()
         assertEquals(emptyList<Any>(), added())
     }
