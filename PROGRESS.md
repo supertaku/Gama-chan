@@ -51,7 +51,7 @@ Covered by tests but not tried by hand yet: Undo of an edit or of several entrie
 
 ## Next
 
-0. **Version 0.3.0** has round 8 and is on the branch `round-8`, not pushed. It is built, all tests pass (164 money engine, 630 app) and its flows were tried on the emulator. All 20 improvements in [notes/round-8-improvements.md](notes/round-8-improvements.md) are built too, and the owner looks at them next. Push and make the APK only when the owner says it is final.
+0. **Version 0.3.0** has round 8 and all 20 improvements in [notes/round-8-improvements.md](notes/round-8-improvements.md). The owner called it final on 31 December 2026. All tests pass (164 money engine, 630 app), and it was tried on the emulator, also as an update over 0.2.0. Not tried by hand: a receipt photo, a backup file and restoring it, a reminder arriving, the sounds, and a screen reader.
 0. **Version 0.2.0** has round 7 of [DECISIONS.md](DECISIONS.md): the guide, Gama-chan in English, light and dark by shaking, sounds, bank logos, payday coins. It also moves on to a new day by itself when it was left open. All 725 tests passed, and it was tried on the emulator as an update over 0.1.1. Its sounds have not been listened to there. 0.1.1 only fixed a crash of 0.1.0.
 1. **Task 16** on the owner's phone.
 2. **New versions of the APK.** Raise `versionCode` and `versionName`, build `assembleRelease`, try it over the old one, then make a GitHub release and point the About link of the repository at the new file. The signing key is in a private folder of the owner, outside the project; `keystore.properties` in the project folder names it and is never committed. The lint check of a release was skipped, because the lint tool is not downloaded.
