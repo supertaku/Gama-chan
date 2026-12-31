@@ -58,7 +58,7 @@ class MoneyShownTest {
             mapOf(
                 "budgets/Budgets.kt" to 1,
                 "entry/EntryDraft.kt" to 6,
-                "GamachanApp.kt" to 1,
+                "OpenForm.kt" to 1,
                 "goals/GoalForms.kt" to 2,
                 "goals/Goals.kt" to 3,
                 "loans/Loans.kt" to 1,
@@ -80,7 +80,7 @@ class MoneyShownTest {
     fun noScreenWritesMoneyByItself() {
         // The readers of typed text and of receipts take the sign off; they write nothing.
         assertEquals(
-            setOf("log/LineReader.kt", "receipt/Understand.kt", "setup/SetupDraft.kt", "ui/Money.kt"),
+            setOf("log/LineWords.kt", "receipt/Understand.kt", "setup/SetupDraft.kt", "ui/Money.kt"),
             files("""₱|\\u20B1"""),
         )
         assertEquals(setOf("ui/Money.kt"), files("""NumberFormat|DecimalFormat|%,d|%\.2f|/ 100\b"""))

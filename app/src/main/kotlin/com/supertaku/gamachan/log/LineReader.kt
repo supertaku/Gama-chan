@@ -7,7 +7,6 @@ import com.supertaku.gamachan.data.person
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.setup.parseCentavos
 import java.io.Serializable
-import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.TemporalAdjusters
@@ -130,97 +129,6 @@ private class Word(val raw: String, val span: Span, /** The owner made it plain 
 
 private fun mark(words: List<Word>, place: IntRange, meaning: Meaning, category: AccountRow? = null) =
     Mark(Span(words[place.first].span.start, words[place.last].span.end), meaning, category)
-
-private val LEND_WORDS = setOf(
-    "lent", "lend", "pahiram", "nagpahiram", "pinahiram", "pinahiraman", "pautang", "nagpautang", "pinautang",
-    "pinautangan",
-)
-private val BORROW_WORDS =
-    setOf("borrow", "borrowed", "umutang", "nangutang", "inutang", "humiram", "hiniram", "nanghiram")
-
-// Either side says these. "utang" is also what a card debt is called, so paying one by name is a card payment.
-private const val UTANG = "utang"
-private val EITHER_WORDS = setOf(UTANG, "hiram")
-private val REPAY_WORDS = setOf("repaid", "repay")
-private val COLLECT_WORDS = setOf("collected", "nakolekta", "kinolekta", "siningil")
-private val LOAN_WORDS = LEND_WORDS + BORROW_WORDS + EITHER_WORDS
-
-// With "ako", these say that it was done to the speaker.
-private val DONE_TO_ME = setOf("pinahiram", "pinahiraman", "pinautang", "pinautangan", "inutang", "hiniram")
-private val ME_WORDS = setOf("me", "akin", "sakin", "saakin")
-
-// May stand before the loan word without saying who did it.
-private val BEFORE_ACTION = setOf("i", "ako", "ko", "nag", "na", "ng", "sa", "ang", "po", "just", "also", "nga", "pa")
-
-private val NOT_NAMES = BEFORE_ACTION + ME_WORDS + LOAN_WORDS + setOf(
-    "a", "an", "the", "my", "some", "of", "for", "at", "on", "and", "to", "from", "with", "kay", "si", "ni", "mo",
-    "him", "her", "them", "his", "their", "kanya", "kanila", "siya", "sila", "money", "pera", "cash", "back",
-    "again", "ulit", "lang", "yung", "p", "php", "peso", "pesos",
-)
-
-// A name goes on after these.
-private val TITLES = setOf(
-    "ate", "kuya", "tita", "tito", "lola", "lolo", "nanay", "tatay", "mama", "papa", "ninong", "ninang", "sir",
-    "maam", "mang", "aling",
-)
-
-// The word before a new name, the surest first.
-private val NAME_MARKERS = listOf(setOf("kay"), setOf("si", "ni"), setOf("to", "from"))
-
-// Left over at an end of a loan's note once the person and the loan word are out.
-private val LOAN_EDGES = setOf("i", "ako", "ko", "nag", "may", "kay", "si", "ni", "to", "from", "kanya", "me", "sakin")
-
-private const val NAME_LIMIT = 40
-private val TRANSFER_WORDS =
-    setOf("transfer", "transferred", "lipat", "nilipat", "ilipat", "naglipat", "maglipat", "nagtransfer")
-// Not "withdrawal": a "withdrawal fee" is money spent.
-private val WITHDRAW_WORDS = setOf("withdraw", "withdrew", "withdrawn", "nagwithdraw", "magwithdraw", "winithdraw")
-private val REFUND_WORDS = setOf("refund", "refunded", "narefund", "nirefund", "irefund")
-private val RECEIVED_WORDS = setOf("received", "receive", "natanggap", "nareceive")
-private val PAID_WORDS = setOf("paid", "bayad", "nagbayad", "binayad", "binayaran", "bayaran")
-
-// These mean something only beside a card: elsewhere "down payment" or "overtime pay" is just the item.
-// A down payment is money spent even beside a card.
-private val PAY_WORDS = setOf("pay", "payment")
-private val FEE_WORDS = setOf("fee", "charge")
-private val SPENT_WORDS = setOf("spent", "spend", "gastos", "gumastos", "nagastos", "ginastos")
-private val SALARY_WORDS = setOf("salary", "sweldo", "suweldo", "sahod")
-
-// After a + or -, these say what the money is, as a category does.
-private val EXPENSE_NAMES = setOf("expense", "expenses", "gastos", "gastusin")
-private val INCOME_NAMES = setOf("income", "kita")
-
-private val FROM_WORDS = setOf("from", "galing", "mula")
-private val TO_WORDS = setOf("to", "into", "sa", "papunta", "papuntang")
-
-// Removed only when they sit right before an account.
-private val ACCOUNT_WORDS = FROM_WORDS + TO_WORDS +
-    setOf("using", "via", "gamit", "with", "on", "thru", "through", "ng", "my", "the", "yung", "ang")
-
-private val DATE_WORDS = setOf("on", "last", "noong", "nung", "nong")
-private val NOTE_EDGES = setOf("on", "for", "sa", "ng", "of", "at", "na")
-
-private val WEEKDAYS = mapOf(
-    "monday" to DayOfWeek.MONDAY, "lunes" to DayOfWeek.MONDAY,
-    "tuesday" to DayOfWeek.TUESDAY, "martes" to DayOfWeek.TUESDAY,
-    "wednesday" to DayOfWeek.WEDNESDAY, "miyerkules" to DayOfWeek.WEDNESDAY,
-    "thursday" to DayOfWeek.THURSDAY, "huwebes" to DayOfWeek.THURSDAY,
-    "friday" to DayOfWeek.FRIDAY, "biyernes" to DayOfWeek.FRIDAY,
-    "saturday" to DayOfWeek.SATURDAY, "sabado" to DayOfWeek.SATURDAY,
-    "sunday" to DayOfWeek.SUNDAY, "linggo" to DayOfWeek.SUNDAY,
-)
-
-private val MONTHS: Map<String, Int> = listOf(
-    "january", "february", "march", "april", "may", "june",
-    "july", "august", "september", "october", "november", "december",
-).flatMapIndexed { index, name -> listOf(name to index + 1, name.take(3) to index + 1) }.toMap() +
-    ("sept" to 9)
-
-private val DAY_OF_MONTH = Regex("""(\d{1,2})(?:st|nd|rd|th)?[.,!?)]*""")
-
-private val AMOUNT = Regex("""(?:php|p|₱)?(\d[\d,]*(?:\.\d*)?|\.\d+)(k)?(?:php)?""", RegexOption.IGNORE_CASE)
-private val CURRENCY = setOf("p", "php", "₱")
-private val PESOS = setOf("peso", "pesos", "php")
 
 /** [start] is where [text] begins in what was typed, which the marks and [plain] count from. */
 fun readLine(
