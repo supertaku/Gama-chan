@@ -1,6 +1,6 @@
 # Gama-chan version 1 spec
 
-Private Android budget tracker. Kotlin, Jetpack Compose, Room, Android 10+ (API 29). No internet permission, no accounts, no AI models except a receipt text reader that works only on the phone. Agreed choices are in [DECISIONS.md](DECISIONS.md).
+Private Android budget tracker. Kotlin, Jetpack Compose, Room, Android 10+ (API 29). No internet permission, no accounts, no AI models except a receipt text reader that works only on the phone. Agreed choices are in [DECISIONS.md](DECISIONS.md). Its round 8 has the details of what changed for 0.3.0.
 
 ## 1. Money engine
 
@@ -8,7 +8,7 @@ A plain Kotlin module with no Android code, fully unit tested.
 
 - Money is a `Long` in centavos. Never use decimals.
 - Every transaction has two or more **postings** that add up to zero. A posting moves an amount on one ledger account.
-- Ledger account kinds: cash, bank, e-wallet, credit card, person owes me, I owe person, income category, expense category, correction, opening balance.
+- Ledger account kinds: cash, bank, e-wallet, credit card, pay later, person owes me, I owe person, income category, expense category, correction, opening balance.
 - **Net worth** = everything owned minus everything owed.
 - **Invariant, tested after every operation:** change in net worth = income - expenses +/- corrections + opening balances.
 - Editing or deleting a transaction replaces or removes all of its postings together.
@@ -19,11 +19,11 @@ A plain Kotlin module with no Android code, fully unit tested.
 | Expense from cash, bank or e-wallet | Account down, category up |
 | Transfer | One account down, the other up; spending 0 |
 | Transfer or cash-in fee | Separate expense |
-| Card purchase | Card debt up, category up, on purchase date |
+| Card or pay later purchase | Card debt up, category up, on purchase date |
 | Card payment | Bank down, card debt down; spending 0 |
 | Card interest or fee | Card debt up, expense up |
 | Installment purchase | Full debt and full expense today; the budget view spreads it monthly |
-| Installment already running at setup | Card debt up by what is left, as an opening balance; not new spending. The months left count in the budget view. It is never also part of the card's own opening balance |
+| Installment already running at setup | Card or pay later debt up by what is left, as an opening balance; not new spending. The payments left count in the budget view. It is never also part of the account's own opening balance |
 | Installment ended early (cancelled or paid off) | The owner marks the date; never guessed. No postings. All remaining shares are due on that date and count in that month's budget view. A refund is its own entry |
 | Refund | Reduces the original category; returns to the account or lowers card debt |
 | Borrow | Cash up, "I owe" up; not income |
@@ -40,7 +40,7 @@ A plain Kotlin module with no Android code, fully unit tested.
 
 ## 2. Payday and safe to spend
 
-**Payday:** 15th and last working day of the month by default; monthly, weekly and irregular also supported. In a month without that date, use its last day. Saturday or Sunday moves to the Friday before; holidays are not known. The user can edit any single payday. A payday counts only once the user confirms the money arrived. If it is due or late and not confirmed, the money must last until the payday after it.
+**Payday:** any days of the month from 1 to 31, or the last working day; weekly and no fixed days also supported. 15th and last working day to start with. In a month without that date, use its last day. Saturday or Sunday moves to the Friday before; holidays are not known. The user can edit any single payday. A payday counts only once the user confirms the money arrived. If it is due or late and not confirmed, the money must last until the payday after it.
 
 **Safe to spend** =
 
@@ -48,7 +48,7 @@ A plain Kotlin module with no Android code, fully unit tested.
 - minus bills, family support and debt repayments that are overdue or due before next payday
 - minus card debt from normal purchases, in full, right away
 - minus installment shares overdue or due before next payday
-- minus money set aside in goals, plus any goal amount planned before next payday
+- minus money set aside in goals, plus any goal amount whose payday has been confirmed and is not yet set aside or skipped
 - minus a cushion (default P500)
 
 Not counted: income not yet received, and money people owe me. Count each commitment once; a bill already charged to a card is only card debt, and planned repayments never take off more than is still owed, plus any planned interest.
@@ -66,7 +66,7 @@ Per day = safe to spend / days from today up to the day before payday. If negati
 | Tab | Content, top to bottom |
 |---|---|
 | Home | Date and settings gear, frog and one line, safe to spend with per-day amount, "lasts until", next 3 dues, today's entries |
-| Accounts | Net worth, then cash, bank, e-wallet, cards. Cards show amount due first, not credit left |
+| Accounts | Net worth, then cash, bank, e-wallet, cards, pay later. Cards show amount due first, not credit left. A tap opens the account's own page |
 | Plan | Four sections, one shown at a time: Budgets, Upcoming, Goals, Loans |
 | History | Search, filters, entries by day or as a month calendar; Statistics opens from here |
 
@@ -77,15 +77,32 @@ What Home and Plan hold: [design/home-and-plan.html](design/home-and-plan.html).
 - Tap safe to spend to see how it was worked out: money for spending, then each amount taken off, then the result. Lines that are zero are hidden. The lines always add up to the number.
 - Short: "P2,000 short until Jan 15", with no per-day amount and no "lasts until".
 - First 14 days: "Learning your usual pace: day 5 of 14" in place of "lasts until".
-- The gear opens Settings: payday, cushion, jokes, lock and backup.
+- The gear opens Settings: payday, cushion, categories, sounds, jokes, shaking, setting up again, lock and backup.
+- Starting balances are never listed in Today or History, only as the last line on the account's or person's own page.
 
-**Budgets** show what is left first, and say "over" in words as well as in brick.
+**Budgets** are each for a month or for a payday period, which runs from one payday to the day before the next, by date. A card for each period, with its own total. Nothing carries over. They show what is left first, and say "over" in words as well as in brick.
 
-**Upcoming** is split into Before payday, Payday and After payday (up to the day before the payday after). Before payday and After payday each show a total. A card payment is marked "already held back" and left out of the total, because safe to spend has already taken it off. A card with a due day shows its next payment by itself; one the owner added by hand for that card takes its place, so it never shows twice.
+**Upcoming** has a month calendar on top: bills, card and pay later payments, repayments and goals as dots, and the closest payday in gold. A tapped day lists what is due then. Under it Before payday, Payday, After payday (up to the day before the payday after) and Later. A total is always the sum of all that is listed under it, cards included; After payday says how much of it is already set aside. A card or pay later account with a due day shows its payment by itself, once.
+
+**Bills** repeat once, every payday, every month or every year. A saved weekly one keeps working. A bill can have a number of payments and stops after the last.
+
+**Goals** have an amount for each payday, worked out from what is needed and by when, both optional. What was missed is spread over the paydays to come.
+
+**Sheets.** A tapped bill, goal, person or installment opens a sheet from below: the amount, its progress, the latest movements, one main button and two icons with a word under each. The amount, account and day can be tapped to change, for this one time. Edit always changes the thing itself, never the payment.
+
+**Confirming pay** is one sheet: the amount, account and day, each open goal with its amount filled in, and what is safe to spend after it.
+
+**Installments** are listed under Loans. Anything bought with a card or pay later asks "How many payments?", with 1 picked on a card and none on pay later. More than 1 asks what is paid each month and shows the total and the fees.
+
+**An account's page** has its card, what came in and went out this month, Transfer or Pay, Fix balance, Edit, and its entries. One without entries can be deleted, one with entries closed.
+
+**Categories** can be hidden or deleted. When one that is used is deleted, the owner chooses where its records go: Random or another category.
+
+**Widget.** A tap opens only a typing bar over the home screen. It saves without unlocking and shows no balance, budget, bill or older entry.
 
 **Balance ahead.** Opens from Upcoming: a line of the money for spending from today to the day before the payday after next, from planned items and usual daily spending, with its lowest day marked. Always called a guess. Hidden until there are 14 days of records. Pay is guessed to be like the last confirmed one, and left out when that is not known. The cushion stays in the line. Both are said on the screen.
 
-- First run asks only for account balances and payday. Everything else is offered later.
+- First run is six steps on the owner's own data: accounts, payday, bills, budget, first entry, extras. Each has a short demo first. Only one account is required. It opens from Settings again at any time.
 - No screen shows more than one mascot message.
 - A plus or minus sign always accompanies colour for money in and out.
 
@@ -95,6 +112,7 @@ What Home and Plan hold: [design/home-and-plan.html](design/home-and-plan.html).
 
 - Amounts: `250`, `1,250.50`, `P250`, `30k`, `1.5k`. "80 coffee" and "coffee 80" both work. "7-eleven 85" is 85.
 - Dates: today, yesterday, kahapon, kanina, weekday names, "Sep 5".
+- Signs: `+` is money in and `−` money out, whatever the order of the words. No sign is spending. `+` with a spending category is money back.
 - Actions: spent; salary/sweldo/received; transfer/lipat; paid/bayad; lent/pahiram; borrowed/umutang.
 - Accounts match by the longest name first, so "MariBank Credit" never becomes "MariBank".
 - Several entries: one per line or separated by `;`.
@@ -105,8 +123,6 @@ What Home and Plan hold: [design/home-and-plan.html](design/home-and-plan.html).
 - After saving: "Saved. Undo" for a few seconds. Deleting still asks first.
 
 **Receipt reader.** Take a photo; the text is read on the phone and fills in the entry form. Always confirmed before saving. The photo is not kept. Two possible totals or an unclear date are asked, never guessed.
-
-**Split your pay.** After confirming pay: bills, family, savings, spending. Remembers the last split. The savings can be set aside for a goal.
 
 **Weekly coin count.** Type the cash you hold. A difference becomes a visible correction. Offered quietly at most once a week.
 
@@ -135,7 +151,7 @@ Original art: round dark green cloth pouch, ringed eyes, silver clasp mouth, sma
 | Payday | "Sweldo Day! Hatiin na natin?" |
 | Loan repaid or refund | "Kaeru! Bumalik ang P1,000." |
 | Back after a gap | "Welcome back! I-type lang ang balances, tuloy tayo." |
-| Entry logged | "Noted. P180 na lang sa Food budget." (the month's budget) |
+| Entry logged | "Noted. P180 na lang sa Food budget." (the budget of its period) |
 
 "Aray ko poo!" is said only for that one moment, always with the amount and what is left per day. Never when he is poked, for Family, Health, Bills or debt, or in quiet mode. Jokes can be muted.
 
@@ -156,12 +172,13 @@ Simple, rounded and calm, with motion that explains what changed. The drawing in
 - **Shape.** Content sits on floating cards with corners of 26dp. Safe to spend is Gama-chan's pouch, with a silver frame and two clasp balls. A tap parts the balls and opens the sum.
 - **Letters.** Figtree, with digits of equal width. It has no peso sign, so the phone's own font draws that one. Text at least 12sp, touch targets at least 48dp. Money is written with the peso sign, as "₱1,250", and "−₱80" going out. Centavos show only when there are any.
 - **Category colours,** on a pale tile of the same colour: Food #E08A2E, Transport #3B82C4, Bills #7C62C9, Home #8E7454, Family #D8607F, Health #2AA198, Shopping #C2569E, Fun #C99A12. Never the only sign of what something is.
-- **Accounts** are small purses in deep colours: #2F7345, #2B5C8A, #8A3B46, #9A5420. Gold is decoration only.
+- **Accounts** are small purses in a deep version of their bank's own colour, with the bank's second colour as the stitching. Cash is leather brown. A bank that is not known gets one of #2F7345, #2B5C8A, #8A3B46, #9A5420. White text on them has a contrast of at least 4.5 to 1. Gold is decoration only, and marks the payday in the calendar.
 - **Bottom bar.** The four tabs sit in a floating rounded rectangle, 16dp from the sides and the bottom, 70dp high, corners of 24dp. The highlight slides to the open tab.
 - **The + button** sits in the middle of the bar, between Accounts and Plan: 60dp, solid main colour, corners of 21dp, 18dp above the bar with a ring in the page colour. Nothing else of the log bar shows while it is not in use. A tap glides the + to the left end of the log bar, just above the tabs, while the bar unfolds in about half a second, the keyboard opens and the tabs slide together. There the + is a soft ×, which closes it, as do back and a tap beside it. The bar holds the field, the camera and the arrow, which turns solid once there is something to check. On save everything glides back and the coin flies out of the +. The full form stays reachable from the open bar.
 - **Rubber band.** The tab bar can be dragged a little and springs back. Moved by `(1 - 1 / (0.55 * drag / limit + 1)) * limit`, with a limit of 26dp sideways and 22dp up or down. The + goes along with it, and the open log bar follows at 30%. It starts after 6dp, so a tap still changes tabs and a drag never does.
 - **Motion.** Cards rise in one after another, bars grow, amounts count up. On save a coin flies to the frog, then the number ticks down. Nothing waits for an animation, and with animations turned off on the phone there are none.
 - **Icons** make one short move, under half a second, and only as the answer to a tap. None loops.
+- **Sounds.** Every button has one, by what it does, leaning to the side where it is on the screen. The most frequent are the quietest. Typing and scrolling are silent.
 - **Widget and notifications** look as finished as the app, with Gama-chan in them. He moves where Android can play it smoothly; elsewhere a good still picture. Notifications show no amounts, and the widget none either.
 - **Words.** The log bar shows no hint, only a name for screen readers. All other text stays as it is: the owner says when something should go.
 
@@ -176,7 +193,7 @@ Test phone: POCO F9 Pro (6.59 inch, 1156 x 2510, HyperOS 3 on Android 16). Keep 
 - Backup: one file encrypted with a password, saved where the user chooses. Reminder when older than 7 days. Restore checks the file before replacing anything, and can turn the app lock on but never off. A forgotten password cannot be recovered; say so.
 - Export CSV and JSON.
 - Never ask for card numbers, PINs or CVVs.
-- Quick-add widget shows no amounts.
+- Quick-add widget and its typing bar show no amounts but the one being typed.
 
 ## 7. Tasks
 
@@ -205,5 +222,7 @@ One fresh session and one commit each. Read only the sections listed. Every task
 | R | **The one build and all tests, then review and polish of everything,** features and looks, seen on the emulator: the + button, widget and notifications too | all | **Opus** |
 | 16 | Install on phone, fix what real use shows | all | Sonnet |
 | Z | Push to `main` and put the APK on GitHub. Always the very last step | all | **Opus** |
+
+The tasks of round 8, for 0.3.0, are in [notes/round-8-build.md](notes/round-8-build.md).
 
 Before task 1: Android Studio installed and its first-run setup finished.
