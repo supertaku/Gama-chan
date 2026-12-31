@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 5,
-    "identityHash": "65dd7229ab0e1e1e6ce0511ffda5d89c",
+    "identityHash": "7d5afeb417352aa48b40598814cd6643",
     "entities": [
       {
         "tableName": "accounts",
@@ -65,7 +65,7 @@
       },
       {
         "tableName": "transactions",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `date` INTEGER NOT NULL, `type` TEXT NOT NULL, `accountId` INTEGER NOT NULL, `otherId` INTEGER, `amount` INTEGER NOT NULL, `extra` INTEGER, `extraCategoryId` INTEGER, `months` INTEGER, `firstMonth` TEXT, `endedOn` INTEGER, `note` TEXT, `budgetId` INTEGER, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `date` INTEGER NOT NULL, `type` TEXT NOT NULL, `accountId` INTEGER NOT NULL, `otherId` INTEGER, `amount` INTEGER NOT NULL, `extra` INTEGER, `extraCategoryId` INTEGER, `months` INTEGER, `firstMonth` TEXT, `endedOn` INTEGER, `note` TEXT, `budgetId` INTEGER, `paidWith` INTEGER, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -135,6 +135,11 @@
           {
             "fieldPath": "budgetId",
             "columnName": "budgetId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "paidWith",
+            "columnName": "paidWith",
             "affinity": "INTEGER"
           }
         ],
@@ -543,7 +548,7 @@
       },
       {
         "tableName": "goals",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `target` INTEGER NOT NULL, `perPayday` INTEGER, `wantedBy` INTEGER, `since` INTEGER NOT NULL, `finishedOn` INTEGER)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `target` INTEGER NOT NULL, `perPayday` INTEGER, `wantedBy` INTEGER, `since` INTEGER NOT NULL, `finishedOn` INTEGER, `accountId` INTEGER)",
         "fields": [
           {
             "fieldPath": "id",
@@ -582,6 +587,11 @@
           {
             "fieldPath": "finishedOn",
             "columnName": "finishedOn",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "accountId",
+            "columnName": "accountId",
             "affinity": "INTEGER"
           }
         ],
@@ -681,7 +691,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '65dd7229ab0e1e1e6ce0511ffda5d89c')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '7d5afeb417352aa48b40598814cd6643')"
     ]
   }
 }

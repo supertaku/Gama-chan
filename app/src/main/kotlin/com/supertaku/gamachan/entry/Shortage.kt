@@ -9,7 +9,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.AccountRow
+import com.supertaku.gamachan.data.BillDue
 import com.supertaku.gamachan.data.Book
+import com.supertaku.gamachan.plan.held
+import com.supertaku.gamachan.plan.keptFor
 import com.supertaku.gamachan.setup.parseCentavos
 import com.supertaku.gamachan.ui.formatPesos
 
@@ -28,31 +31,63 @@ private fun EntryDraft.takesOut(): Long? {
     return parseCentavos(amount)?.takeIf { it > 0 }?.plus(fee)
 }
 
-/** The first account these [drafts] together take more out of than there is. */
-fun Book.shortage(drafts: List<EntryDraft>): Shortage? = drafts
+/** What is taken out of [account], and what it [has] before that. */
+private data class Taken(val account: AccountRow, val wanted: Long, val has: Long)
+
+private fun Book.taken(drafts: List<EntryDraft>): List<Taken> = drafts
     .filter { it.accountId != null }
     .groupBy { it.accountId }
-    .firstNotNullOfOrNull { (id, taken) ->
-        val account = accounts.find { it.id == id && it.kind.isMoney } ?: return@firstNotNullOfOrNull null
-        val wanted = taken.sumOf { it.takesOut() ?: 0L }
+    .mapNotNull { (id, taken) ->
+        val account = accounts.find { it.id == id && it.kind.isMoney } ?: return@mapNotNull null
         // One being changed has taken its old amount out already.
         val before = taken.mapNotNull { draft -> entries.find { it.transaction.id == draft.id }?.toDraft() }
             .filter { it.accountId == id }.sumOf { it.takesOut() ?: 0L }
-        val has = balance(account) + before
-        if (wanted > 0 && wanted > has) Shortage(account, has, wanted - has) else null
+        Taken(account, taken.sumOf { it.takesOut() ?: 0L }, balance(account) + before)
     }
+    .filter { it.wanted > 0 }
 
-/** "GCash has only ₱300, ₱200 short." [quiet], over a locked phone, says only which account it is. */
+/** The first account these [drafts] together take more out of than there is. */
+fun Book.shortage(drafts: List<EntryDraft>): Shortage? = taken(drafts)
+    .firstOrNull { it.wanted > it.has }
+    ?.let { Shortage(it.account, it.has, it.wanted - it.has) }
+
+/** [amount] of what is taken out of [account] is kept there for something [names] says. */
+data class KeptUsed(val account: AccountRow, val amount: Long, val names: String)
+
+/**
+ * The first account where these [drafts] use money that is kept for something else. What the payments [paying] and the
+ * goals of a transfer have there is theirs to use.
+ */
+fun Book.keptUsed(drafts: List<EntryDraft>, paying: Set<BillDue> = emptySet()): KeptUsed? {
+    val takes = taken(drafts)
+    if (takes.isEmpty()) return null
+    val theirs = drafts.mapNotNull { it.goalId }.toSet()
+    val held = held().filter { it.bill !in paying && it.goalId !in theirs }.groupBy { it.accountId }
+    return takes.firstNotNullOfOrNull { (account, wanted, has) ->
+        val kept = held[account.id] ?: return@firstNotNullOfOrNull null
+        val over = kept.sumOf { it.amount } - (has - wanted)
+        if (over > 0) KeptUsed(account, minOf(over, wanted), keptFor(kept)) else null
+    }
+}
+
+/**
+ * "GCash has only ₱300, ₱200 short.", or that it uses money kept for something, which can still be saved. [paying] is
+ * the payment it makes. [quiet], over a locked phone, says only which account it is.
+ */
 @Composable
-fun ShortageNote(book: Book, draft: EntryDraft, tag: String = "shortage", quiet: Boolean = false) {
-    val short = remember(book, draft) { book.shortage(listOf(draft)) } ?: return
+fun ShortageNote(book: Book, draft: EntryDraft, tag: String = "shortage", quiet: Boolean = false, paying: BillDue? = null) {
+    val short = remember(book, draft) { book.shortage(listOf(draft)) }
+    val kept = remember(book, draft, paying) { book.keptUsed(listOf(draft), setOfNotNull(paying)) }
+    val said = when {
+        short != null && quiet -> stringResource(R.string.shortage_quiet, short.account.name)
+        short != null -> stringResource(R.string.shortage, short.account.name, formatPesos(short.has), formatPesos(short.short))
+        kept != null && quiet -> stringResource(R.string.uses_kept_quiet)
+        kept != null -> stringResource(R.string.uses_kept, formatPesos(kept.amount), kept.names, kept.account.name)
+        else -> return
+    }
     Text(
-        if (quiet) {
-            stringResource(R.string.shortage_quiet, short.account.name)
-        } else {
-            stringResource(R.string.shortage, short.account.name, formatPesos(short.has), formatPesos(short.short))
-        },
-        Modifier.testTag(tag),
+        said,
+        Modifier.testTag(if (short != null) tag else tag + "_kept"),
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.error,
     )

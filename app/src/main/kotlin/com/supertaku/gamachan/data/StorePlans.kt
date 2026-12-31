@@ -2,7 +2,10 @@ package com.supertaku.gamachan.data
 
 import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.engine.PaySchedule
-import com.supertaku.gamachan.plan.unusedMoves
+import com.supertaku.gamachan.plan.Route
+import com.supertaku.gamachan.plan.noteOf
+import com.supertaku.gamachan.plan.payParts
+import com.supertaku.gamachan.plan.transferOf
 import com.supertaku.gamachan.ui.formatPesos
 import java.time.LocalDate
 
@@ -117,10 +120,12 @@ fun Store.removePayDate(date: LocalDate) {
 }
 
 /**
- * Records pay: saves the income, links it to the payday on [scheduled] if it is one, and sets aside the
- * amounts in [goals], by goal id, and in [bills], in the account the pay went into. All of it or nothing. A goal
- * with zero is passed over this one time. Removing the entry takes all of it back. Returns null, saving nothing, if that
- * payday was already confirmed.
+ * Records pay: saves the income, links it to the payday on [scheduled] if it is one, and splits it. The amounts in
+ * [goals], by goal id, and in [bills] go to the account each is kept in or paid from, with a transfer for every account
+ * but the one the pay went into, and are set aside there. [unused] is what was left before it, for Savings. All of it
+ * or nothing. A goal with zero is passed over this one time. A transfer in [notYet] is left out, and what it was for
+ * goes on waiting. Removing the entry takes all of it back. Returns null, saving nothing, if that payday was already
+ * confirmed.
  */
 fun Store.confirmPayday(
     scheduled: LocalDate?,
@@ -131,7 +136,8 @@ fun Store.confirmPayday(
     goals: Map<Long, Long> = emptyMap(),
     bills: Map<BillDue, Long> = emptyMap(),
     unused: Long = 0,
-): Change? = database.runInTransaction<Change?> {
+    notYet: Set<Route> = emptySet(),
+): Change? = together {
     require(event is Event.Income) { "A payday is confirmed with money received" }
     val amounts = goals.values + bills.values
     require(amounts.all { it >= 0 }) { "An amount cannot be below zero." }
@@ -139,33 +145,27 @@ fun Store.confirmPayday(
     require(aside <= event.amount) { "What you set aside is ${formatPesos(aside - event.amount)} more than the pay." }
     val old = scheduled?.let { dao.payday(it.toEpochDay()) }
     val confirmedBy = old?.transactionId
-    if (confirmedBy != null && dao.transaction(confirmedBy) != null) return@runInTransaction null
-    // Looked for before the pay is in, as it is what was there already.
+    if (confirmedBy != null && dao.transaction(confirmedBy) != null) return@together null
+    // Worked out before the pay is in, as what is unused was there already.
     val before = readBook()
-    val transaction = add(date, event, note, today)
-    before.unusedMoves(unused, date.toEpochDay(), transaction.id).forEach { saveGoalMove(it) }
+    val parts = before.payParts(event.to.id, event.amount, goals, bills, unused).filter { !it.moves || it.route !in notYet }
+    val pay = add(date, event, note, today)
     if (scheduled != null) {
-        dao.save((old ?: PaydayRow(scheduled.toEpochDay())).copy(transactionId = transaction.id))
+        dao.save((old ?: PaydayRow(scheduled.toEpochDay())).copy(transactionId = pay.id))
     }
-    goals.forEach { (goalId, amount) ->
-        val come = paydaysCome(goalId, today)
-        if (amount > 0) {
-            saveGoalMove(
-                GoalMoveRow(
-                    goalId = goalId,
-                    date = date.toEpochDay(),
-                    amount = amount,
-                    toId = event.to.id,
-                    transactionId = transaction.id,
-                ),
-            )
+    parts.forEach { part ->
+        val entry = if (part.moves) {
+            add(date, before.transferOf(part), before.noteOf(part), today, paidWith = pay.id).id
+        } else {
+            pay.id
         }
-        come.forEach { dao.save(GoalPaydayRow(goalId, it, transactionId = transaction.id)) }
+        part.goals.keys.forEach { goal ->
+            paydaysCome(goal, today).forEach { dao.save(GoalPaydayRow(goal, it, transactionId = entry)) }
+        }
+        part.goalMoves(date.toEpochDay(), entry).forEach { saveGoalMove(it) }
+        part.bills.forEach { (bill, amount) -> saveBillMoney(bill, part.route.toId, amount, date, entry) }
     }
-    bills.filterValues { it > 0 }.forEach { (bill, amount) ->
-        saveBillMoney(bill, event.to.id, amount, date, transaction.id)
-    }
-    Change(transaction.id)
+    Change(pay.id)
 }
 
 /** Changes when pay is expected, from [today] on. Irregular pay keeps the dates it already has. */

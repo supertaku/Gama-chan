@@ -110,6 +110,7 @@ import com.supertaku.gamachan.settings.saveCushion
 import com.supertaku.gamachan.settings.savePayday
 import com.supertaku.gamachan.setup.SetupDraft
 import com.supertaku.gamachan.setup.SetupStep
+import com.supertaku.gamachan.setup.parseCentavos
 import com.supertaku.gamachan.ui.Problem
 import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.savedSound
@@ -439,12 +440,19 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     /** The sheet that records the money of this payday arriving. */
     fun openPayday(payday: Payday) {
+        val draft = book.value?.payDraft(LocalDate.now()) ?: return
+        openPayday(payday.scheduled, draft)
+    }
+
+    // Pay typed in the log bar opens the same sheet, once it is said to be that of a payday.
+    private fun openPayday(scheduled: LocalDate, draft: EntryDraft) {
         val book = book.value ?: return
         val today = LocalDate.now()
-        val draft = book.payDraft(today)
-        val shares = book.payShares(book.expectedPay(), payday.scheduled, today)
-        val unused = book.unusedFor(draft, payday.scheduled, shares.goals.centavos(), today, shares.bills.centavos()).orEmpty()
-        show(Form.Sweldo(payday.scheduled.toEpochDay(), draft, shares.goals, shares.bills, unused = unused))
+        val pay = parseCentavos(draft.amount)?.takeIf { it > 0 } ?: book.expectedPay()
+        val shares = book.payShares(pay, scheduled, today)
+        val unused = book.unusedFor(draft, scheduled, shares.goals.centavos(), today, shares.bills.centavos()).orEmpty()
+        if ((form as? Form.Confirm)?.fromLogBar() == true) keep(Typed())
+        show(Form.Sweldo(scheduled.toEpochDay(), draft, shares.goals, shares.bills, unused = unused))
     }
 
     /** Marks an installment as paid off today, which puts all that is left in the next bill, and opens that bill. */
@@ -534,6 +542,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     /** What was typed. Ignored during the moment a save takes, so it cannot be lost. */
     fun change(next: Form) {
         if (!busy) {
+            val pay = (next as? Form.Confirm)?.cards?.singleOrNull()?.takeIf { it.confirms is Confirms.Pay }
+            if (pay != null) return openPayday(LocalDate.ofEpochDay((pay.confirms as Confirms.Pay).scheduled), pay.draft)
             form = next
             saved[FORM] = next
             // Why the last save was refused may no longer be true.
@@ -741,8 +751,9 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                 typed.newAccounts(),
                 typed.paySchedule(),
                 LocalDate.now(),
-                step = SetupStep.PAYDAY.ordinal,
+                step = SetupStep.BILLS.ordinal,
                 savings = SAVINGS,
+                usualPay = parseCentavos(typed.usualPay)?.takeIf { it > 0 },
             )
         }
     }

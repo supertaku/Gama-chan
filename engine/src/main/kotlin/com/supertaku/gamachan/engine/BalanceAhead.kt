@@ -68,23 +68,17 @@ fun Ledger.balanceAhead(budget: Budget, today: LocalDate, end: LocalDate, payday
     // The shares that safe to spend starts to hold back on payday.
     if (payday <= end) leave(payday, dueBy(end) - heldNow, unnamed)
 
-    val owed = HashMap<Account, Long>()
+    val owed = Owed(soFar)
     budget.commitments
         .filter { !recorded(it.confirmedAs, today) }
         .sortedBy { it.item.date.toEpochDay() }
         .forEach { commitment ->
             val item = commitment.item
             val event = item.event
+            val principal = if (event is Event.Repay && item.date <= end) owed.principalOf(event) else 0L
+            val needed = Math.addExact(event.moneyNeeded(), principal)
             // What is set aside for it is held back from the start.
-            var amount = commitment.takenFrom(budget.spendingAccounts) - commitment.heldIn(budget.spendingAccounts)
-            if (event is Event.Repay && item.date <= end) {
-                val left = owed.getOrPut(event.lender) {
-                    -soFar.flatMap { it.postings }.filter { it.account == event.lender }.map { it.amount }.total()
-                }
-                val principal = maxOf(0L, minOf(event.principal, left))
-                owed[event.lender] = left - principal
-                amount = Math.addExact(amount, principal)
-            }
+            val amount = commitment.takenFrom(budget.spendingAccounts, needed) - commitment.heldIn(budget.spendingAccounts)
             leave(item.date, amount)
         }
     budget.goalPlans.forEach { leave(it.date, it.amount, unnamed) }

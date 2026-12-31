@@ -10,7 +10,9 @@ import com.supertaku.gamachan.plan.aside
 import com.supertaku.gamachan.plan.bill
 import com.supertaku.gamachan.plan.billMoney
 import com.supertaku.gamachan.plan.billShares
+import com.supertaku.gamachan.plan.freeIn
 import com.supertaku.gamachan.plan.isReceived
+import com.supertaku.gamachan.plan.lacksKept
 import com.supertaku.gamachan.plan.listed
 import com.supertaku.gamachan.plan.openDues
 import com.supertaku.gamachan.plan.paydays
@@ -20,14 +22,21 @@ import java.time.LocalDate
 
 // Plain rules for what to remind of and when. Nothing here touches the phone.
 
-/** Whether the money of a bill is set aside. */
+/** How the money of a payment stands. */
 enum class Kept {
-    /** It cannot be, as for a card. */
+    /** It is not the owner's to make ready, as for a card. */
     NOT_ASKED,
-    NONE,
-    SOME,
-    ALL,
+
+    /** The account does not have enough for it. */
+    SHORT,
+
+    /** There is enough, but the owner has not said that it is for this. */
+    NOT_READY,
+    READY,
 }
+
+/** A payment that is not ready is told of this many days before, while there is time to move money. */
+private const val EARLY_DAYS = 3L
 
 /**
  * Something to be reminded of: a planned item's due date, or with [pay] a payday. The name of a payday is the goals and
@@ -38,12 +47,15 @@ data class Reminding(
     val due: LocalDate,
     val pay: Boolean = false,
     val kept: Kept = Kept.NOT_ASKED,
-    /** The accounts with the money of a bill in them. Never how much it is, as a notification is seen by others. */
+    /** Where the money of a payment is, or should be. Never how much it is, as a notification is seen by others. */
     val places: String = "",
 ) {
-    /** A bill: the day before, the day and the day after. Pay: the day and the day after. */
-    fun days(): List<LocalDate> =
-        if (pay) listOf(due, due.plusDays(1)) else listOf(due.minusDays(1), due, due.plusDays(1))
+    /** A bill: the day before, the day and the day after, and earlier when it is not ready. Pay: the day and the day after. */
+    fun days(): List<LocalDate> {
+        if (pay) return listOf(due, due.plusDays(1))
+        val early = due.minusDays(EARLY_DAYS).takeIf { kept == Kept.SHORT || kept == Kept.NOT_READY }
+        return listOfNotNull(early, due.minusDays(1), due, due.plusDays(1))
+    }
 
     /** What to say on [day], one of [days], with [name] to fill in. */
     fun message(day: LocalDate): Int = when {
@@ -52,23 +64,25 @@ data class Reminding(
             name.isEmpty() -> R.string.reminder_pay_today
             else -> R.string.reminder_pay_goals
         }
+        day < due.minusDays(1) -> R.string.reminder_early
         day < due -> R.string.reminder_tomorrow
         day == due -> R.string.reminder_today
         else -> R.string.reminder_overdue
     }
 
-    /** Where the money for it is on [day], with [places] to fill in. Null when there is nothing to say. */
+    /** How the money for it stands on [day], with [places] to fill in. Null when there is nothing to say. */
     fun whereabouts(day: LocalDate): Int? = when (kept) {
         Kept.NOT_ASKED -> null
-        // Once it is late there is nothing to set aside for any more.
-        Kept.NONE -> R.string.reminder_not_kept.takeIf { day <= due }
-        Kept.SOME -> R.string.reminder_partly_kept
-        Kept.ALL -> R.string.reminder_kept
+        Kept.SHORT -> R.string.reminder_short
+        // Once it is late it is time to pay it, not to get it ready.
+        Kept.NOT_READY -> R.string.reminder_not_ready.takeIf { day <= due }
+        Kept.READY -> R.string.reminder_ready
     }
 
     /** What Gama-chan adds to it when it is the only one. */
     fun said(day: LocalDate): Int = when {
         pay -> if (day == due) R.string.gama_remind_pay_today else R.string.gama_remind_pay_late
+        day < due.minusDays(1) -> R.string.gama_remind_early
         day < due -> R.string.gama_remind_tomorrow
         day == due -> R.string.gama_remind_today
         else -> R.string.gama_remind_late
@@ -94,14 +108,18 @@ fun Book.reminding(today: LocalDate): List<Reminding> {
     val bills = openDues(to)
         .filter { it.date >= from }
         .map { due ->
+            if (!takesMoney(due.item)) return@map Reminding(due.item.name, due.date)
             val aside = money[due.bill].orEmpty().aside(due.item.amount)
+            val spent = aside.places.keys.find(::lacksKept)
+            val from = spent ?: due.item.accountId
             val kept = when {
-                aside.full -> Kept.ALL
-                aside.amount > 0 -> Kept.SOME
-                takesMoney(due.item) -> Kept.NONE
-                else -> Kept.NOT_ASKED
+                spent != null -> Kept.SHORT
+                aside.full -> Kept.READY
+                freeIn(from) < aside.missing -> Kept.SHORT
+                else -> Kept.NOT_READY
             }
-            Reminding(due.item.name, due.date, kept = kept, places = placesOf(aside))
+            val places = if (kept == Kept.READY) placesOf(aside) else accounts.first { it.id == from }.name
+            Reminding(due.item.name, due.date, kept = kept, places = places)
         } +
         cardReminders(today).map { Reminding(it.name, it.date) }
 

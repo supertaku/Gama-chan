@@ -143,12 +143,12 @@ class BackupRoundTripTest {
         store.savePlanned(planned("Course", cash, categoryId = food.id).copy(payments = 12))
 
         val goal = store.saveGoal(GoalRow(name = "Trip", target = 5_000_00, perPayday = 500_00), today)
-        store.saveGoal(
-            GoalRow(name = "Fiesta", target = 5_000_00, wantedBy = today.plusMonths(6).toEpochDay()),
+        val fiesta = store.saveGoal(
+            GoalRow(name = "Fiesta", target = 5_000_00, wantedBy = today.plusMonths(6).toEpochDay(), accountId = cash.id),
             today,
         )
         // The payday of tomorrow, whose pay is in already.
-        store.confirmPayday(today.plusDays(1), today, Event.Income(bank, salary, 20_000_00), "", today, mapOf(goal to 300_00L))
+        store.confirmPayday(today.plusDays(1), today, Event.Income(bank, salary, 20_000_00), "", today, mapOf(goal to 300_00L, fiesta to 50_00L))
         store.tieToGoal(store.add(today, Event.Transfer(bank, cash, 100_00), today = today).id, goal)
         store.takeFromGoal(goal, cash.id, 10_00, today)
         val late = store.saveGoal(GoalRow(name = "Late", target = 0, perPayday = 1_00), today)

@@ -153,18 +153,19 @@ class Store(internal val database: GamachanDatabase) {
     }
 
     // An entry with the id it had. Loading it all afterwards asks the engine whether it still fits.
-    private fun insertAgain(entry: Entry) {
-        dao.insert(savableRow(entry.transaction, entry.note, entry.budgetId))
+    private fun insertAgain(entry: Entry, paidWith: Long? = null) {
+        dao.insert(savableRow(entry.transaction, entry.note, entry.budgetId, paidWith))
         load().requireAllLoansHold()
     }
 
     private fun putBack(removal: EntryRemoval) {
-        insertAgain(removal.entry)
+        insertAgain(removal.entry, removal.paidWith)
         removal.settled.forEach { dao.save(it) }
         removal.paydays.forEach { dao.save(it) }
         removal.goalMoves.forEach { dao.insert(it) }
         removal.goalPaydays.forEach { dao.save(it) }
         removal.billMoney.forEach { dao.insert(it) }
+        removal.parts.forEach { putBack(it) }
     }
 
     /** A copy of everything recorded. Changing it saves nothing: use [add], [edit] and [delete]. */
@@ -172,7 +173,7 @@ class Store(internal val database: GamachanDatabase) {
 
     /**
      * Entries are for what has happened, so a date after [today] is refused. [budgetId] is the budget it was said to
-     * count in, or [NO_BUDGET], and null when that was not asked.
+     * count in, or [NO_BUDGET], and null when that was not asked. [paidWith] is the pay a transfer is saved with.
      */
     fun add(
         date: LocalDate,
@@ -180,10 +181,11 @@ class Store(internal val database: GamachanDatabase) {
         note: String = "",
         today: LocalDate = LocalDate.now(),
         budgetId: Long? = null,
+        paidWith: Long? = null,
     ): Transaction = together {
         requireNotLater(date, today)
         val transaction = load().add(date, event)
-        dao.insert(savableRow(transaction, note, budgetId))
+        dao.insert(savableRow(transaction, note, budgetId, paidWith))
         dao.save(row().copy(lastTransactionId = transaction.id))
         transaction
     }
@@ -198,20 +200,23 @@ class Store(internal val database: GamachanDatabase) {
         budgetId: Long? = null,
     ): Transaction = together {
         requireNotLater(date, today)
-        val paidInto = (entry(id).transaction.event as? Event.Income)?.to?.id
+        val before = entry(id).transaction.event
+        require(before !is Event.Income || event is Event.Income && event.to == before.to || dao.savedWith(id).isEmpty()) {
+            "Part of this pay went on to other accounts. Delete it, then confirm the payday again."
+        }
         val transaction = load().edit(id, date, event)
-        dao.update(savableRow(transaction, note, budgetId))
-        dao.goalMoves().filter { it.transactionId == id }.forEach { dao.update(followed(it, transaction, paidInto)) }
-        dao.billMoney().filter { it.transactionId == id }.forEach { dao.update(followed(it, transaction)) }
+        dao.update(savableRow(transaction, note, budgetId, dao.transaction(id)?.paidWith))
+        followed(transaction, before)
         requireGoalsHold()
         transaction
     }
 
     /**
      * Also forgets whatever this entry confirmed, so that bill or payday is waiting again, and the money set aside
-     * for goals and bills that was saved with it.
+     * for goals and bills that was saved with it. With pay go the transfers that split it over the accounts.
      */
     fun delete(id: Long): EntryRemoval = together {
+        val parts = dao.savedWith(id).map { delete(it) }
         val plans = plans()
         val removal = EntryRemoval(
             entry = entry(id),
@@ -220,6 +225,8 @@ class Store(internal val database: GamachanDatabase) {
             goalMoves = plans.goalMoves.filter { it.transactionId == id },
             goalPaydays = plans.goalPaydays.filter { it.transactionId == id },
             billMoney = plans.billMoney.filter { it.transactionId == id },
+            parts = parts,
+            paidWith = dao.transaction(id)?.paidWith,
         )
         load().delete(id)
         dao.deleteTransaction(id)
@@ -336,8 +343,8 @@ class Store(internal val database: GamachanDatabase) {
     }
 
     // An event naming an account that is not saved, or with the wrong kind, would stop everything loading.
-    private fun savableRow(transaction: Transaction, note: String, budgetId: Long?): TransactionRow {
-        val row = transaction.toRow(note.trim().ifEmpty { null }, budgetId)
+    private fun savableRow(transaction: Transaction, note: String, budgetId: Long?, paidWith: Long? = null): TransactionRow {
+        val row = transaction.toRow(note.trim().ifEmpty { null }, budgetId).copy(paidWith = paidWith)
         require(row.toTransaction(savedAccounts()) == transaction) { "That account is not saved" }
         return row
     }

@@ -8,6 +8,7 @@ import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Change
 import com.supertaku.gamachan.entry.EntryType
 import com.supertaku.gamachan.entry.correctionAfter
+import com.supertaku.gamachan.entry.keptUsed
 import com.supertaku.gamachan.entry.shortage
 import com.supertaku.gamachan.entry.toDraft
 import com.supertaku.gamachan.plan.offers
@@ -33,7 +34,8 @@ fun LogCard.isClear(book: Book, today: LocalDate, quiet: Boolean = false): Boole
 
 /** The same for all of them together, which may take more out of an account than there is. */
 fun List<LogCard>.areClear(book: Book, today: LocalDate, quiet: Boolean = false): Boolean =
-    all { it.isClear(book, today, quiet) } && book.shortage(map { it.draft }) == null
+    all { it.isClear(book, today, quiet) } && book.shortage(map { it.draft }) == null &&
+        book.keptUsed(map { it.draft }) == null
 
 /** What was saved of one line, to be said back. */
 data class Logged(

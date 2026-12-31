@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -56,8 +57,11 @@ import com.supertaku.gamachan.plan.Confirms
 import com.supertaku.gamachan.plan.Due
 import com.supertaku.gamachan.plan.PayRow
 import com.supertaku.gamachan.plan.Unasked
+import com.supertaku.gamachan.plan.Unconnected
 import com.supertaku.gamachan.plan.expectedPay
 import com.supertaku.gamachan.plan.latePaydays
+import com.supertaku.gamachan.plan.listed
+import com.supertaku.gamachan.plan.unconnected
 import com.supertaku.gamachan.setup.SetupStep
 import com.supertaku.gamachan.ui.Button
 import com.supertaku.gamachan.ui.CardHeading
@@ -104,6 +108,8 @@ fun HomeScreen(
     /** Goes on with the setup that was left halfway, or never asks again. */
     onFinishSetup: (SetupStep) -> Unit,
     onNoSetup: () -> Unit,
+    /** Opens the form of something that has no account, to pick one. */
+    onPickAccount: (Unconnected) -> Unit,
     /** The app lock is on, but the phone has no screen lock to ask with. */
     lockPaused: Boolean,
     /** Left free before the first row and after the last, for the phone's bar and the tabs. */
@@ -150,6 +156,9 @@ fun HomeScreen(
             } else if (setup != null) {
                 FinishCard(setup, { onFinishSetup(setup) }, onNoSetup, Modifier.rise(1))
             }
+            // Never put off: without an account it gets nothing on payday.
+            val loose = remember(book, today) { book.unconnected(today) }
+            if (loose.isNotEmpty() && setup == null) NoAccountCard(loose, { onPickAccount(loose.first()) }, Modifier.rise(1))
             Contents(book, home, today, onPayday, onDue, onGoalDue, onOpen)
             // One offer at a time: the line about a backup waits for these cards.
             if (!back && unasked == null && setup == null) {
@@ -176,6 +185,21 @@ private fun FinishCard(next: SetupStep, onGo: () -> Unit, onNo: () -> Unit, modi
             TextButton(onNo, Modifier.heightIn(min = 48.dp).testTag("finish_no"), sound = Sound.CLOSE) {
                 Text(stringResource(R.string.finish_no))
             }
+        }
+    }
+}
+
+/** A bill, an installment or a goal is without an account. Goes on to the next one until each has its own. */
+@Composable
+private fun NoAccountCard(loose: List<Unconnected>, onPick: () -> Unit, modifier: Modifier) {
+    FloatingCard(modifier.testTag("no_account")) {
+        CardHeading(stringResource(R.string.no_account))
+        Text(
+            pluralStringResource(R.plurals.no_account_note, loose.size, listed(loose.map { it.name })),
+            Modifier.padding(bottom = 10.dp),
+        )
+        Button(onPick, Modifier.heightIn(min = 48.dp).testTag("no_account_pick")) {
+            Text(stringResource(R.string.no_account_pick, loose.first().name))
         }
     }
 }

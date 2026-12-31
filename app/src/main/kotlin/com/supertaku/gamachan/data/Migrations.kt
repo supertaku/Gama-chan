@@ -118,12 +118,14 @@ internal val ADD_ROUND_8 = object : Migration(3, 4) {
 
 /**
  * Version 5 is round 9: budgets by name, so a category can have more than one, money set aside for a bill,
- * installments paid straight to a store or a person, and the usual pay. Every budget there is goes on as the one
- * of its category.
+ * installments paid straight to a store or a person, the usual pay, an account for each goal, and pay that is split
+ * over the accounts. Every budget there is goes on as the one of its category.
  */
 internal val ADD_ROUND_9 = object : Migration(4, 5) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE `transactions` ADD COLUMN `budgetId` INTEGER")
+        db.execSQL("ALTER TABLE `transactions` ADD COLUMN `paidWith` INTEGER")
+        db.execSQL("ALTER TABLE `goals` ADD COLUMN `accountId` INTEGER")
         db.execSQL("ALTER TABLE `settings` ADD COLUMN `usualPay` INTEGER")
         db.execSQL("ALTER TABLE `planned` ADD COLUMN `installment` INTEGER NOT NULL DEFAULT 0")
         db.execSQL("ALTER TABLE `planned` ADD COLUMN `paidBefore` INTEGER NOT NULL DEFAULT 0")

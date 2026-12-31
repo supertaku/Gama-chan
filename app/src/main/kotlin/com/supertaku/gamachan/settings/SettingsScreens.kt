@@ -319,17 +319,6 @@ fun PaySettingScreen(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        val savings = form.draft.savings
-        if (savings != null) {
-            MoneyField(savings, R.string.savings_each, "savings_each", Spot.EACH_PAYDAY) {
-                onChange(form.copy(draft = form.draft.copy(savings = it)))
-            }
-            Text(
-                stringResource(R.string.savings_each_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
         Text(
             stringResource(R.string.settings_pay_note),
             style = MaterialTheme.typography.bodySmall,

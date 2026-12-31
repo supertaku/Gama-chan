@@ -87,10 +87,10 @@ class PlanFlowTest {
         test.waitFor("offer_0_0")
         test.field("offer_0_0").performClick()
         // What was planned is filled in, and can be changed.
-        test.waitFor("card_0_goal_share_$goal")
-        test.field("card_0_goal_share_$goal").performTextReplacement("1500")
+        test.waitFor("screen_Sweldo")
+        test.field("goal_share_$goal").performTextReplacement("1500")
         test.click("save")
-        test.waitForGone("screen_Confirm")
+        test.waitForGone("screen_Sweldo")
 
         val book = test.book()
         val paid = book.plans.paydays.single { it.scheduled == scheduled.toEpochDay() }.transactionId

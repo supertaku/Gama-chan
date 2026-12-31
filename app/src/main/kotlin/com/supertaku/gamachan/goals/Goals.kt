@@ -4,7 +4,6 @@ import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.GoalMoveRow
 import com.supertaku.gamachan.data.GoalRow
-import com.supertaku.gamachan.data.Plans
 import com.supertaku.gamachan.data.Spot
 import com.supertaku.gamachan.data.Store
 import com.supertaku.gamachan.data.Undoable
@@ -173,10 +172,14 @@ fun Book.firstPayday(since: Long): LocalDate? {
     return paydays().between(from.minusDays(MOVED_DAYS), from.plusDays(FAR_DAYS)).firstOrNull { it.scheduled >= from }?.date
 }
 
-/** The first day a new plan counts from, as days since 1970-01-01: not a payday whose pay was confirmed before it. */
-fun Plans.planStart(today: LocalDate): Long {
-    val paid = paydays.filter { it.transactionId != null }.maxOfOrNull { it.scheduled }
-    return maxOf(today.toEpochDay(), paid?.plus(1) ?: 0L)
+/**
+ * The first day a new plan counts from, as days since 1970-01-01: not a payday whose pay was confirmed before it, or was
+ * in the balances the owner started with.
+ */
+fun Book.planStart(today: LocalDate): Long {
+    val paid = plans.paydays.filter { it.transactionId != null }.maxOfOrNull { it.scheduled }
+    val started = settings.paydaysSince?.toEpochDay()
+    return maxOf(today.toEpochDay(), (paid ?: 0L) + 1, (started ?: 0L) + 1)
 }
 
 private fun Book.held(goalId: Long): Map<Long, Long> =
@@ -230,6 +233,8 @@ data class GoalDraft(
     val wantedBy: Long? = null,
     /** The day it starts, as days since 1970-01-01, or null for the next payday. */
     val starts: Long? = null,
+    /** Where its money is kept. */
+    val accountId: Long? = null,
 ) : Serializable {
 
     /** What to save. Throws [IllegalArgumentException] with a message to show. */
@@ -245,6 +250,7 @@ data class GoalDraft(
         },
         wantedBy = wantedBy,
         since = starts ?: 0,
+        accountId = demandNotNull(accountId, Spot.ACCOUNT) { "Choose the account it is kept in." },
     )
 }
 
@@ -256,10 +262,19 @@ fun Book.outlook(draft: GoalDraft, today: LocalDate): Outlook? = outlook(
         target = parseCentavos(draft.target) ?: 0L,
         perPayday = parseCentavos(draft.perPayday)?.takeIf { draft.wantedBy == null },
         wantedBy = draft.wantedBy,
-        since = draft.starts ?: plans.planStart(today),
+        since = draft.starts ?: planStart(today),
     ),
     today,
 )
+
+/** The form for a new goal, kept where money was last set aside for one, or in the only account there is. */
+fun Book.newGoal(): GoalDraft = GoalDraft(accountId = keptChoices().let { choices ->
+    val last = plans.goals.lastOrNull { goal -> choices.any { it.id == goal.accountId } }?.accountId
+    last ?: choices.singleOrNull()?.id
+})
+
+/** The accounts a goal can be kept in. */
+fun Book.keptChoices(): List<AccountRow> = accounts.filter { it.kind.isMoney && !it.hidden }
 
 fun GoalRow.toDraft() = GoalDraft(
     id = id,
@@ -268,6 +283,7 @@ fun GoalRow.toDraft() = GoalDraft(
     perPayday = perPayday?.let(::plainAmount).orEmpty(),
     wantedBy = wantedBy,
     starts = since.takeIf { planned },
+    accountId = accountId,
 )
 
 /** What is being done with the money of a goal. */
@@ -301,13 +317,13 @@ data class GoalMoneyDraft(
 
 /**
  * The form to start from. The share of the closest payday, or all there is to take, is filled in, and the
- * account: the only one that fits, or the one its money was last set aside in.
+ * account: the only one that fits, the one it is kept in, or the one its money was last set aside in.
  */
 fun Book.goalMoneyDraft(goal: GoalState, way: GoalWay, today: LocalDate): GoalMoneyDraft {
     val draft = GoalMoneyDraft(goal.goal.id, way)
     val choices = draft.accountChoices(this)
     val used = plans.goalMoves.lastOrNull { it.goalId == goal.goal.id && it.toId != null }?.toId
-    val account = (choices.singleOrNull() ?: choices.find { it.id == used })?.id
+    val account = (choices.singleOrNull() ?: choices.find { it.id == goal.goal.accountId } ?: choices.find { it.id == used })?.id
     val amount = if (way == GoalWay.SET_ASIDE) {
         goalDues(today, today.plusDays(FAR_DAYS)).find { it.goal.goal.id == goal.goal.id }?.amount ?: 0L
     } else {

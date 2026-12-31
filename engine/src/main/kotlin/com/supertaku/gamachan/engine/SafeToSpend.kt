@@ -135,10 +135,7 @@ fun Ledger.safeToSpendParts(budget: Budget, today: LocalDate, until: LocalDate? 
         money = money,
         bills = bills.map { it.takenFrom(budget.spendingAccounts) }.total(),
         family = family.map { it.takenFrom(budget.spendingAccounts) }.total(),
-        loans = listOf(
-            repayments.map { it.item.event.moneyNeeded() }.total(),
-            principalDue(due.map { it.item.event }, soFar),
-        ).total(),
+        loans = takenForLoans(repayments, budget.spendingAccounts, soFar),
         cardDebt = cards.map { it.purchases }.total(),
         installments = cards.map { it.shares }.total(),
         goals = listOf(setAside, goalPlans).total(),
@@ -155,10 +152,10 @@ internal fun Commitment.heldIn(spending: Set<Account>): Long =
  * What paying this takes from the accounts for spending. Money set aside for it elsewhere is not in their total,
  * so it is left out, and all that is set aside in them is taken, even if that is more than the payment.
  */
-internal fun Commitment.takenFrom(spending: Set<Account>): Long {
+internal fun Commitment.takenFrom(spending: Set<Account>, needed: Long = item.event.moneyNeeded()): Long {
     val here = heldIn(spending)
     val elsewhere = setAside.map { it.amount }.total() - here
-    return maxOf(here, item.event.moneyNeeded() - elsewhere)
+    return maxOf(here, needed - elsewhere)
 }
 
 private fun Event.plannedCategory(): Account? = when (this) {
@@ -179,7 +176,7 @@ internal fun Event.moneyNeeded(): Long = when (this) {
     is Event.Expense -> amount
     is Event.CardPurchase -> amount
     is Event.CardCharge -> amount
-    // Only the interest. The principal is limited per lender, in principalDue.
+    // Only the interest. The principal is limited per lender, in Owed.
     is Event.Repay -> interest
     is Event.Income,
     is Event.Transfer,
@@ -196,16 +193,31 @@ internal fun Event.moneyNeeded(): Long = when (this) {
     -> 0
 }
 
-// The principal of the planned repayments, never more for a lender than is owed to them today.
-// So a part payment made early is not taken off a second time.
-private fun principalDue(due: List<Event>, soFar: List<Transaction>): Long =
-    due.filterIsInstance<Event.Repay>()
-        .groupBy({ it.lender }, { it.principal })
-        .map { (lender, planned) ->
-            val owed = -soFar.flatMap { it.postings }.filter { it.account == lender }.map { it.amount }.total()
-            minOf(planned.total(), maxOf(0L, owed))
+/**
+ * What is still owed to each lender as planned repayments use it up, the earliest first. Together they never come to
+ * more than is owed today, so a part payment made early is not taken off a second time.
+ */
+internal class Owed(private val soFar: List<Transaction>) {
+    private val left = HashMap<Account, Long>()
+
+    /** The principal of [repay] that is still owed. */
+    fun principalOf(repay: Event.Repay): Long {
+        val owed = left.getOrPut(repay.lender) {
+            -soFar.flatMap { it.postings }.filter { it.account == repay.lender }.map { it.amount }.total()
         }
-        .total()
+        val principal = maxOf(0L, minOf(repay.principal, owed))
+        left[repay.lender] = owed - principal
+        return principal
+    }
+}
+
+private fun takenForLoans(repayments: List<Commitment>, spending: Set<Account>, soFar: List<Transaction>): Long {
+    val owed = Owed(soFar)
+    return repayments.sortedBy { it.item.date }.map {
+        val event = it.item.event as Event.Repay
+        it.takenFrom(spending, Math.addExact(event.moneyNeeded(), owed.principalOf(event)))
+    }.total()
+}
 
 // What each card has due before [payday]: its normal purchases in full and the shares due by then.
 private fun cardsDue(

@@ -189,7 +189,7 @@ internal fun ReminderDemo(playing: Boolean) {
                     color = ink,
                 )
                 Text(
-                    stringResource(R.string.reminder_kept, "BDO"),
+                    stringResource(R.string.reminder_ready, "BDO"),
                     style = MaterialTheme.typography.bodySmall,
                     color = ink,
                 )

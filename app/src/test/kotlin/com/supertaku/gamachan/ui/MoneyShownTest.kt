@@ -39,7 +39,7 @@ class MoneyShownTest {
                 "budgets/BudgetsSection.kt" to 1,
                 "entry/InstallmentFields.kt" to 9,
                 // Made up, for the demos.
-                "guide/MoneyDemos.kt" to 18,
+                "guide/MoneyDemos.kt" to 20,
                 "log/ConfirmScreen.kt" to 3,
                 "plan/InstallmentForm.kt" to 1,
                 "plan/MoneySheet.kt" to 1,
@@ -69,7 +69,7 @@ class MoneyShownTest {
                 "plan/PayGoals.kt" to 2,
                 "plan/Unused.kt" to 1,
                 "receipt/ReceiptCard.kt" to 4,
-                "settings/SettingsDrafts.kt" to 3,
+                "settings/SettingsDrafts.kt" to 2,
                 "ui/Money.kt" to 2,
             ),
             uses("""\bplainAmount\b"""),

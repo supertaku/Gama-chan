@@ -22,8 +22,6 @@ import com.supertaku.gamachan.Form
 import com.supertaku.gamachan.goals.SAVINGS
 import com.supertaku.gamachan.goals.goals
 import com.supertaku.gamachan.goals.savingsGoal
-import com.supertaku.gamachan.settings.savePayday
-import com.supertaku.gamachan.settings.toSetupPay
 import java.time.LocalDate
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -147,20 +145,5 @@ class UnusedTest {
         assertEquals("4,000.00", filled(""))
         // Pay for no payday ends nothing.
         assertNull(store.snapshot().unusedFor(form("1,000", "").draft, null, emptyMap(), payday))
-    }
-
-    @Test
-    fun theSetupPlansWhatToSaveEachPayday() {
-        val today = payday.minusDays(8)
-        val asked = store.snapshot().toSetupPay()
-        assertEquals("", asked.savings)
-        asked.copy(usualPay = "20,000", savings = "2,000").savePayday(store, today)
-        assertEquals(2_000_00L, store.snapshot().savingsGoal()?.goal?.perPayday)
-        assertThrows(IllegalArgumentException::class.java) {
-            asked.copy(usualPay = "20,000", savings = "20,001").savePayday(store, today)
-        }
-        // Emptied again, the goal stays without a plan.
-        store.snapshot().toSetupPay().copy(savings = "").savePayday(store, today)
-        assertNull(store.snapshot().goals().single().goal.perPayday)
     }
 }

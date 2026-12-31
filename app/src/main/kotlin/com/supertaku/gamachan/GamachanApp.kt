@@ -60,11 +60,11 @@ import com.supertaku.gamachan.entry.ViewEntryScreen
 import com.supertaku.gamachan.entry.newEntry
 import com.supertaku.gamachan.entry.toDraft
 import com.supertaku.gamachan.files.FilesPage
-import com.supertaku.gamachan.goals.GoalDraft
 import com.supertaku.gamachan.goals.GoalMoneySheet
 import com.supertaku.gamachan.goals.GoalScreen
 import com.supertaku.gamachan.goals.GoalSheet
 import com.supertaku.gamachan.goals.goals
+import com.supertaku.gamachan.goals.newGoal
 import com.supertaku.gamachan.goals.toDraft
 import com.supertaku.gamachan.history.HistoryFilter
 import com.supertaku.gamachan.history.TransactionsScreen
@@ -83,6 +83,7 @@ import com.supertaku.gamachan.plan.PaySheet
 import com.supertaku.gamachan.plan.PlanScreen
 import com.supertaku.gamachan.plan.PlanSection
 import com.supertaku.gamachan.plan.PlannedScreen
+import com.supertaku.gamachan.plan.Unconnected
 import com.supertaku.gamachan.plan.like
 import com.supertaku.gamachan.plan.newInstallment
 import com.supertaku.gamachan.plan.settled
@@ -354,7 +355,7 @@ fun GamachanApp(
                             onNewInstallment = model::openInstallment,
                             onAddBudget = { saved?.let { book -> model.open(Form.Budget(book.newBudget(LocalDate.now()))) } },
                             onChangeBudget = { model.open(Form.Budget(it.toDraft())) },
-                            onAddGoal = { model.open(Form.Goal(GoalDraft())) },
+                            onAddGoal = { saved?.let { book -> model.open(Form.Goal(book.newGoal())) } },
                             onGoal = { model.open(Form.Record(Form.Record.Of.GOAL, it.goal.id)) },
                             onChangeGoal = { model.open(Form.Goal(it.goal.toDraft())) },
                             top = top,
@@ -384,6 +385,12 @@ fun GamachanApp(
                             onBackUp = { app.files.show(FilesPage.BACKUP) },
                             onFinishSetup = { app.setup = Setup(it, it.ordinal) },
                             onNoSetup = { model.setupReached(null) },
+                            onPickAccount = { loose ->
+                                when (loose) {
+                                    is Unconnected.Payment -> model.openPlanned(loose.item.id)
+                                    is Unconnected.Goal -> model.open(Form.Goal(loose.goal.goal.toDraft()))
+                                }
+                            },
                             lockPaused = lockPaused,
                             top = top,
                             bottom = bottom,
@@ -652,7 +659,7 @@ private fun FormOf(
                 app.preferences,
                 onGuide = {
                     model.close()
-                    app.setup = Setup(SetupStep.ACCOUNTS, it.settings.setupStep, fromSettings = true)
+                    app.setup = Setup(SetupStep.PAYDAY, it.settings.setupStep, fromSettings = true)
                 },
                 onOpen = model::open,
                 onFiles = app.files::show,

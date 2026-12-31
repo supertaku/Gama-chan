@@ -24,6 +24,10 @@ data class EntryRemoval(
     val goalMoves: List<GoalMoveRow>,
     val goalPaydays: List<GoalPaydayRow>,
     val billMoney: List<BillMoneyRow>,
+    /** The transfers that were saved with it, when it was pay. */
+    val parts: List<EntryRemoval> = emptyList(),
+    /** The pay it was saved with, when it was such a transfer itself. */
+    val paidWith: Long? = null,
 ) : Undoable
 
 /** A budget that was set, changed or removed. [before] is what it was, or null if there was none. */

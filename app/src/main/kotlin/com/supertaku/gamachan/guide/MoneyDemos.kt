@@ -59,6 +59,8 @@ import com.supertaku.gamachan.ui.theme.Silver
 // The demos of the setup. Each acts out what is really tapped and typed, all with the money of one made-up person, so
 // that what one demo adds is there in the next.
 
+private const val PAY_FOR_BILL = 1_500_00L
+private const val PAY_FOR_SAVINGS = 1_000_00L
 private const val PAY = 20_000_00L
 private const val RENT = 8_000_00L
 private const val FOR_GOALS = 2_000_00L
@@ -147,7 +149,10 @@ internal fun PaydayDemo(playing: Boolean) {
                     }
                     Finger({ clock.tap(8.2f) })
                 }
-                Movement(stringResource(R.string.safe_to_spend), if (came) "+" + formatTypedPesos(PAY) else stringResource(R.string.guide_not_yet))
+                val left = PAY - PAY_FOR_BILL - PAY_FOR_SAVINGS
+                Movement(stringResource(R.string.guide_plan_bill) + " · GCash", if (came) formatTypedPesos(PAY_FOR_BILL) else stringResource(R.string.guide_not_yet))
+                Movement(stringResource(R.string.guide_savings) + " · Maya", if (came) formatTypedPesos(PAY_FOR_SAVINGS) else stringResource(R.string.guide_not_yet))
+                Movement(stringResource(R.string.safe_to_spend), if (came) "+" + formatTypedPesos(left) else stringResource(R.string.guide_not_yet))
             }
         }
     }
@@ -178,13 +183,13 @@ internal fun BillDemo(playing: Boolean) {
                     note = when {
                         paid -> stringResource(R.string.calendar_paid)
                         kept -> stringResource(R.string.bill_kept, "BDO")
-                        else -> stringResource(R.string.bill_not_kept)
+                        else -> stringResource(R.string.bill_not_kept, "BDO")
                     },
                     amount = formatTypedPesos(-RENT),
                     onClick = null,
                 ) { if (paid) Ticked() else CategoryTile(CategoryLook.BILLS) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TappedButton(clock, stringResource(R.string.goal_set_aside), 6.3f, Modifier.weight(1f), quiet = true)
+                    TappedButton(clock, stringResource(R.string.bill_ready), 6.3f, Modifier.weight(1f), quiet = true)
                     TappedButton(clock, stringResource(R.string.bill_paid_title), 9.5f, Modifier.weight(1f))
                 }
             }
@@ -343,7 +348,7 @@ internal fun EntryExample() {
         ) {
             partsOf(line).forEachIndexed { index, word -> Meaning(word, PARTS[index]) }
         }
-        ItemRow(name = text, note = "$category · $account", amount = formatTypedPesos(-SPENT), onClick = null) {
+        ItemRow(name = text, note = "$category, $account", amount = formatTypedPesos(-SPENT), onClick = null) {
             CategoryTile(CategoryLook.FOOD)
         }
     }
@@ -371,7 +376,7 @@ internal fun AddDemo(playing: Boolean) {
         ) {
             ItemRow(
                 name = parts[2],
-                note = "${parts[3]} · ${parts[4]}",
+                note = "${parts[3]}, ${parts[4]}",
                 amount = formatTypedPesos(-SPENT),
                 onClick = null,
             ) { CategoryTile(CategoryLook.FOOD) }
@@ -390,9 +395,10 @@ internal fun AddDemo(playing: Boolean) {
             Movement(stringResource(R.string.safe_to_spend), formatTypedPesos(SAFE - moved))
         }
         // The words as they are understood.
-        Row(
+        FlowRow(
             Modifier.align(Alignment.BottomStart).padding(start = 16.dp, end = 16.dp, bottom = 88.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             parts.forEachIndexed { index, word ->
                 val at = 1.4f + 0.55f * index

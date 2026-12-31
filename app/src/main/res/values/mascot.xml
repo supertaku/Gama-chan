@@ -8,6 +8,7 @@
 -->
 <resources>
     <!-- Under a reminder of one thing. -->
+    <string name="gama_remind_early">Let\'s get it ready early.</string>
     <string name="gama_remind_tomorrow">Let\'s get ready for tomorrow.</string>
     <string name="gama_remind_today">Let\'s pay it and be done.</string>
     <string name="gama_remind_late">Shall we take a look? We can still fix it.</string>

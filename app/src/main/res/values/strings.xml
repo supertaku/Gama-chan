@@ -356,27 +356,35 @@
     <string name="pay_counts">Counts once you confirm it</string>
     <string name="pay_expected_only">Expected</string>
     <string name="usual_pay">Usual pay each payday (optional)</string>
-    <string name="savings_each">Save each payday (optional)</string>
-    <string name="savings_each_note">It goes to your Savings goal, with whatever you did not use by payday. You can change this in Plan, Goals.</string>
     <string name="usual_pay_note">Shown as expected in the calendar. It counts once you confirm that it arrived.</string>
     <string name="pay_late">Late. Confirm it when it arrives</string>
     <string name="pay_due_today">Due today. Confirm it when it arrives</string>
     <string name="add_bill">Add a bill</string>
     <string name="bills_empty">No bills yet. Add rent, electricity and the like, and their money is taken off safe to spend first.</string>
     <string name="bills_done">Finished</string>
-    <string name="bill_kept">Set aside in %1$s</string>
-    <string name="bill_partly_kept">%1$s set aside in %2$s</string>
-    <string name="bill_not_kept">Not set aside yet</string>
+    <string name="bill_kept">Ready in %1$s</string>
+    <string name="bill_short">%1$s no longer has enough for it</string>
+    <string name="bill_partly_kept">%1$s ready in %2$s</string>
+    <string name="bill_not_kept">Not ready yet, from %1$s</string>
     <string name="bill_by_card">Paid with %1$s</string>
     <string name="bill_keep_in">Keep it in</string>
     <string name="bill_move_from">Move it from</string>
     <string name="bill_there_already">It is there already</string>
-    <string name="bill_keep_note">This does not pay the bill. Mark it as paid when you pay it.</string>
+    <string name="bill_keep_note">This does not pay it. Mark it as paid when you pay it.</string>
     <string name="safe_stays_taken">Safe to spend stays the same: this bill is taken off already.</string>
     <string name="safe_stays_elsewhere">Safe to spend stays the same: this account is not counted in it.</string>
-    <string name="bill_amounts_title">Set aside for bills</string>
-    <string name="bill_amounts_both">Set aside for bills and installments</string>
-    <string name="kept_title">Kept for cards and loans</string>
+    <string name="bill_amounts_title">Get these ready</string>
+    <string name="bill_ready">Mark as ready</string>
+    <string name="bill_unready">Not ready</string>
+    <string name="bill_ready_for">Get %1$s ready</string>
+    <!-- When it is due, and the account it is paid from. -->
+    <string name="share_due">%1$s · %2$s</string>
+    <string name="moves_title">Transfers to make</string>
+    <string name="moves_row">%1$s to %2$s</string>
+    <!-- 1: an amount. 2: what it is for. -->
+    <string name="moves_for">%1$s for %2$s</string>
+    <string name="moves_note">Make these in your bank apps. Save records the ones that are on. Switch off one you have not made yet, and what it is for stays not ready.</string>
+    <string name="kept_title">Kept for cards</string>
     <string name="kept_note">Safe to spend already leaves these out, so there is nothing to type.</string>
     <string name="bill_amounts_note">These are not paid yet. Mark each one as paid when you pay it.</string>
     <string name="bill_not_paid">Not paid yet</string>
@@ -384,7 +392,7 @@
     <string name="bill_not_paid_note">Tapping Not paid yet puts the money back in %1$s, and the bill is due again.</string>
     <string name="pay_not_arrived">Pay didn\'t arrive</string>
     <string name="pay_arrived_on">Arrived %1$s in %2$s</string>
-    <string name="pay_not_arrived_note">It is taken out of %1$s again, with what you set aside from it for bills and goals.</string>
+    <string name="pay_not_arrived_note">It is taken out of %1$s again. The transfers made with it and what it got ready are taken back too.</string>
     <string name="add_pay_date">Add a pay date</string>
 
     <string name="planned_new">New bill</string>
@@ -437,16 +445,17 @@
         <item quantity="one">%1$d reminder</item>
         <item quantity="other">%1$d reminders</item>
     </plurals>
+    <string name="reminder_early">%1$s is due in 3 days.</string>
     <string name="reminder_tomorrow">%1$s is due tomorrow.</string>
     <string name="reminder_today">%1$s is due today.</string>
     <string name="reminder_overdue">%1$s was due yesterday.</string>
     <!-- Where the money for a bill is. -->
-    <string name="reminder_kept">The money is in %1$s.</string>
-    <string name="reminder_partly_kept">Part of the money is in %1$s.</string>
-    <string name="reminder_not_kept">You haven\'t set aside money for it yet.</string>
+    <string name="reminder_ready">The money is ready in %1$s.</string>
+    <string name="reminder_not_ready">%1$s has enough for it. Mark it as ready.</string>
+    <string name="reminder_short">%1$s doesn\'t have enough for it yet.</string>
     <string name="reminder_pay_today">Payday today. Confirm it when the money arrives.</string>
     <!-- The bills and goals that payday sets something aside for. -->
-    <string name="reminder_pay_goals">Payday today. Confirm it when the money arrives, and set aside for %1$s.</string>
+    <string name="reminder_pay_goals">Payday today. Confirm it when the money arrives. It is for %1$s.</string>
     <string name="reminder_pay_late">Did your pay arrive? Confirm it in the app.</string>
 
     <plurals name="months">
@@ -500,7 +509,7 @@
     <string name="sum_cards">Card spending to pay</string>
     <string name="sum_installments">Installments before %1$s</string>
     <string name="sum_goals">Set aside for goals</string>
-    <string name="sum_later_bills">Set aside for later bills</string>
+    <string name="sum_later_bills">Ready for later bills</string>
     <string name="sum_cushion">Cushion</string>
     <string name="slices_title">What it is for</string>
     <string name="slices_rest">Not in a budget</string>
@@ -765,7 +774,7 @@
     <!-- The guide. What Gama-chan says in it is in mascot.xml. -->
     <string name="settings_help">Help</string>
     <string name="guide_open">Set up step by step</string>
-    <string name="guide_open_note">Accounts, payday, bills, safe to spend, budget, the widget and reminders</string>
+    <string name="guide_open_note">Payday, accounts, bills and goals, safe to spend, budget, the widget and reminders</string>
     <string name="guide_add_sign">money out. Use + for money in</string>
     <string name="guide_add_amount">how much</string>
     <string name="guide_add_where">what it was, or where</string>
@@ -779,12 +788,13 @@
     <string name="guide_account_save">Save. It then goes up and down with what you record</string>
     <string name="guide_pay_days">Tap the days you get paid</string>
     <string name="guide_pay_usual">Type what you usually get, if you want</string>
-    <string name="guide_pay_arrived">On payday, tap it to say that it arrived. Only then can you spend it</string>
+    <string name="guide_pay_arrived">On payday, say that it arrived. It is split over your bills and goals, and the rest is yours to spend</string>
     <string name="guide_usual_pay">Usual pay each payday</string>
     <string name="guide_not_yet">Not yet</string>
+    <string name="guide_savings">Savings</string>
     <string name="guide_rent">Rent</string>
     <string name="guide_bill_add">Add the bill once. It comes back every month</string>
-    <string name="guide_bill_keep">Put its money aside as soon as you have it. It is not paid yet</string>
+    <string name="guide_bill_keep">When its money is in the account, mark it as ready. It is not paid yet</string>
     <string name="guide_bill_pay">Paid it? Mark it as paid, and it goes on to the next month</string>
     <string name="guide_safe_start">Start with the money you have now</string>
     <string name="guide_safe_taken">Bills, installments and goals come off first</string>
@@ -822,6 +832,9 @@
     <string name="bill_amount_save">Save this amount, pay later</string>
     <!-- An account, what is in it, and how much is missing. -->
     <string name="shortage">%1$s has only %2$s, %3$s short.</string>
+    <!-- 1: an amount. 2: what it is kept for. 3: an account. -->
+    <string name="uses_kept">This uses %1$s kept for %2$s in %3$s. You can still save it.</string>
+    <string name="uses_kept_quiet">Part of this may be kept for something else.</string>
     <string name="shortage_quiet">%1$s may not have enough.</string>
     <string name="payments_limited">It ends after some payments</string>
     <string name="payments_limited_note">For something paid only a number of times.</string>
@@ -850,7 +863,7 @@
     <string name="unused_note">All that was still safe to spend</string>
     <string name="unused_over">Only %1$s was still safe to spend.</string>
     <string name="goal_amounts_title">Set aside for goals</string>
-    <string name="goal_amounts_note">It stays in the account your pay goes into. Leave one empty to skip it.</string>
+    <string name="goal_amounts_note">Leave one empty to skip it this time.</string>
     <string name="goal_amounts_bad">Type each amount like 1,250.50.</string>
     <string name="goal_amounts_over">That is %1$s more than the pay.</string>
     <string name="pay_move_title">Move some for spending</string>
@@ -899,6 +912,15 @@
     <string name="goal_moved_over">From %1$s to %2$s, %3$s</string>
     <string name="goal_set_aside_for">Set aside for %1$s</string>
     <string name="goal_take_back_from">Take back from %1$s</string>
+    <string name="no_account">No account picked yet</string>
+    <plurals name="no_account_note">
+        <item quantity="one">%1$s has no account, so your pay cannot get to it.</item>
+        <item quantity="other">%1$s have no account, so your pay cannot get to them.</item>
+    </plurals>
+    <string name="no_account_pick">Pick one for %1$s</string>
+    <string name="start_pick_account">Tap %1$s and pick an account first.</string>
+    <string name="goal_keep_in">Kept in</string>
+    <string name="goal_keep_note">On payday its money goes there, and unused money too when it is for Savings.</string>
     <string name="goal_kept_in">Kept in %1$s</string>
     <string name="goal_from">From %1$s</string>
 
@@ -953,7 +975,7 @@
     <string name="account_close_owed">You still owe %1$s on it. Pay that first.</string>
     <string name="account_close_left">%1$s left in it</string>
     <string name="account_close_bills">Pays for: %1$s</string>
-    <string name="account_close_goals">Holds goal money: %1$s</string>
+    <string name="account_close_goals">Keeps goals: %1$s</string>
     <string name="account_close_to">Move it to</string>
     <string name="account_closed">Closed</string>
     <string name="account_reopen">Open it again</string>
@@ -972,11 +994,11 @@
     <string name="start_done">All set</string>
     <string name="start_lives">You find this in %1$s.</string>
     <string name="start_accounts">Your accounts</string>
-    <string name="start_accounts_said">Start with the money you have today, and what you owe on cards.</string>
+    <string name="start_accounts_said">Every place your money is in, even if it is empty for now. Add what you owe on cards too.</string>
     <string name="start_payday">Your payday</string>
-    <string name="start_payday_said">Your money has to last until payday, so tell me when that is.</string>
-    <string name="start_bills">Your bills</string>
-    <string name="start_bills_said">Add a bill once and its money is kept apart from what you can spend. Goals, loans and installments are in Plan too.</string>
+    <string name="start_payday_said">Everything starts with your pay. Tell me when it comes and what you usually get.</string>
+    <string name="start_bills">What your pay is for</string>
+    <string name="start_bills_said">Bills, installments and goals. On payday each gets its share, in the account you pick for it. Only the rest is for spending.</string>
     <string name="start_safe">What you can spend</string>
     <string name="start_safe_said">This is the number to look at each day. Stay within it and your bills are covered.</string>
     <string name="lesson_outside">Not in it</string>
@@ -995,6 +1017,9 @@
     <string name="start_entry_try">Try it with something you bought today.</string>
     <string name="start_extras">Make it easier</string>
     <string name="start_extras_said">Three small things that help every day.</string>
+    <string name="start_no_bills">Rent, internet, electricity: what you pay again and again.</string>
+    <string name="start_no_installments">A phone or an appliance you still pay for, with or without a card.</string>
+    <string name="start_no_goals">Something you save for, a little each payday.</string>
     <string name="start_bill_next">%1$s, next %2$s</string>
     <string name="start_widget">Widget</string>
     <string name="start_widget_said">Put me on your home screen! One tap and you can type.</string>

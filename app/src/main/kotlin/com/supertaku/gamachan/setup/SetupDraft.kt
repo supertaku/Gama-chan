@@ -35,8 +35,6 @@ data class SetupDraft(
     val weekday: DayOfWeek = DayOfWeek.FRIDAY,
     /** What a payday usually brings. Empty when it is not said. */
     val usualPay: String = "",
-    /** What goes to Savings each payday. It is asked for in the first setup only, and null anywhere else. */
-    val savings: String? = null,
 ) : Serializable {
 
     fun addAccount() = copy(accounts = accounts + AccountDraft(key = accounts.maxOf { it.key } + 1))
@@ -59,8 +57,11 @@ data class SetupDraft(
 
     /** What to fix about the payday alone, or null. */
     @StringRes
-    fun payProblem(): Int? =
-        R.string.problem_month_day.takeIf { pay == PayChoice.MONTHLY && monthDays.isEmpty() }
+    fun payProblem(): Int? = when {
+        pay == PayChoice.MONTHLY && monthDays.isEmpty() -> R.string.problem_month_day
+        parseCentavos(usualPay) == null -> R.string.problem_amount
+        else -> null
+    }
 
     // The next two need [problem] to be null.
 

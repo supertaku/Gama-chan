@@ -33,16 +33,18 @@ class MascotFlowTest {
     @Before
     fun setUp() {
         test.setUp()
-        waitForLine("spent today")
+        waitForLine(NOTHING_SPENT)
     }
 
-    private fun waitForLine(part: String) {
+    private fun waitForLine(part: String) = waitForLine(listOf(part))
+
+    private fun waitForLine(parts: List<String>) {
         fun said() = compose.onAllNodes(hasTestTag("mascot")).fetchSemanticsNodes()
             .flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.joinToString { it.text }
         try {
-            compose.waitUntil(10_000) { part in said() }
+            compose.waitUntil(10_000) { parts.any { it in said() } }
         } catch (e: ComposeTimeoutException) {
-            throw AssertionError("Waited for \"$part\" but he says \"${said()}\"", e)
+            throw AssertionError("Waited for $parts but he says \"${said()}\"", e)
         }
     }
 
@@ -72,7 +74,7 @@ class MascotFlowTest {
         waitForLine("₱80 on Food")
 
         test.click("undo")
-        waitForLine("spent today")
+        waitForLine(NOTHING_SPENT)
     }
 
     @Test
@@ -88,6 +90,11 @@ class MascotFlowTest {
         // He still has something useful to say.
         test.click("close")
         test.waitFor("screen_Home")
-        waitForLine("spent today")
+        waitForLine(NOTHING_SPENT)
+    }
+
+    private companion object {
+        /** Which of the two it is depends on the day. */
+        val NOTHING_SPENT = listOf("spent today", "spent anything today")
     }
 }

@@ -174,7 +174,15 @@ The goal of the round, in the owner's words: enter the fixed costs, enter the in
 27. **Budgets stand apart in Plan,** last and after a thin line, as they only divide what the other three leave.
 28. **Accounts can be shown two ways,** switched beside the title and remembered on the phone. *Side by side* is the grid of purses; one that is dragged gives a little and springs back. *Stacked* shows them as bank cards in the colours of their bank, each with its name and balance showing. The front one is slid away in any direction to go to the back, one behind is tapped to bring it to the front, and the front one is tapped to open it.
 29. **Safe to spend is never below zero** and nothing says "short". When the money does not cover what is due before payday it is ₱0, and Home lists what is due, how much to get ready, and when payday is. Bills and goals typed in before there is any money change nothing in net worth.
+30. **The order of the first run:** salary, accounts (they may be empty), then bills, goals and installments, each with its account.
+31. **Every bill, installment and goal has an account** it is paid from or kept in, Savings too. It cannot be saved without one, and the first run does not go on without one. One that lost its account, or is from before this, is named on Home with a button to pick one. A bill paid by card has the card. This takes the place of the last sentence of 8.
+32. **The payday sheet splits the pay over the accounts:** what a bill, an installment, a loan payment or a goal needs goes to the account it is paid from or kept in. One Save records the pay and every transfer, in both accounts and in Transactions. A transfer that is not made yet is switched off, and what it was for stays not ready.
+33. **Ready** is what a payment is once its money is set aside. The owner always marks it, even when the account looks full enough, as that shows when two payments need the same money. It can only be marked with money that is in the account and not kept for something else. Loan payments can be marked too.
+34. **Reminders** also come 3 days before for what is not ready, and say when the account does not have enough, still with no amounts.
+35. **Spending money that is kept** for something in that account is warned of first.
+36. **A loan** takes only the payment due before payday off safe to spend. What is borrowed adds to the account it goes into.
 
 ## Working style
 
 Sonnet 5.6 by default. Opus 5.6 for planning, everything about look and feel, the Blender mascot, and one review of everything before the build.
+37. **Transfer fees stay out of the payday sheet.** The owner adds them to the transfer by hand, and checks the real balances each payday.

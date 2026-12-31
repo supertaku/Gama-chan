@@ -176,6 +176,7 @@ class HomeFlowTest {
         test.waitFor("screen_Goal")
         test.field("goal_name").performTextInput("Laptop")
         test.field("goal_target").performTextInput("10000")
+        test.field("goal_account_${test.id("Cash")}").performClick()
         test.click("save")
         test.waitForGone("screen_Goal")
         val goal = test.book().plans.goals.single().id
@@ -184,8 +185,8 @@ class HomeFlowTest {
         test.waitFor("screen_GoalSheet")
         test.click("save")
         test.waitFor("screen_GoalMoney")
+        // From the account it is kept in, which is filled in.
         test.field("goal_amount").performTextInput("150")
-        test.field("account_${test.id("Cash")}").performClick()
         test.field("goal_safe_after")
         test.click("save")
         waitForText("₱150 set aside")

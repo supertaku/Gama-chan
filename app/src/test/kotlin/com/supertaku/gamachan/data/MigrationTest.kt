@@ -8,6 +8,7 @@ import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.engine.Transaction
 import com.supertaku.gamachan.goals.goals
+import com.supertaku.gamachan.goals.planStart
 import com.supertaku.gamachan.mascot.MascotMemory
 import com.supertaku.gamachan.plan.openDues
 import java.io.File
@@ -174,7 +175,7 @@ class MigrationTest {
             store.setAside(goal, cash.id, 50_00, day)
             store.finishGoal(goal, day)
             assertEquals(
-                wanted.copy(id = goal, since = day.toEpochDay(), finishedOn = day.toEpochDay()),
+                wanted.copy(id = goal, since = store.snapshot().planStart(day), finishedOn = day.toEpochDay()),
                 store.plans().goals.single(),
             )
             assertEquals(

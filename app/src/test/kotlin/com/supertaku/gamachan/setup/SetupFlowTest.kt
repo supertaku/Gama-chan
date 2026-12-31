@@ -48,20 +48,37 @@ class SetupFlowTest {
         test.waitFor("start_greeting")
         test.click("start_set_up")
         test.waitForGone("start_greeting")
+        pastDemo("screen_FirstPay")
+    }
+
+    /** Payday comes first, and is as good as it is. */
+    private fun toAccounts() {
+        begin()
+        test.click("pay_next")
         pastDemo("screen_Setup")
     }
 
+    private fun addBill() {
+        test.click("add_planned")
+        test.waitFor("screen_Planned")
+    }
+
     private fun saveCash() {
-        begin()
+        toAccounts()
         test.field("name_1").performTextInput("Cash")
         test.field("balance_1").performTextInput("1,250.50")
         test.click("finish")
-        pastDemo("screen_PaySetting")
+        pastDemo("start_BILLS")
     }
 
     @Test
-    fun theAccountsAreSavedTogetherAndPaydayIsNext() {
+    fun paydayAndTheAccountsAreSavedTogether() {
         begin()
+        test.field("pay_WEEKLY").performClick()
+        test.field("weekday_MONDAY").performClick()
+        test.field("usual_pay").performTextInput("18000")
+        test.click("pay_next")
+        pastDemo("screen_Setup")
         test.field("name_1").performTextInput("Cash")
         test.field("balance_1").performTextInput("1,250.50")
         test.field("add_account").performClick()
@@ -72,25 +89,20 @@ class SetupFlowTest {
 
         test.click("finish")
 
-        pastDemo("screen_PaySetting")
+        pastDemo("start_BILLS")
         val book = test.book()
         assertEquals(listOf("Cash", "BPI card"), book.accounts.filter { it.kind.countsInNetWorth }.map { it.name })
         assertEquals(950_50L, book.ledger.netWorth())
 
-        test.field("pay_WEEKLY").performClick()
-        test.field("weekday_MONDAY").performClick()
-        test.click("save")
-
-        pastDemo("screen_Planned")
-        assertEquals(PaySchedule.Weekly(DayOfWeek.MONDAY), test.book().settings.paySchedule)
+        assertEquals(PaySchedule.Weekly(DayOfWeek.MONDAY), book.settings.paySchedule)
+        assertEquals(18_000_00L, book.settings.usualPay)
         assertEquals(SetupStep.BILLS.ordinal, step)
     }
 
     @Test
     fun everyStepCanBeDoneAndNothingIsLeftOver() {
         saveCash()
-        test.click("save")
-        pastDemo("screen_Planned")
+        addBill()
         test.field("planned_name").performTextInput("Internet")
         test.field("planned_amount").performTextInput("1500")
         test.click("save")
@@ -140,7 +152,7 @@ class SetupFlowTest {
         test.waitFor("finish_setup")
         test.press("finish_go")
         // Where it was left, and not from the start.
-        pastDemo("screen_PaySetting")
+        pastDemo("start_BILLS")
         test.click("start_later")
         test.waitFor("finish_setup")
         test.press("finish_no")
@@ -151,17 +163,18 @@ class SetupFlowTest {
     @Test
     fun goingBackAsksWhenSomethingWouldBeLost() {
         saveCash()
-        test.click("start_skip")
-        pastDemo("screen_Planned")
+        addBill()
         test.field("planned_name").performTextInput("Internet")
 
-        test.click("start_skip")
+        compose.waitForIdle()
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         test.click("keep")
         test.field("planned_name").assertTextContains("Internet")
+        compose.waitForIdle()
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         test.click("discard")
 
-        test.waitFor("screen_PaySetting")
+        test.waitFor("start_BILLS")
         assertEquals(emptyList<Any>(), test.book().plans.planned)
     }
 
@@ -171,21 +184,28 @@ class SetupFlowTest {
         test.click("start_set_up")
         test.waitForGone("start_greeting")
         assertFalse(test.shown("start_back"))
+        pastDemo("screen_FirstPay")
+        test.field("usual_pay").performTextInput("18000")
+        test.click("pay_next")
+        pastDemo("screen_Setup")
+        // Nothing is saved yet, and what was typed is still there.
+        test.click("start_back")
+        test.waitFor("screen_FirstPay")
+        test.field("usual_pay").assertTextContains("18000")
+        test.click("pay_next")
         pastDemo("screen_Setup")
         test.field("name_1").performTextInput("Cash")
         test.click("finish")
-        pastDemo("screen_PaySetting")
-        test.click("save")
-        pastDemo("screen_Planned")
+        pastDemo("start_BILLS")
 
         test.click("start_back")
-        test.waitFor("screen_PaySetting")
-        test.click("start_back")
         test.waitFor("start_ACCOUNTS")
+        test.click("start_back")
+        test.waitFor("screen_PaySetting")
         assertFalse(test.shown("start_back"))
         // What was saved is still there on the way forward.
-        test.click("start_next")
-        test.waitFor("screen_PaySetting")
+        test.click("save")
+        test.waitFor("start_ACCOUNTS")
     }
 
     @Test
@@ -199,11 +219,11 @@ class SetupFlowTest {
 
     @Test
     fun theDemoPlaysAgainOverWhatIsTyped() {
-        saveCash()
+        begin()
         test.field("pay_WEEKLY").performClick()
         test.click("start_show")
         test.waitFor("start_demo")
-        pastDemo("screen_PaySetting")
+        pastDemo("screen_FirstPay")
         test.field("pay_WEEKLY").assertIsSelected()
     }
 
@@ -214,12 +234,12 @@ class SetupFlowTest {
         test.press("settings")
         test.field("settings_guide").performClick()
 
-        test.waitFor("start_ACCOUNTS")
-        assertFalse(test.shown("start_demo"))
-        test.waitFor("start_account_${test.id("BDO")}")
-        test.click("start_next")
         test.waitFor("screen_PaySetting")
+        assertFalse(test.shown("start_demo"))
         test.field("pay_MONTHLY").assertIsSelected()
+        test.click("save")
+        test.waitFor("start_ACCOUNTS")
+        test.waitFor("start_account_${test.id("BDO")}")
         test.click("start_later")
 
         test.waitFor("screen_Settings")
@@ -239,6 +259,13 @@ class SetupFlowTest {
     @Test
     fun whatWasTypedSurvivesRotation() {
         begin()
+        // The 15th and the last working day are picked to begin with.
+        listOf(15, 31, 25).forEach { test.field("pay_day_$it").performClick() }
+        compose.activityRule.scenario.recreate()
+        test.field("pay_day_25").assertIsOn()
+        test.field("pay_day_15").assertIsOff()
+        test.click("pay_next")
+        pastDemo("screen_Setup")
         test.field("name_1").performTextInput("GCash")
         test.field("type_EWALLET_1").performClick()
         test.field("balance_1").performTextInput("80")
@@ -256,24 +283,17 @@ class SetupFlowTest {
         assertEquals(emptyList<Any>(), test.book().accounts)
         test.click("finish")
 
-        pastDemo("screen_PaySetting")
+        pastDemo("start_BILLS")
         val wallet = test.book().accounts.first { it.name == "GCash" }
         assertEquals(AccountKind.EWALLET, wallet.kind)
         assertEquals(false, wallet.forSpending)
 
-        // The 15th and the last working day are picked to begin with.
-        listOf(15, 31, 25).forEach { test.field("pay_day_$it").performClick() }
-        compose.activityRule.scenario.recreate()
-        test.field("pay_day_25").assertIsOn()
-        test.field("pay_day_15").assertIsOff()
-        test.click("save")
-        pastDemo("screen_Planned")
         assertEquals(PaySchedule.Monthly(setOf(25)), test.book().settings.paySchedule)
     }
 
     @Test
     fun doesNotFinishWithoutAName() {
-        begin()
+        toAccounts()
         // One account is the only thing that cannot be left for later.
         assertTrue(!test.shown("start_later") && !test.shown("start_skip"))
 
@@ -284,8 +304,31 @@ class SetupFlowTest {
     }
 
     @Test
+    fun aSavingsGoalNeedsAnAccountBeforeGoingOn() {
+        toAccounts()
+        test.field("name_1").performTextInput("Cash")
+        test.field("add_account").performClick()
+        test.field("name_2").performTextInput("BDO")
+        test.click("finish")
+        pastDemo("start_BILLS")
+        // It could be either of them, so the owner says which.
+        test.click("start_next")
+        test.waitFor("start_pick_account")
+        val savings = test.book().plans.goals.single()
+        assertEquals(null, savings.accountId)
+        test.field("start_goal_${savings.id}").performClick()
+        test.waitFor("screen_Goal")
+        test.field("goal_account_${test.id("BDO")}").performClick()
+        test.click("save")
+        test.waitFor("start_BILLS")
+        compose.waitUntil(10_000) { test.book().plans.goals.single().accountId != null }
+        test.click("start_next")
+        pastDemo("start_SAFE")
+    }
+
+    @Test
     fun aCardAsksForWhatIsOwedAndIsNeverForSpending() {
-        begin()
+        toAccounts()
         test.field("spending_1").assertIsEnabled()
 
         test.field("type_CREDIT_CARD_1").performClick()

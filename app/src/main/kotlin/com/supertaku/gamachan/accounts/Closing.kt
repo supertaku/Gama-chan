@@ -5,7 +5,7 @@ import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Entry
 import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.goals.GoalState
-import com.supertaku.gamachan.goals.goalsIn
+import com.supertaku.gamachan.goals.goals
 import com.supertaku.gamachan.history.named
 import com.supertaku.gamachan.plan.FAR_DAYS
 import com.supertaku.gamachan.plan.billMoney
@@ -27,7 +27,8 @@ fun Book.canDelete(account: AccountRow): Boolean =
     } &&
         plans.planned.none { it.accountId == account.id || it.cardId == account.id } &&
         plans.goalMoves.none { it.fromId == account.id || it.toId == account.id } &&
-        plans.billMoney.none { it.accountId == account.id }
+        plans.billMoney.none { it.accountId == account.id } &&
+        plans.goals.none { it.accountId == account.id }
 
 /** What has to go to another account when one is closed. */
 data class LeftIn(
@@ -35,7 +36,7 @@ data class LeftIn(
     val money: Long,
     /** The names of the bills still paid from it, or with money set aside in it. */
     val bills: List<String>,
-    /** The open goals with money in it. */
+    /** The open goals that are kept in it, or have money in it. */
     val goals: List<GoalState>,
 ) {
     val any: Boolean get() = money > 0 || bills.isNotEmpty() || goals.isNotEmpty()
@@ -47,6 +48,6 @@ fun Book.leftIn(account: AccountRow, today: LocalDate): LeftIn {
         money = maxOf(0L, balance(account)),
         bills = openDues(today.plusDays(FAR_DAYS)).map { it.item }.distinctBy { it.id }
             .filter { it.accountId == account.id || it.id in keptFor }.map { it.name },
-        goals = goalsIn(account.id),
+        goals = goals().filter { it.open && (it.goal.accountId == account.id || account.id in it.held) },
     )
 }

@@ -86,11 +86,15 @@ What Home and Plan hold: [design/home-and-plan.html](design/home-and-plan.html).
 
 **Bills** repeat once, every payday, every month or every year. A saved weekly one keeps working. A bill can have a number of payments and stops after the last. One whose amount changes is an estimate until the real amount is typed for that date.
 
-**Goals** have an amount for each payday, worked out from what is needed and by when, both optional. What was missed is spread over the paydays to come. New owners start with one called Savings, without an end.
+**Goals** have an amount for each payday, worked out from what is needed and by when, both optional. What was missed is spread over the paydays to come. Each has an account it is kept in. New owners start with one called Savings, without an end.
 
 **Sheets.** A tapped bill, goal, person or installment opens a sheet from below: the amount, its progress, the latest movements, one main button and two icons with a word under each. The amount, account and day can be tapped to change, for this one time. Edit always changes the thing itself, never the payment.
 
-**Confirming pay** is one sheet: the amount, account and day, what was unused and goes to Savings, each bill, installment and open goal with its amount filled in, what cards and loans need, and what is safe to spend after it.
+**Confirming pay** is one sheet: the amount, account and day, what was unused and goes to Savings, each bill, installment and open goal with its amount filled in, what cards and loans need, and what is safe to spend after it. It then lists the transfers: what goes to each account, and what for. One Save records the pay and every transfer. A transfer not made yet is switched off, and what it was for stays not ready. Fees are not asked here; they are filled in on the transfer itself.
+
+A bill, an installment or a goal cannot be saved without an account. One that lost its account, or is from before this, is named on Home with a button to pick one.
+
+**Ready.** A bill, installment or loan payment is marked ready by the owner once its money is in its account and not kept for something else. Spending what is kept is warned of first.
 
 **Installments** are listed under Loans. Anything bought with a card or pay later asks "How many payments?", with 1 picked on a card and none on pay later. More than 1 asks what is paid each month and shows the total and the fees.
 
@@ -102,7 +106,7 @@ What Home and Plan hold: [design/home-and-plan.html](design/home-and-plan.html).
 
 **Balance ahead.** Opens from Calendar: a line of the money for spending from today to the day before the payday after next, from planned items and usual daily spending, with its lowest day marked. Always called a guess. Hidden until there are 14 days of records. Pay is guessed to be like the last confirmed one, and left out when that is not known. The cushion stays in the line. Both are said on the screen.
 
-- First run is seven steps on the owner's own data: accounts, payday with what to save, bills, what is safe to spend, budget, first entry, extras. Each has a demo first, which plays until the owner goes on, and there is a way back. Only one account is required. It opens from Settings again at any time.
+- First run is seven steps on the owner's own data: salary, accounts, then bills with installments and goals, what is safe to spend, budget, first entry, extras. Each has a demo first, which plays until the owner goes on, and there is a way back. Only one account is required, and Savings needs one to be kept in. It opens from Settings again at any time.
 - No screen shows more than one mascot message.
 - A plus or minus sign always accompanies colour for money in and out.
 

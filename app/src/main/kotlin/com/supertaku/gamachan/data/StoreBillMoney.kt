@@ -2,8 +2,11 @@ package com.supertaku.gamachan.data
 
 import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.Event
-import com.supertaku.gamachan.engine.Transaction
+import com.supertaku.gamachan.plan.MOVED_DAYS
+import com.supertaku.gamachan.plan.bill
+import com.supertaku.gamachan.plan.notFree
 import com.supertaku.gamachan.plan.on
+import com.supertaku.gamachan.plan.openDues
 import com.supertaku.gamachan.plan.setAsideFor
 import com.supertaku.gamachan.ui.formatPesos
 import java.time.LocalDate
@@ -25,6 +28,7 @@ fun Store.setAsideForBill(
         return@runInTransaction BillMoneyChange(saveBillMoney(bill, accountId, amount, today, null))
     }
     demand(amount > 0, Spot.AMOUNT) { "Type an amount more than zero." }
+    requireFree(from, amount)
     val name = requireNotNull(dao.plannedItem(bill.plannedId)) { "That bill is not saved" }.name
     val transfer = add(today, Event.Transfer(moneyAccount(from), moneyAccount(accountId), amount), "For $name", today)
     saveBillMoney(bill, accountId, amount, today, transfer.id)
@@ -55,15 +59,19 @@ internal fun Store.saveBillMoney(
     date: LocalDate,
     transactionId: Long?,
 ): Long {
-    val item = requireNotNull(dao.plannedItem(bill.plannedId)) { "That bill is not saved" }.on(bill.due)
-    require(item.cardId == null && item.lenderId == null) { "Money can only be set aside for a bill." }
+    val book = readBook()
+    // The last payment of a loan is only what is left of it.
+    val item = book.openDues(LocalDate.ofEpochDay(bill.due).plusDays(MOVED_DAYS)).find { it.bill == bill }?.item
+        ?: requireNotNull(dao.plannedItem(bill.plannedId)) { "That bill is not saved" }.on(bill.due)
+    require(item.cardId == null) { "What a card pays is part of the card's own bill." }
     require(!isSettled(bill.plannedId, LocalDate.ofEpochDay(bill.due))) { "That one is already paid." }
     demand(amount > 0, Spot.AMOUNT) { "Type an amount more than zero." }
-    val missing = item.amount - readBook().setAsideFor(bill).sumOf { it.amount }
+    val missing = item.amount - book.setAsideFor(bill).sumOf { it.amount }
     demand(amount <= missing, Spot.AMOUNT) {
-        if (missing > 0) "Only ${formatPesos(missing)} is still needed for ${item.name}." else "All of ${item.name} is set aside."
+        if (missing > 0) "Only ${formatPesos(missing)} is still needed for ${item.name}." else "${item.name} is ready already."
     }
     val account: Account = moneyAccount(accountId)
+    requireFree(accountId, amount)
     return dao.insert(
         BillMoneyRow(
             plannedId = bill.plannedId,
@@ -76,12 +84,8 @@ internal fun Store.saveBillMoney(
     )
 }
 
-// Saved with an entry, after that entry was changed: it stays where the money went.
-internal fun followed(money: BillMoneyRow, transaction: Transaction): BillMoneyRow {
-    val date = transaction.date.toEpochDay()
-    return when (val event = transaction.event) {
-        is Event.Income -> money.copy(date = date, accountId = event.to.id, amount = minOf(money.amount, event.amount))
-        is Event.Transfer -> money.copy(date = date, accountId = event.to.id, amount = minOf(money.amount, event.amount))
-        else -> throw IllegalArgumentException("This moved money for a bill, so it has to stay the same kind of entry.")
-    }
+// More cannot be kept in an account than there is in it. What is kept there for something else is not free.
+internal fun Store.requireFree(accountId: Long, amount: Long) {
+    val problem = readBook().notFree(accountId, amount)
+    demand(problem == null, Spot.AMOUNT) { problem.orEmpty() }
 }

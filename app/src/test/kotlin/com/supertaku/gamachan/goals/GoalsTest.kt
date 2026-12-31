@@ -149,7 +149,7 @@ class GoalsTest {
         val free = store.saveGoal(GoalRow(name = "Trip", target = 0), today)
         val book = store.snapshot()
 
-        val shares = book.goalShares(today)
+        val shares = book.goalShares(today, date(1, 15))
         // One without a plan is offered empty.
         assertEquals(mapOf(planned to "1,000.00", free to ""), shares.typed())
         assertEquals(mapOf(planned to 1_000_00L, free to 0L), shares.typed().centavos())
@@ -293,7 +293,7 @@ class GoalsTest {
         assertEquals(mapOf(bank.id to 1_000_00L), state(id).held)
 
         assertEquals(
-            "This transfer moved money of a goal, so it has to stay a transfer.",
+            "This moved money for a bill or a goal, so it has to stay the same kind of entry.",
             refused { store.edit(saved.id, today, Event.Expense(cash, account("Food"), 1_00), "", today) },
         )
     }
@@ -379,9 +379,10 @@ class GoalsTest {
 
     @Test
     fun aGoalNeedsANameAndOnePlanAtMost() {
-        val draft = GoalDraft(name = "Trip", target = "5,000")
-        assertEquals(GoalRow(name = "Trip", target = 5_000_00), draft.toRow())
-        assertEquals(draft.copy(id = 1, target = "5,000.00"), GoalRow(1, "Trip", 5_000_00).toDraft())
+        val draft = GoalDraft(name = "Trip", target = "5,000", accountId = bank.id)
+        assertEquals(GoalRow(name = "Trip", target = 5_000_00, accountId = bank.id), draft.toRow())
+        assertEquals("Choose the account it is kept in.", refused { draft.copy(accountId = null).toRow() })
+        assertEquals(draft.copy(id = 1, target = "5,000.00"), GoalRow(1, "Trip", 5_000_00, accountId = bank.id).toDraft())
         assertEquals(500_00L, draft.copy(perPayday = "500").toRow().perPayday)
         // A date is what counts when there is one.
         val dated = draft.copy(perPayday = "500", wantedBy = date(3, 1).toEpochDay()).toRow()
@@ -483,7 +484,7 @@ class GoalsTest {
 
     @Test
     fun aGoalSaysTheSameBeforeAndAfterItIsSaved() {
-        val draft = GoalDraft(name = "MacBook", target = "250,000", wantedBy = date(12, 1).toEpochDay())
+        val draft = GoalDraft(name = "MacBook", target = "250,000", wantedBy = date(12, 1).toEpochDay(), accountId = bank.id)
         val typed = store.snapshot().outlook(draft, today)
         store.saveGoal(draft.toRow(), today)
 
@@ -494,7 +495,7 @@ class GoalsTest {
 
     @Test
     fun nothingIsAskedBeforeAGoalStarts() {
-        val trip = GoalDraft(name = "Trip", target = "10,000", perPayday = "1,000", starts = date(2, 1).toEpochDay())
+        val trip = GoalDraft(name = "Trip", target = "10,000", perPayday = "1,000", starts = date(2, 1).toEpochDay(), accountId = bank.id)
         store.saveGoal(trip.toRow(), today)
 
         assertEquals(emptyList<Any>(), dues(today, date(1, 31)))

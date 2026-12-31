@@ -41,7 +41,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.R
+import com.supertaku.gamachan.data.Spot
 import com.supertaku.gamachan.engine.AccountKind
+import com.supertaku.gamachan.plan.MoneyField
 import com.supertaku.gamachan.settings.ordinal
 import com.supertaku.gamachan.ui.CardHeading
 import com.supertaku.gamachan.ui.FloatingCard
@@ -51,6 +53,7 @@ import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.TextButton
 import com.supertaku.gamachan.ui.WideButton
 import com.supertaku.gamachan.ui.heard
+import com.supertaku.gamachan.ui.softer
 import java.time.DayOfWeek
 import java.time.format.TextStyle
 import java.util.Locale
@@ -62,6 +65,33 @@ internal val ACCOUNT_TYPES = listOf(
     AccountKind.CREDIT_CARD to R.string.type_credit_card,
     AccountKind.PAY_LATER to R.string.type_pay_later,
 )
+
+/** Payday and the usual pay of the first run, typed in before anything is saved. */
+@Composable
+internal fun FirstPay(draft: SetupDraft, onChange: (SetupDraft) -> Unit, onNext: () -> Unit) {
+    var tried by rememberSaveable { mutableStateOf(false) }
+    val problem = if (tried) draft.payProblem() else null
+    Column(Modifier.fillMaxSize()) {
+        StepPage(Modifier.weight(1f).testTag("screen_FirstPay")) {
+            PayFields(draft, onChange)
+            FloatingCard(padding = PaddingValues(20.dp), spacing = 10.dp) {
+                MoneyField(draft.usualPay, R.string.usual_pay, "usual_pay", Spot.USUAL_PAY) { onChange(draft.copy(usualPay = it)) }
+                Text(stringResource(R.string.usual_pay_note), style = MaterialTheme.typography.bodySmall, color = softer())
+            }
+        }
+        Foot {
+            if (problem != null) Text(stringResource(problem), color = MaterialTheme.colorScheme.error)
+            Actions(
+                R.string.start_next,
+                "pay_next",
+                {
+                    tried = true
+                    if (draft.payProblem() == null) onNext()
+                },
+            )
+        }
+    }
+}
 
 /** The accounts of the first run, as many as there are, typed in before anything is saved. */
 @Composable

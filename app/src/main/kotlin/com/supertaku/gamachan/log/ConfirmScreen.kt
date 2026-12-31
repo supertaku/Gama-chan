@@ -52,6 +52,7 @@ import com.supertaku.gamachan.Form
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.budgets.BudgetChoice
 import com.supertaku.gamachan.data.AccountRow
+import com.supertaku.gamachan.data.BillDue
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.entry.CorrectionOffer
 import com.supertaku.gamachan.entry.EntryDraft
@@ -183,7 +184,7 @@ fun ConfirmScreen(
                         if (savings != null && left != null) {
                             UnusedAmount(savings, left, "card_${index}_unused") { replace(index, card.copy(unused = it)) }
                         }
-                        GoalAmounts(shares, goals, "card_${index}_") { replace(index, card.copy(goals = it)) }
+                        GoalAmounts(shares, goals, book, card.draft.accountId, "card_${index}_") { replace(index, card.copy(goals = it)) }
                     }
                     // An open card has it among its fields.
                     if (!open && !quiet) {
@@ -369,7 +370,7 @@ private fun Glance(
             pick(draft.withAccount(it, accounts))
         }
         if (card.accountSuggested && draft.accountId != null) Suggested("${tag}account_suggested")
-        ShortageNote(book, draft, "${tag}shortage", quiet)
+        ShortageNote(book, draft, "${tag}shortage", quiet, (card.confirms as? Confirms.Bill)?.let { BillDue(it.plannedId, it.due) })
     }
     if (draft.onCard(accounts)) PaymentsFields(draft, accounts, ::pick)
     if (draft.type == EntryType.REPAY && draft.interest.isNotBlank()) {

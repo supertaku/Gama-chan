@@ -23,12 +23,12 @@ import java.time.LocalDate
 
 // Plain rules for the money set aside for bills that are not paid yet. Nothing here saves anything.
 
-/** Whether money can be set aside for it: a bill or an installment paid straight from the owner's money. */
-val PlannedRow.takesMoney: Boolean get() = cardId == null && lenderId == null
-
-/** Whether money can be set aside for [item] now: what a card pays is part of the card's own bill. */
+/**
+ * Whether a payment can be made ready: a bill, an installment or a loan payment made straight from the owner's money.
+ * What a card pays is part of the card's own bill.
+ */
 fun Book.takesMoney(item: PlannedRow): Boolean =
-    item.takesMoney && accounts.find { it.id == item.accountId }?.kind?.isMoney == true
+    item.cardId == null && accounts.find { it.id == item.accountId }?.kind?.isMoney == true
 
 /** The date of a bill as it is saved with the money set aside for it. */
 val Due.bill: BillDue get() = BillDue(item.id, key.toEpochDay())
@@ -47,7 +47,7 @@ fun Book.billMoney(): Map<BillDue, List<BillMoneyRow>> {
     val rows = plans.billMoney.filter { BillDue(it.plannedId, it.due) !in dealtWith }
     if (rows.isEmpty()) return emptyMap()
     val last = LocalDate.ofEpochDay(rows.maxOf { it.due }).plusDays(FAR_DAYS)
-    val open = unsettledDues(last).groupBy({ it.item.id }, { it.bill })
+    val open = openDues(last).groupBy({ it.item.id }, { it.bill })
     return rows.mapNotNull { row ->
         val dates = open[row.plannedId] ?: return@mapNotNull null
         val own = BillDue(row.plannedId, row.due)
@@ -94,7 +94,7 @@ fun Book.billShares(payday: LocalDate, today: LocalDate): List<BillShare> {
 
 /**
  * What else the pay of [payday] has to cover, and safe to spend leaves out by itself: what is due on the cards, with
- * their installments, and loans to pay back.
+ * their installments.
  */
 fun Book.keptShares(payday: LocalDate, today: LocalDate): List<Due> {
     val last = lastBeforeNextPay(payday, today)
@@ -154,6 +154,12 @@ fun Book.billMoneyDraft(due: Due): BillMoneyDraft {
     val aside = setAsideFor(due.bill).aside(due.item.amount)
     val account = aside.places.keys.lastOrNull() ?: accounts.find { it.id == due.item.accountId && !it.hidden }?.id
     return BillMoneyDraft(due.bill, plainAmount(aside.missing), account)
+}
+
+/** Why this money cannot be made ready, or null: the account it is in or comes from has to have it, not kept for more. */
+internal fun Book.problemOf(draft: BillMoneyDraft): String? {
+    val amount = parseCentavos(draft.amount)?.takeIf { it > 0 } ?: return null
+    return notFree(draft.from ?: draft.accountId ?: return null, amount)
 }
 
 /** Safe to spend with this money set aside, or null while something is missing. */

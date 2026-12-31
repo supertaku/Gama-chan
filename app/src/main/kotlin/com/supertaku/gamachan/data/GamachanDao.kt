@@ -101,6 +101,10 @@ interface GamachanDao {
     @Query("DELETE FROM paydays WHERE scheduled = :scheduled")
     fun deletePayday(scheduled: Long)
 
+    /** The ids of the transfers saved with the pay [transactionId]. */
+    @Query("SELECT id FROM transactions WHERE paidWith = :transactionId ORDER BY id")
+    fun savedWith(transactionId: Long): List<Long>
+
     @Query("SELECT * FROM bill_money ORDER BY id")
     fun billMoney(): List<BillMoneyRow>
 

@@ -27,6 +27,7 @@ fun Store.saveGoal(goal: GoalRow, today: LocalDate = LocalDate.now()): Long = da
     require(row.wantedBy == null || row.wantedBy == saved?.wantedBy || row.wantedBy > today.toEpochDay()) {
         "Pick a date that is still to come."
     }
+    row.accountId?.let { moneyAccount(it) }
     val first = planStart(today)
     val since = when {
         // It was not touched, so the paydays it asked for already stay as they are.
@@ -41,8 +42,8 @@ fun Store.saveGoal(goal: GoalRow, today: LocalDate = LocalDate.now()): Long = da
     row.id
 }
 
-// The first payday a new plan counts, as days since 1970-01-01: not one whose pay was confirmed before it.
-private fun Store.planStart(today: LocalDate): Long = plans().planStart(today)
+// The first day a new plan counts from, as days since 1970-01-01.
+private fun Store.planStart(today: LocalDate): Long = readBook().planStart(today)
 
 /**
  * Marks a goal finished on [on], or with null opens it again. What was set aside stays on record, but a
@@ -133,6 +134,7 @@ internal fun Store.saveGoalMove(move: GoalMoveRow): GoalChange = database.runInT
     demand(move.amount > 0, Spot.AMOUNT) { "Type an amount more than zero." }
     require(move.fromId != move.toId) { "Choose two different accounts." }
     listOfNotNull(move.fromId, move.toId).forEach { moneyAccount(it) }
+    if (move.fromId == null && move.toId != null) requireFree(move.toId, move.amount)
     if (move.fromId != null) {
         val held = held(move.goalId, move.fromId, except = null)
         require(move.amount <= held) { "Only ${formatPesos(held)} is set aside there for this goal." }
@@ -147,26 +149,49 @@ internal fun Store.held(goalId: Long, accountId: Long, except: Long?): Long = da
         (if (move.toId == accountId) move.amount else 0L) - (if (move.fromId == accountId) move.amount else 0L)
     }
 
-// A move saved with an entry, after that entry was changed. It may not become another kind of entry, or
-// Undo could not put the goal's money back. [paidInto] is where the entry was paid into before.
-internal fun Store.followed(move: GoalMoveRow, transaction: Transaction, paidInto: Long?): GoalMoveRow {
+/**
+ * Money set aside with an entry goes along when that entry is changed from [before]. The entry has to stay the same
+ * kind, or Undo could not put the money back. A transfer that got smaller has less for what comes last.
+ */
+internal fun Store.followed(transaction: Transaction, before: Event) {
+    val moves = dao.goalMoves().filter { it.transactionId == transaction.id }
+    val money = dao.billMoney().filter { it.transactionId == transaction.id }
+    if (moves.isEmpty() && money.isEmpty()) return
     val event = transaction.event
-    val date = transaction.date.toEpochDay()
-    if (move.fromId == null) {
-        require(event is Event.Income) {
-            "Savings from this pay are set aside for a goal, so it has to stay income."
-        }
-        // What was unused before the pay is in other accounts, and stays there.
-        return move.copy(date = date, toId = if (move.toId == paidInto) event.to.id else move.toId)
+    require(event::class == before::class) {
+        "This moved money for a bill or a goal, so it has to stay the same kind of entry."
     }
-    require(event is Event.Transfer) { "This transfer moved money of a goal, so it has to stay a transfer." }
-    val held = maxOf(0L, held(move.goalId, event.from.id, except = move.id))
-    return move.copy(
-        date = date,
-        amount = minOf(event.amount, held),
-        fromId = event.from.id,
-        toId = event.to.id,
-    )
+    val date = transaction.date.toEpochDay()
+    when (event) {
+        is Event.Income -> {
+            val paidInto = (before as Event.Income).to.id
+            // What was unused before the pay is in other accounts, and stays there.
+            moves.forEach { dao.update(it.copy(date = date, toId = if (it.toId == paidInto) event.to.id else it.toId)) }
+            money.forEach {
+                dao.update(it.copy(date = date, accountId = event.to.id, amount = minOf(it.amount, event.amount)))
+            }
+        }
+        is Event.Transfer -> {
+            var left = event.amount
+            fun share(wanted: Long) = minOf(wanted, left).also { left -= it }
+            money.forEach {
+                val amount = share(it.amount)
+                if (amount == 0L) dao.deleteBillMoney(it.id) else dao.update(it.copy(date = date, accountId = event.to.id, amount = amount))
+            }
+            moves.forEach {
+                // One that took a goal's money along moves no more than the goal has where it came from.
+                val most = if (it.fromId == null) it.amount else maxOf(0L, held(it.goalId, event.from.id, except = it.id))
+                val amount = if (it.fromId == null) share(most) else minOf(event.amount, most)
+                val from = if (it.fromId == null) null else event.from.id
+                if (amount == 0L && from == null) {
+                    dao.deleteGoalMove(it.id)
+                } else {
+                    dao.update(it.copy(date = date, amount = amount, fromId = from, toId = event.to.id))
+                }
+            }
+        }
+        else -> error("Only pay and transfers set money aside")
+    }
 }
 
 // No goal may have less than nothing in an account, or safe to spend would come out too high.

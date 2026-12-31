@@ -13,6 +13,7 @@ import com.supertaku.gamachan.plan.BillMoneyDraft
 import com.supertaku.gamachan.plan.Confirms
 import com.supertaku.gamachan.plan.PayDateDraft
 import com.supertaku.gamachan.plan.PlannedDraft
+import com.supertaku.gamachan.plan.Route
 import com.supertaku.gamachan.plan.SpendingMove
 import com.supertaku.gamachan.settings.CategoryDraft
 import com.supertaku.gamachan.setup.SetupDraft
@@ -94,6 +95,8 @@ sealed interface Form : Serializable {
         val move: SpendingMove = SpendingMove(),
         /** What is left of the last pay and goes to Savings, as typed. */
         val unused: String = "",
+        /** The transfers the owner has not made yet. */
+        val notYet: Set<Route> = emptySet(),
         val start: EntryDraft = draft,
         val startGoals: Map<Long, String> = goals,
         val startBills: Map<BillDue, String> = bills,

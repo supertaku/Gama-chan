@@ -34,6 +34,7 @@ import com.supertaku.gamachan.plan.FAR_DAYS
 import com.supertaku.gamachan.plan.MoneyField
 import com.supertaku.gamachan.plan.dueWords
 import com.supertaku.gamachan.plan.noneAfter
+import com.supertaku.gamachan.plan.notFree
 import com.supertaku.gamachan.plan.safeAfter
 import com.supertaku.gamachan.plan.toReady
 import com.supertaku.gamachan.setup.parseCentavos
@@ -144,6 +145,15 @@ fun GoalScreen(
             color = if (outlook == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
         )
         if (wanted != null || (parseCentavos(draft.perPayday) ?: 0L) > 0) StartField(draft, book, today, ::change)
+        AccountChoice(R.string.goal_keep_in, book.keptChoices(), draft.accountId, "goal_account") {
+            change(draft.copy(accountId = it))
+        }
+        Text(
+            stringResource(R.string.goal_keep_note),
+            Modifier.testTag("goal_keep_note"),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         if (saved != null) {
             TextButton(
                 { if (saved.open) finishing = true else onFinish(false) },
@@ -162,7 +172,7 @@ fun GoalScreen(
 @Composable
 private fun StartField(draft: GoalDraft, book: Book, today: LocalDate, onChange: (GoalDraft) -> Unit) {
     // Of a goal that has begun, only the paydays still to come can be put off.
-    val since = maxOf(draft.starts ?: 0L, book.plans.planStart(today))
+    val since = maxOf(draft.starts ?: 0L, book.planStart(today))
     val first = remember(book, since) { book.firstPayday(since) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         DateButton(
@@ -251,7 +261,11 @@ fun GoalSheet(
             SideAction(LiveIcons.Edit, stringResource(R.string.edit), "sheet_edit", onEdit)
         },
     ) {
-        SheetHead(goal.goal.name, goalPlan(goal, due, remember(book, goal, today) { book.outlook(goal.goal, today) }, today)) { CategoryTile(look) }
+        val outlook = remember(book, goal, today) { book.outlook(goal.goal, today) }
+        SheetHead(
+            goal.goal.name,
+            listOf(goalPlan(goal, due, outlook, today), keptIn(goal, book)).filter { it.isNotEmpty() }.joinToString("\n"),
+        ) { CategoryTile(look) }
         val target = formatPesos(goal.goal.target)
         val toGo = goal.toGo
         SheetAmount(
@@ -325,6 +339,7 @@ fun GoalMoneySheet(
     }
 
     val cents = parseCentavos(draft.amount)
+    val problem = remember(book, draft) { account?.takeIf { aside }?.let { book.notFree(it.id, cents ?: 0L) } }
     val title = stringResource(if (aside) R.string.goal_set_aside_for else R.string.goal_take_back_from, goal.goal.name)
     Sheet(
         title = title,
@@ -334,7 +349,7 @@ fun GoalMoneySheet(
         onClose = onClose,
         onSave = onSave,
         unsaved = draft != form.start,
-        canSave = cents != null && cents > 0 && account != null,
+        canSave = cents != null && cents > 0 && account != null && problem == null,
         foot = if (aside && due != null) {
             { SideAction(LiveIcons.Skip, stringResource(R.string.skip), "sheet_skip", onSkip) }
         } else {
@@ -385,7 +400,15 @@ fun GoalMoneySheet(
                 style = MaterialTheme.typography.bodySmall,
                 color = softer(),
             )
-            when (val after = remember(book, draft, today) { book.safeAfter(draft, today) }) {
+            if (problem != null) {
+                Text(
+                    problem,
+                    Modifier.testTag("goal_not_free"),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+            when (val after = remember(book, draft, today) { book.safeAfter(draft, today).takeIf { problem == null } }) {
                 is SafeToSpend.Enough -> Text(
                     stringResource(R.string.safe_after, formatPesos(after.amount)),
                     Modifier.testTag("goal_safe_after"),

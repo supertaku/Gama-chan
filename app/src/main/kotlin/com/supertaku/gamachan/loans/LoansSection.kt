@@ -98,7 +98,7 @@ fun LoansList(
 
 /** An installment paid from the owner's own money, with whether the next payment is set aside. */
 @Composable
-private fun DirectRow(row: DirectInstallment, book: Book, today: LocalDate, onClick: () -> Unit) {
+internal fun DirectRow(row: DirectInstallment, book: Book, today: LocalDate, onClick: () -> Unit) {
     val look = book.accounts.find { it.id == row.item.categoryId }?.look ?: CategoryLook.OTHER
     val aside = remember(book, row) { book.setAsideFor(row.next.bill).aside(row.item.amount) }
     ItemRow(

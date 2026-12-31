@@ -87,7 +87,7 @@ import com.supertaku.gamachan.mascot.Clip
 import com.supertaku.gamachan.mascot.MascotPlayer
 import com.supertaku.gamachan.mascot.MascotSays
 import com.supertaku.gamachan.mascot.MascotSize
-import com.supertaku.gamachan.settings.toSetupPay
+import com.supertaku.gamachan.settings.toPayDraft
 import com.supertaku.gamachan.ui.Button
 import com.supertaku.gamachan.ui.CloseButton
 import com.supertaku.gamachan.ui.LiveIcons
@@ -128,8 +128,10 @@ enum class SetupStep(
     /** Whether it starts with a demo. The extras have theirs beside what they are about. */
     val demo: Boolean = true,
 ) {
-    ACCOUNTS(R.string.start_accounts, R.string.start_accounts_said, Clip.LOOK_AROUND, Tab.Accounts),
     PAYDAY(R.string.start_payday, R.string.start_payday_said, Clip.PAYDAY, Tab.Calendar),
+    ACCOUNTS(R.string.start_accounts, R.string.start_accounts_said, Clip.LOOK_AROUND, Tab.Accounts),
+
+    /** Bills, installments and goals: all that pay is for before anything is safe to spend. */
     BILLS(R.string.start_bills, R.string.start_bills_said, Clip.BILL_DUE, Tab.Plan),
 
     /** Nothing to fill in: what the money just typed in comes to, and why. */
@@ -147,7 +149,7 @@ data class Setup(val at: SetupStep, val ahead: Int?, val fromSettings: Boolean =
 
 /**
  * The first run, and the same again from Settings at any time. With [finished] there is an account to work with, and
- * every step shows what is there already. Before that only the accounts can be typed in, from [draft].
+ * every step shows what is there already. Before that only payday and the accounts can be typed in, from [draft].
  */
 @Composable
 fun StartScreen(
@@ -163,7 +165,7 @@ fun StartScreen(
     val book by model.book.collectAsState()
     val sounds = LocalSounds.current
     val motion = LocalMotion.current
-    val opened = rememberSaveable { app.setup ?: Setup(SetupStep.ACCOUNTS, ahead = 0) }
+    val opened = rememberSaveable { app.setup ?: Setup(SetupStep.PAYDAY, ahead = 0) }
     var first by rememberSaveable { mutableStateOf(!finished) }
     var greeting by rememberSaveable { mutableStateOf(!finished) }
     var ahead by rememberSaveable { mutableStateOf(opened.ahead) }
@@ -173,11 +175,9 @@ fun StartScreen(
     // Whether the form of this step has been opened by itself. That happens once.
     var formOpened by rememberSaveable { mutableStateOf(false) }
 
-    val today = LocalDate.now()
     val saved = book.takeIf { finished }
     val form = model.form
     fun has(one: SetupStep) = when (one) {
-        SetupStep.BILLS -> saved != null && saved.nextBills(today).isNotEmpty()
         SetupStep.BUDGET -> saved != null && saved.hasBudgets()
         SetupStep.PAYDAY -> false
         else -> true
@@ -190,7 +190,7 @@ fun StartScreen(
         val before = ahead
         if (before != null && next.ordinal > before) {
             ahead = next.ordinal
-            model.setupReached(next.ordinal)
+            if (finished) model.setupReached(next.ordinal)
         }
     }
     fun leave() {
@@ -209,7 +209,7 @@ fun StartScreen(
         when {
             // Only shown again, over what was there.
             demo && (formOpened || !isNew(step)) -> demo = false
-            step == SetupStep.ACCOUNTS -> if (finished) leave() else demo = true
+            step.ordinal == 0 -> if (finished) leave() else demo = true
             else -> {
                 step = SetupStep.entries[step.ordinal - 1]
                 demo = false
@@ -230,7 +230,7 @@ fun StartScreen(
     LaunchedEffect(finished) {
         if (first && finished) {
             first = false
-            turnTo(SetupStep.PAYDAY)
+            turnTo(SetupStep.BILLS)
         }
     }
     LaunchedEffect(step, demo, saved != null, form == null) {
@@ -241,8 +241,7 @@ fun StartScreen(
             return@LaunchedEffect
         }
         when (step) {
-            SetupStep.PAYDAY -> model.open(Form.PaySetting(saved.toSetupPay(), fromPlan = true))
-            SetupStep.BILLS -> if (!has(step)) model.openPlanned()
+            SetupStep.PAYDAY -> model.open(Form.PaySetting(saved.settings.toPayDraft(), fromPlan = true))
             SetupStep.BUDGET -> if (!has(step)) model.open(Form.Budget(saved.newBudget(LocalDate.now())))
             else -> Unit
         }
@@ -278,7 +277,7 @@ fun StartScreen(
     LaunchedEffect(step, greeting) { if (!greeting && step.clip != Clip.IDLE) player.play(step.clip) }
 
     // Before anything is saved there is nothing behind the first demo.
-    val canGoBack = !greeting && (finished || !demo)
+    val canGoBack = !greeting && (finished || !demo || step.ordinal > 0)
     BackHandler(enabled = canGoBack, onBack = ::goBack)
     // The same as the phone's own Back, so that a form being filled in asks first.
     val phoneBack = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
@@ -297,7 +296,7 @@ fun StartScreen(
                     step,
                     if (step == SetupStep.ENTRY && again) R.string.start_entry_again else step.title,
                     demo,
-                    onBack = { phoneBack?.onBackPressed(); Unit }.takeIf { canGoBack && step != SetupStep.ACCOUNTS || canGoBack && !finished },
+                    onBack = { phoneBack?.onBackPressed(); Unit }.takeIf { canGoBack && (step.ordinal > 0 || !finished) },
                     onLater = { frame.leave { model.close(); leave() } }
                         .takeIf { finished && !(demo && formOpened) },
                     fromSettings = opened.fromSettings,
@@ -326,8 +325,9 @@ fun StartScreen(
                             onSkip = ::goOn.takeIf { finished && !formOpened },
                             onDone = { demo = false },
                         )
+                        !finished && step == SetupStep.PAYDAY -> FirstPay(draft, onDraft, ::goOn)
                         !finished -> FirstAccounts(draft, onDraft) {
-                            app.setup = Setup(SetupStep.PAYDAY, ahead = SetupStep.PAYDAY.ordinal)
+                            app.setup = Setup(SetupStep.BILLS, ahead = SetupStep.BILLS.ordinal)
                             sounds.play(Sound.SAVED)
                             model.finishSetup(draft)
                         }

@@ -69,6 +69,8 @@ data class TransactionRow(
      * only, as the note is. `budgetOf` in Budgets.kt says what it comes to.
      */
     val budgetId: Long? = null,
+    /** For a transfer that was saved with pay, the entry of that pay. It is taken back with it. */
+    val paidWith: Long? = null,
 )
 
 /** Spending the owner keeps out of every budget. No budget has this id. */
@@ -229,6 +231,8 @@ data class GoalRow(
     val since: Long = 0,
     /** The day the owner finished it, as days since 1970-01-01. From then on it holds no money back. */
     val finishedOn: Long? = null,
+    /** Where its money is kept. Null for the account pay goes into, as it was before the owner could say. */
+    val accountId: Long? = null,
 )
 
 /**

@@ -124,9 +124,9 @@ fun MoneySheet(
             card != null -> ({ SideAction(LiveIcons.Edit, stringResource(R.string.edit), "sheet_edit", onEdit) })
             item != null -> ({
                 if (aside?.full == true) {
-                    SideAction(LiveIcons.TakeBack, stringResource(R.string.goal_take_back), "bill_free", onFree)
+                    SideAction(LiveIcons.TakeBack, stringResource(R.string.bill_unready), "bill_free", onFree)
                 } else if (book.takesMoney(item)) {
-                    SideAction(LiveIcons.Accounts, stringResource(R.string.goal_set_aside), "bill_set_aside", onSetAside)
+                    SideAction(LiveIcons.Accounts, stringResource(R.string.bill_ready), "bill_set_aside", onSetAside)
                 }
                 SideAction(LiveIcons.Skip, stringResource(R.string.skip), "sheet_skip") { skipping = true }
                 SideAction(LiveIcons.Edit, stringResource(R.string.edit), "sheet_edit", onEdit)
@@ -165,7 +165,7 @@ fun MoneySheet(
             }
         }
         WhereAndWhen(draft, book, ::change)
-        ShortageNote(book, draft)
+        ShortageNote(book, draft, paying = form.bill?.let { BillDue(it.plannedId, it.due) })
         if (draft.type == EntryType.REPAY && left != null && cents != null && cents > left) {
             Text(
                 stringResource(R.string.left_repay, formatPesos(left)),

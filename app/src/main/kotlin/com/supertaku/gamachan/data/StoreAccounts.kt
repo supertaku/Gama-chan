@@ -146,6 +146,7 @@ fun Store.closeAccount(id: Long, toId: Long?, today: LocalDate = LocalDate.now()
             } else {
                 null
             }
+            dao.goals().filter { it.accountId == id }.forEach { dao.update(it.copy(accountId = target.id)) }
             dao.goals().filter { it.finishedOn == null }.forEach { goal ->
                 val held = held(goal.id, id, except = null)
                 if (held > 0) {

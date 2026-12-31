@@ -50,19 +50,20 @@ fun BillMoneySheet(
     val others = accounts.filter { it.id != draft.accountId }
     fun change(next: BillMoneyDraft) = onChange(form.copy(draft = next))
 
-    val title = stringResource(R.string.goal_set_aside_for, item.name)
+    val title = stringResource(R.string.bill_ready_for, item.name)
     val cents = parseCentavos(draft.amount)
+    val problem = remember(book, draft) { book.problemOf(draft) }
     Sheet(
         title = title,
         tag = "screen_BillMoney",
         message = message,
-        action = stringResource(R.string.goal_set_aside),
+        action = stringResource(R.string.bill_ready),
         onClose = onClose,
         onSave = onSave,
         unsaved = draft != form.start,
-        canSave = cents != null && cents > 0 && draft.accountId != null,
+        canSave = cents != null && cents > 0 && draft.accountId != null && problem == null,
         foot = if (aside.amount > 0) {
-            { SideAction(LiveIcons.TakeBack, stringResource(R.string.goal_take_back), "bill_free", onFree) }
+            { SideAction(LiveIcons.TakeBack, stringResource(R.string.bill_unready), "bill_free", onFree) }
         } else {
             null
         },
@@ -94,8 +95,16 @@ fun BillMoneySheet(
                 onPick = { change(draft.copy(from = it?.id)) },
             )
         }
+        if (problem != null) {
+            Text(
+                problem,
+                Modifier.testTag("bill_not_free"),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            safeChange(book, draft, today)?.let {
+            if (problem == null) safeChange(book, draft, today)?.let {
                 Text(it, Modifier.testTag("bill_safe_after"), style = MaterialTheme.typography.titleSmall)
             }
             Text(stringResource(R.string.bill_keep_note), style = MaterialTheme.typography.bodySmall, color = softer())

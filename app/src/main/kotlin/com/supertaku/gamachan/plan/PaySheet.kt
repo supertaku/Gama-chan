@@ -46,6 +46,7 @@ import com.supertaku.gamachan.ui.DateTile
 import com.supertaku.gamachan.ui.PaydayPurse
 import com.supertaku.gamachan.ui.Sheet
 import com.supertaku.gamachan.ui.SheetHead
+import com.supertaku.gamachan.ui.SwitchRow
 import com.supertaku.gamachan.ui.TapText
 import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.formatTypedPesos
@@ -89,11 +90,20 @@ fun PaySheet(
     val unused = parseCentavos(form.unused)
     val there = remember(book, today) { book.unusedBefore(scheduled, today) }
     val tooMuch = unused != null && unused > there
-    val after = remember(book, draft, form.goals, form.bills, form.move, form.unused, today) {
+    val after = remember(book, draft, form.goals, form.bills, form.move, form.unused, form.notYet, today) {
         if (pay == null || gone == null || over || unused == null || tooMuch) {
             null
         } else {
-            book.safeAfterPay(draft, scheduled, form.goals.centavos(), today, form.move, form.bills.centavos(), unused)
+            book.safeAfterPay(draft, scheduled, form.goals.centavos(), today, form.move, form.bills.centavos(), unused, form.notYet)
+        }
+    }
+
+    val moves = remember(book, draft.accountId, pay, form.goals, form.bills, form.unused) {
+        val into = draft.accountId
+        if (into == null || pay == null || aside == null || aside > pay || unused == null || tooMuch) {
+            emptyList()
+        } else {
+            book.payParts(into, pay, form.goals.centavos(), form.bills.centavos(), unused).filter { it.moves }
         }
     }
 
@@ -110,7 +120,7 @@ fun PaySheet(
         onClose = onClose,
         onSave = onSave,
         unsaved = draft != form.start || form.goals != form.startGoals || form.bills != form.startBills ||
-            form.move.amount.isNotBlank() || form.unused != form.startUnused,
+            form.move.amount.isNotBlank() || form.unused != form.startUnused || form.notYet.isNotEmpty(),
         canSave = pay != null && gone != null && !over && unused != null && !tooMuch && draft.accountId != null,
     ) {
         SheetHead(
@@ -126,9 +136,10 @@ fun PaySheet(
         if (savings != null && there > 0) {
             UnusedAmount(savings, form.unused, "unused") { onChange(form.copy(unused = it)) }
         }
-        BillAmounts(bills, form.bills, today) { onChange(form.copy(bills = it)) }
+        BillAmounts(bills, form.bills, book, draft.accountId, today) { onChange(form.copy(bills = it)) }
         KeptAmounts(remember(book, today) { book.keptShares(date, today) }, today)
-        GoalAmounts(shares, form.goals) { onChange(form.copy(goals = it)) }
+        GoalAmounts(shares, form.goals, book, draft.accountId) { onChange(form.copy(goals = it)) }
+        Transfers(moves, form.notYet, book) { onChange(form.copy(notYet = it)) }
         SafeAfter(after, book)
     }
 }
@@ -225,13 +236,14 @@ internal fun UnusedAmount(savings: GoalState, typed: String, tag: String, onChan
 private fun BillAmounts(
     shares: List<BillShare>,
     typed: Map<BillDue, String>,
+    book: Book,
+    payInto: Long?,
     today: LocalDate,
     onChange: (Map<BillDue, String>) -> Unit,
 ) {
     if (shares.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        val title = if (shares.any { it.due.item.installment }) R.string.bill_amounts_both else R.string.bill_amounts_title
-        Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.bill_amounts_title), style = MaterialTheme.typography.titleSmall)
         shares.forEach { share ->
             val item = share.due.item
             AmountRow(
@@ -242,14 +254,15 @@ private fun BillAmounts(
                 onChange = { onChange(typed + (share.due.bill to it)) },
             ) {
                 Text(item.name, fontWeight = FontWeight.SemiBold)
-                Text(dueWords(share.due.date, today), style = MaterialTheme.typography.bodySmall, color = softer())
+                val place = payInto?.let { book.nameOf(book.placeOf(share.due.bill, it)) }
+                Text(withPlace(dueWords(share.due.date, today), place), style = MaterialTheme.typography.bodySmall, color = softer())
             }
         }
         Text(stringResource(R.string.bill_amounts_note), style = MaterialTheme.typography.bodySmall, color = softer())
     }
 }
 
-/** What the cards and loans need from this pay. There is nothing to type, as it is never safe to spend. */
+/** What the cards need from this pay. There is nothing to type, as it is never safe to spend. */
 @Composable
 private fun KeptAmounts(dues: List<Due>, today: LocalDate) {
     if (dues.isEmpty()) return
@@ -275,7 +288,14 @@ private fun KeptAmounts(dues: List<Due>, today: LocalDate) {
 
 /** An amount for each goal, to be typed over. None, or zero, passes the goal over this one time. */
 @Composable
-internal fun GoalAmounts(shares: List<GoalShare>, typed: Map<Long, String>, tag: String = "", onChange: (Map<Long, String>) -> Unit) {
+internal fun GoalAmounts(
+    shares: List<GoalShare>,
+    typed: Map<Long, String>,
+    book: Book,
+    payInto: Long?,
+    tag: String = "",
+    onChange: (Map<Long, String>) -> Unit,
+) {
     if (shares.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(stringResource(R.string.goal_amounts_title), style = MaterialTheme.typography.titleSmall)
@@ -291,18 +311,46 @@ internal fun GoalAmounts(shares: List<GoalShare>, typed: Map<Long, String>, tag:
             ) {
                 Text(goal.name, fontWeight = FontWeight.SemiBold)
                 val toGo = share.goal.toGo
+                val stands = if (toGo == null) {
+                    stringResource(R.string.goals_set_aside, formatPesos(share.goal.saved))
+                } else {
+                    stringResource(R.string.amount_to_go, formatPesos(toGo))
+                }
                 Text(
-                    if (toGo == null) {
-                        stringResource(R.string.goals_set_aside, formatPesos(share.goal.saved))
-                    } else {
-                        stringResource(R.string.amount_to_go, formatPesos(toGo))
-                    },
+                    withPlace(stands, payInto?.let { book.nameOf(book.placeOf(share.goal, it)) }),
                     style = MaterialTheme.typography.bodySmall,
                     color = softer(),
                 )
             }
         }
         Text(stringResource(R.string.goal_amounts_note), style = MaterialTheme.typography.bodySmall, color = softer())
+    }
+}
+
+private fun Book.nameOf(accountId: Long): String? = accounts.find { it.id == accountId }?.name
+
+/** "Due Jan 7 · GCash", or without the account while it is not known where the pay goes. */
+@Composable
+private fun withPlace(note: String, place: String?): String =
+    if (place == null) note else stringResource(R.string.share_due, note, place)
+
+/** What has to be moved to other accounts for all of this. The owner does that in their own apps, and says so here. */
+@Composable
+private fun Transfers(parts: List<PayPart>, notYet: Set<Route>, book: Book, onChange: (Set<Route>) -> Unit) {
+    if (parts.isEmpty()) return
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(stringResource(R.string.moves_title), style = MaterialTheme.typography.titleSmall)
+        parts.forEach { part ->
+            val (from, to) = part.route
+            SwitchRow(
+                title = stringResource(R.string.moves_row, book.nameOf(from).orEmpty(), book.nameOf(to).orEmpty()),
+                note = stringResource(R.string.moves_for, formatPesos(part.amount), listed(book.namesOf(part))),
+                checked = part.route !in notYet,
+                onChange = { made -> onChange(if (made) notYet - part.route else notYet + part.route) },
+                modifier = Modifier.testTag("move_${from}_$to"),
+            )
+        }
+        Text(stringResource(R.string.moves_note), style = MaterialTheme.typography.bodySmall, color = softer())
     }
 }
 

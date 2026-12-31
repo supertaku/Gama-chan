@@ -10,6 +10,7 @@ import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.mascot.Clip
 import com.supertaku.gamachan.mascot.EmptyNote
 import com.supertaku.gamachan.plan.FAR_DAYS
+import com.supertaku.gamachan.plan.placeOf
 import com.supertaku.gamachan.ui.CardHeading
 import com.supertaku.gamachan.ui.CategoryTile
 import com.supertaku.gamachan.ui.FloatingCard
@@ -47,20 +48,20 @@ fun GoalsList(
         FloatingCard(Modifier.rise(0)) {
             val total = stringResource(R.string.goals_set_aside, formatPesos(open.sumOf { it.saved }))
             CardHeading(stringResource(R.string.plan_goals), total, "goals_total", HeadingAdd(stringResource(R.string.goal_add), "add_goal", onAdd))
-            open.forEach { goal -> GoalLine(goal, dues[goal.goal.id]?.first(), outlooks[goal.goal.id], today) { onOpen(goal) } }
+            open.forEach { goal -> GoalLine(goal, book, dues[goal.goal.id]?.first(), outlooks[goal.goal.id], today) { onOpen(goal) } }
         }
     }
     if (finished.isNotEmpty()) {
         FloatingCard(Modifier.rise(1)) {
             CardHeading(stringResource(R.string.goals_finished))
-            finished.forEach { goal -> GoalLine(goal, null, null, today) { onChange(goal) } }
+            finished.forEach { goal -> GoalLine(goal, book, null, null, today) { onChange(goal) } }
         }
     }
     if (open.isEmpty()) WideButton(stringResource(R.string.goal_add), onAdd, Modifier.rise(2).testTag("add_goal"))
 }
 
 @Composable
-private fun GoalLine(goal: GoalState, due: GoalDue?, outlook: Outlook?, today: LocalDate, onClick: () -> Unit) {
+private fun GoalLine(goal: GoalState, book: Book, due: GoalDue?, outlook: Outlook?, today: LocalDate, onClick: () -> Unit) {
     val look = goalLook(goal.goal.name)
     val target = formatPesos(goal.goal.target)
     val finishedOn = goal.goal.finishedOn?.let(LocalDate::ofEpochDay)
@@ -73,7 +74,7 @@ private fun GoalLine(goal: GoalState, due: GoalDue?, outlook: Outlook?, today: L
     }
     ItemRow(
         name = goal.goal.name,
-        note = listOf(note, goalPlan(goal, due, outlook, today)).filter { it.isNotEmpty() }.joinToString("\n"),
+        note = listOf(note, goalPlan(goal, due, outlook, today), if (goal.open) keptIn(goal, book) else "").filter { it.isNotEmpty() }.joinToString("\n"),
         amount = formatPesos(goal.saved),
         onClick = onClick,
         modifier = Modifier.testTag("goal_${goal.goal.id}"),
@@ -82,3 +83,9 @@ private fun GoalLine(goal: GoalState, due: GoalDue?, outlook: Outlook?, today: L
         },
     ) { CategoryTile(look) }
 }
+
+/** "Kept in Maya", or that it has no account. */
+@Composable
+internal fun keptIn(goal: GoalState, book: Book): String =
+    book.accounts.find { it.id == book.placeOf(goal) }?.let { stringResource(R.string.goal_kept_in, it.name) }
+        ?: stringResource(R.string.no_account)

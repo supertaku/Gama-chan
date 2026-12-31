@@ -3,7 +3,6 @@ package com.supertaku.gamachan.plan
 import com.supertaku.gamachan.Form
 import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.BillDue
-import com.supertaku.gamachan.data.BillMoneyRow
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Change
 import com.supertaku.gamachan.data.GoalMoveRow
@@ -116,8 +115,8 @@ fun Book.moveAfterPay(pay: Event.Income, move: SpendingMove): Event.Transfer? {
 }
 
 /**
- * Safe to spend as it would be with this pay recorded, [goals] set aside from it and [move] moved on for spending,
- * or null while something is missing.
+ * Safe to spend as it would be with this pay recorded and split, and [move] moved on for spending, or null while
+ * something is missing. The transfers in [notYet] are not made, and what they are for is not ready.
  */
 fun Book.safeAfterPay(
     draft: EntryDraft,
@@ -127,6 +126,7 @@ fun Book.safeAfterPay(
     move: SpendingMove = SpendingMove(),
     bills: Map<BillDue, Long> = emptyMap(),
     unused: Long = 0,
+    notYet: Set<Route> = emptySet(),
 ): SafeToSpend? {
     val event = try {
         draft.toEvent(accounts) as? Event.Income
@@ -138,9 +138,19 @@ fun Book.safeAfterPay(
     } catch (_: IllegalArgumentException) {
         return null
     }
+    val parts = try {
+        payParts(event.to.id, event.amount, goals, bills, unused).filter { !it.moves || it.route !in notYet }
+    } catch (_: IllegalArgumentException) {
+        return null
+    }
     val id = nextId
-    val pay = Transaction(id, LocalDate.ofEpochDay(draft.date), event)
-    val new = listOfNotNull(pay, on?.let { Transaction(id + 1, pay.date, it) })
+    val date = LocalDate.ofEpochDay(draft.date)
+    // What stays belongs to the pay itself, and each transfer to its own entry after it.
+    var last = id
+    val saved = parts.map { part -> (if (part.moves) ++last else id) to part }
+    val events = listOf(id to event) + saved.filter { it.second.moves }.map { (entry, part) -> entry to transferOf(part) } +
+        listOfNotNull(on?.let { ++last to it })
+    val new = events.map { (entry, what) -> Transaction(entry, date, what) }
     val rows = if (scheduled == null) {
         plans.paydays
     } else {
@@ -150,36 +160,26 @@ fun Book.safeAfterPay(
     }
 
     val paid = trying(plans.copy(paydays = rows), new)
+    val dealtWith = parts.flatMap { it.goals.keys }.toSet()
     val dealt = paid.goalDues(today, today.plusDays(FAR_DAYS))
-        .filter { it.goal.goal.id in goals && (it.ready || it.date <= today) }
+        .filter { it.goal.goal.id in dealtWith && (it.ready || it.date <= today) }
         .flatMap { due -> due.covers.map { GoalPaydayRow(due.goal.goal.id, it.toEpochDay(), transactionId = id) } }
-    val moves = goals.filterValues { it > 0 }.map { (goalId, amount) ->
-        GoalMoveRow(goalId = goalId, date = draft.date, amount = amount, toId = event.to.id, transactionId = id)
-    } + try {
-        unusedMoves(unused, draft.date, id)
-    } catch (_: IllegalArgumentException) {
-        return null
-    }
-    val kept = bills.filterValues { it > 0 }.map { (bill, amount) ->
-        BillMoneyRow(
-            plannedId = bill.plannedId,
-            due = bill.due,
-            accountId = event.to.id,
-            amount = amount,
-            date = draft.date,
-            transactionId = id,
-        )
-    }
     val after = trying(
         plans.copy(
             paydays = rows,
-            goalMoves = plans.goalMoves + moves,
+            goalMoves = plans.goalMoves + saved.flatMap { (entry, part) -> part.goalMoves(draft.date, entry) },
             goalPaydays = plans.goalPaydays + dealt,
-            billMoney = plans.billMoney + kept,
+            billMoney = plans.billMoney + saved.flatMap { (entry, part) -> part.billMoney(draft.date, entry) },
         ),
         new,
     )
     return after.ledger.safeToSpend(after.budget(today), today)
+}
+
+/** The transfer that brings [part] of the pay to its account. */
+internal fun Book.transferOf(part: PayPart): Event.Transfer {
+    fun account(id: Long) = accounts.first { it.id == id }.let { Account(it.id, it.kind) }
+    return Event.Transfer(account(part.route.fromId), account(part.route.toId), part.amount)
 }
 
 /** Safe to spend with this money set aside for a goal, or null while something is missing. */
@@ -208,7 +208,8 @@ internal fun savePay(store: Store, form: Form.Sweldo, today: LocalDate = LocalDa
         goals = form.goals.centavos(),
         bills = form.bills.centavos(),
         unused = requireNotNull(parseCentavos(form.unused)) { "Type each amount like 1,250.50." },
+        notYet = form.notYet,
     ) ?: return emptyList()
     val on = (pay as? Event.Income)?.let { store.snapshot().moveAfterPay(it, form.move) }
-    return listOfNotNull(change, on?.let { Change(store.add(date, it, today = today).id) })
+    return listOfNotNull(change, on?.let { Change(store.add(date, it, today = today, paidWith = change.id).id) })
 }

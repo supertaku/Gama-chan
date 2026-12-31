@@ -45,9 +45,15 @@ import com.supertaku.gamachan.budgets.BudgetsList
 import com.supertaku.gamachan.budgets.budgets
 import com.supertaku.gamachan.budgets.newBudget
 import com.supertaku.gamachan.budgets.toDraft
+import com.supertaku.gamachan.cards.allInstallments
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.entry.newEntry
 import com.supertaku.gamachan.entry.toDraft
+import com.supertaku.gamachan.goals.goals
+import com.supertaku.gamachan.goals.keptIn
+import com.supertaku.gamachan.goals.newGoal
+import com.supertaku.gamachan.goals.outlook
+import com.supertaku.gamachan.goals.toDraft
 import com.supertaku.gamachan.guide.EntryExample
 import com.supertaku.gamachan.guide.ReminderDemo
 import com.supertaku.gamachan.guide.ShakeDemo
@@ -57,6 +63,9 @@ import com.supertaku.gamachan.history.accountNames
 import com.supertaku.gamachan.history.describe
 import com.supertaku.gamachan.home.SafeToSpendCard
 import com.supertaku.gamachan.home.home
+import com.supertaku.gamachan.loans.DirectRow
+import com.supertaku.gamachan.loans.InstallmentRow
+import com.supertaku.gamachan.loans.directInstallments
 import com.supertaku.gamachan.log.LogBar
 import com.supertaku.gamachan.mascot.Clip
 import com.supertaku.gamachan.mascot.MascotPlayer
@@ -66,12 +75,16 @@ import com.supertaku.gamachan.plan.Due
 import com.supertaku.gamachan.plan.FAR_DAYS
 import com.supertaku.gamachan.plan.RemindersCard
 import com.supertaku.gamachan.plan.Repeat
+import com.supertaku.gamachan.plan.listed
 import com.supertaku.gamachan.plan.openDues
+import com.supertaku.gamachan.plan.placeOf
+import com.supertaku.gamachan.plan.unconnected
 import com.supertaku.gamachan.settings.Preferences
 import com.supertaku.gamachan.ui.BankTile
 import com.supertaku.gamachan.ui.CardHeading
 import com.supertaku.gamachan.ui.CategoryTile
 import com.supertaku.gamachan.ui.FloatingCard
+import com.supertaku.gamachan.ui.HeadingAdd
 import com.supertaku.gamachan.ui.ItemRow
 import com.supertaku.gamachan.ui.LocalSounds
 import com.supertaku.gamachan.ui.Movement
@@ -86,6 +99,7 @@ import com.supertaku.gamachan.ui.shortDay
 import com.supertaku.gamachan.ui.softer
 import com.supertaku.gamachan.ui.theme.CategoryLook
 import com.supertaku.gamachan.ui.theme.SettleEasing
+import com.supertaku.gamachan.ui.theme.goalLook
 import com.supertaku.gamachan.widget.QuickAddWidget
 import java.time.LocalDate
 
@@ -102,6 +116,9 @@ internal fun isListening(context: Context): Boolean =
 /** The accounts, bills or budgets there are already, to change or to add to with the app's own forms. */
 @Composable
 internal fun There(step: SetupStep, book: Book, model: AppViewModel, onNext: () -> Unit) {
+    // Nothing goes on without an account, or its share of the pay could not get to it.
+    var asked by rememberSaveable { mutableStateOf(false) }
+    val loose = remember(book, step) { if (step == SetupStep.BILLS) book.unconnected(LocalDate.now()) else emptyList() }
     Column(Modifier.fillMaxSize()) {
         StepPage(Modifier.weight(1f).testTag("start_${step.name}")) {
             when (step) {
@@ -120,7 +137,16 @@ internal fun There(step: SetupStep, book: Book, model: AppViewModel, onNext: () 
                 else -> Unit
             }
         }
-        Foot { Actions(R.string.start_next, "start_next", onNext) }
+        Foot {
+            if (asked && loose.isNotEmpty()) {
+                Text(
+                    stringResource(R.string.start_pick_account, listed(loose.map { it.name })),
+                    Modifier.testTag("start_pick_account"),
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+            Actions(R.string.start_next, "start_next", { if (loose.isEmpty()) onNext() else asked = true })
+        }
     }
 }
 
@@ -150,32 +176,70 @@ private fun Accounts(book: Book, model: AppViewModel) {
     )
 }
 
+/** What pay is for: bills, installments and goals, each with the account it is paid from or kept in. */
 @Composable
 private fun Bills(book: Book, model: AppViewModel) {
     val today = LocalDate.now()
     val looks = remember(book) { book.looks() }
-    val bills = remember(book, today) { book.nextBills(today) }
-    if (bills.isNotEmpty()) {
-        FloatingCard(Modifier.rise(0)) {
-            bills.forEach { (bill, date) ->
-                val repeats = Repeat.of(bill.repeats)
-                val day = shortDay(date, today)
-                ItemRow(
-                    name = bill.name,
-                    note = if (repeats == Repeat.ONCE) {
-                        day
-                    } else {
-                        stringResource(R.string.start_bill_next, stringResource(repeats.label), day)
-                    },
-                    amount = formatPesos(bill.amount),
-                    onClick = { model.openPlanned(bill.id) },
-                    modifier = Modifier.testTag("start_bill_${bill.id}"),
-                ) { CategoryTile(looks[bill.categoryId] ?: CategoryLook.BILLS) }
-            }
+    fun place(id: Long?) = book.accounts.find { it.id == id }?.name
+    FloatingCard(Modifier.rise(0)) {
+        val bills = remember(book, today) { book.nextBills(today).filter { !it.item.installment && it.item.lenderId == null } }
+        CardHeading(stringResource(R.string.plan_bills), add = HeadingAdd(stringResource(R.string.add_bill), "add_planned") { model.openPlanned() })
+        if (bills.isEmpty()) Nothing(R.string.start_no_bills)
+        bills.forEach { (bill, date) ->
+            val repeats = Repeat.of(bill.repeats)
+            val day = shortDay(date, today)
+            val next = if (repeats == Repeat.ONCE) day else stringResource(R.string.start_bill_next, stringResource(repeats.label), day)
+            ItemRow(
+                name = bill.name,
+                note = listOfNotNull(next, place(bill.accountId)).joinToString(" · "),
+                amount = formatPesos(bill.amount),
+                onClick = { model.openPlanned(bill.id) },
+                modifier = Modifier.testTag("start_bill_${bill.id}"),
+            ) { CategoryTile(looks[bill.categoryId] ?: CategoryLook.BILLS) }
         }
     }
-    WideButton(stringResource(R.string.add_bill), { model.openPlanned() }, Modifier.rise(1).testTag("add_planned"))
+    FloatingCard(Modifier.rise(1)) {
+        val onCards = remember(book, today) { book.allInstallments(today) }
+        val direct = remember(book, today) { book.directInstallments(today) }
+        CardHeading(
+            stringResource(R.string.installments_header),
+            add = HeadingAdd(stringResource(R.string.installment_new), "add_installment", model::openInstallment),
+        )
+        if (onCards.isEmpty() && direct.isEmpty()) Nothing(R.string.start_no_installments)
+        onCards.forEach { row ->
+            InstallmentRow(row, book, today) { model.open(Form.Record(Form.Record.Of.INSTALLMENT, row.entry.transaction.id)) }
+        }
+        direct.forEach { row -> DirectRow(row, book, today) { model.openPlanned(row.item.id) } }
+    }
+    FloatingCard(Modifier.rise(2)) {
+        val goals = remember(book) { book.goals().filter { it.open } }
+        CardHeading(
+            stringResource(R.string.plan_goals),
+            add = HeadingAdd(stringResource(R.string.goal_add), "add_goal") { model.open(Form.Goal(book.newGoal())) },
+        )
+        if (goals.isEmpty()) Nothing(R.string.start_no_goals)
+        goals.forEach { goal ->
+            val each = book.outlook(goal.goal, today)?.each ?: goal.goal.perPayday
+            ItemRow(
+                name = goal.goal.name,
+                note = listOfNotNull(
+                    each?.let { stringResource(R.string.goal_plan_each, formatPesos(it)) },
+                    keptIn(goal, book),
+                ).joinToString(" · "),
+                noteColor = if (book.placeOf(goal) == null) MaterialTheme.colorScheme.error else softer(),
+                amount = if (goal.goal.target > 0) formatPesos(goal.goal.target) else "",
+                onClick = { model.open(Form.Goal(goal.goal.toDraft())) },
+                modifier = Modifier.testTag("start_goal_${goal.goal.id}"),
+            ) { CategoryTile(goalLook(goal.goal.name)) }
+        }
+    }
 }
+
+/** What a card is for while it is still empty. */
+@Composable
+private fun Nothing(@StringRes text: Int) =
+    Text(stringResource(text), Modifier.padding(bottom = 10.dp), style = MaterialTheme.typography.bodyMedium, color = softer())
 
 /** How the money works, on the owner's own amounts: what is in safe to spend, what is not, and what budgets are for. */
 @Composable

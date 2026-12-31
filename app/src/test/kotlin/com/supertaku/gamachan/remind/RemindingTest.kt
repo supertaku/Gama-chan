@@ -45,10 +45,22 @@ class RemindingTest {
     fun aBillSaysWhereItsMoneyIs() {
         fun said(kept: Kept) = Reminding("Rent", day, kept = kept, places = "BDO").whereabouts(day)
 
-        assertEquals(R.string.reminder_kept, said(Kept.ALL))
-        assertEquals(R.string.reminder_partly_kept, said(Kept.SOME))
-        assertEquals(R.string.reminder_not_kept, said(Kept.NONE))
+        assertEquals(R.string.reminder_ready, said(Kept.READY))
+        assertEquals(R.string.reminder_not_ready, said(Kept.NOT_READY))
+        assertEquals(R.string.reminder_short, said(Kept.SHORT))
         assertNull(said(Kept.NOT_ASKED))
-        assertNull(Reminding("Rent", day, kept = Kept.NONE).whereabouts(day.plusDays(1)))
+        assertNull(Reminding("Rent", day, kept = Kept.NOT_READY).whereabouts(day.plusDays(1)))
+    }
+
+    @Test
+    fun whatIsNotReadyIsToldOfThreeDaysBeforeToo() {
+        val usual = listOf(day.minusDays(1), day, day.plusDays(1))
+        assertEquals(usual, Reminding("Rent", day, kept = Kept.READY).days())
+        assertEquals(usual, Reminding("Visa", day).days())
+        listOf(Kept.SHORT, Kept.NOT_READY).forEach { kept ->
+            val rent = Reminding("Rent", day, kept = kept)
+            assertEquals(listOf(day.minusDays(3)) + usual, rent.days())
+            assertEquals(R.string.reminder_early, rent.message(day.minusDays(3)))
+        }
     }
 }

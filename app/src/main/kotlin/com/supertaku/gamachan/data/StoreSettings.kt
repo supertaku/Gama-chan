@@ -115,6 +115,7 @@ fun Store.finishSetup(
     step: Int? = null,
     /** The name of a goal without an end to start with. */
     savings: String? = null,
+    usualPay: Long? = null,
 ) {
     database.runInTransaction {
         if (row().setupFinished) return@runInTransaction
@@ -131,8 +132,16 @@ fun Store.finishSetup(
                 recordsSince = today.toEpochDay(),
                 setupFinished = true,
                 setupStep = step,
+                usualPay = usualPay,
             ),
         )
-        if (savings != null) saveGoal(GoalRow(name = savings, target = 0), today)
+        if (savings != null) saveGoal(GoalRow(name = savings, target = 0, accountId = placeForSavings()), today)
     }
+}
+
+// Kept out of spending it can only be for savings. A guess where there is one such account or one of any kind, and the
+// owner sees it on the goal. Null where it could be more than one.
+private fun Store.placeForSavings(): Long? {
+    val money = dao.accounts().filter { it.kind.isMoney }
+    return (money.filter { !it.forSpending }.singleOrNull() ?: money.singleOrNull())?.id
 }

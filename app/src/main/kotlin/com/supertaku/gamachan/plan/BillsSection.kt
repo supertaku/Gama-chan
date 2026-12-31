@@ -95,12 +95,16 @@ private fun BillRow(bill: BillState, book: Book, today: LocalDate, onClick: () -
     ) { DateTile(due.date, today, look.tile(), look.onTile()) }
 }
 
-/** "Set aside in BDO", "₱500 set aside in BDO", "Not set aside yet", or the card that pays it. */
+/** "Ready in BDO", "₱500 ready in BDO", "Not ready yet, from BDO", or the card that pays it. */
 @Composable
 internal fun asideText(book: Book, item: PlannedRow, aside: Aside): String? = when {
+    book.accounts.none { it.id == item.accountId && !it.hidden } -> stringResource(R.string.no_account)
+    // Its money was spent on something else since.
+    aside.amount > 0 && aside.places.keys.any(book::lacksKept) ->
+        stringResource(R.string.bill_short, book.accounts.first { it.id == aside.places.keys.first(book::lacksKept) }.name)
     aside.full -> stringResource(R.string.bill_kept, book.placesOf(aside))
     aside.amount > 0 -> stringResource(R.string.bill_partly_kept, formatPesos(aside.amount), book.placesOf(aside))
-    book.takesMoney(item) -> stringResource(R.string.bill_not_kept)
+    book.takesMoney(item) -> stringResource(R.string.bill_not_kept, book.accounts.first { it.id == item.accountId }.name)
     item.cardId == null -> book.accounts.find { it.id == item.accountId }?.let { stringResource(R.string.bill_by_card, it.name) }
     else -> null
 }
