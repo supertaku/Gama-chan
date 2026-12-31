@@ -141,6 +141,25 @@ The owner picked all 20 of [notes/round-8-improvements.md](notes/round-8-improve
 8. **Settings:** money, reminders, backup, look and sound, privacy, help, Gama-chan. The two sound switches are on a page of their own.
 9. **People** have their initial, blue when they owe the owner and pink when the owner owes them.
 
+## Round 9 (agreed 31 December 2026, after using 0.3.0)
+
+The goal of the round, in the owner's words: enter the fixed costs, enter the income, and what is left is safe to spend. Budgets share that one container.
+
+1. **How the money works:** confirmed pay, less bills, installments, goals and the cushion, is safe to spend. Budgets are slices of it that keep spending in check. Money without a budget is normal and needs no label. Pay that has not come yet is outside of it.
+2. **Home stays as it is.** Only the opened safe to spend card says more: what is left in each budget, and what has no budget. When budgets come to more than safe to spend, one quiet line says so.
+3. **Tabs:** Home, Calendar, +, Plan, Accounts. Calendar takes the place of History and has two views. *Calendar* shows what happened and what is ahead: spending and money in, paid bills marked as paid, bills to come, card and pay later payments, installments, loan repayments, goals from the day they start, and every payday with the usual pay marked as expected. *Transactions* is the list of History, with search, filters and Statistics. What Upcoming held besides bills (the payday card, balance ahead, the reminders card) moves to Calendar.
+4. **Plan** has Bills, Budgets, Goals and Loans, and each is the place where that thing is set up. Bills replaces Upcoming and lists every bill with its amount, its next due date, and whether the money is set aside and where.
+5. **Usual pay:** the amount a payday normally brings. The calendar shows it as expected. It never counts in safe to spend until the pay is confirmed.
+6. **Goals have a start,** by default the next payday whose pay is not in yet. Nothing is asked for and nothing leaves safe to spend before it. The amount for each payday is the same before and after saving, the number of paydays left is shown, and with a fixed amount so is the month it is reached.
+7. **Setting money aside for a bill:** an amount in an account, for one due date, without paying. Safe to spend takes off a bill due before payday already, so money set aside for it is never taken off a second time. For a later bill it is held from then on. Money kept in an account that is not for spending is no longer taken off the accounts that are. When the money really moves to another account, the transfer is saved in the same step and one Undo takes both back.
+8. **The payday sheet** lists the goals and the bills to set aside for, filled in, with one Save. All of it stays in the account the pay goes into.
+9. **Budgets:** pick a category, name what it is for ("Dates" in Fun; left empty it has the name of the category), then type the limit. A category can have several. Statistics still counts the category. The bar starts full and goes down as money is spent, and is full again in the next period. Over is red and said in words. "Each payday" is picked for a new one. Bills and installments never count in a budget, so the Bills category is not offered. Setting one says what is already spent in that period.
+10. **Typing:** the last category or budget named in a line is the one it goes to. When only the category is typed and more than one budget fits, the app asks which. What was recorded before counts in the oldest budget of its category.
+11. **Reminders** say where the money for a bill is, or that none is set aside yet. The one of payday names the bills to set aside for as well. Still no amounts.
+12. **Taking back:** a paid bill stays in the calendar with "Not paid yet", and confirmed pay has "Pay didn't arrive". Skipping, and deleting an entry, a bill or a goal, have Undo. Finishing a goal has none, as it can be opened again, and deleting a category keeps its warning.
+13. **Installments need no card.** "New installment" is always there in Plan, Loans. One paid straight to a store or a person is paid from cash, a bank or an e-wallet, and behaves like a bill that stops after its last payment. For one on a card or pay later, that account can be added from the same form.
+14. **The code** is put in better order in the same round, in steps that change nothing the owner sees.
+
 ## Working style
 
 Sonnet 5.6 by default. Opus 5.6 for planning, everything about look and feel, the Blender mascot, and one review of everything before the build.
