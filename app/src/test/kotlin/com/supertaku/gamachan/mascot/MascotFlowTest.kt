@@ -50,9 +50,7 @@ class MascotFlowTest {
         test.openBar()
         test.node("log_bar").performTextInput(text)
         test.click("log_send")
-        test.waitFor("screen_Confirm")
-        test.click("save")
-        test.waitForGone("screen_Confirm")
+        test.waitForGone("log_bar")
     }
 
     @Test

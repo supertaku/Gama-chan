@@ -120,8 +120,14 @@ private const val MOST_DAYS = 31L
  * ahead there is nothing to count up to, so it asks for a pay date instead.
  */
 @Composable
-internal fun SafeToSpendCard(home: Home, today: LocalDate, onAddPayDate: () -> Unit, modifier: Modifier = Modifier) {
-    var opened by rememberSaveable { mutableStateOf(false) }
+internal fun SafeToSpendCard(
+    home: Home,
+    today: LocalDate,
+    onAddPayDate: () -> Unit,
+    modifier: Modifier = Modifier,
+    startOpen: Boolean = false,
+) {
+    var opened by rememberSaveable { mutableStateOf(startOpen) }
     val parts = home.parts
     val open = opened && parts != null
     val sounds = LocalSounds.current

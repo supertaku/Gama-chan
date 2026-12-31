@@ -1,6 +1,7 @@
 package com.supertaku.gamachan.setup
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -54,7 +56,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -78,8 +79,9 @@ import com.supertaku.gamachan.TabBar
 import com.supertaku.gamachan.budgets.newBudget
 import com.supertaku.gamachan.guide.AccountsDemo
 import com.supertaku.gamachan.guide.AddDemo
+import com.supertaku.gamachan.guide.BillDemo
 import com.supertaku.gamachan.guide.BudgetDemo
-import com.supertaku.gamachan.guide.PlanDemo
+import com.supertaku.gamachan.guide.PaydayDemo
 import com.supertaku.gamachan.guide.SafeDemo
 import com.supertaku.gamachan.mascot.Clip
 import com.supertaku.gamachan.mascot.MascotPlayer
@@ -88,8 +90,10 @@ import com.supertaku.gamachan.mascot.MascotSize
 import com.supertaku.gamachan.settings.toPayDraft
 import com.supertaku.gamachan.ui.Button
 import com.supertaku.gamachan.ui.CloseButton
+import com.supertaku.gamachan.ui.LiveIcons
 import com.supertaku.gamachan.ui.LocalSounds
 import com.supertaku.gamachan.ui.LocalStep
+import com.supertaku.gamachan.ui.RoundIcon
 import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.StepFrame
 import com.supertaku.gamachan.ui.TextButton
@@ -106,27 +110,33 @@ import kotlinx.coroutines.delay
 private const val GREETING_SCALE = 1.5f
 private const val TO_PLACE_MILLIS = 850
 
+/** Turns the arrow that points down to the left. */
+private const val TO_LEFT = 90f
+
 /** The tab where a step lives lights up this long after its demo has begun. */
 private const val LIGHT_MILLIS = 900L
 
 /**
- * Setting up the app, one thing at a time. A step starts with a demo of a few seconds and what Gama-chan [said],
- * and then its real form takes the place of the demo. [tab] is where the thing lives from then on.
+ * Setting up the app, one thing at a time. A step starts with a demo and what Gama-chan [said], and then its real form
+ * takes the place of the demo. [tab] is where the thing lives from then on.
  */
 enum class SetupStep(
     @StringRes val title: Int,
     @StringRes val said: Int,
     val clip: Clip,
     val tab: Tab?,
-    /** How long its demo takes to play once. The extras have theirs beside what they are about. */
-    val millis: Long?,
+    /** Whether it starts with a demo. The extras have theirs beside what they are about. */
+    val demo: Boolean = true,
 ) {
-    ACCOUNTS(R.string.start_accounts, R.string.start_accounts_said, Clip.LOOK_AROUND, Tab.Accounts, 5_000),
-    PAYDAY(R.string.start_payday, R.string.start_payday_said, Clip.PAYDAY, Tab.Plan, 7_000),
-    BILLS(R.string.start_bills, R.string.start_bills_said, Clip.BILL_DUE, Tab.Plan, 7_000),
-    BUDGET(R.string.start_budget, R.string.start_budget_said, Clip.COIN_COUNT, Tab.Plan, 6_000),
-    ENTRY(R.string.start_entry, R.string.start_entry_said, Clip.ENTRY_LOGGED, Tab.Home, 8_000),
-    EXTRAS(R.string.start_extras, R.string.start_extras_said, Clip.IDLE, null, null),
+    ACCOUNTS(R.string.start_accounts, R.string.start_accounts_said, Clip.LOOK_AROUND, Tab.Accounts),
+    PAYDAY(R.string.start_payday, R.string.start_payday_said, Clip.PAYDAY, Tab.Calendar),
+    BILLS(R.string.start_bills, R.string.start_bills_said, Clip.BILL_DUE, Tab.Plan),
+
+    /** Nothing to fill in: what the money just typed in comes to, and why. */
+    SAFE(R.string.start_safe, R.string.start_safe_said, Clip.COIN_COUNT, Tab.Home),
+    BUDGET(R.string.start_budget, R.string.start_budget_said, Clip.COIN_COUNT, Tab.Plan),
+    ENTRY(R.string.start_entry, R.string.start_entry_said, Clip.ENTRY_LOGGED, Tab.Home),
+    EXTRAS(R.string.start_extras, R.string.start_extras_said, Clip.IDLE, null, demo = false),
 }
 
 /**
@@ -158,7 +168,7 @@ fun StartScreen(
     var greeting by rememberSaveable { mutableStateOf(!finished) }
     var ahead by rememberSaveable { mutableStateOf(opened.ahead) }
     var step by rememberSaveable { mutableStateOf(opened.at) }
-    fun isNew(one: SetupStep) = one.millis != null && ahead.let { it != null && one.ordinal >= it }
+    fun isNew(one: SetupStep) = one.demo && ahead.let { it != null && one.ordinal >= it }
     var demo by rememberSaveable { mutableStateOf(isNew(step)) }
     // Whether the form of this step has been opened by itself. That happens once.
     var formOpened by rememberSaveable { mutableStateOf(false) }
@@ -267,7 +277,11 @@ fun StartScreen(
     }
     LaunchedEffect(step, greeting) { if (!greeting && step.clip != Clip.IDLE) player.play(step.clip) }
 
-    BackHandler(enabled = !greeting && (finished || !demo), onBack = ::goBack)
+    // Before anything is saved there is nothing behind the first demo.
+    val canGoBack = !greeting && (finished || !demo)
+    BackHandler(enabled = canGoBack, onBack = ::goBack)
+    // The same as the phone's own Back, so that a form being filled in asks first.
+    val phoneBack = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
 
     Surface(Modifier.fillMaxSize().testTag("screen_Start"), color = MaterialTheme.colorScheme.background) {
         Box {
@@ -283,6 +297,7 @@ fun StartScreen(
                     step,
                     if (step == SetupStep.ENTRY && again) R.string.start_entry_again else step.title,
                     demo,
+                    onBack = { phoneBack?.onBackPressed(); Unit }.takeIf { canGoBack && step != SetupStep.ACCOUNTS || canGoBack && !finished },
                     onLater = { frame.leave { model.close(); leave() } }
                         .takeIf { finished && !(demo && formOpened) },
                     fromSettings = opened.fromSettings,
@@ -349,6 +364,7 @@ private fun Head(
     step: SetupStep,
     @StringRes title: Int,
     demo: Boolean,
+    onBack: (() -> Unit)?,
     onLater: (() -> Unit)?,
     fromSettings: Boolean,
     onShow: () -> Unit,
@@ -359,6 +375,16 @@ private fun Head(
     val typing = WindowInsets.ime.getBottom(density) > 0
     Column(modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, bottom = 8.dp)) {
         Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (onBack != null) {
+                RoundIcon(
+                    LiveIcons.Chevron,
+                    stringResource(R.string.start_back),
+                    Sound.CLOSE,
+                    onBack,
+                    Modifier.offset(x = (-12).dp).testTag("start_back"),
+                    turned = TO_LEFT,
+                )
+            }
             Dots(step, Modifier.padding(start = 4.dp).weight(1f))
             if (onLater != null && fromSettings) {
                 CloseButton(stringResource(R.string.close), onLater, Modifier.testTag("start_later"))
@@ -375,7 +401,7 @@ private fun Head(
                 Modifier.weight(1f).semantics { heading() },
                 style = MaterialTheme.typography.headlineMedium,
             )
-            if (!demo && step.millis != null) {
+            if (!demo && step.demo) {
                 TextButton(onShow, Modifier.heightIn(min = 48.dp).testTag("start_show")) {
                     Text(stringResource(R.string.start_show), style = MaterialTheme.typography.titleSmall)
                 }
@@ -415,8 +441,8 @@ private fun Dots(step: SetupStep, modifier: Modifier) {
 }
 
 /**
- * The demo of a step, with the tab where the thing lives and what Gama-chan says to it. It makes way by itself after
- * playing once, but not for someone who reads the screen by ear or has turned off motion, who go on by themselves.
+ * The demo of a step, with the tab where the thing lives and what Gama-chan says to it. It plays over and over until
+ * the owner goes on, so that there is time to follow it.
  */
 @Composable
 private fun Demo(
@@ -429,20 +455,13 @@ private fun Demo(
     onDone: () -> Unit,
 ) {
     val sounds = LocalSounds.current
-    val motion = LocalMotion.current
-    val listening = isListening(LocalContext.current)
-    LaunchedEffect(step, playing, motion, listening) {
-        if (playing && motion && !listening) {
-            delay(step.millis ?: return@LaunchedEffect)
-            onDone()
-        }
-    }
     Column(Modifier.fillMaxSize()) {
         StepPage(Modifier.weight(1f).coming(coming, 36.dp).testTag("start_demo")) {
             when (step) {
                 SetupStep.ACCOUNTS -> AccountsDemo(playing)
-                SetupStep.PAYDAY -> SafeDemo(playing)
-                SetupStep.BILLS -> PlanDemo(playing)
+                SetupStep.PAYDAY -> PaydayDemo(playing)
+                SetupStep.BILLS -> BillDemo(playing)
+                SetupStep.SAFE -> SafeDemo(playing)
                 SetupStep.BUDGET -> BudgetDemo(playing)
                 SetupStep.ENTRY -> AddDemo(playing)
                 SetupStep.EXTRAS -> Unit

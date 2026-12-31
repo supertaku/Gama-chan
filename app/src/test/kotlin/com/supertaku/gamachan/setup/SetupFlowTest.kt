@@ -101,6 +101,12 @@ class SetupFlowTest {
         test.waitFor("start_bill_${test.book().plans.planned.single().id}")
         test.click("start_next")
 
+        // What the money typed in comes to: the bill is taken off.
+        pastDemo("start_SAFE")
+        test.field("sum_left")
+        test.field("lesson_budgets")
+        test.click("start_next")
+
         pastDemo("screen_Budget")
         test.click("start_skip")
 
@@ -109,9 +115,7 @@ class SetupFlowTest {
         test.waitFor("log_bar")
         test.node("log_bar").performTextInput("coffee 80 cash food")
         test.click("log_send")
-        test.waitFor("screen_Confirm")
-        test.click("save")
-        test.waitForGone("screen_Confirm")
+        compose.waitUntil(10_000) { test.book().done.isNotEmpty() }
         assertEquals(1, test.book().done.size)
         test.click("start_next")
 
@@ -159,6 +163,38 @@ class SetupFlowTest {
 
         test.waitFor("screen_PaySetting")
         assertEquals(emptyList<Any>(), test.book().plans.planned)
+    }
+
+    @Test
+    fun theArrowGoesBackStepByStep() {
+        test.waitFor("start_greeting")
+        test.click("start_set_up")
+        test.waitForGone("start_greeting")
+        assertFalse(test.shown("start_back"))
+        pastDemo("screen_Setup")
+        test.field("name_1").performTextInput("Cash")
+        test.click("finish")
+        pastDemo("screen_PaySetting")
+        test.click("save")
+        pastDemo("screen_Planned")
+
+        test.click("start_back")
+        test.waitFor("screen_PaySetting")
+        test.click("start_back")
+        test.waitFor("start_ACCOUNTS")
+        assertFalse(test.shown("start_back"))
+        // What was saved is still there on the way forward.
+        test.click("start_next")
+        test.waitFor("screen_PaySetting")
+    }
+
+    @Test
+    fun theDemoStaysUntilTheOwnerGoesOn() {
+        saveCash()
+        test.click("start_show")
+        test.waitFor("start_demo")
+        compose.mainClock.advanceTimeBy(30_000)
+        assertTrue(test.shown("start_demo"))
     }
 
     @Test

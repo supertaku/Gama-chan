@@ -117,7 +117,6 @@ fun ConfirmScreen(
                 Missing.ACCOUNT -> R.string.needed_account
                 Missing.PAYMENTS -> R.string.needed_payments
                 Missing.DESTINATION -> R.string.needed_destination
-                Missing.CATEGORY -> R.string.needed_category
                 Missing.BUDGET -> R.string.needed_budget
                 Missing.DATE -> R.string.needed_date
             },
@@ -131,14 +130,12 @@ fun ConfirmScreen(
         onChange(form.copy(cards = cards.mapIndexed { i, old -> if (i == index && !quiet) next.withGoals(book, today) else if (i == index) next else old }))
     }
 
-    // The button says it when only the category is missing.
-    val onlyCategory = missing.flatten().distinct() == listOf(Missing.CATEGORY)
     Sheet(
         title = pluralStringResource(R.plurals.confirm_title, cards.size, cards.size),
         tag = "screen_Confirm",
         message = message
-            ?: needed.takeIf { it.isNotEmpty() && !onlyCategory }?.let { stringResource(R.string.still_needed, it) },
-        action = stringResource(if (onlyCategory) R.string.choose_category else R.string.save),
+            ?: needed.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.still_needed, it) },
+        action = stringResource(R.string.save),
         onClose = onClose,
         onSave = onSave,
         // A usual entry was not typed, so closing it untouched loses nothing.
@@ -348,6 +345,14 @@ private fun Glance(
                 pick(draft.withCategory(it))
             }
             if (card.categorySuggested && draft.categoryId != null) Suggested("${tag}category_suggested")
+            if (draft.categoryId == null) {
+                Text(
+                    stringResource(R.string.category_none),
+                    Modifier.testTag("${tag}category_none"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = soft,
+                )
+            }
         }
         if (card.confirms !is Confirms.Bill) BudgetChoice(draft, book, tag) { pick(draft.copy(budgetId = it)) }
     }

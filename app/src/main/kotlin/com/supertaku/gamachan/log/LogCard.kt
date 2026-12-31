@@ -11,6 +11,7 @@ import com.supertaku.gamachan.data.NO_BUDGET
 import com.supertaku.gamachan.data.Store
 import com.supertaku.gamachan.data.confirmPayday
 import com.supertaku.gamachan.data.confirmPlanned
+import com.supertaku.gamachan.data.randomCategory
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryType
@@ -58,15 +59,16 @@ data class LogCard(
 data class LogResult(val cards: List<LogCard>)
 
 /**
- * What must still be chosen before the entry can be saved. [DIRECTION] is what happened with a loan, and
+ * What must still be chosen before the entry can be saved. A category is not one of them: spending without one is
+ * simply in no budget. [DIRECTION] is what happened with a loan, and
  * [DATE] which of two days a photo's date means.
  */
-enum class Missing { DIRECTION, AMOUNT, PERSON, ACCOUNT, PAYMENTS, DESTINATION, CATEGORY, BUDGET, DATE }
+enum class Missing { DIRECTION, AMOUNT, PERSON, ACCOUNT, PAYMENTS, DESTINATION, BUDGET, DATE }
 
 /** Whether something is missing that cannot be picked on the card at a glance. */
 fun LogCard.needsFields(accounts: List<AccountRow>): Boolean = missing(accounts).any {
     when (it) {
-        Missing.ACCOUNT, Missing.PAYMENTS, Missing.DESTINATION, Missing.CATEGORY, Missing.BUDGET -> false
+        Missing.ACCOUNT, Missing.PAYMENTS, Missing.DESTINATION, Missing.BUDGET -> false
         // The numbers to pick from are on it.
         Missing.AMOUNT -> amounts.isEmpty()
         // So are the days a receipt's date could be.
@@ -102,7 +104,7 @@ fun highlights(
         line.marks.filter { it.category == null || it.category in categories }
     }
 
-private fun typeOf(line: ReadLine): EntryType = when (line.action) {
+internal fun typeOf(line: ReadLine): EntryType = when (line.action) {
     Action.TRANSFER, Action.WITHDRAW, Action.CASH_IN -> EntryType.TRANSFER
     Action.PAID ->
         if (line.accounts.any { it.account.kind.isCard }) EntryType.TRANSFER else EntryType.EXPENSE
@@ -149,6 +151,16 @@ private fun withoutName(note: String, name: String): String {
     return splitWords(note).filterNot { plainWord(it) in gone }.joinToString(" ")
 }
 
+/**
+ * What was bought, without the category or budget written after it: "Jollibee Food" is Jollibee, in Food. Only when it
+ * is spelled as it is named, as a tap on a suggestion does: in "dog food" the word is part of what was bought.
+ */
+private fun ReadLine.item(note: String): String {
+    val last = categories.lastOrNull() ?: return note
+    val name = last.budget?.name?.ifEmpty { null } ?: last.category.name
+    return note.removeSuffix(" $name").ifBlank { note }
+}
+
 private fun card(
     line: ReadLine,
     accounts: List<AccountRow>,
@@ -160,7 +172,7 @@ private fun card(
     val settles = settling(line, read, accounts, entries)
     val type = settles ?: read
     val person = line.person?.takeIf { type.isLoan }
-    fun said(note: String) = (if (settles != null && person != null) withoutName(note, person.name) else note)
+    fun said(note: String) = (if (settles != null && person != null) withoutName(note, person.name) else line.item(note))
         .take(NOTE_LIMIT)
     val single = line.amounts.singleOrNull()
     var draft = EntryDraft(
@@ -186,9 +198,9 @@ private fun card(
             toSuggested = cash != null
         }
     } else {
-        // Two accounts for one expense cannot both be right, so neither is taken.
-        val only = line.accounts.map { it.account.id }.distinct().singleOrNull()
-        draft = draft.copy(accountId = only?.takeIf { id -> draft.accountChoices(accounts).any { it.id == id } })
+        // The account is the last part of a line, so of two the last one written is meant.
+        val fits = draft.accountChoices(accounts)
+        draft = draft.copy(accountId = line.accounts.lastOrNull { it.account in fits }?.account?.id)
         typed = line.accounts.isNotEmpty()
     }
 
@@ -382,7 +394,6 @@ fun LogCard.missing(accounts: List<AccountRow>, budgets: List<BudgetRow> = empty
     if (draft.type == EntryType.TRANSFER && draft.toChoices(accounts).none { it.id == draft.toId }) {
         add(Missing.DESTINATION)
     }
-    if (draft.categoryChoices(accounts).isNotEmpty() && draft.categoryId == null) add(Missing.CATEGORY)
     // A bill counts in no budget.
     if (confirms !is Confirms.Bill && budgets.unclearFor(draft)) add(Missing.BUDGET)
     if (photo?.dateOpen == true) add(Missing.DATE)
@@ -407,6 +418,14 @@ fun List<LogCard>.save(store: Store, today: LocalDate = LocalDate.now()): List<C
 
 // A card tied to a bill or payday saves the entry and the mark together.
 internal fun LogCard.save(store: Store, today: LocalDate): Change {
+    val kind = when (draft.type) {
+        EntryType.EXPENSE, EntryType.REFUND -> AccountKind.EXPENSE
+        EntryType.INCOME -> AccountKind.INCOME
+        else -> null
+    }
+    if (kind != null && draft.categoryId == null) {
+        return copy(draft = draft.copy(categoryId = store.randomCategory(kind).id)).save(store, today)
+    }
     val target = confirms
     if (target == null && goals == null) return draft.saveEntry(store, today).single()
     val shares = goals.orEmpty().centavos()

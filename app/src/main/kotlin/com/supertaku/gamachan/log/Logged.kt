@@ -1,0 +1,87 @@
+package com.supertaku.gamachan.log
+
+import android.content.res.Resources
+import com.supertaku.gamachan.R
+import com.supertaku.gamachan.budgets.budgets
+import com.supertaku.gamachan.budgets.of
+import com.supertaku.gamachan.data.Book
+import com.supertaku.gamachan.data.Change
+import com.supertaku.gamachan.entry.EntryType
+import com.supertaku.gamachan.entry.correctionAfter
+import com.supertaku.gamachan.entry.toDraft
+import com.supertaku.gamachan.plan.offers
+import com.supertaku.gamachan.ui.capitalized
+import com.supertaku.gamachan.ui.formatPesos
+import com.supertaku.gamachan.setup.parseCentavos
+import java.time.LocalDate
+import kotlin.math.abs
+
+// A line that is clear is saved as it is sent. What was understood is said afterwards, beside Undo.
+
+/**
+ * Whether nothing about this entry has to be asked. A line that may be paying a bill is asked about, or the bill
+ * would be counted twice. [quiet] is over a locked phone, where the app asks about bills once it is unlocked.
+ */
+fun LogCard.isClear(book: Book, today: LocalDate, quiet: Boolean = false): Boolean {
+    if (photo != null || typeSuggested || missing(book.accounts, book.plans.budgets).isNotEmpty()) return false
+    if ((parseCentavos(draft.amount) ?: 0L) <= 0L) return false
+    // Someone new may be a word that was misread.
+    if (draft.type.isLoan && draft.personRow(book.accounts) == null) return false
+    return quiet || withGoals(book, today).goals == null && book.offers(draft, today).isEmpty() && book.correctionAfter(draft) == null
+}
+
+/** What was saved of one line, to be said back. */
+data class Logged(
+    val type: EntryType,
+    val amount: Long,
+    /** What it was, or the category when that was not said. */
+    val item: String,
+    val account: String,
+    /** Where a transfer went. */
+    val to: String?,
+    /** What it counts in, when money was spent or came back. */
+    val counted: Counted?,
+) {
+    /** [budget] is null when it is in none. */
+    data class Counted(val budget: String?, val left: Long)
+}
+
+/** The one entry that was just saved, as it is in the records now. */
+fun Book.logged(changes: List<Change>, today: LocalDate): Logged? {
+    val id = changes.filter { it.isNew }.singleOrNull()?.id ?: return null
+    val entry = entries.find { it.transaction.id == id } ?: return null
+    val draft = entry.toDraft() ?: return null
+    fun name(id: Long?) = accounts.find { it.id == id }?.name.orEmpty()
+    val spends = draft.type == EntryType.EXPENSE || draft.type == EntryType.REFUND
+    val budget = draft.categoryId?.let { plans.budgets.of(it, entry.budgetId) }
+    val state = budgets(today).rows.find { it.budget.id == budget?.id }
+    return Logged(
+        type = draft.type,
+        amount = parseCentavos(draft.amount) ?: return null,
+        item = draft.note.capitalized().ifBlank { name(draft.categoryId) }.ifBlank { draft.personName(accounts) },
+        account = name(draft.accountId),
+        to = draft.toId?.let(::name)?.takeIf { draft.type == EntryType.TRANSFER },
+        counted = if (spends) Logged.Counted(state?.name, state?.left ?: 0) else null,
+    )
+}
+
+/** Money that came into the account. */
+private val INTO = setOf(EntryType.INCOME, EntryType.REFUND, EntryType.BORROW, EntryType.COLLECT)
+
+/** "Saved ₱200, Jollibee, from Cash. Food has ₱2,600 left." [quiet] leaves out what the records say. */
+fun Logged.said(resources: Resources, quiet: Boolean = false): String {
+    val pesos = formatPesos(amount)
+    val first = when {
+        to != null -> resources.getString(R.string.saved_moved, pesos, account, to)
+        else -> resources.getString(if (type in INTO) R.string.saved_into else R.string.saved_from, pesos, item, account)
+    }
+    val budget = counted?.budget
+    val then = when {
+        counted == null -> return first
+        budget == null -> resources.getString(R.string.saved_no_budget)
+        quiet -> resources.getString(R.string.saved_counted, budget)
+        counted.left < 0 -> resources.getString(R.string.saved_over, budget, formatPesos(abs(counted.left)))
+        else -> resources.getString(R.string.saved_left, budget, formatPesos(counted.left))
+    }
+    return "$first $then"
+}

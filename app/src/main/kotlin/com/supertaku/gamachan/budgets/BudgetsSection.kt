@@ -47,7 +47,7 @@ import kotlin.math.abs
 
 /** "₱250 left", or "₱250 over": the word says it as well as the colour. */
 @Composable
-private fun leftText(left: Long): String =
+internal fun leftText(left: Long): String =
     stringResource(if (left < 0) R.string.budget_over else R.string.budget_left, formatPesos(abs(left)))
 
 /** The Budgets part of the Plan tab: what is left of each, this month and until the next payday. */

@@ -1,6 +1,8 @@
 package com.supertaku.gamachan.log
 
 import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -62,14 +64,17 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.R
+import com.supertaku.gamachan.budgets.leftText
 import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.entry.EntryDraft
@@ -87,6 +92,7 @@ import com.supertaku.gamachan.ui.capitalized
 import com.supertaku.gamachan.ui.floating
 import com.supertaku.gamachan.ui.floatingBar
 import com.supertaku.gamachan.ui.formatPesos
+import com.supertaku.gamachan.ui.heard
 import com.supertaku.gamachan.ui.playedByPress
 import com.supertaku.gamachan.ui.playedWhen
 import com.supertaku.gamachan.ui.popIn
@@ -96,11 +102,12 @@ import kotlinx.coroutines.flow.first
 private val ButtonShape = RoundedCornerShape(16.dp)
 
 /**
- * "Log anything": type an entry and send it to be checked. The + that opened it stands at its left end as the
+ * "Log anything": type an entry and send it to be saved, or checked when it is not clear. The + that opened it stands at its left end as the
  * × that closes it, and the camera fills in a form from a receipt. Enter starts a new line, for another entry.
  *
- * A row above the bar shows the words that were understood, each to be tapped to make it plain text, or
- * with nothing typed the full form and the usual entries. The words are highlighted in the field too.
+ * A row above the bar offers names to tap in place of typing them, a budget and then an account, followed by the
+ * words that were understood, each to be tapped to make it plain text. With nothing typed it has the full form and
+ * the usual entries. The words are highlighted in the field too.
  */
 @Composable
 fun LogBar(
@@ -123,6 +130,8 @@ fun LogBar(
     onChoosePicture: () -> Unit = {},
     /** Usual entries are offered while nothing is typed. */
     offersUsual: Boolean = true,
+    /** Over a locked phone: a suggestion says nothing of how much there is. */
+    namesOnly: Boolean = false,
 ) {
     val typingField = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -173,12 +182,28 @@ fun LogBar(
         ),
     )
 
+    // Its own, as only this knows where the cursor is. A text changed elsewhere has the cursor at its end.
+    var field by remember { mutableStateOf(TextFieldValue(typed.text, TextRange(typed.text.length))) }
+    val shown = if (field.text == typed.text) field else TextFieldValue(typed.text, TextRange(typed.text.length))
+    val atEnd = shown.selection.end == shown.text.length
+    val offers = remember(typed, book, today, atEnd) {
+        if (atEnd) book?.suggestions(typed, today).orEmpty() else emptyList()
+    }
+
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // The understood words, and the plain ones so that they can be read again.
         val words = (marks.map { it.span to it.meaning } + typed.plain.map { it to null })
             .sortedBy { it.first.start }
-        if (words.isNotEmpty()) {
-            ChipRow {
+        if (words.isNotEmpty() || offers.isNotEmpty()) {
+            val scroll = rememberScrollState()
+            // What fits next is at the start of the row.
+            LaunchedEffect(offers) { scroll.scrollTo(0) }
+            ChipRow(scroll) {
+                offers.forEach { offer ->
+                    key(offer.name) {
+                        OfferChip(offer, book, namesOnly) { onType(typed.text.with(offer)) }
+                    }
+                }
                 words.forEachIndexed { index, (span, meaning) ->
                     key(span.start) {
                         WordChip(typed.text.substring(span.start, span.end), meaning, "word_$index") { onToggle(span) }
@@ -244,8 +269,11 @@ fun LogBar(
             // Empty, it shows an example. A screen reader says what it is for.
             val label = stringResource(R.string.log_label)
             BasicTextField(
-                value = typed.text,
-                onValueChange = onType,
+                value = shown,
+                onValueChange = { next ->
+                    field = next
+                    if (next.text != typed.text) onType(next.text)
+                },
                 maxLines = 4,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
@@ -350,17 +378,48 @@ private fun ReceiptButton(onOpen: () -> Unit, onTakePhoto: () -> Unit, onChooseP
 
 /** One row, scrolled sideways, so the bar never grows by more than this. */
 @Composable
-private fun ChipRow(content: @Composable RowScope.() -> Unit) {
+private fun ChipRow(scroll: ScrollState = rememberScrollState(), content: @Composable RowScope.() -> Unit) {
     // In the middle when they all fit.
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Row(
             Modifier
-                .horizontalScroll(rememberScrollState())
+                .horizontalScroll(scroll)
                 .testTag("chip_row")
                 .padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             content = content,
         )
+    }
+}
+
+/** A name to tap, with what is left of the budget or in the account. An outline tells it from a word already read. */
+@Composable
+private fun OfferChip(offer: Suggestion, book: Book?, namesOnly: Boolean, onClick: () -> Unit) {
+    val note = when {
+        namesOnly -> null
+        offer is Suggestion.Budget -> leftText(offer.state.left)
+        offer is Suggestion.Category -> stringResource(R.string.budget_none)
+        offer is Suggestion.Account && offer.account.kind.isMoney -> book?.let { formatPesos(it.balance(offer.account)) }
+        else -> null
+    }
+    val shape = RoundedCornerShape(16.dp)
+    val colors = MaterialTheme.colorScheme
+    Column(
+        Modifier
+            .popIn()
+            .floating(shape)
+            .border(1.5.dp, colors.primary, shape)
+            .clip(shape)
+            .clickable(role = Role.Button, onClick = heard(Sound.CHOOSE, onClick))
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 14.dp, vertical = 4.dp)
+            .testTag("offer_name_${offer.name}"),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(offer.name, style = MaterialTheme.typography.titleSmall, color = colors.onSurface, maxLines = 1)
+        if (note != null) {
+            Text(note, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1)
+        }
     }
 }
 

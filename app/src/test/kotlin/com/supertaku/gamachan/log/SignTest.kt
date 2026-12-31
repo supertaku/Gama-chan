@@ -20,24 +20,24 @@ class SignTest {
 
     @Test
     fun noSignIsSpending() {
-        check("200 Jollibee Food", EntryType.EXPENSE, "Jollibee Food", category = FOOD)
+        check("200 Jollibee Food", EntryType.EXPENSE, "Jollibee", category = FOOD)
     }
 
     @Test
     fun plusForSomethingBoughtIsMoneyThatCameBack() {
-        check("+ 200 Jollibee Food", EntryType.REFUND, "Jollibee Food", category = FOOD)
-        check("+ Jollibee 200 Food", EntryType.REFUND, "Jollibee Food", category = FOOD)
-        check("+ 200 Jollibee Food Cash", EntryType.REFUND, "Jollibee Food", CASH, FOOD)
-        check("+ 200 Jollibee Cash Food", EntryType.REFUND, "Jollibee Food", CASH, FOOD)
+        check("+ 200 Jollibee Food", EntryType.REFUND, "Jollibee", category = FOOD)
+        check("+ Jollibee 200 Food", EntryType.REFUND, "Jollibee", category = FOOD)
+        check("+ 200 Jollibee Food Cash", EntryType.REFUND, "Jollibee", CASH, FOOD)
+        check("+ 200 Jollibee Cash Food", EntryType.REFUND, "Jollibee", CASH, FOOD)
     }
 
     @Test
     fun minusIsSpending() {
-        check("- 200 Jollibee Food", EntryType.EXPENSE, "Jollibee Food", category = FOOD)
+        check("- 200 Jollibee Food", EntryType.EXPENSE, "Jollibee", category = FOOD)
         // The kind of spending is guessed, and "Expenses" is not in the note.
         check("- 200 Jollibee Expenses", EntryType.EXPENSE, "Jollibee", category = FOOD)
         check("- 200 Jollibee Cash", EntryType.EXPENSE, "Jollibee", CASH, FOOD)
-        check("- 200 Jollibee Food Cash", EntryType.EXPENSE, "Jollibee Food", CASH, FOOD)
+        check("- 200 Jollibee Food Cash", EntryType.EXPENSE, "Jollibee", CASH, FOOD)
         check("\u2212 200 Jollibee GCash", EntryType.EXPENSE, "Jollibee", GCASH, FOOD)
     }
 
@@ -58,7 +58,7 @@ class SignTest {
 
     @Test
     fun theSignMayTouchTheNextWord() {
-        check("+200 Jollibee Food", EntryType.REFUND, "Jollibee Food", category = FOOD)
+        check("+200 Jollibee Food", EntryType.REFUND, "Jollibee", category = FOOD)
         check("-Jollibee 200 Cash", EntryType.EXPENSE, "Jollibee", CASH, FOOD)
         check("Jollibee -200 Cash", EntryType.EXPENSE, "Jollibee", CASH, FOOD)
     }
@@ -75,8 +75,8 @@ class SignTest {
 
     @Test
     fun aDashInsideALineIsNoSign() {
-        check("7-eleven 85 Food", EntryType.EXPENSE, "7-eleven Food", category = FOOD)
-        check("Jollibee - 200 Food", EntryType.EXPENSE, "Jollibee - Food", category = FOOD)
+        check("7-eleven 85 Food", EntryType.EXPENSE, "7-eleven", category = FOOD)
+        check("Jollibee - 200 Food", EntryType.EXPENSE, "Jollibee -", category = FOOD)
     }
 
     @Test

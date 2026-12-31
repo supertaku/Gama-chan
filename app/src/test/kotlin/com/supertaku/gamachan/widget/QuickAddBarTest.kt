@@ -1,7 +1,10 @@
 package com.supertaku.gamachan.widget
 
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeRight
 import androidx.test.core.app.ActivityScenario
 import com.supertaku.gamachan.Form
 import com.supertaku.gamachan.TestApp
@@ -48,14 +51,12 @@ class QuickAddBarTest {
     private fun type(line: String) {
         test.node("log_bar").performTextInput(line)
         test.click("log_send")
-        test.waitFor("screen_Confirm")
     }
 
     @Test
-    fun whatIsTypedIsCheckedAndSavedAndCanBeUndone() {
+    fun whatIsTypedIsSavedAndCanBeUndone() {
         pressWidget()
         type("coffee 80 cash food")
-        test.click("save")
 
         test.waitFor("snack")
         assertEquals(80_00L, (test.book().entries.last().transaction.event as Event.Expense).amount)
@@ -88,7 +89,9 @@ class QuickAddBarTest {
         pressWidget(locked = true)
         // What was bought before is not shown on the home screen.
         assertFalse(test.shown("usual_0"))
-        type("coffee 80 cash food")
+        // No account is said, so it has to be asked.
+        type("coffee 80 food")
+        test.waitFor("screen_Confirm")
         assertFalse(test.app.lock.unlocked)
 
         test.click("change_0")
@@ -100,10 +103,27 @@ class QuickAddBarTest {
     }
 
     @Test
+    fun namesAreOfferedButNotWhatIsThereOverALockedPhone() {
+        pressWidget(locked = true)
+        test.node("log_bar").performTextInput("- 80 coffee Food ")
+        test.waitFor("offer_name_Cash")
+        assertTrue(compose.onAllNodesWithText("₱1,000").fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun aSwipePutsTheMessageAway() {
+        pressWidget()
+        type("coffee 80 cash food")
+        test.waitFor("snack")
+        test.node("snack").performTouchInput { swipeRight() }
+        gone()
+        assertEquals(4, test.book().entries.size)
+    }
+
+    @Test
     fun whatALockedPhoneSavesIsKeptForHomeToAskAbout() {
         pressWidget(locked = true)
         type("internet 500 cash food")
-        test.click("save")
 
         test.waitFor("snack")
         val id = test.book().entries.maxOf { it.transaction.id }

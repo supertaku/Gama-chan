@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 
 /** An icon to tap by itself, with room for a thumb around it. [filled], it stands on a small round of its own. */
@@ -22,6 +23,8 @@ internal fun RoundIcon(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     filled: Boolean = false,
+    /** For an arrow that points another way. */
+    turned: Float = 0f,
 ) {
     val touch = remember { MutableInteractionSource() }
     val colors = MaterialTheme.colorScheme
@@ -34,6 +37,7 @@ internal fun RoundIcon(
                 icon,
                 playedByPress(touch),
                 if (filled) colors.onPrimaryContainer else colors.onSurfaceVariant,
+                if (turned == 0f) Modifier else Modifier.graphicsLayer { rotationZ = turned },
                 description = description,
                 size = if (filled) 20.dp else 24.dp,
             )

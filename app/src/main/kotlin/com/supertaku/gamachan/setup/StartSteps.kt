@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.view.accessibility.AccessibilityManager
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -54,6 +55,8 @@ import com.supertaku.gamachan.guide.WidgetDemo
 import com.supertaku.gamachan.history.EntryRow
 import com.supertaku.gamachan.history.accountNames
 import com.supertaku.gamachan.history.describe
+import com.supertaku.gamachan.home.SafeToSpendCard
+import com.supertaku.gamachan.home.home
 import com.supertaku.gamachan.log.LogBar
 import com.supertaku.gamachan.mascot.Clip
 import com.supertaku.gamachan.mascot.MascotPlayer
@@ -71,6 +74,7 @@ import com.supertaku.gamachan.ui.CategoryTile
 import com.supertaku.gamachan.ui.FloatingCard
 import com.supertaku.gamachan.ui.ItemRow
 import com.supertaku.gamachan.ui.LocalSounds
+import com.supertaku.gamachan.ui.Movement
 import com.supertaku.gamachan.ui.SectionSwitch
 import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.SwitchRow
@@ -103,6 +107,7 @@ internal fun There(step: SetupStep, book: Book, model: AppViewModel, onNext: () 
             when (step) {
                 SetupStep.ACCOUNTS -> Accounts(book, model)
                 SetupStep.BILLS -> Bills(book, model)
+                SetupStep.SAFE -> WhatIsSafe(book, model)
                 SetupStep.BUDGET -> {
                     val add = { model.open(Form.Budget(book.newBudget(LocalDate.now()))) }
                     // Empty for a moment while the first one is being saved, or when the last one was removed.
@@ -172,6 +177,35 @@ private fun Bills(book: Book, model: AppViewModel) {
     WideButton(stringResource(R.string.add_bill), { model.openPlanned() }, Modifier.rise(1).testTag("add_planned"))
 }
 
+/** How the money works, on the owner's own amounts: what is in safe to spend, what is not, and what budgets are for. */
+@Composable
+private fun WhatIsSafe(book: Book, model: AppViewModel) {
+    val today = LocalDate.now()
+    val home = remember(book, today) { book.home(today) }
+    SafeToSpendCard(home, today, { model.openPayDate() }, Modifier.rise(0), startOpen = true)
+    FloatingCard(Modifier.rise(1)) {
+        CardHeading(stringResource(R.string.lesson_outside))
+        Column(Modifier.padding(bottom = 8.dp), Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.lesson_next_pay), style = MaterialTheme.typography.bodyMedium)
+            val kept = book.accounts.filter { it.kind.isMoney && !it.forSpending && !it.hidden }
+            if (kept.isEmpty()) {
+                Text(stringResource(R.string.lesson_kept), style = MaterialTheme.typography.bodyMedium)
+            } else {
+                Text(stringResource(R.string.lesson_kept_yours), style = MaterialTheme.typography.bodyMedium)
+                kept.forEach { Movement(it.name, formatPesos(book.balance(it))) }
+            }
+        }
+    }
+    FloatingCard(Modifier.rise(2)) {
+        CardHeading(stringResource(R.string.lesson_last))
+        Text(
+            stringResource(R.string.lesson_budgets),
+            Modifier.padding(bottom = 8.dp).testTag("lesson_budgets"),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
+}
+
 /** The + and the bar it opens, as they are in the app, and what was added with them. */
 @Composable
 internal fun FirstEntry(
@@ -189,6 +223,7 @@ internal fun FirstEntry(
     var adding by rememberSaveable { mutableStateOf(false) }
     var typing by remember { mutableStateOf(false) }
     LaunchedEffect(model.form == null) { if (model.form != null) adding = false }
+    LaunchedEffect(model.snack?.number) { if (model.snack != null) adding = false }
     val unfolded = moving(adding, 500, SettleEasing, "unfolded")
     val barShown by remember(adding, unfolded) { derivedStateOf { adding || unfolded() > 0.01f } }
     val entries = remember(book, today) { book.done.filter { it.transaction.date == today }.reversed() }

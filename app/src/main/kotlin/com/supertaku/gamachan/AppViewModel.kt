@@ -65,8 +65,11 @@ import com.supertaku.gamachan.goals.GoalWay
 import com.supertaku.gamachan.goals.goalMoneyDraft
 import com.supertaku.gamachan.loans.loanDraft
 import com.supertaku.gamachan.log.LogCard
+import com.supertaku.gamachan.log.Logged
 import com.supertaku.gamachan.log.Span
 import com.supertaku.gamachan.log.Typed
+import com.supertaku.gamachan.log.isClear
+import com.supertaku.gamachan.log.logged
 import com.supertaku.gamachan.log.needsFields
 import com.supertaku.gamachan.log.readLog
 import com.supertaku.gamachan.log.save
@@ -128,6 +131,8 @@ sealed interface Snack {
         val changes: List<Undoable>,
         override val number: Int,
         @StringRes val said: Int = R.string.saved,
+        /** What was typed in one line and saved without being checked first, to be said back. */
+        val logged: Logged? = null,
     ) : Snack
 
     /** Undo was refused, so nothing was undone. */
@@ -258,15 +263,34 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         saved[TYPED] = next
     }
 
-    /** Turns the log bar into a confirm card. Nothing is saved yet. With [quiet] it brings up no goals and no fields. */
+    /**
+     * Saves what is in the log bar, or turns it into a confirm card when something about it has to be asked. With
+     * [quiet], over a locked phone, the card brings up no goals and no fields.
+     */
     fun read(today: LocalDate = LocalDate.now(), quiet: Boolean = false) {
         val book = book.value ?: return
         val result = readLog(typed.text, book.accounts, book.entries, today, typed.plain, book.plans.budgets)
         if (result.cards.isEmpty()) return
+        if (result.cards.all { it.isClear(book, today, quiet) }) return saveTyped(result.cards, today)
         if (quiet) return show(Form.Confirm(result.cards))
         // The first card that needs more than a tap or two starts open.
         val incomplete = result.cards.indexOfFirst { it.needsFields(book.accounts) }
         show(Form.Confirm(result.cards.map { it.withGoals(book, today) }, incomplete.takeIf { it >= 0 }))
+    }
+
+    private fun saveTyped(cards: List<LogCard>, today: LocalDate) {
+        var logged: Logged? = null
+        write(
+            { changes: List<Change> ->
+                keep(Typed())
+                offerUndo(changes, logged = logged)
+            },
+            // Why it was refused is said on the card, where it can be changed.
+            refused = {
+                show(Form.Confirm(cards))
+                refused(it)
+            },
+        ) { store -> cards.save(store).also { logged = store.snapshot().logged(it, today) } }
     }
 
     /**
@@ -653,8 +677,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         if (changes.any { it is Change }) offerUndo(changes)
     }
 
-    private fun offerUndo(changes: List<Undoable>, @StringRes said: Int = R.string.saved) {
-        snack = Snack.Saved(changes, ++snacks, said)
+    private fun offerUndo(changes: List<Undoable>, @StringRes said: Int = R.string.saved, logged: Logged? = null) {
+        snack = Snack.Saved(changes, ++snacks, said, logged)
         react(changes)
     }
 
@@ -778,6 +802,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         done: (T) -> Unit = {},
         next: (T) -> Form? = { null },
         sound: Sound? = Sound.SAVED,
+        refused: (Throwable) -> Unit = ::refused,
         action: (Store) -> T,
     ) {
         if (busy) return
@@ -809,7 +834,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                     if (heard != null) this@AppViewModel.done = Done(heard, ++saves)
                     show(next(result))
                 }
-                .onFailure(::refused)
+                .onFailure(refused)
         }
     }
 }

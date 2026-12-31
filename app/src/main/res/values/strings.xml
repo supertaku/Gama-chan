@@ -276,11 +276,20 @@
     <string name="detail_ended">ended %1$s</string>
     <string name="detail_owed">owed</string>
     <string name="log_label">Log anything</string>
-    <!-- What can be typed. No sign is spending, + is money in. -->
-    <string name="log_example">200 Jollibee Food</string>
-    <string name="log_send">Check this entry</string>
+    <!-- What can be typed: a sign, the amount, what it was, a budget or category, and an account. -->
+    <string name="log_example">- 200 Jollibee Food Cash</string>
+    <string name="log_send">Save this entry</string>
     <string name="log_form">Open the full form</string>
     <string name="saved">Saved.</string>
+    <!-- After a line is saved as typed: the amount, what it was, and the account. -->
+    <string name="saved_from">Saved %1$s, %2$s, from %3$s.</string>
+    <string name="saved_into">Saved %1$s, %2$s, to %3$s.</string>
+    <string name="saved_moved">Moved %1$s from %2$s to %3$s.</string>
+    <string name="saved_left">%1$s has %2$s left.</string>
+    <string name="saved_over">%1$s is %2$s over.</string>
+    <string name="saved_counted">Counted in %1$s.</string>
+    <string name="saved_no_budget">Not in a budget.</string>
+    <string name="snack_hide">Hide this message</string>
     <string name="removed">Deleted.</string>
     <string name="skipped">Skipped.</string>
     <string name="taken_back">Taken back.</string>
@@ -301,7 +310,7 @@
     <string name="word_plain">Plain text. Tap to have it read.</string>
     <!-- A button for an entry logged often: what it was, the amount and the account. -->
     <string name="usual_entry">%1$s %2$s, %3$s</string>
-    <string name="choose_category">Choose a category</string>
+    <string name="category_none">None picked. It is saved in no budget.</string>
     <string name="usual_typed">%1$s: %2$s</string>
     <string name="usual_transfer">%1$s to %2$s</string>
     <plurals name="confirm_title">
@@ -315,7 +324,6 @@
     <string name="needed_account">account</string>
     <string name="needed_payments">how many payments</string>
     <string name="needed_destination">where it goes</string>
-    <string name="needed_category">category</string>
     <string name="needed_budget">which budget</string>
     <string name="fee">Fee</string>
     <string name="choose">Choose</string>
@@ -747,16 +755,34 @@
     <!-- The guide. What Gama-chan says in it is in mascot.xml. -->
     <string name="settings_help">Help</string>
     <string name="guide_open">Set up step by step</string>
-    <string name="guide_open_note">Accounts, payday, bills, budget, the widget and reminders</string>
-    <string name="guide_add_sign">in front, for money you received</string>
+    <string name="guide_open_note">Accounts, payday, bills, safe to spend, budget, the widget and reminders</string>
+    <string name="guide_add_sign">money out. Use + for money in</string>
     <string name="guide_add_amount">how much</string>
-    <string name="guide_add_where">where you used it</string>
-    <string name="guide_add_to">what kind of spending</string>
-    <string name="guide_safe_money">Your money</string>
+    <string name="guide_add_where">what it was, or where</string>
+    <string name="guide_add_to">the budget or category. None is fine too</string>
+    <string name="guide_add_account">the account it comes from</string>
+    <string name="guide_safe_money">Money you have now</string>
     <string name="guide_safe_bills">Bills before payday</string>
     <string name="guide_safe_goals">Set aside for goals</string>
+    <string name="guide_account_name">Name each place your money is in</string>
+    <string name="guide_account_balance">Type how much is in it today</string>
+    <string name="guide_account_save">Save. It then goes up and down with what you record</string>
+    <string name="guide_pay_days">Tap the days you get paid</string>
+    <string name="guide_pay_usual">Type what you usually get, if you want</string>
+    <string name="guide_pay_arrived">On payday, tap it to say that it arrived. Only then can you spend it</string>
+    <string name="guide_usual_pay">Usual pay each payday</string>
+    <string name="guide_not_yet">Not yet</string>
+    <string name="guide_rent">Rent</string>
+    <string name="guide_bill_add">Add the bill once. It comes back every month</string>
+    <string name="guide_bill_keep">Put its money aside as soon as you have it. It is not paid yet</string>
+    <string name="guide_bill_pay">Paid it? Mark it as paid, and it goes on to the next month</string>
+    <string name="guide_safe_start">Start with the money you have now</string>
+    <string name="guide_safe_taken">Bills, installments and goals come off first</string>
+    <string name="guide_safe_left">The rest is safe to spend until payday</string>
+    <string name="guide_budget_set">Pick a category and how much it may take</string>
+    <string name="guide_budget_full">The bar starts full</string>
+    <string name="guide_budget_down">It goes down as you spend. When it is low, slow down</string>
     <string name="guide_plan_bill">Electricity</string>
-    <string name="guide_plan_goal">Emergency fund</string>
     <string name="guide_widget_hold">Hold an empty spot on your home screen</string>
     <string name="guide_widget_find">Tap Widgets and look for Gama-chan</string>
     <string name="guide_widget_drag">Drag it to where you want it</string>
@@ -909,6 +935,7 @@
     <string name="start_set_up">Set up</string>
     <string name="start_step">Step %1$d of %2$d</string>
     <string name="start_later">Later</string>
+    <string name="start_back">Back</string>
     <string name="start_show">Show me</string>
     <string name="start_go">Continue</string>
     <string name="start_next">Next</string>
@@ -919,13 +946,21 @@
     <string name="start_payday">Your payday</string>
     <string name="start_payday_said">Your money has to last until payday, so tell me when that is.</string>
     <string name="start_bills">Your bills</string>
-    <string name="start_bills_said">Add a bill once and it is kept apart for you. Goals, loans and installments are in Plan too.</string>
+    <string name="start_bills_said">Add a bill once and its money is kept apart from what you can spend. Goals, loans and installments are in Plan too.</string>
+    <string name="start_safe">What you can spend</string>
+    <string name="start_safe_said">This is the number to look at each day. Stay within it and your bills are covered.</string>
+    <string name="lesson_outside">Not in it</string>
+    <string name="lesson_next_pay">Your next pay, until you say that it arrived.</string>
+    <string name="lesson_kept">Money in an account you mark as not for spending, such as savings.</string>
+    <string name="lesson_kept_yours">Money you marked as not for spending:</string>
+    <string name="lesson_last">Make it last until payday</string>
+    <string name="lesson_budgets">Budgets split it up, so that food or fun does not use up the rest. Money in no budget is fine: it is still safe to spend.</string>
     <string name="start_budget">A budget</string>
-    <string name="start_budget_said">Pick one thing to keep an eye on, and how much it may take.</string>
+    <string name="start_budget_said">Pick one thing you often overspend on, and how much of your money it may take.</string>
     <string name="start_budget_food">Food</string>
     <string name="start_entry">Your first entry</string>
     <string name="start_entry_again">Add an entry</string>
-    <string name="start_entry_said">Tap the + and type what you spent. You check it before it is saved.</string>
+    <string name="start_entry_said">Tap the + and type what you spent. Budgets and accounts show up to tap as you type.</string>
     <string name="start_entry_example">For example</string>
     <string name="start_entry_try">Try it with something you bought today.</string>
     <string name="start_extras">Make it easier</string>

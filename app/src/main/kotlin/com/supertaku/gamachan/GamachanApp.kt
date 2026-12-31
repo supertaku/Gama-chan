@@ -210,6 +210,8 @@ fun GamachanApp(
         if (saved != null && unasked == null && waiting.isNotEmpty()) model.nothingToAsk(saved)
     }
     LaunchedEffect(model.form == null) { if (model.form != null) add(false) }
+    // A clear line is saved as it is sent, and the bar makes way for what is said of it.
+    LaunchedEffect(model.snack?.number) { if (model.snack != null) add(false) }
 
     fun open(entry: Entry) {
         val draft = entry.toDraft()

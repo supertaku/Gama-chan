@@ -112,7 +112,7 @@ fun Store.deleteCategory(id: Long, to: MoveTo?) {
 }
 
 // The one made for records without another place, or the owner's own of that name. Made when first needed.
-private fun Store.randomCategory(kind: AccountKind): AccountRow {
+internal fun Store.randomCategory(kind: AccountKind): AccountRow {
     val rows = dao.accounts()
     rows.find { it.kind == kind && it.isStarter(RANDOM) }?.let { random ->
         if (random.hidden) dao.update(random.copy(hidden = false))

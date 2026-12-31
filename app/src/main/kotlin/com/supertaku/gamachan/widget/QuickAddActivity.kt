@@ -82,9 +82,10 @@ sealed interface Asked {
 }
 
 /**
- * What the widget opens: a bar to type in, over the home screen, then the card to check, and "Saved" with Undo.
- * With the app lock on it saves without unlocking, so it shows only what was typed and the names of accounts and
- * categories. All else is in the app itself, which asks to be unlocked as ever.
+ * What the widget opens: a bar to type in, over the home screen, and "Saved" with Undo. A line that is not clear has
+ * its card to check in between.
+ * With the app lock on it saves without unlocking, so it shows only what was typed and the names of accounts,
+ * categories and budgets. All else is in the app itself, which asks to be unlocked as ever.
  */
 class QuickAddActivity : ComponentActivity() {
     private val app get() = application as GamachanApplication
@@ -149,6 +150,7 @@ class QuickAddActivity : ComponentActivity() {
                 onUndo = model::undo,
                 onDismiss = model::dismiss,
                 modifier = Modifier.navigationBarsPadding().padding(top = 24.dp, bottom = 24.dp),
+                quiet = locked,
             )
             said -> Unit
             form is Form.Confirm -> book?.let {
@@ -224,6 +226,7 @@ class QuickAddActivity : ComponentActivity() {
                     onChoosePicture = { openApp(Asked.ChoosePicture) },
                     // What was bought before is not for the home screen.
                     offersUsual = false,
+                    namesOnly = locked,
                 )
                 AddButton(
                     open = true,

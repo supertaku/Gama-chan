@@ -1,7 +1,12 @@
 package com.supertaku.gamachan
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -29,8 +34,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -39,18 +47,22 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.supertaku.gamachan.log.said
 import com.supertaku.gamachan.ui.DiscardDialog
 import com.supertaku.gamachan.ui.FlyingCoin
 import com.supertaku.gamachan.ui.TextButton
@@ -59,8 +71,10 @@ import com.supertaku.gamachan.ui.popIn
 import com.supertaku.gamachan.ui.rememberRubberBand
 import com.supertaku.gamachan.ui.theme.SettleEasing
 import com.supertaku.gamachan.ui.theme.SlideEasing
+import kotlin.math.abs
 import kotlin.math.max
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** How long "Saved" and its Undo stay. */
 private const val SNACK_MILLIS = 6_000L
@@ -189,7 +203,7 @@ internal fun Tabs(
             }
             if (snack != null && !adding) {
                 key(snack.number) {
-                    SnackLine(snack, onUndo, sides.align(Alignment.BottomCenter).padding(bottom = SNACK_AT + buttons))
+                    SnackLine(snack, onUndo, { onDismiss(snack.number) }, sides.align(Alignment.BottomCenter).padding(bottom = SNACK_AT + buttons))
                 }
             }
             TabBar(
@@ -263,16 +277,25 @@ private fun SnackTime(snack: Snack, onDismiss: (Int) -> Unit) {
 
 /** The same line on a page over the tabs. */
 @Composable
-internal fun SnackFor(snack: Snack, onUndo: () -> Unit, onDismiss: (Int) -> Unit, modifier: Modifier = Modifier) {
+internal fun SnackFor(
+    snack: Snack,
+    onUndo: () -> Unit,
+    onDismiss: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    /** Over a locked phone: nothing of what the records say is shown. */
+    quiet: Boolean = false,
+) {
     SnackTime(snack, onDismiss)
-    key(snack.number) { SnackLine(snack, onUndo, modifier) }
+    key(snack.number) { SnackLine(snack, onUndo, { onDismiss(snack.number) }, modifier, quiet) }
 }
 
-/** "Saved" with "Undo", or why Undo was refused. */
+/** "Saved" with "Undo", or why Undo was refused. A swipe to either side puts it away, and what was saved stays saved. */
 @Composable
-private fun SnackLine(snack: Snack, onUndo: () -> Unit, modifier: Modifier) {
+private fun SnackLine(snack: Snack, onUndo: () -> Unit, onDismiss: () -> Unit, modifier: Modifier, quiet: Boolean = false) {
+    val resources = LocalResources.current
     Row(
         modifier
+            .swipedAway(onDismiss)
             .padding(horizontal = 14.dp)
             .fillMaxWidth()
             .popIn()
@@ -285,7 +308,7 @@ private fun SnackLine(snack: Snack, onUndo: () -> Unit, modifier: Modifier) {
     ) {
         Text(
             when (snack) {
-                is Snack.Saved -> stringResource(snack.said)
+                is Snack.Saved -> snack.logged?.said(resources, quiet) ?: stringResource(snack.said)
                 is Snack.NotUndone -> snack.why
             },
             style = MaterialTheme.typography.bodyLarge,
@@ -300,4 +323,42 @@ private fun SnackLine(snack: Snack, onUndo: () -> Unit, modifier: Modifier) {
             ) { Text(stringResource(R.string.undo), fontWeight = FontWeight.Bold) }
         }
     }
+}
+
+/** How far to the side, as a part of its width, something has to be moved to be put away. */
+private const val AWAY = 0.35f
+
+/** Follows a finger to either side. Far or fast enough it goes, and otherwise it comes back. */
+@Composable
+private fun Modifier.swipedAway(onGone: () -> Unit): Modifier {
+    val scope = rememberCoroutineScope()
+    val moved = remember { Animatable(0f) }
+    var width by remember { mutableIntStateOf(1) }
+    val fast = with(LocalDensity.current) { 600.dp.toPx() }
+    val gone = rememberUpdatedState(onGone)
+    val hide = stringResource(R.string.snack_hide)
+    return onSizeChanged { width = it.width.coerceAtLeast(1) }
+        .draggable(
+            rememberDraggableState { by -> scope.launch { moved.snapTo(moved.value + by) } },
+            Orientation.Horizontal,
+            onDragStopped = { speed ->
+                if (abs(moved.value) > width * AWAY || abs(speed) > fast) {
+                    val side = if (abs(speed) > fast) speed else moved.value
+                    moved.animateTo(if (side < 0) -width * 1.1f else width * 1.1f, tween(180))
+                    gone.value()
+                } else {
+                    moved.animateTo(0f)
+                }
+            },
+        )
+        .semantics {
+            dismiss(hide) {
+                gone.value()
+                true
+            }
+        }
+        .graphicsLayer {
+            translationX = moved.value
+            alpha = 1f - (abs(moved.value) / width).coerceIn(0f, 1f)
+        }
 }

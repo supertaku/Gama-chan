@@ -1,7 +1,7 @@
 package com.supertaku.gamachan.log
 
-import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -17,12 +17,17 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import com.supertaku.gamachan.MainActivity
 import com.supertaku.gamachan.TestApp
+import com.supertaku.gamachan.data.PlannedRow
+import com.supertaku.gamachan.data.savePlanned
+import com.supertaku.gamachan.data.setBudget
 import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.Event
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -46,11 +51,20 @@ class LogFlowTest {
     /** Entries after the three opening balances of setup. */
     private fun added() = test.book().entries.drop(3)
 
-    private fun send(text: String) {
+    private fun type(text: String) {
         test.openBar()
         test.node("log_bar").performTextInput(text)
+    }
+
+    /** Sends a line that has something to ask. */
+    private fun send(text: String) {
+        type(text)
         test.click("log_send")
         test.waitFor("screen_Confirm")
+    }
+
+    private fun said(text: String) = compose.waitUntil(10_000) {
+        compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
     }
 
     /** The account picked on the card. */
@@ -83,24 +97,15 @@ class LogFlowTest {
     }
 
     @Test
-    fun aLineIsCheckedOnTheCardThenSaved() {
-        send("coffee 80 Cash")
-        value("card_0_title").assertTextEquals("Coffee")
-        compose.onNodeWithText("You spent").assertIsDisplayed()
-        value("card_0_amount").assertTextEquals("₱80")
-        picked("account", "Cash")
-        test.node("category_${test.id("Food")}").assertIsSelected()
-        value("card_0_category_suggested").assertExists()
-        // The card alone saves nothing.
-        assertEquals(emptyList<Any>(), added())
+    fun aClearLineIsSavedAtOnceAndSaidBack() {
+        save("- 80 coffee Food Cash")
 
-        test.click("save")
-        test.waitForGone("screen_Confirm")
-
+        said("Saved ₱80, Coffee, from Cash. Not in a budget.")
         val saved = added().single()
         assertEquals("coffee", saved.note)
         assertEquals(LocalDate.now(), saved.transaction.date)
-        assertEquals(80_00L, (saved.transaction.event as Event.Expense).amount)
+        val event = saved.transaction.event as Event.Expense
+        assertEquals(listOf(80_00L, test.id("Food"), test.id("Cash")), listOf(event.amount, event.category.id, event.from.id))
         // The bar is closed, and empty for the next one.
         test.node("log_bar").assertDoesNotExist()
         test.openBar()
@@ -110,36 +115,72 @@ class LogFlowTest {
     @Test
     fun whatIsMissingIsChosenBeforeSaveWorks() {
         send("80 zzz")
-        compose.onNodeWithText("Still needed: account, category").assertIsDisplayed()
+        compose.onNodeWithText("Still needed: account").assertIsDisplayed()
         test.node("save").assertIsNotEnabled()
+        // Without a category it is spending in no budget, which is fine.
+        test.field("card_0_category_none")
 
-        // Both are picked on the card itself.
-        test.node("amount").assertDoesNotExist()
         test.field("card_0_account_${test.id("Cash")}").performClick()
-        compose.onNodeWithText("Choose a category").assertIsDisplayed()
-        test.node("save").assertIsNotEnabled()
-        test.field("category_${test.id("Shopping")}").performClick()
         test.node("save").assertIsEnabled()
-
         test.click("save")
         test.waitForGone("screen_Confirm")
+
         val event = added().single().transaction.event as Event.Expense
-        assertEquals(test.id("Shopping"), event.category.id)
+        assertEquals("Random", test.book().accounts.first { it.id == event.category.id }.name)
     }
 
     @Test
-    fun theSecondTimeTheAccountIsSuggested() {
-        send("coffee 80 Cash")
-        test.click("save")
-        test.waitForGone("screen_Confirm")
+    fun theSecondTimeTheAccountIsKnown() {
+        save("coffee 80 Cash")
+        save("coffee 95")
 
-        send("coffee 95")
-
-        picked("account", "Cash")
-        value("card_0_account_suggested").assertExists()
-        test.click("save")
-        test.waitForGone("screen_Confirm")
         assertEquals(2, added().size)
+        assertEquals(test.id("Cash"), (added().last().transaction.event as Event.Expense).from.id)
+    }
+
+    @Test
+    fun aBudgetAndAnAccountAreOfferedWhileTyping() {
+        test.read { test.app.store.setBudget(test.id("Food"), 3_000_00, eachPayday = false, name = "") }
+        type("- 200 Jollibee Fo")
+        test.waitFor("offer_name_Food")
+        compose.onNodeWithText("₱3,000 left").assertExists()
+
+        test.click("offer_name_Food")
+        barText("- 200 Jollibee Food ")
+        // The account is what is still to come.
+        test.node("offer_name_Food").assertDoesNotExist()
+        test.click("offer_name_Cash")
+        barText("- 200 Jollibee Food Cash ")
+
+        test.click("log_send")
+        said("Saved ₱200, Jollibee, from Cash. Food has ₱2,800 left.")
+    }
+
+    @Test
+    fun aSwipePutsTheMessageAwayAndKeepsTheEntry() {
+        save("coffee 80 Cash")
+        test.node("snack").performTouchInput { swipeLeft() }
+
+        test.waitForGone("snack")
+        assertEquals(1, added().size)
+    }
+
+    @Test
+    fun aLineThatMayPayABillIsAskedAbout() {
+        test.read {
+            val bills = test.id("Bills")
+            test.app.store.savePlanned(PlannedRow(
+                    name = "Internet",
+                    amount = 1_699_00,
+                    categoryId = bills,
+                    accountId = test.id("Cash"),
+                    firstDue = LocalDate.now().toEpochDay(),
+                    repeats = "monthly",
+                ))
+        }
+        send("- 1699 internet Bills Cash")
+        test.waitFor("offer_0_0")
+        assertEquals(emptyList<Any>(), added())
     }
 
     @Test
@@ -162,13 +203,8 @@ class LogFlowTest {
 
     @Test
     fun aCardPaymentIsSavedAsOne() {
-        send("bayad Visa 200 galing BDO")
-        compose.onNodeWithText("You paid a card").assertIsDisplayed()
-        picked("account", "BDO")
-        picked("to", "Visa")
-
-        test.click("save")
-        test.waitForGone("screen_Confirm")
+        save("bayad Visa 200 galing BDO")
+        said("Moved ₱200 from BDO to Visa.")
 
         val event = added().single().transaction.event as Event.CardPayment
         assertEquals(200_00L, event.amount)
@@ -178,7 +214,9 @@ class LogFlowTest {
 
     @Test
     fun whatHappenedCanBeChangedOnTheCard() {
-        send("+ 200 Jollibee Food Cash")
+        // Two numbers, so it is asked which is the amount.
+        send("+ 200 7 Jollibee Food Cash")
+        test.field("pick_0").performClick()
         compose.onNodeWithText("You got back").assertIsDisplayed()
 
         test.click("card_0_type")
@@ -192,7 +230,8 @@ class LogFlowTest {
 
     @Test
     fun aCardPurchaseAsksHowManyPayments() {
-        send("12000 phone Shopping Visa")
+        send("12000 15 phone Shopping Visa")
+        test.field("pick_0").performClick()
         test.field("payments_1").assertIsSelected()
 
         test.field("payments_3").performClick()
@@ -221,7 +260,7 @@ class LogFlowTest {
 
     @Test
     fun closingTheCardAsksFirst() {
-        send("coffee 80 Cash")
+        send("coffee 80 zzz lent Ben")
 
         back()
         test.click("keep")
@@ -296,10 +335,12 @@ class LogFlowTest {
         assertEquals(emptyList<Any>(), added())
     }
 
+    /** Sends a line that is clear. */
     private fun save(text: String) {
-        send(text)
-        test.click("save")
-        test.waitForGone("screen_Confirm")
+        type(text)
+        test.click("log_send")
+        test.waitFor("snack")
+        assertFalse(test.shown("screen_Confirm"))
     }
 
     /** The words highlighted in the bar itself. */
@@ -332,8 +373,8 @@ class LogFlowTest {
         test.click("word_0")
 
         test.click("log_send")
-        test.waitFor("screen_Confirm")
-        value("card_0_title").assertTextEquals("Bayad lunch")
+        test.waitFor("snack")
+        assertEquals("bayad lunch", added().single().note)
     }
 
     @Test
@@ -378,7 +419,7 @@ class LogFlowTest {
     fun undoRemovesWhatWasJustSaved() {
         save("coffee 80 Cash; kape 50 Cash")
         test.waitFor("undo")
-        compose.onNodeWithText("Saved.").assertIsDisplayed()
+        said("Saved.")
 
         test.click("undo")
 
@@ -449,7 +490,9 @@ class LogFlowTest {
 
     @Test
     fun aLoanSavedFromTheBarIsListedOnThePlanTabAndCanBeUndone() {
-        save("coffee 80 Cash\nlent Ben 500 Cash")
+        send("coffee 80 Cash\nlent Ben 500 Cash")
+        test.click("save")
+        test.waitForGone("screen_Confirm")
         val ben = test.id("Ben")
 
         compose.onNodeWithText("Plan").performClick()
@@ -463,16 +506,16 @@ class LogFlowTest {
 
     @Test
     fun twoTapsOnSaveSaveOnce() {
-        send("coffee 80 Cash; kape 50 Cash")
+        type("coffee 80 Cash; kape 50 Cash")
 
         // Both taps land before anything can be redrawn.
-        test.node("save").performTouchInput {
+        test.node("log_send").performTouchInput {
             down(center)
             up()
             down(center)
             up()
         }
-        test.waitForGone("screen_Confirm")
+        test.waitFor("snack")
 
         assertEquals(2, added().size)
     }

@@ -65,7 +65,7 @@ class LogCardTest {
 
         assertNull(card.draft.categoryId)
         assertNull(card.draft.accountId)
-        assertEquals(listOf(Missing.ACCOUNT, Missing.CATEGORY), card.missing(ACCOUNTS))
+        assertEquals(listOf(Missing.ACCOUNT), card.missing(ACCOUNTS))
     }
 
     @Test
@@ -140,10 +140,10 @@ class LogCardTest {
     }
 
     @Test
-    fun twoAccountsForOneExpenseAsk() {
+    fun ofTwoAccountsTheLastOneIsMeant() {
         val card = card("coffee 80 Cash BDO", listOf(spent("coffee", GCASH, FOOD)))
 
-        assertNull(card.draft.accountId)
+        assertEquals(BDO.id, card.draft.accountId)
     }
 
     @Test
