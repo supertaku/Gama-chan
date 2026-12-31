@@ -85,11 +85,11 @@ fun highlights(text: String, plain: List<Span>, accounts: List<AccountRow>, toda
 private fun typeOf(line: ReadLine): EntryType = when (line.action) {
     Action.TRANSFER, Action.WITHDRAW, Action.CASH_IN -> EntryType.TRANSFER
     Action.PAID ->
-        if (line.accounts.any { it.account.kind == AccountKind.CREDIT_CARD }) EntryType.TRANSFER else EntryType.EXPENSE
+        if (line.accounts.any { it.account.kind.isCard }) EntryType.TRANSFER else EntryType.EXPENSE
     Action.INCOME -> EntryType.INCOME
     Action.REFUND -> EntryType.REFUND
     Action.LEND ->
-        if (line.accounts.any { it.account.kind == AccountKind.CREDIT_CARD }) EntryType.CARD_FOR else EntryType.LEND
+        if (line.accounts.any { it.account.kind.isCard }) EntryType.CARD_FOR else EntryType.LEND
     Action.BORROW -> EntryType.BORROW
     Action.LOAN -> EntryType.LOAN
     Action.REPAY -> EntryType.REPAY
@@ -191,7 +191,7 @@ private fun card(line: ReadLine, accounts: List<AccountRow>, entries: List<Entry
 // From and to of a transfer or card payment. A card can only be where the money goes.
 private fun sides(line: ReadLine): Pair<Long?, Long?> {
     val named = line.accounts.distinctBy { it.account.id }
-    val cards = named.filter { it.account.kind == AccountKind.CREDIT_CARD }
+    val cards = named.filter { it.account.kind.isCard }
     val money = named.filter { it.account.kind.isMoney }
     if (line.action == Action.WITHDRAW) return withdrawal(money)
     if (line.action == Action.CASH_IN) return cashIn(money)

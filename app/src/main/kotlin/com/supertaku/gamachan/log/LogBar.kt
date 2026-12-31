@@ -76,7 +76,6 @@ import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
-import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryType
 import com.supertaku.gamachan.history.category
@@ -425,7 +424,7 @@ private fun usualLabel(draft: EntryDraft, accounts: List<AccountRow>): Pair<Stri
         find(draft.accountId)?.name.orEmpty()
     }
     val kind = stringResource(
-        if (to?.kind == AccountKind.CREDIT_CARD && draft.type == EntryType.TRANSFER) {
+        if (to?.kind?.isCard == true && draft.type == EntryType.TRANSFER) {
             R.string.kind_card_payment
         } else {
             draft.type.label

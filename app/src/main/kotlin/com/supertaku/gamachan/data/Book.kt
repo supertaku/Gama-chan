@@ -3,6 +3,7 @@ package com.supertaku.gamachan.data
 import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.Ledger
 import com.supertaku.gamachan.engine.PaySchedule
+import com.supertaku.gamachan.engine.SystemAccounts
 import com.supertaku.gamachan.engine.Transaction
 
 /** A recorded transaction and the note typed with it. The engine never sees the note. */
@@ -13,12 +14,18 @@ data class Plans(
     val planned: List<PlannedRow> = emptyList(),
     val settled: List<SettledRow> = emptyList(),
     val paydays: List<PaydayRow> = emptyList(),
-    /** How the last Sweldo Day was split, or null before the first. */
-    val split: SplitRow? = null,
     val budgets: List<BudgetRow> = emptyList(),
     val goals: List<GoalRow> = emptyList(),
     val goalMoves: List<GoalMoveRow> = emptyList(),
+    val goalPaydays: List<GoalPaydayRow> = emptyList(),
 )
+
+/** What the app adds by itself and the owner can give another name. [accountId] is its account in the engine. */
+enum class OwnName(val accountId: Long) {
+    FEES(SystemAccounts.FEES.id),
+    INTEREST(SystemAccounts.INTEREST.id),
+    UNTRACKED(SystemAccounts.UNTRACKED_SPENDING.id),
+}
 
 /** Everything a screen shows, read in one go so that no part of it is older than another. */
 class Book(

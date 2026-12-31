@@ -27,20 +27,25 @@ data class AccountRow(
     val name: String,
     /** Counted in safe to spend. Only cash, bank and e-wallet can be. */
     val forSpending: Boolean = false,
-    /** The day of the month a card is due, if the owner gave one. */
+    /** The day of the month a card or pay later is due, if the owner gave one. */
     val dueDay: Int? = null,
     /** A category that is never flexible spending, such as bills. */
     val neverFlexible: Boolean = false,
-    /** A category no longer offered for anything new. Its entries, plans and budget stay. */
+    /**
+     * No longer offered for anything new: a category the owner hid, or an account the owner closed. Its entries
+     * stay and keep its name.
+     */
     @ColumnInfo(defaultValue = "0") val hidden: Boolean = false,
     /**
-     * Which of the starting categories this is, such as "Family". It stays when the owner renames the
-     * category, so ask [isStarter] and never look for one by its name.
+     * Which of the starting categories this is, such as "Food". It stays when the owner renames the
+     * category, so ask [isStarter] and never look for one by its name. One that took over the records of a
+     * deleted category stands in for that one too: "Food|Transport".
      */
     val starter: String? = null,
 ) {
     /** One of the starting categories, or one the owner gave the same name. */
-    fun isStarter(name: String): Boolean = (starter ?: this.name).trim().equals(name, ignoreCase = true)
+    fun isStarter(name: String): Boolean =
+        (starter ?: this.name).split('|').any { it.trim().equals(name, ignoreCase = true) }
 }
 
 /**
@@ -103,6 +108,12 @@ data class SettingsRow(
     @ColumnInfo(defaultValue = "0") val appLock: Boolean = false,
     /** Every amount of the records is covered up. */
     @ColumnInfo(defaultValue = "0") val hideAmounts: Boolean = false,
+    /** The owner's own names for what the app adds by itself. Null for the usual one. See [OwnName]. */
+    val feesName: String? = null,
+    val interestName: String? = null,
+    val untrackedName: String? = null,
+    /** The step of setting up the owner stopped at. Null once it is done, and for anyone from before it. */
+    val setupStep: Int? = null,
 )
 
 /**
@@ -117,7 +128,7 @@ data class PlannedRow(
     val amount: Long,
     /** The first due date, as days since 1970-01-01. The others are counted from it. */
     val firstDue: Long,
-    /** "once", "weekly", "monthly" or "yearly". */
+    /** One of [REPEAT_CODES]. */
     val repeats: String,
     /** Where it is paid from: cash, bank, e-wallet or, for a bill, a card. */
     val accountId: Long,
@@ -129,9 +140,14 @@ data class PlannedRow(
     val lenderId: Long? = null,
     /** How much of [amount] is interest, for a loan repayment. */
     val interest: Long? = null,
+    /** How many payments there are in all, for one that stops by itself. Null when it goes on. */
+    val payments: Int? = null,
 )
 
-/** One due date of a planned item that is dealt with: paid by an entry, or skipped. */
+/**
+ * One due date of a planned item that is dealt with: paid by an entry, or skipped. For an item that repeats
+ * every payday, [due] is the schedule's own date, which stays when that payday is moved.
+ */
 @Entity(tableName = "settled", primaryKeys = ["plannedId", "due"])
 data class SettledRow(
     val plannedId: Long,
@@ -152,22 +168,13 @@ data class PaydayRow(
     val transactionId: Long? = null,
 )
 
-/** How one Sweldo Day's pay was split. A plan to look back at: it moves no money. */
-@Entity(tableName = "splits")
-data class SplitRow(
-    /** The entry that recorded the pay, so that removing it removes the split too. */
-    @PrimaryKey val transactionId: Long,
-    val bills: Long,
-    val family: Long,
-    val savings: Long,
-    val spending: Long,
-)
-
-/** How much the owner means to spend on a category each month. */
+/** How much the owner means to spend on a category each month, or each payday. */
 @Entity(tableName = "budgets")
 data class BudgetRow(
     @PrimaryKey val categoryId: Long,
     val amount: Long,
+    /** From one payday to the day before the next, instead of a month. */
+    @ColumnInfo(defaultValue = "0") val eachPayday: Boolean = false,
 )
 
 /** Something the owner saves for. What is set aside for it is worked out from its [GoalMoveRow]s. */
@@ -175,13 +182,14 @@ data class BudgetRow(
 data class GoalRow(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
+    /** How much is needed, or zero for savings without an end. */
     val target: Long,
-    /** An amount to set aside by [plannedDate]. Both are there, or neither. */
-    val plannedAmount: Long? = null,
-    /** Days since 1970-01-01. */
-    val plannedDate: Long? = null,
-    /** The last [GoalMoveRow] from before the plan. What is set aside after it counts towards the plan. */
-    val plannedAfter: Long = 0,
+    /** What to set aside each payday. Never there together with [wantedBy]. */
+    val perPayday: Long? = null,
+    /** When it is wanted, as days since 1970-01-01. The amount for each payday is worked out from it. */
+    val wantedBy: Long? = null,
+    /** Paydays the schedule puts on this day or later count for the plan, as days since 1970-01-01. */
+    val since: Long = 0,
     /** The day the owner finished it, as days since 1970-01-01. From then on it holds no money back. */
     val finishedOn: Long? = null,
 )
@@ -192,7 +200,7 @@ data class GoalRow(
  */
 @Entity(tableName = "goal_moves")
 data class GoalMoveRow(
-    /** SQLite hands out 1 and up and never reuses one, so [GoalRow.plannedAfter] stays true. */
+    /** SQLite hands out 1 and up and never reuses one, so [GoalPaydayRow.moveId] stays true. */
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val goalId: Long,
     /** Days since 1970-01-01. */
@@ -200,7 +208,19 @@ data class GoalMoveRow(
     val amount: Long,
     val fromId: Long? = null,
     val toId: Long? = null,
-    /** The pay it was split from, or the transfer that moved it. Removing that entry removes this too. */
+    /** The pay it came from, or the transfer that moved it. Removing that entry removes this too. */
+    val transactionId: Long? = null,
+)
+
+/** A payday whose share of a goal is dealt with: set aside, or passed over. */
+@Entity(tableName = "goal_paydays", primaryKeys = ["goalId", "scheduled"])
+data class GoalPaydayRow(
+    val goalId: Long,
+    /** The schedule's own date, as days since 1970-01-01. */
+    val scheduled: Long,
+    /** What set it aside. Null when it was passed over, or with [transactionId]. */
+    val moveId: Long? = null,
+    /** The pay it was dealt with on. Removing that entry removes this too. */
     val transactionId: Long? = null,
 )
 
@@ -214,6 +234,19 @@ interface GamachanDao {
 
     @Update
     fun update(account: AccountRow)
+
+    @Query("DELETE FROM accounts WHERE id = :id")
+    fun deleteAccount(id: Long)
+
+    /** For a category about to be deleted. The entries stay as they are but for the category they show. */
+    @Query("UPDATE transactions SET otherId = :to WHERE otherId = :from")
+    fun moveCategory(from: Long, to: Long)
+
+    @Query("UPDATE transactions SET extraCategoryId = :to WHERE extraCategoryId = :from")
+    fun moveExtraCategory(from: Long, to: Long)
+
+    @Query("UPDATE planned SET categoryId = :to WHERE categoryId = :from")
+    fun movePlannedCategory(from: Long, to: Long)
 
     @Query("SELECT * FROM transactions ORDER BY id")
     fun transactions(): List<TransactionRow>
@@ -285,16 +318,6 @@ interface GamachanDao {
     @Query("DELETE FROM paydays WHERE scheduled = :scheduled")
     fun deletePayday(scheduled: Long)
 
-    /** Ids only go up, so the highest is the last Sweldo Day. */
-    @Query("SELECT * FROM splits ORDER BY transactionId DESC LIMIT 1")
-    fun lastSplit(): SplitRow?
-
-    @Upsert
-    fun save(split: SplitRow)
-
-    @Query("DELETE FROM splits WHERE transactionId = :transactionId")
-    fun deleteSplit(transactionId: Long)
-
     @Query("SELECT * FROM budgets ORDER BY categoryId")
     fun budgets(): List<BudgetRow>
 
@@ -333,6 +356,21 @@ interface GamachanDao {
 
     @Query("DELETE FROM goal_moves WHERE transactionId = :transactionId")
     fun deleteMovesOfEntry(transactionId: Long)
+
+    @Query("SELECT * FROM goal_paydays ORDER BY goalId, scheduled")
+    fun goalPaydays(): List<GoalPaydayRow>
+
+    @Upsert
+    fun save(payday: GoalPaydayRow)
+
+    @Query("DELETE FROM goal_paydays WHERE goalId = :goalId")
+    fun deletePaydaysOfGoal(goalId: Long)
+
+    @Query("DELETE FROM goal_paydays WHERE moveId = :moveId")
+    fun deletePaydaysOfMove(moveId: Long)
+
+    @Query("DELETE FROM goal_paydays WHERE transactionId = :transactionId")
+    fun deletePaydaysOfEntry(transactionId: Long)
 }
 
 /** A change of layout needs a new version and a migration. Never let Room wipe the data instead. */
@@ -344,10 +382,10 @@ interface GamachanDao {
         PlannedRow::class,
         SettledRow::class,
         PaydayRow::class,
-        SplitRow::class,
         BudgetRow::class,
         GoalRow::class,
         GoalMoveRow::class,
+        GoalPaydayRow::class,
     ],
     version = GamachanDatabase.VERSION,
 )
@@ -356,7 +394,7 @@ abstract class GamachanDatabase : RoomDatabase() {
 
     companion object {
         const val FILE = "gamachan.db"
-        const val VERSION = 3
+        const val VERSION = 4
 
         /** Version 2 adds the note on a transaction. */
         private val ADD_NOTE = object : Migration(1, 2) {
@@ -421,9 +459,57 @@ abstract class GamachanDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Version 4 is round 8: budgets and goals by payday, bills that stop by themselves, and names of the
+         * owner's own for what the app adds. A goal keeps the amount it had planned, now for each payday from
+         * tomorrow on, and its one date goes. The table of splits is no longer read. It is left where it is, as
+         * nothing the owner typed is thrown away.
+         */
+        private val ADD_ROUND_8 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `settings` ADD COLUMN `feesName` TEXT")
+                db.execSQL("ALTER TABLE `settings` ADD COLUMN `interestName` TEXT")
+                db.execSQL("ALTER TABLE `settings` ADD COLUMN `untrackedName` TEXT")
+                db.execSQL("ALTER TABLE `settings` ADD COLUMN `setupStep` INTEGER")
+                db.execSQL("ALTER TABLE `planned` ADD COLUMN `payments` INTEGER")
+                db.execSQL("ALTER TABLE `budgets` ADD COLUMN `eachPayday` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `goal_paydays` (`goalId` INTEGER NOT NULL, " +
+                        "`scheduled` INTEGER NOT NULL, `moveId` INTEGER, `transactionId` INTEGER, " +
+                        "PRIMARY KEY(`goalId`, `scheduled`))",
+                )
+                // A payday was noted "Salary" besides having that category. Without the note it is called what its
+                // category is, so that one new name shows on all of them.
+                db.execSQL(
+                    "UPDATE `transactions` SET `note` = NULL WHERE `type` = 'income' AND `note` = 'Salary' " +
+                        "AND `id` IN (SELECT `transactionId` FROM `paydays`) " +
+                        "AND `otherId` IN (SELECT `id` FROM `accounts` WHERE `name` = 'Salary')",
+                )
+                // SQLite on older phones cannot rename or drop a column, so the goals move to a new table.
+                db.execSQL(
+                    "CREATE TABLE `goals_new` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`name` TEXT NOT NULL, `target` INTEGER NOT NULL, `perPayday` INTEGER, " +
+                        "`wantedBy` INTEGER, `since` INTEGER NOT NULL, `finishedOn` INTEGER)",
+                )
+                db.execSQL(
+                    "INSERT INTO `goals_new` (`id`, `name`, `target`, `perPayday`, `wantedBy`, `since`, `finishedOn`) " +
+                        "SELECT `id`, `name`, `target`, `plannedAmount`, NULL, " +
+                        "CAST(strftime('%s', 'now') AS INTEGER) / 86400 + 1, `finishedOn` FROM `goals`",
+                )
+                // The highest id ever given out goes along, so that none is given out twice.
+                db.execSQL("DELETE FROM sqlite_sequence WHERE name = 'goals_new'")
+                db.execSQL(
+                    "INSERT INTO sqlite_sequence (name, seq) SELECT 'goals_new', seq FROM sqlite_sequence " +
+                        "WHERE name = 'goals'",
+                )
+                db.execSQL("DROP TABLE `goals`")
+                db.execSQL("ALTER TABLE `goals_new` RENAME TO `goals`")
+            }
+        }
+
         fun open(context: Context): GamachanDatabase =
             Room.databaseBuilder(context, GamachanDatabase::class.java, FILE)
-                .addMigrations(ADD_NOTE, ADD_PLANS)
+                .addMigrations(ADD_NOTE, ADD_PLANS, ADD_ROUND_8)
                 .build()
     }
 }

@@ -74,7 +74,7 @@ class BudgetsTest {
         assertEquals(listOf("Food" to 500_00L), spent(date(3, 1)))
         assertEquals(YearMonth.of(2027, 2), store.snapshot().budgets(date(2, 28)).month)
         // What was left in January is not added to February.
-        assertEquals(977_00L, store.snapshot().budgets(date(2, 1)).left)
+        assertEquals(977_00L, store.snapshot().budgets(date(2, 1)).rows.left)
     }
 
     @Test
@@ -110,7 +110,7 @@ class BudgetsTest {
         spend(date(1, 5), 300_00)
         store.add(date(1, 6), Event.Refund(account("Cash"), account("Food"), 100_00), today = later)
 
-        assertEquals(800_00L, store.snapshot().budgets(date(1, 31)).left)
+        assertEquals(800_00L, store.snapshot().budgets(date(1, 31)).rows.left)
     }
 
     @Test
@@ -124,7 +124,7 @@ class BudgetsTest {
 
         assertEquals(listOf("Transport", "Food"), budgets.rows.map { it.category.name })
         assertFalse(budgets.rows.last().over)
-        assertEquals(-50_00L, budgets.left)
+        assertEquals(-50_00L, budgets.rows.left)
     }
 
     @Test
@@ -169,5 +169,54 @@ class BudgetsTest {
         assertEquals(listOf("Food" to 100_00L), spent(date(1, 31)))
         val offered = store.snapshot().unbudgeted().map { it.name }
         assertEquals(listOf("Transport", "Bills", "Home", "Family", "Health", "Shopping"), offered)
+    }
+
+    @Test
+    fun aPaydayBudgetRunsFromOnePaydayToTheDayBeforeTheNext() {
+        store.setBudget(account("Food").id, 1_000_00, eachPayday = true)
+        // Paydays are Friday the 15th and Friday the 29th, as the 31st is a Sunday.
+        spend(date(1, 14), 100_00)
+        spend(date(1, 15), 20_00)
+        spend(date(1, 28), 3_00)
+        spend(date(1, 29), 500_00)
+
+        assertEquals(listOf("Food" to 23_00L), spent(date(1, 15)))
+        assertEquals(listOf("Food" to 23_00L), spent(date(1, 28)))
+        assertEquals(listOf("Food" to 500_00L), spent(date(1, 29)))
+        val budgets = store.snapshot().budgets(date(1, 20))
+        assertEquals(PayPeriod(date(1, 15), date(1, 28)), budgets.period)
+        assertEquals(listOf("Food"), budgets.eachPayday.map { it.category.name })
+        assertEquals(emptyList<Any>(), budgets.monthly)
+    }
+
+    @Test
+    fun aPaydayBudgetCountsTheSharesDueInItsDays() {
+        store.setBudget(account("Shopping").id, 900_00, eachPayday = true)
+        store.changeAccount(account("Visa").id, "Visa", forSpending = false, dueDay = 20)
+        store.add(
+            date(1, 5),
+            Event.InstallmentPurchase(account("Visa"), account("Shopping"), 3_000_00, 3),
+            today = later,
+        )
+
+        assertEquals(listOf("Shopping" to 0L), spent(date(1, 14)))
+        assertEquals(listOf("Shopping" to 1_000_00L), spent(date(1, 15)))
+        assertEquals(listOf("Shopping" to 0L), spent(date(1, 29)))
+    }
+
+    @Test
+    fun aBudgetSaysWhatItComesToInAMonth() {
+        assertEquals(2_000_00L, PaySchedule.DEFAULT.inAMonth(1_000_00))
+        assertEquals(4_333_33L, PaySchedule.Weekly(java.time.DayOfWeek.FRIDAY).inAMonth(1_000_00))
+        assertEquals(null, PaySchedule.Irregular(emptySet()).inAMonth(1_000_00))
+    }
+
+    @Test
+    fun withoutAPayDateABudgetCannotBeForEachPayday() {
+        store.changeSchedule(PaySchedule.Irregular(emptySet()), date(1, 1))
+        val refused = assertThrows(IllegalArgumentException::class.java) {
+            store.setBudget(account("Food").id, 1_000_00, eachPayday = true)
+        }
+        assertEquals("Add a pay date first, in Plan, Upcoming.", refused.message)
     }
 }

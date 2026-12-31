@@ -64,7 +64,7 @@ sealed interface Event {
 
     data class CardPurchase(val card: Account, val category: Account, val amount: Long) : Event {
         init {
-            requireKind(card, AccountKind.CREDIT_CARD)
+            requireCard(card)
             requireKind(category, AccountKind.EXPENSE)
             requirePositive(amount)
         }
@@ -75,7 +75,7 @@ sealed interface Event {
     data class CardPayment(val from: Account, val card: Account, val amount: Long) : Event {
         init {
             requireMoney(from)
-            requireKind(card, AccountKind.CREDIT_CARD)
+            requireCard(card)
             requirePositive(amount)
         }
 
@@ -85,7 +85,7 @@ sealed interface Event {
     /** Card interest or a card fee. */
     data class CardCharge(val card: Account, val category: Account, val amount: Long) : Event {
         init {
-            requireKind(card, AccountKind.CREDIT_CARD)
+            requireCard(card)
             requireKind(category, AccountKind.EXPENSE)
             requirePositive(amount)
         }
@@ -152,7 +152,7 @@ sealed interface Event {
         override val endedOn: LocalDate? = null,
     ) : Installment {
         init {
-            requireKind(card, AccountKind.CREDIT_CARD)
+            requireCard(card)
             requireKind(category, AccountKind.EXPENSE)
             requirePositive(total)
             require(months > 0) { "An installment needs at least one month" }
@@ -177,7 +177,7 @@ sealed interface Event {
         override val endedOn: LocalDate? = null,
     ) : Installment {
         init {
-            requireKind(card, AccountKind.CREDIT_CARD)
+            requireCard(card)
             requireKind(category, AccountKind.EXPENSE)
             requirePositive(amountLeft)
             require(monthsLeft > 0) { "An installment needs at least one month" }
@@ -194,8 +194,8 @@ sealed interface Event {
     /** Money back from a shop, into a money account or off the card. It lowers the original category. */
     data class Refund(val to: Account, val category: Account, val amount: Long) : Event {
         init {
-            require(to.kind.isMoney || to.kind == AccountKind.CREDIT_CARD) {
-                "A refund goes to cash, bank, e-wallet or a credit card"
+            require(to.kind.isMoney || to.kind.isCard) {
+                "A refund goes to cash, bank, e-wallet, a credit card or pay later"
             }
             requireKind(category, AccountKind.EXPENSE)
             requirePositive(amount)
@@ -271,7 +271,7 @@ sealed interface Event {
     /** I put it on my card, and they owe me. Not my spending. */
     data class CardPurchaseForSomeone(val card: Account, val borrower: Account, val amount: Long) : Event {
         init {
-            requireKind(card, AccountKind.CREDIT_CARD)
+            requireCard(card)
             requireKind(borrower, AccountKind.OWES_ME)
             requirePositive(amount)
         }
@@ -333,6 +333,9 @@ private fun requirePositive(amount: Long) = require(amount > 0) { "The amount mu
 
 private fun requireKind(account: Account, kind: AccountKind) =
     require(account.kind == kind) { "Expected a $kind account, got ${account.kind}" }
+
+private fun requireCard(account: Account) =
+    require(account.kind.isCard) { "Expected a credit card or pay later, got ${account.kind}" }
 
 private fun requireMoney(account: Account) =
     require(account.kind.isMoney) { "Expected cash, bank or e-wallet, got ${account.kind}" }

@@ -46,6 +46,8 @@ internal val BACKUP_TABLES = listOf(
             textOrNone("mascotSize"), numberOrNone("mascotSizedOn"), numberOrNone("shortSince"),
             number("jokesMuted"), numberOrNone("coinsAskedOn"), numberOrNone("gapAnsweredOn"),
             numberOrNone("lastBackupOn"), number("appLock"), number("hideAmounts"),
+            textOrNone("feesName"), textOrNone("interestName"), textOrNone("untrackedName"),
+            numberOrNone("setupStep"),
         ),
     ),
     Table(
@@ -53,20 +55,17 @@ internal val BACKUP_TABLES = listOf(
         listOf(
             number("id"), text("name"), number("amount"), number("firstDue"), text("repeats"), number("accountId"),
             numberOrNone("categoryId"), numberOrNone("cardId"), numberOrNone("lenderId"), numberOrNone("interest"),
+            numberOrNone("payments"),
         ),
     ),
     Table("settled", listOf(number("plannedId"), number("due"), numberOrNone("transactionId"))),
     Table("paydays", listOf(number("scheduled"), numberOrNone("changedTo"), numberOrNone("transactionId"))),
-    Table(
-        "splits",
-        listOf(number("transactionId"), number("bills"), number("family"), number("savings"), number("spending")),
-    ),
-    Table("budgets", listOf(number("categoryId"), number("amount"))),
+    Table("budgets", listOf(number("categoryId"), number("amount"), number("eachPayday"))),
     Table(
         "goals",
         listOf(
-            number("id"), text("name"), number("target"), numberOrNone("plannedAmount"),
-            numberOrNone("plannedDate"), number("plannedAfter"), numberOrNone("finishedOn"),
+            number("id"), text("name"), number("target"), numberOrNone("perPayday"),
+            numberOrNone("wantedBy"), number("since"), numberOrNone("finishedOn"),
         ),
     ),
     Table(
@@ -75,6 +74,10 @@ internal val BACKUP_TABLES = listOf(
             number("id"), number("goalId"), number("date"), number("amount"), numberOrNone("fromId"),
             numberOrNone("toId"), numberOrNone("transactionId"),
         ),
+    ),
+    Table(
+        "goal_paydays",
+        listOf(number("goalId"), number("scheduled"), numberOrNone("moveId"), numberOrNone("transactionId")),
     ),
 )
 

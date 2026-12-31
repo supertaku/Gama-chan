@@ -60,7 +60,6 @@ import com.supertaku.gamachan.Form
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
-import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.CorrectionOffer
 import com.supertaku.gamachan.entry.EntryFields
@@ -275,7 +274,7 @@ private fun Glance(card: LogCard, book: Book, index: Int, onChange: (LogCard) ->
     fun pick(next: EntryDraft) = onChange(card.changed(next, accounts, book.entries))
 
     val paysCard = draft.type == EntryType.TRANSFER &&
-        accounts.find { it.id == draft.toId }?.kind == AccountKind.CREDIT_CARD
+        accounts.find { it.id == draft.toId }?.kind?.isCard == true
     val type = stringResource(if (paysCard) R.string.kind_card_payment else draft.type.label)
     // While a photo's date could be either of two, neither is shown as the answer.
     val dated = draft.date != today.toEpochDay() || card.photo != null

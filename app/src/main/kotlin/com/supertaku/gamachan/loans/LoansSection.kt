@@ -86,7 +86,7 @@ fun LoansList(
         val date = if (before) book.settings.recordsSince ?: today else today
         onEntry(EntryDraft(date = date.toEpochDay(), type = type, amount = amount, personId = personId))
     }
-    val hasCard = book.accounts.any { it.kind == AccountKind.CREDIT_CARD }
+    val hasCard = book.accounts.any { it.kind.isCard }
 
     if (adding) {
         Actions(stringResource(R.string.loans_add), onDismiss = { adding = false }) {

@@ -21,7 +21,7 @@ data class AccountDetails(
     /** Saves this account. Throws [IllegalArgumentException] with a message to show. */
     fun save(store: Store, today: LocalDate = LocalDate.now()) {
         val spending = forSpending && kind.isMoney
-        val due = if (kind == AccountKind.CREDIT_CARD && dueDay.isNotBlank()) {
+        val due = if (kind.isCard && dueDay.isNotBlank()) {
             requireNotNull(dueDay.trim().toIntOrNull()?.takeIf { it in 1..31 }) {
                 "Type a due day from 1 to 31, or leave it empty."
             }

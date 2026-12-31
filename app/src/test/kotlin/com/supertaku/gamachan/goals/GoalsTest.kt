@@ -17,9 +17,7 @@ import com.supertaku.gamachan.engine.safeToSpend
 import com.supertaku.gamachan.engine.safeToSpendParts
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryType
-import com.supertaku.gamachan.plan.SplitDraft
 import com.supertaku.gamachan.plan.budget
-import com.supertaku.gamachan.plan.startSplit
 import java.time.LocalDate
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -76,14 +74,19 @@ class GoalsTest {
         return (book.ledger.safeToSpend(book.budget(today), today) as SafeToSpend.Enough).amount
     }
 
-    private fun goal(planned: Long? = null, by: LocalDate? = null, name: String = "Emergency fund") =
+    private fun goal(each: Long? = null, by: LocalDate? = null, name: String = "Emergency fund") =
         store.saveGoal(
-            GoalRow(name = name, target = 10_000_00, plannedAmount = planned, plannedDate = by?.toEpochDay()),
+            GoalRow(name = name, target = 10_000_00, perPayday = each, wantedBy = by?.toEpochDay()),
+            today,
         )
+
+    private fun dues(on: LocalDate, last: LocalDate) =
+        store.snapshot().goalDues(on, last).map { it.date to it.amount }
 
     private fun state(id: Long) = store.snapshot().goals().first { it.goal.id == id }
 
-    private fun setAside(id: Long, amount: Long, from: Account = cash) = store.setAside(id, from.id, amount, today)
+    private fun setAside(id: Long, amount: Long, from: Account = cash, on: LocalDate = today) =
+        store.setAside(id, from.id, amount, on)
 
     private fun refused(action: () -> Unit) = assertThrows(IllegalArgumentException::class.java) { action() }.message
 
@@ -104,47 +107,85 @@ class GoalsTest {
     }
 
     @Test
-    fun whatIsPlannedIsReplacedByWhatIsSetAside() {
-        val id = goal(planned = 1_000_00, by = date(1, 14))
-        assertEquals(free - 1_000_00, safe())
-
-        // Part of it, then the rest: the total held back does not move.
-        setAside(id, 400_00)
-        assertEquals(600_00L, state(id).stillPlanned)
-        assertEquals(free - 1_000_00, safe())
-        setAside(id, 600_00)
-        assertEquals(0L, state(id).stillPlanned)
-        assertEquals(free - 1_000_00, safe())
-
-        // Only what is beyond the plan is taken off besides.
-        setAside(id, 100_00)
-        assertEquals(free - 1_100_00, safe())
-
-        // Taken back, the plan is open again.
-        store.takeFromGoal(id, cash.id, 1_100_00, today)
-        assertEquals(1_000_00L, state(id).stillPlanned)
-        assertEquals(free - 1_000_00, safe())
-    }
-
-    @Test
-    fun aPlanForPaydayOrLaterIsNotTakenOffYet() {
-        goal(planned = 1_000_00, by = date(1, 15))
-
+    fun aGoalComesRoundEachPaydayAndIsTakenOffOnceThePayIsIn() {
+        val id = goal(each = 1_000_00)
+        // Friday the 15th, and Friday the 29th as the 31st is a Sunday.
+        assertEquals(listOf(date(1, 15) to 1_000_00L, date(1, 29) to 1_000_00L), dues(today, date(1, 31)))
         assertEquals(free, safe())
+
+        // Paid a week early, so there is money to set aside now.
+        payday()
+        assertEquals(free + 15_000_00 - 1_000_00, safe())
+        // Set aside, it stays off, and the next one is the payday after.
+        setAside(id, 1_000_00)
+        assertEquals(free + 15_000_00 - 1_000_00, safe())
+        assertEquals(listOf(date(1, 29) to 1_000_00L), dues(today, date(1, 31)))
     }
 
     @Test
-    fun anotherPlanCountsOnlyWhatIsSetAsideAfterIt() {
-        val id = goal(planned = 1_000_00, by = date(1, 14))
-        setAside(id, 1_000_00)
+    fun withADateTheRestIsSpreadOverThePaydaysToCome() {
+        val id = goal(by = date(3, 1))
+        // 10,000 over the 15th and 29th of January, the 15th and 26th of February.
+        assertEquals(List(4) { 2_500_00L }, dues(today, date(3, 1)).map { it.second })
 
-        store.saveGoal(state(id).goal.copy(name = "Rainy days"))
-        assertEquals(0L, state(id).stillPlanned)
+        // Less than its share: the other three make up for it, in whole pesos.
+        setAside(id, 1_000_00, on = date(1, 15))
+        assertEquals(listOf(3_000_00L, 3_000_00L, 3_000_00L), dues(date(1, 15), date(3, 1)).map { it.second })
+        store.skipGoal(id, date(1, 29))
+        assertEquals(listOf(4_500_00L, 4_500_00L), dues(date(1, 29), date(3, 1)).map { it.second })
+    }
 
-        store.saveGoal(state(id).goal.copy(plannedAmount = 500_00))
-        assertEquals(500_00L, state(id).stillPlanned)
-        assertEquals("Rainy days", state(id).goal.name)
-        assertEquals(1_000_00L, state(id).saved)
+    @Test
+    fun missedPaydaysNeverPileUp() {
+        val id = goal(each = 1_000_00)
+
+        val waiting = store.snapshot().goalDues(date(2, 1), date(2, 1)).single()
+        assertEquals(date(1, 29) to 1_000_00L, waiting.date to waiting.amount)
+        assertEquals(listOf(date(1, 15), date(1, 31)), waiting.covers)
+        // Neither pay was confirmed, so there is nothing yet to set it aside from.
+        assertEquals(false, waiting.ready)
+
+        store.skipGoal(id, date(2, 1))
+        assertEquals(listOf(date(2, 15) to 1_000_00L), dues(date(2, 1), date(2, 20)))
+    }
+
+    @Test
+    fun theLastShareIsOnlyWhatIsStillNeeded() {
+        val id = goal(each = 6_000_00)
+        assertEquals(listOf(6_000_00L, 4_000_00L), dues(today, date(6, 30)).map { it.second })
+
+        setAside(id, 10_000_00)
+        assertEquals(emptyList<Any>(), dues(today, date(6, 30)))
+    }
+
+    @Test
+    fun aNewPlanDoesNotAskForAPaydayAlreadyPaid() {
+        payday()
+        goal(each = 1_000_00)
+
+        assertEquals(listOf(date(1, 29)), dues(today, date(1, 31)).map { it.first })
+    }
+
+    @Test
+    fun theFormSaysTheAmountForADateAndTheDateForAnAmount() {
+        val book = store.snapshot()
+
+        assertEquals(2_500_00L, book.eachPayday(10_000_00, date(3, 1), today))
+        assertEquals(date(2, 26), book.reachedOn(10_000_00, 2_500_00, today))
+        // With odd centavos it is rounded up to a whole peso, or the last payday would fall short.
+        assertEquals(3_334_00L, book.eachPayday(10_000_00, date(2, 16), today))
+        assertNull(book.reachedOn(10_000_00, 0, today))
+        assertNull(book.reachedOn(10_000_000_00, 1, today))
+    }
+
+    @Test
+    fun savingsWithoutAnEndGoOn() {
+        val id = store.saveGoal(GoalRow(name = "Savings", target = 0, perPayday = 500_00), today)
+        setAside(id, 500_00)
+
+        assertNull(state(id).toGo)
+        assertNull(state(id).reached)
+        assertEquals(500_00L, dues(today, date(1, 15)).single().second)
     }
 
     @Test
@@ -152,39 +193,6 @@ class GoalsTest {
         setAside(goal(), 1_000_00, from = bank)
 
         assertEquals(free, safe())
-    }
-
-    @Test
-    fun movingGoalMoneyWithItsTransferKeepsSafeToSpendAndUndoTakesBackBoth() {
-        val id = goal()
-        setAside(id, 1_000_00)
-
-        val change = store.moveGoalMoney(id, cash.id, bank.id, 1_000_00, record = true, today = today)
-
-        assertEquals(13_000_00L, store.ledger().balance(cash))
-        assertEquals(6_000_00L, store.ledger().balance(bank))
-        assertEquals(mapOf(bank.id to 1_000_00L), state(id).held)
-        assertEquals(free - 1_000_00, safe())
-
-        store.takeBack(listOf(change), today)
-
-        assertEquals(14_000_00L, store.ledger().balance(cash))
-        assertEquals(mapOf(cash.id to 1_000_00L), state(id).held)
-        assertEquals(free - 1_000_00, safe())
-    }
-
-    @Test
-    fun aTransferAlreadyRecordedCanBeSaidToBeTheGoalsMoney() {
-        val id = goal()
-        setAside(id, 1_000_00)
-        store.add(today, Event.Transfer(cash, bank, 1_000_00), today = today)
-        // Until then the goal keeps its hold on the cash that is left.
-        assertEquals(free - 2_000_00, safe())
-
-        store.moveGoalMoney(id, cash.id, bank.id, 1_000_00, record = false, today = today)
-
-        assertEquals(free - 1_000_00, safe())
-        assertEquals(4, store.ledger().transactions.size)
     }
 
     private fun transfer(amount: String, goalId: Long?) = EntryDraft(
@@ -245,11 +253,9 @@ class GoalsTest {
             refused { store.takeFromGoal(id, bank.id, 1, today) },
         )
         refused { store.takeFromGoal(other, cash.id, 1, today) }
-        refused { store.moveGoalMoney(id, cash.id, bank.id, 1_000_01, record = true, today = today) }
         refused { store.setAside(id, cash.id, 0, today) }
         refused { store.setAside(id, account("Visa").id, 1, today) }
 
-        // The transfer of a refused move is not left behind.
         assertEquals(3, store.ledger().transactions.size)
         assertEquals(1_000_00L, state(id).saved)
     }
@@ -270,7 +276,7 @@ class GoalsTest {
 
     @Test
     fun aFinishedGoalHoldsNothingUntilItIsOpenedAgain() {
-        val id = goal(planned = 2_000_00, by = date(1, 14))
+        val id = goal(each = 2_000_00)
         setAside(id, 1_000_00)
 
         store.finishGoal(id, today)
@@ -278,18 +284,20 @@ class GoalsTest {
         assertEquals("That goal is finished. Open it again first.", refused { setAside(id, 1_00) })
 
         // Changing its name does not open it.
-        store.saveGoal(state(id).goal.copy(name = "Done"))
+        store.saveGoal(state(id).goal.copy(name = "Done"), today)
         assertEquals(false, state(id).open)
 
-        store.finishGoal(id, null)
-        assertEquals(free - 2_000_00, safe())
+        store.finishGoal(id, null, date(2, 1))
+        assertEquals(free - 1_000_00, safe())
+        // The paydays that passed in between were not missed.
+        assertEquals(listOf(date(2, 15)), dues(date(2, 1), date(2, 20)).map { it.first })
     }
 
     @Test
     fun removingAGoalFreesItsMoneyAndKeepsItsEntries() {
         val id = goal()
         setAside(id, 1_000_00)
-        store.moveGoalMoney(id, cash.id, bank.id, 400_00, record = true, today = today)
+        transfer("400", id).save(store, today)
 
         store.deleteGoal(id)
 
@@ -300,84 +308,98 @@ class GoalsTest {
     }
 
     @Test
-    fun aGoalNeedsANameATargetAndAWholePlan() {
-        val draft = GoalDraft(name = "Trip", target = "5,000", plannedDate = today.toEpochDay())
+    fun aGoalNeedsANameAndOnePlanAtMost() {
+        val draft = GoalDraft(name = "Trip", target = "5,000")
         assertEquals(GoalRow(name = "Trip", target = 5_000_00), draft.toRow())
-        assertEquals(draft.copy(id = 1), GoalRow(1, "Trip", 5_000_00).toDraft(today).copy(target = "5,000"))
+        assertEquals(draft.copy(id = 1, target = "5,000.00"), GoalRow(1, "Trip", 5_000_00).toDraft())
+        assertEquals(500_00L, draft.copy(perPayday = "500").toRow().perPayday)
+        // A date is what counts when there is one.
+        val dated = draft.copy(perPayday = "500", wantedBy = date(3, 1).toEpochDay()).toRow()
+        assertEquals(null to date(3, 1).toEpochDay(), dated.perPayday to dated.wantedBy)
 
-        assertEquals("Give it a name.", refused { store.saveGoal(draft.copy(name = " ").toRow()) })
+        assertEquals("Give it a name.", refused { store.saveGoal(draft.copy(name = " ").toRow(), today) })
+        assertEquals("Type the amount like 1,250.50.", refused { draft.copy(target = "abc").toRow() })
         assertEquals(
-            "Type how much you need, more than zero.",
-            refused { store.saveGoal(draft.copy(target = "").toRow()) },
+            "Type how much you need, or leave the date out.",
+            refused { store.saveGoal(draft.copy(target = "", wantedBy = date(3, 1).toEpochDay()).toRow(), today) },
         )
-        assertEquals("Plan an amount more than zero.", refused { store.saveGoal(draft.copy(planned = true).toRow()) })
-        refused { store.saveGoal(GoalRow(name = "Trip", target = 1, plannedAmount = 1)) }
+        refused { store.saveGoal(GoalRow(name = "Trip", target = 1, perPayday = 1, wantedBy = 99_999), today) }
         assertEquals(emptyList<Any>(), store.plans().goals)
     }
 
     @Test
-    fun theMoneyFormStartsFromWhatIsPlannedOrThere() {
-        val id = goal(planned = 800_00, by = date(1, 14))
-        assertEquals("800.00", store.snapshot().goalMoneyDraft(state(id), GoalWay.SET_ASIDE).amount)
+    fun theMoneyFormStartsFromTheNextShareOrWhatIsThere() {
+        val id = goal(each = 800_00)
+        assertEquals("800.00", store.snapshot().goalMoneyDraft(state(id), GoalWay.SET_ASIDE, today).amount)
         // Two accounts could hold it, so none is picked.
-        assertNull(store.snapshot().goalMoneyDraft(state(id), GoalWay.SET_ASIDE).accountId)
+        assertNull(store.snapshot().goalMoneyDraft(state(id), GoalWay.SET_ASIDE, today).accountId)
 
         setAside(id, 300_00)
-        val back = store.snapshot().goalMoneyDraft(state(id), GoalWay.TAKE_BACK)
+        // Now there is one it was set aside in before.
+        assertEquals(cash.id, store.snapshot().goalMoneyDraft(state(id), GoalWay.SET_ASIDE, today).accountId)
+        val back = store.snapshot().goalMoneyDraft(state(id), GoalWay.TAKE_BACK, today)
         assertEquals("300.00" to cash.id, back.amount to back.accountId)
 
         back.save(store, today)
         assertEquals(0L, state(id).saved)
     }
 
-    private fun payday(): Change = store.confirmPayday(
-        date(1, 15),
-        today,
-        Event.Income(cash, account("Salary"), 15_000_00),
-        "",
-        today,
-    )!!
+    private fun payday(goals: Map<Long, Long> = emptyMap(), scheduled: LocalDate? = date(1, 15)): Change =
+        store.confirmPayday(
+            scheduled,
+            today,
+            Event.Income(cash, account("Salary"), 15_000_00),
+            "",
+            today,
+            goals,
+        )!!
 
     @Test
-    fun savingsFromASplitGoToAGoalAndUndoTakesBackAllOfIt() {
-        val id = goal()
+    fun payAndGoalsAreSavedTogetherAndUndoTakesBackAllOfIt() {
+        val fund = goal(each = 1_000_00)
+        val trip = goal(each = 500_00, name = "Trip")
         val before = safe()
-        val pay = payday()
-        val split = SplitDraft(pay.id, 15_000_00, bills = "5,000", savings = "2,000", goalId = id)
 
-        split.save(store)
-        // Saved again, it is set aside once.
-        split.save(store)
+        // The trip gets nothing this one time.
+        val pay = payday(mapOf(fund to 2_000_00L, trip to 0L))
 
-        assertEquals(mapOf(cash.id to 2_000_00L), state(id).held)
+        assertEquals(mapOf(cash.id to 2_000_00L), state(fund).held)
+        assertEquals(emptyMap<Long, Long>(), state(trip).held)
         assertEquals(before + 15_000_00 - 2_000_00, safe())
-        // The next split starts with the same goal.
-        assertEquals(id, store.snapshot().startSplit(99, 15_000_00, today).goalId)
+        assertEquals(List(2) { date(1, 29) }, dues(today, date(1, 31)).map { it.first })
 
         store.takeBack(listOf(pay), today)
 
         assertEquals(before, safe())
         assertEquals(emptyList<Any>(), store.plans().goalMoves)
-        assertNull(store.plans().split)
+        assertEquals(emptyList<Any>(), store.plans().goalPaydays)
         assertEquals(emptyList<Any>(), store.plans().paydays.filter { it.transactionId != null })
+        assertEquals(listOf(date(1, 15), date(1, 15)), dues(today, date(1, 15)).map { it.first })
     }
 
     @Test
-    fun savingsWithNoGoalStayANote() {
-        goal()
-        val pay = payday()
+    fun goalsCannotTakeMoreThanThePay() {
+        val id = goal()
 
-        SplitDraft(pay.id, 15_000_00, savings = "2,000").save(store)
+        assertEquals("The goals come to ₱1 more than the pay.", refused { payday(mapOf(id to 15_001_00L)) })
+        assertEquals(3, store.ledger().transactions.size)
+    }
 
-        assertEquals(emptyList<Any>(), store.plans().goalMoves)
-        assertEquals(2_000_00L, store.plans().split?.savings)
+    @Test
+    fun payWithNoPaydayOfItsOwnCanFillGoalsToo() {
+        store.changeSchedule(PaySchedule.Irregular(emptySet()), today)
+        val id = goal(each = 1_000_00)
+
+        payday(mapOf(id to 1_000_00L), scheduled = null)
+
+        assertEquals(1_000_00L, state(id).saved)
+        assertEquals(emptyList<Any>(), store.plans().paydays)
     }
 
     @Test
     fun savingsFollowPayMovedToAnotherAccount() {
         val id = goal()
-        val pay = payday()
-        SplitDraft(pay.id, 15_000_00, savings = "2,000", goalId = id).save(store)
+        val pay = payday(mapOf(id to 2_000_00L))
 
         store.edit(pay.id, today, Event.Income(bank, account("Salary"), 15_000_00), "", today)
         assertEquals(mapOf(bank.id to 2_000_00L), state(id).held)

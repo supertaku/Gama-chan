@@ -183,6 +183,6 @@ private fun cardsDue(
 ): List<CardDebt> =
     soFar.flatMap { it.postings }
         .map { it.account }
-        .filter { it.kind == AccountKind.CREDIT_CARD }
+        .filter { it.kind.isCard }
         .distinct()
         .map { card -> debtOnCard(soFar, card, dueDays[card] ?: 1, today, payday.minusDays(1)) }

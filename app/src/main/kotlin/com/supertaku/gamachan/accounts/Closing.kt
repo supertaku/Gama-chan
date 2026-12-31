@@ -1,0 +1,47 @@
+package com.supertaku.gamachan.accounts
+
+import com.supertaku.gamachan.data.AccountRow
+import com.supertaku.gamachan.data.Book
+import com.supertaku.gamachan.data.Entry
+import com.supertaku.gamachan.engine.Event
+import com.supertaku.gamachan.goals.GoalState
+import com.supertaku.gamachan.goals.goalsIn
+import com.supertaku.gamachan.history.named
+import com.supertaku.gamachan.plan.FAR_DAYS
+import com.supertaku.gamachan.plan.openDues
+import java.time.LocalDate
+
+// Plain rules for deleting and closing an account: nothing here saves anything.
+
+/** The entry that says what an account, or a loan from before the app, started with. */
+fun Book.startOf(accountId: Long): Entry? = entries.find {
+    val event = it.transaction.event
+    event is Event.OpeningBalance && event.account.id == accountId
+}
+
+/** Whether nothing was ever recorded or planned with an account, but for what it started with. */
+fun Book.canDelete(account: AccountRow): Boolean =
+    entries.none { entry ->
+        entry.transaction.event !is Event.OpeningBalance && entry.transaction.event.named().any { it.id == account.id }
+    } &&
+        plans.planned.none { it.accountId == account.id || it.cardId == account.id } &&
+        plans.goalMoves.none { it.fromId == account.id || it.toId == account.id }
+
+/** What has to go to another account when one is closed. */
+data class LeftIn(
+    /** The money left in it. */
+    val money: Long,
+    /** The names of the bills still paid from it. */
+    val bills: List<String>,
+    /** The open goals with money in it. */
+    val goals: List<GoalState>,
+) {
+    val any: Boolean get() = money > 0 || bills.isNotEmpty() || goals.isNotEmpty()
+}
+
+fun Book.leftIn(account: AccountRow, today: LocalDate): LeftIn = LeftIn(
+    money = maxOf(0L, balance(account)),
+    bills = openDues(today.plusDays(FAR_DAYS)).map { it.item }.distinctBy { it.id }
+        .filter { it.accountId == account.id }.map { it.name },
+    goals = goalsIn(account.id),
+)

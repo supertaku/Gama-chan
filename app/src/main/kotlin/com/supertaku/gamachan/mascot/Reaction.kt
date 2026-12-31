@@ -147,10 +147,11 @@ private fun Book.logged(entries: List<Transaction>, today: LocalDate): Reaction.
         // Where the money went, not a loan, a transfer or pay.
         else -> return Reaction.Logged(1)
     }
-    val left = if (YearMonth.from(only.date) == YearMonth.from(today)) {
-        budgets(today).rows.find { it.category.id == category.id }?.left
-    } else {
-        null
-    }
+    val budgets = budgets(today)
+    // Only when the budget of now is the one it counts in.
+    val left = budgets.rows.find { it.category.id == category.id }?.takeIf {
+        val from = budgets.period?.from
+        if (it.eachPayday && from != null) only.date >= from else YearMonth.from(only.date) == budgets.month
+    }?.left
     return Reaction.Logged(1, amount, accounts.find { it.id == category.id }?.name, left)
 }

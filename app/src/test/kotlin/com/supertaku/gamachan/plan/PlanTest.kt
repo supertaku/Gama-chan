@@ -3,15 +3,17 @@ package com.supertaku.gamachan.plan
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Change
 import com.supertaku.gamachan.data.GamachanDatabase
 import com.supertaku.gamachan.data.NewAccount
 import com.supertaku.gamachan.data.PlannedRow
-import com.supertaku.gamachan.data.SplitRow
+import com.supertaku.gamachan.data.Plans
 import com.supertaku.gamachan.data.Store
 import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
+import com.supertaku.gamachan.engine.Ledger
 import com.supertaku.gamachan.engine.PaySchedule
 import com.supertaku.gamachan.engine.SafeToSpend
 import com.supertaku.gamachan.engine.safeToSpend
@@ -106,24 +108,28 @@ class PlanTest {
 
     private fun salary() = Event.Income(account("Cash"), account("Salary"), 15_000_00)
 
+    private fun datesOf(item: PlannedRow, last: LocalDate): List<LocalDate> =
+        Book(emptyList(), emptyList(), Ledger.load(emptyList(), 0), plans = Plans(planned = listOf(item)))
+            .openDues(last).map { it.date }
+
     @Test
     fun aMonthlyBillOnTheLastDayComesBackToItAfterFebruary() {
         val rent = PlannedRow(1, "Rent", 1, date(1, 31).toEpochDay(), Repeat.MONTHLY.code, accountId = 1)
 
-        assertEquals(listOf(date(1, 31), date(2, 28), date(3, 31), date(4, 30)), rent.dueDates(date(4, 30)))
+        assertEquals(listOf(date(1, 31), date(2, 28), date(3, 31), date(4, 30)), datesOf(rent, date(4, 30)))
     }
 
     @Test
     fun itemsRepeatAsTheySay() {
         fun item(repeats: Repeat) = PlannedRow(1, "x", 1, date(1, 10).toEpochDay(), repeats.code, accountId = 1)
 
-        assertEquals(listOf(date(1, 10)), item(Repeat.ONCE).dueDates(date(12, 31)))
-        assertEquals(listOf(date(1, 10), date(1, 17), date(1, 24)), item(Repeat.WEEKLY).dueDates(date(1, 24)))
+        assertEquals(listOf(date(1, 10)), datesOf(item(Repeat.ONCE), date(12, 31)))
+        assertEquals(listOf(date(1, 10), date(1, 17), date(1, 24)), datesOf(item(Repeat.WEEKLY), date(1, 24)))
         assertEquals(
             listOf(date(1, 10), LocalDate.of(2028, 1, 10)),
-            item(Repeat.YEARLY).dueDates(LocalDate.of(2028, 6, 1)),
+            datesOf(item(Repeat.YEARLY), LocalDate.of(2028, 6, 1)),
         )
-        assertEquals(emptyList<LocalDate>(), item(Repeat.MONTHLY).dueDates(date(1, 9)))
+        assertEquals(emptyList<LocalDate>(), datesOf(item(Repeat.MONTHLY), date(1, 9)))
     }
 
     @Test
@@ -171,7 +177,7 @@ class PlanTest {
     }
 
     @Test
-    fun theListIsSplitAtPaydayAndACardPaymentIsNotInTheTotal() {
+    fun theListIsSplitAtPaydayAndTheTotalIsTheSumOfIt() {
         bill("Electricity", 5_000_00, date(1, 10))
         bill("Padala", 2_000_00, date(1, 12), category = "Family")
         cardPayment(date(1, 13))
@@ -182,7 +188,7 @@ class PlanTest {
 
         assertEquals(date(1, 15), upcoming.payday?.date)
         assertEquals(listOf("Electricity", "Padala", "Visa payment"), upcoming.before.map { it.item.name })
-        assertEquals(7_000_00L, upcoming.beforeTotal)
+        assertEquals(8_500_00L, upcoming.beforeTotal)
         assertEquals(listOf("Internet"), upcoming.after.map { it.item.name })
         assertEquals(1_699_00L, upcoming.afterTotal)
         assertEquals(listOf("Insurance"), upcoming.later.map { it.item.name })
@@ -243,15 +249,13 @@ class PlanTest {
     }
 
     @Test
-    fun takingBackAConfirmedPaydayTakesItsSplitTooAndLeavesItWaiting() {
+    fun takingBackAConfirmedPaydayLeavesItWaiting() {
         val change = store.confirmPayday(date(1, 15), today, salary(), "", today)!!
-        store.saveSplit(SplitRow(change.id, 1, 2, 3, 4))
 
         store.takeBack(listOf(change), today)
 
         val book = store.snapshot()
         assertEquals(date(1, 15), book.upcoming(today).payday?.date)
-        assertNull(book.plans.split)
         assertEquals(emptyList<Long>(), book.plans.paydays.mapNotNull { it.transactionId })
     }
 
@@ -348,30 +352,66 @@ class PlanTest {
     }
 
     @Test
-    fun theSplitStartsFromWhatIsPlannedThenFromTheLastOne() {
-        bill("Electricity", 5_000_00, date(1, 10))
-        bill("Padala", 2_000_00, date(1, 12), category = "Family")
-        cardPayment(date(1, 13))
+    fun aBillEveryPaydayFollowsThePaydayEvenWhenItMoves() {
+        val padala = bill("Padala", 2_000_00, today, repeats = Repeat.PAYDAY, category = "Family")
+        // The 31st is a Sunday, so that payday is Friday the 29th.
+        assertEquals(listOf("Padala" to date(1, 15), "Padala" to date(1, 29)), dues(date(1, 31)))
 
-        val first = store.snapshot().startSplit(9, 15_000_00, today)
-        assertEquals("5,000.00", first.bills)
-        assertEquals("2,000.00", first.family)
-        assertEquals("", first.savings)
-        assertEquals(8_000_00L, first.spending())
+        store.changePayday(date(1, 15), date(1, 18))
+        assertEquals(date(1, 18), dues(date(1, 31)).first().second)
 
-        val pay = store.confirmPayday(date(1, 15), today, salary(), "", today)!!
-        store.saveSplit(first.copy(transactionId = pay.id, savings = "1,000").toRow())
-
-        assertEquals("1,000.00", store.snapshot().startSplit(99, 15_000_00, today).savings)
+        // Paid under the payday's own date, it is still paid once the payday is moved back.
+        val due = store.snapshot().openDues(date(1, 31)).first()
+        assertEquals(date(1, 15), due.key)
+        pay(padala, due.key)
+        store.changePayday(date(1, 15), null)
+        assertEquals(listOf("Padala" to date(1, 29)), dues(date(1, 31)))
     }
 
     @Test
-    fun aSplitCannotBeMoreThanThePay() {
-        val split = SplitDraft(1, 100_00, bills = "80", family = "30")
+    fun anotherPayScheduleMakesNoOverduePaydayBills() {
+        bill("Padala", 2_000_00, today, repeats = Repeat.PAYDAY)
+        store.changeSchedule(PaySchedule.Monthly(setOf(10, 25)), date(1, 20))
 
-        assertEquals(-10_00L, split.spending())
-        assertThrows(IllegalArgumentException::class.java) { split.toRow() }
-        assertNull(split.copy(family = "abc").spending())
+        assertEquals(listOf("Padala" to date(1, 25)), dues(date(1, 31)))
+    }
+
+    @Test
+    fun aBillWithALastPaymentStopsAfterIt() {
+        val course = bill("Course", 1_000_00, date(1, 10))
+        val item = store.plans().planned.single()
+        store.savePlanned(item.copy(payments = 3))
+        assertEquals(listOf(date(1, 10), date(2, 10), date(3, 10)), dues(date(12, 31)).map { it.second })
+
+        pay(course, date(1, 10))
+        assertEquals(1, store.snapshot().paymentsMade(item))
+        assertEquals(listOf(date(2, 10), date(3, 10)), dues(date(12, 31)).map { it.second })
+
+        // Another date for the next one, and there are still two to go.
+        store.savePlanned(item.copy(payments = 3, firstDue = date(2, 20).toEpochDay()))
+        assertEquals(listOf(date(2, 20), date(3, 20)), dues(date(12, 31)).map { it.second })
+    }
+
+    @Test
+    fun howManyPaymentsHasToBeTypedOnlyWhenABillStops() {
+        val draft = newPlanned(store.accounts(), today).copy(name = "Course", amount = "100")
+
+        assertNull(draft.toRow().payments)
+        assertEquals(12, draft.copy(limited = true, payments = "12").toRow().payments)
+        assertNull(draft.copy(limited = true, payments = "12", repeat = Repeat.ONCE).toRow().payments)
+        assertThrows(IllegalArgumentException::class.java) { draft.copy(limited = true).toRow() }
+        assertThrows(IllegalArgumentException::class.java) { draft.copy(limited = true, payments = "0").toRow() }
+    }
+
+    @Test
+    fun whatAfterPaydayAlreadyHoldsBackIsSaid() {
+        store.changeAccount(row("Visa").id, "Visa", forSpending = false, dueDay = 20)
+
+        val upcoming = store.snapshot().upcoming(today)
+
+        assertEquals(listOf("Visa"), upcoming.after.map { it.item.name })
+        assertEquals(1_500_00L, upcoming.afterTotal)
+        assertEquals(1_500_00L, upcoming.heldAlready)
     }
 
     @Test

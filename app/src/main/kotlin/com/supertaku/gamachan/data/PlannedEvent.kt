@@ -1,11 +1,10 @@
 package com.supertaku.gamachan.data
 
 import com.supertaku.gamachan.engine.Account
-import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
 
 /** How often a planned item can repeat, as stored. Do not change one without a migration. */
-val REPEAT_CODES = listOf("once", "weekly", "monthly", "yearly")
+val REPEAT_CODES = listOf("once", "weekly", "monthly", "yearly", "payday")
 
 /**
  * What paying this once would record. [accounts] are the saved ones by id. Throws
@@ -21,7 +20,7 @@ fun PlannedRow.event(accounts: Map<Long, Account>): Event {
     }
     if (cardId != null) return Event.CardPayment(from, find(cardId, "Choose the card."), amount)
     val category = find(categoryId, "Choose a category.")
-    return if (from.kind == AccountKind.CREDIT_CARD) {
+    return if (from.kind.isCard) {
         Event.CardPurchase(from, category, amount)
     } else {
         Event.Expense(from, category, amount)

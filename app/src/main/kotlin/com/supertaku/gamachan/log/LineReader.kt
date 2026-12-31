@@ -239,7 +239,7 @@ fun readLine(
         .map { it to places(words, it.name) }
         .filter { it.second.isNotEmpty() }
     val date = takeDate(words, today, marks)
-    val card = named.any { it.account.kind == AccountKind.CREDIT_CARD }
+    val card = named.any { it.account.kind.isCard }
     val signed = takeSign(words, named, categories, marks)
     val (said, salary) = takeAction(words, card, cashIn, cashOut, marks)
     // Words such as "paid" or "salary" say more than a sign does.
@@ -296,7 +296,7 @@ private fun takeSign(
     val account = named.lastOrNull()?.let { last ->
         marks.filter { it.meaning == Meaning.ACCOUNT }.maxOf { it.span.start } to when {
             // Whatever is bought with a card is added to its debt.
-            last.account.kind == AccountKind.CREDIT_CARD || !plus -> Action.SPENT
+            last.account.kind.isCard || !plus -> Action.SPENT
             spending -> Action.REFUND
             else -> Action.INCOME
         }
@@ -360,7 +360,7 @@ private fun takeAccounts(
 ): List<NamedAccount> {
     val found = mutableListOf<Pair<IntRange, AccountRow>>()
     accounts
-        .filter { it.kind.isMoney || it.kind == AccountKind.CREDIT_CARD }
+        .filter { (it.kind.isMoney || it.kind.isCard) && !it.hidden }
         .sortedWith(
             compareByDescending<AccountRow> { splitWords(it.name).size }
                 .thenByDescending { plainWord(it.name).length },

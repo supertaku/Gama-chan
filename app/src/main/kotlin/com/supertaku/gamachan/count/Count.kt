@@ -45,7 +45,7 @@ fun Book.coinCountOffered(today: LocalDate): Boolean {
 
 /** A box for each account of money and each card. */
 fun Book.balanceRetype(): CountDraft = CountDraft(
-    accounts.filter { it.kind.isMoney || it.kind == AccountKind.CREDIT_CARD }.map { CashCount(it.id) },
+    accounts.filter { (it.kind.isMoney || it.kind.isCard) && !it.hidden }.map { CashCount(it.id) },
     afterGap = true,
 )
 

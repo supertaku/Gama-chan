@@ -125,26 +125,27 @@ data class EntryDraft(
         return accounts.find { it.kind == type.person && it.name.trim().equals(name, ignoreCase = true) }
     }
 
-    /** The accounts that fit this type, cash first. */
+    /** The accounts that fit this type, cash first. A closed one is only there when it is the one already picked. */
     fun accountChoices(accounts: List<AccountRow>): List<AccountRow> = accounts
         .filter {
             when (type) {
                 // A loan not yet explained keeps an account or card that was typed.
                 EntryType.EXPENSE, EntryType.REFUND, EntryType.LOAN ->
-                    it.kind.isMoney || it.kind == AccountKind.CREDIT_CARD
+                    it.kind.isMoney || it.kind.isCard
                 EntryType.INCOME, EntryType.TRANSFER, EntryType.BORROW, EntryType.REPAY, EntryType.LEND,
                 EntryType.COLLECT,
                 -> it.kind.isMoney
                 EntryType.OPENING -> it.id == accountId
-                EntryType.CHARGE, EntryType.RUNNING, EntryType.CARD_FOR -> it.kind == AccountKind.CREDIT_CARD
+                EntryType.CHARGE, EntryType.RUNNING, EntryType.CARD_FOR -> it.kind.isCard
                 EntryType.GIVE_UP, EntryType.OWED_BY_ME, EntryType.OWED_TO_ME -> false
             }
         }
+        .filter { !it.hidden || it.id == accountId }
         .sortedBy { it.kind }
 
     /** Where a transfer can go: any other money account, or a card to pay it. */
     fun toChoices(accounts: List<AccountRow>): List<AccountRow> = accounts
-        .filter { (it.kind.isMoney || it.kind == AccountKind.CREDIT_CARD) && it.id != accountId }
+        .filter { (it.kind.isMoney || it.kind.isCard) && it.id != accountId && (!it.hidden || it.id == toId) }
         .sortedBy { it.kind }
 
     /** A hidden category is only there when it is the one already picked. */
@@ -174,7 +175,7 @@ data class EntryDraft(
 
     /** True when this is an expense on a card, the only thing that can be paid in installments. */
     fun onCard(accounts: List<AccountRow>): Boolean =
-        type == EntryType.EXPENSE && accounts.find { it.id == accountId }?.kind == AccountKind.CREDIT_CARD
+        type == EntryType.EXPENSE && accounts.find { it.id == accountId }?.kind?.isCard == true
 
     /** What a month comes to, or null until both the amount and the months are typed properly. */
     fun shares(): Shares? {
@@ -222,7 +223,7 @@ data class EntryDraft(
         return when (type) {
             EntryType.EXPENSE -> {
                 val from = account()
-                if (from.kind != AccountKind.CREDIT_CARD) {
+                if (!from.kind.isCard) {
                     Event.Expense(from, category(), cents)
                 } else if (!installment) {
                     Event.CardPurchase(from, category(), cents)
@@ -238,7 +239,7 @@ data class EntryDraft(
             EntryType.TRANSFER -> {
                 val from = account()
                 val to = find(toId, "Choose where it goes.")
-                if (to.kind == AccountKind.CREDIT_CARD) {
+                if (to.kind.isCard) {
                     Event.CardPayment(from, to, cents)
                 } else {
                     val feeCents = requireNotNull(parseCentavos(fee)) { "Type the fee like 15.00." }

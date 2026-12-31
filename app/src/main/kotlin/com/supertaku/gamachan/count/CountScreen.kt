@@ -23,7 +23,6 @@ import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.Form
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.Book
-import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.setup.parseCentavos
 import com.supertaku.gamachan.ui.CardHeading
 import com.supertaku.gamachan.ui.FloatingCard
@@ -63,7 +62,7 @@ fun CountScreen(
                 if (account != null) {
                     // What is owed is typed for a card.
                     val balance = book.balance(account)
-                    val recorded = if (account.kind == AccountKind.CREDIT_CARD) -balance else balance
+                    val recorded = if (account.kind.isCard) -balance else balance
                     CountBox(account.name, count.typed, recorded) { typed ->
                         val counts = form.draft.counts.map {
                             if (it.accountId == count.accountId) it.copy(typed = typed) else it

@@ -3,15 +3,11 @@ package com.supertaku.gamachan.plan
 import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.PlannedRow
-import com.supertaku.gamachan.data.SplitRow
-import com.supertaku.gamachan.data.Store
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryType
-import com.supertaku.gamachan.goals.goals
 import com.supertaku.gamachan.log.guessAccount
 import com.supertaku.gamachan.setup.parseCentavos
-import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.plainAmount
 import java.io.Serializable
 import java.time.LocalDate
@@ -45,6 +41,9 @@ data class PlannedDraft(
     val lenderId: Long? = null,
     /** For a repayment: how much of the amount is interest. */
     val interest: String = "",
+    /** It stops after [payments] of them. */
+    val limited: Boolean = false,
+    val payments: String = "",
 ) : Serializable {
 
     val kind: PlannedKind
@@ -56,11 +55,12 @@ data class PlannedDraft(
 
     /** Where it can be paid from. A card can pay a bill, but not another card or a loan. */
     fun accountChoices(accounts: List<AccountRow>): List<AccountRow> = accounts
-        .filter { it.kind.isMoney || !card && !repayment && it.kind == AccountKind.CREDIT_CARD }
+        .filter { it.kind.isMoney || !card && !repayment && it.kind.isCard }
+        .filter { !it.hidden || it.id == accountId }
         .sortedBy { it.kind }
 
     fun cardChoices(accounts: List<AccountRow>): List<AccountRow> =
-        accounts.filter { it.kind == AccountKind.CREDIT_CARD }
+        accounts.filter { it.kind.isCard && (!it.hidden || it.id == cardId) }
 
     fun categoryChoices(accounts: List<AccountRow>): List<AccountRow> =
         accounts.filter { it.kind == AccountKind.EXPENSE && (!it.hidden || it.id == categoryId) }
@@ -81,6 +81,11 @@ data class PlannedDraft(
         // starts over from the date shown, or dates long past would turn up as overdue.
         val untouched = due == shownDue && repeat == savedRepeat
         val first = if (savedFirst != null && untouched) savedFirst else due
+        val count = if (limited && repeat != Repeat.ONCE) {
+            requireNotNull(payments.trim().toIntOrNull()?.takeIf { it > 0 }) { "Type how many payments there are." }
+        } else {
+            null
+        }
         if (repayment) {
             val extra = requireNotNull(parseCentavos(interest)) { "Type the interest like 15.00." }
             require(extra <= cents) { "The interest cannot be more than the amount." }
@@ -93,6 +98,7 @@ data class PlannedDraft(
                 accountId = from,
                 lenderId = requireNotNull(lenderId) { "Choose who you owe." },
                 interest = extra.takeIf { it > 0 },
+                payments = count,
             )
         }
         return PlannedRow(
@@ -104,6 +110,7 @@ data class PlannedDraft(
             accountId = from,
             categoryId = if (card) null else requireNotNull(categoryId) { "Choose a category." },
             cardId = if (card) requireNotNull(cardId) { "Choose the card." } else null,
+            payments = count,
         )
     }
 }
@@ -112,7 +119,7 @@ data class PlannedDraft(
 fun newPlanned(accounts: List<AccountRow>, today: LocalDate) = PlannedDraft(
     due = today.toEpochDay(),
     categoryId = accounts.find { it.kind == AccountKind.EXPENSE && !it.hidden && it.isStarter("Bills") }?.id,
-    accountId = accounts.singleOrNull { it.kind.isMoney }?.id,
+    accountId = accounts.singleOrNull { it.kind.isMoney && !it.hidden }?.id,
 )
 
 /** The form for changing a saved item. [next] is its next date still to pay, if there is one. */
@@ -134,6 +141,8 @@ fun PlannedRow.toPlannedDraft(next: LocalDate?): PlannedDraft {
         savedFirst = firstDue,
         shownDue = shown,
         savedRepeat = Repeat.of(repeats),
+        limited = payments != null,
+        payments = payments?.toString().orEmpty(),
     )
 }
 
@@ -172,7 +181,7 @@ fun Book.cardDraft(due: Due, today: LocalDate): EntryDraft {
  */
 fun Book.payDraft(today: LocalDate): EntryDraft {
     val salary = accounts.find { it.kind == AccountKind.INCOME && !it.hidden && it.isStarter("Salary") }
-    val draft = EntryDraft(date = today.toEpochDay(), type = EntryType.INCOME, categoryId = salary?.id, note = "Salary")
+    val draft = EntryDraft(date = today.toEpochDay(), type = EntryType.INCOME, categoryId = salary?.id)
     val choices = draft.accountChoices(accounts)
     val account = choices.singleOrNull()?.id
         ?: guessAccount(EntryType.INCOME, "", salary?.id, null, choices, entries)
@@ -186,69 +195,3 @@ data class PayDateDraft(
     /** Days since 1970-01-01. */
     val date: Long,
 ) : Serializable
-
-/** How a payday's money is split, as typed. Spending is what is left of the pay. */
-data class SplitDraft(
-    /** The entry that recorded the pay. */
-    val transactionId: Long,
-    val pay: Long,
-    val bills: String = "",
-    val family: String = "",
-    val savings: String = "",
-    /** What is planned before the next payday, to help fill it in. */
-    val plannedBills: Long = 0,
-    val plannedFamily: Long = 0,
-    /** The goal the savings are set aside for. Null keeps them a note, as everything else here is. */
-    val goalId: Long? = null,
-) : Serializable {
-
-    /** Below zero when more than the pay is named. Null if something typed is not an amount. */
-    fun spending(): Long? {
-        val parts = listOf(bills, family, savings).map { parseCentavos(it) ?: return null }
-        return pay - parts.sum()
-    }
-
-    /** What to save. Throws [IllegalArgumentException] with a message to show. */
-    fun toRow(): SplitRow {
-        val rest = requireNotNull(spending()) { "Type each amount like 1,250.50." }
-        require(rest >= 0) { "That is ${formatPesos(-rest)} more than the pay." }
-        return SplitRow(
-            transactionId = transactionId,
-            bills = requireNotNull(parseCentavos(bills)),
-            family = requireNotNull(parseCentavos(family)),
-            savings = requireNotNull(parseCentavos(savings)),
-            spending = rest,
-        )
-    }
-
-    /** Saves the split, and sets the savings aside if a goal was picked. */
-    fun save(store: Store) = store.saveSplit(toRow(), goalId)
-}
-
-/**
- * The split to start from once the pay is recorded: the last one, or for the first time what is planned
- * before the next payday.
- */
-fun Book.startSplit(transactionId: Long, pay: Long, today: LocalDate): SplitDraft {
-    val family = accounts.find { it.kind == AccountKind.EXPENSE && it.isStarter("Family") }
-    val due = upcoming(today).before.filter { it.item.cardId == null }
-    val (toFamily, toBills) = due.partition { family != null && it.item.categoryId == family.id }
-    val plannedFamily = toFamily.sumOf { it.item.amount }
-    val plannedBills = toBills.sumOf { it.item.amount }
-
-    fun text(amount: Long) = if (amount == 0L) "" else plainAmount(amount)
-    val last = plans.split
-    // The goal the last savings went to, while it is still open.
-    val lastGoal = plans.goalMoves.find { last != null && it.transactionId == last.transactionId }
-        ?.let { move -> goals().find { it.goal.id == move.goalId && it.open }?.goal?.id }
-    return SplitDraft(
-        transactionId = transactionId,
-        pay = pay,
-        bills = text(last?.bills ?: plannedBills),
-        family = text(last?.family ?: plannedFamily),
-        savings = text(last?.savings ?: 0L),
-        plannedBills = plannedBills,
-        plannedFamily = plannedFamily,
-        goalId = lastGoal,
-    )
-}

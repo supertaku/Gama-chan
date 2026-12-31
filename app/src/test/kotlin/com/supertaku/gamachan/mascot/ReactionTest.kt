@@ -2,7 +2,6 @@ package com.supertaku.gamachan.mascot
 
 import com.supertaku.gamachan.data.Change
 import com.supertaku.gamachan.data.GoalRow
-import com.supertaku.gamachan.data.SplitRow
 import com.supertaku.gamachan.data.Undoable
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
@@ -155,9 +154,8 @@ class ReactionTest {
     @Test
     fun savingsOutOfPayCanReachAGoalToo() {
         val goal = test.store.saveGoal(GoalRow(name = "Trip", target = 2_000_00))
-        val pay = test.add(Event.Income(test.account("Cash"), test.account("Salary"), 9_000_00))
-        assertEquals(Reaction.Logged(1), reaction(pay))
-        test.store.saveSplit(SplitRow(pay.id, 0, 0, 2_500_00, 6_500_00), goal)
+        val income = Event.Income(test.account("Cash"), test.account("Salary"), 9_000_00)
+        val pay = test.store.confirmPayday(null, TODAY, income, "", TODAY, mapOf(goal to 2_500_00L))!!
         assertEquals(Reaction.GoalReached("Trip", 2_500_00), reaction(pay))
     }
 }

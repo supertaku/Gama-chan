@@ -82,7 +82,7 @@ import java.time.LocalDate
 
 /** What is in an account. A card shows what is owed, never how much credit is left. */
 fun balanceText(resources: Resources, kind: AccountKind, balance: Long): String = when {
-    kind != AccountKind.CREDIT_CARD -> formatPesos(balance)
+    !kind.isCard -> formatPesos(balance)
     balance > 0 -> resources.getString(R.string.card_paid_ahead, formatPesos(balance))
     else -> resources.getString(R.string.card_owed, formatPesos(-balance))
 }
@@ -104,7 +104,7 @@ fun AccountsScreen(
     val today = LocalDate.now()
     val sounds = LocalSounds.current
     val purses = book.accounts.filter { it.kind.isMoney }.sortedBy { it.id }
-    val cards = book.accounts.filter { it.kind == AccountKind.CREDIT_CARD }
+    val cards = book.accounts.filter { it.kind.isCard }
     val loans = remember(book, today) { book.loans(today) }
 
     Column(

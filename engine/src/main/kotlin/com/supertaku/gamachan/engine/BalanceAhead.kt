@@ -51,7 +51,7 @@ fun Ledger.balanceAhead(budget: Budget, today: LocalDate, end: LocalDate, payday
         .map { it.amount }.total()
     val cardAccounts = soFar.flatMap { it.postings }
         .map { it.account }
-        .filter { it.kind == AccountKind.CREDIT_CARD }
+        .filter { it.kind.isCard }
         .distinct()
 
     fun dueBy(by: LocalDate) =

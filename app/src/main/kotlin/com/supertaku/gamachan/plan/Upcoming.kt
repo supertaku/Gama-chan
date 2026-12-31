@@ -13,6 +13,9 @@ import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.engine.Payday
 import com.supertaku.gamachan.engine.Paydays
 import com.supertaku.gamachan.engine.PlannedItem
+import com.supertaku.gamachan.engine.cardDue
+import com.supertaku.gamachan.goals.GoalDue
+import com.supertaku.gamachan.goals.goalDues
 import com.supertaku.gamachan.goals.goalMoneySetAside
 import com.supertaku.gamachan.goals.goalPlans
 import java.time.LocalDate
@@ -67,13 +70,19 @@ data class Upcoming(
     val after: List<Due>,
     /** The next due date of each item that falls beyond all of that, so it can still be reached. */
     val later: List<Due>,
+    /** Goals still waiting for their share of a payday that has come. */
+    val goalsNow: List<GoalDue> = emptyList(),
+    /** The share of each goal on [payday]. */
+    val goalsAfter: List<GoalDue> = emptyList(),
+    /** How much of [afterTotal] safe to spend has taken off by now: card debt that is due after [payday]. */
+    val heldAlready: Long = 0,
 ) {
-    val beforeTotal: Long get() = total(before)
-    val afterTotal: Long get() = total(after)
+    val beforeTotal: Long get() = total(before, goalsNow)
+    val afterTotal: Long get() = total(after, goalsAfter)
 }
 
-// A card payment is left out: safe to spend has already taken the card debt off.
-private fun total(dues: List<Due>): Long = dues.filter { it.item.cardId == null }.sumOf { it.item.amount }
+private fun total(dues: List<Due>, goals: List<GoalDue>): Long =
+    dues.sumOf { it.item.amount } + goals.sumOf { it.amount }
 
 fun Book.upcoming(today: LocalDate): Upcoming {
     val paydays = paydays()
@@ -89,7 +98,14 @@ fun Book.upcoming(today: LocalDate): Upcoming {
     val (before, after) = window.partition { next == null || it.date < next.date }
     val shown = window.map { it.item.id }.toSet()
     val later = beyond.distinctBy { it.item.id }.filter { it.item.id !in shown }
-    return Upcoming(next, latePaydays(today), before, after, later)
+    val (goalsNow, goalsAfter) = goalDues(today, next?.date ?: today)
+        .partition { next == null || it.date < next.date }
+    val held = if (next == null) 0L else after.filter { it.auto }.sumOf { due ->
+        val card = accounts.first { it.id == due.item.cardId }
+        val now = ledger.cardDue(Account(card.id, card.kind), card.dueDay, today, next.date.minusDays(1))
+        minOf(now, due.item.amount)
+    }
+    return Upcoming(next, latePaydays(today), before, after, later, goalsNow, goalsAfter, held)
 }
 
 // Below zero, so that it is never taken for a saved item.
@@ -132,13 +148,13 @@ fun Book.budget(today: LocalDate, until: LocalDate? = null): Budget {
             .map { account(it.id, it.kind) }.toSet(),
         paydays = paydays,
         commitments = paid + open,
-        cardDueDays = accounts.filter { it.kind == AccountKind.CREDIT_CARD }
+        cardDueDays = accounts.filter { it.kind.isCard }
             .mapNotNull { row -> row.dueDay?.let { account(row.id, row.kind) to it } }.toMap(),
         fixedCategories = accounts.filter { it.kind == AccountKind.EXPENSE && it.neverFlexible }
             .map { account(it.id, it.kind) }.toSet(),
         recordsSince = settings.recordsSince,
         setAside = goalMoneySetAside(),
-        goalPlans = goalPlans(),
+        goalPlans = goalPlans(today, last),
         cushion = settings.cushion,
         familyCategories = accounts
             .filter { it.kind == AccountKind.EXPENSE && it.isStarter("Family") }

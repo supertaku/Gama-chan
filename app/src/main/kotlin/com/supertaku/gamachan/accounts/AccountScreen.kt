@@ -48,7 +48,7 @@ fun AccountScreen(
     onEntry: (EntryDraft) -> Unit,
 ) {
     val new = details.id == null
-    val card = details.kind == AccountKind.CREDIT_CARD
+    val card = details.kind.isCard
     val saved = book?.accounts?.find { it.id == details.id }
 
     // The entry waiting to be opened while the owner is asked about changes not saved.

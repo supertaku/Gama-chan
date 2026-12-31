@@ -4,7 +4,6 @@ import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Entry
 import com.supertaku.gamachan.engine.Account
-import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.engine.Ledger
 import com.supertaku.gamachan.engine.SharesLeft
@@ -76,7 +75,7 @@ fun Book.cardReminders(today: LocalDate): List<CardBill> = cardsByThemselves(tod
 private fun Book.cardsByThemselves(today: LocalDate): List<Pair<AccountRow, Int>> {
     val byHand = openDues(today.plusDays(FAR_DAYS)).mapNotNull { it.item.cardId }.toSet()
     return accounts
-        .filter { it.kind == AccountKind.CREDIT_CARD && it.id !in byHand }
+        .filter { it.kind.isCard && it.id !in byHand }
         .mapNotNull { card -> card.dueDay?.let { card to it } }
 }
 

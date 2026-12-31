@@ -33,7 +33,6 @@ import com.supertaku.gamachan.R
 import com.supertaku.gamachan.cards.openingOf
 import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
-import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.engine.SystemAccounts
 import com.supertaku.gamachan.goals.goalsIn
@@ -159,7 +158,7 @@ fun EntryFields(
             monthly -> R.string.field_total
             owedBefore -> R.string.field_opening_owed
             !opening -> R.string.field_amount
-            account?.kind == AccountKind.CREDIT_CARD -> R.string.field_opening_owed
+            account?.kind?.isCard == true -> R.string.field_opening_owed
             else -> R.string.field_opening_money
         },
         tag = "amount",

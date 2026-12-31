@@ -171,7 +171,7 @@ class CardsTest {
         val due = upcoming.before.single()
         assertEquals(true, due.auto)
         assertEquals(Triple("Visa", date(1, 10), 5_000_00L), cardRows().single())
-        assertEquals(0L, upcoming.beforeTotal)
+        assertEquals(5_000_00L, upcoming.beforeTotal)
         // 14,000 less the card's 5,000, once, and the 500 cushion.
         assertEquals(emptyList<Any>(), store.snapshot().budget(today).commitments)
         assertEquals(SafeToSpend.Enough(8_500_00, 1_062_50, 8, date(1, 15)), safe())

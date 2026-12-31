@@ -132,7 +132,7 @@ fun SetupScreen(draft: SetupDraft, onChange: (SetupDraft) -> Unit, onFinish: () 
 /** [onRemove] is null when this is the only account. */
 @Composable
 private fun AccountFields(account: AccountDraft, onChange: (AccountDraft) -> Unit, onRemove: (() -> Unit)?) {
-    val isCard = account.kind == AccountKind.CREDIT_CARD
+    val isCard = account.kind.isCard
 
     FloatingCard(padding = PaddingValues(20.dp), spacing = 14.dp) {
         OutlinedTextField(

@@ -8,6 +8,7 @@ import com.supertaku.gamachan.data.ColumnType
 import com.supertaku.gamachan.data.Contents
 import com.supertaku.gamachan.data.GamachanDatabase
 import com.supertaku.gamachan.data.Store
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
 import org.json.JSONArray
@@ -19,6 +20,9 @@ import org.json.JSONObject
 data class Backup(val made: LocalDateTime, val contents: Contents)
 
 private const val APP = "Gama-chan"
+
+/** The first version of the database that could be backed up. */
+private const val FIRST_VERSION = 3
 
 /** Also what the JSON export writes, without any lock. */
 fun Backup.toJson(): JSONObject {
@@ -53,10 +57,11 @@ fun readBackupBytes(bytes: ByteArray): Backup {
         require(json.getString("app") == APP)
         val database = json.getInt("database")
         if (database > GamachanDatabase.VERSION) throw BackupException(BackupProblem.NEWER)
-        // Backups start at this version. A later one has to bring older files up to date here.
-        require(database == GamachanDatabase.VERSION)
+        // Backups started at version 3. Each later one brings older files up to date here.
+        require(database >= FIRST_VERSION)
 
         val tables = json.getJSONObject("tables")
+        if (database < 4) tables.toVersion4(LocalDate.now())
         require(tables.keyNames() == BACKUP_TABLES.map { it.name }.toSet())
         val read = BACKUP_TABLES.associate { table ->
             val rows = tables.getJSONArray(table.name)
@@ -91,6 +96,32 @@ fun readBackupBytes(bytes: ByteArray): Backup {
         // The file passed its own checks, so something is missing from what was put in it.
         throw BackupException(BackupProblem.DAMAGED, e)
     }
+}
+
+// The same as the migration of the database from version 3 to 4 does.
+private fun JSONObject.toVersion4(today: LocalDate) {
+    fun rows(table: String): List<JSONObject> = getJSONArray(table).let { rows -> List(rows.length(), rows::getJSONObject) }
+
+    remove("splits")
+    rows("settings").forEach { row ->
+        listOf("feesName", "interestName", "untrackedName", "setupStep")
+            .forEach { row.put(it, JSONObject.NULL) }
+    }
+    val paydays = rows("paydays").map { it.get("transactionId") }.toSet()
+    val salaries = rows("accounts").filter { it.get("name") == "Salary" }.map { it.get("id") }.toSet()
+    rows("transactions")
+        .filter { it.get("type") == "income" && it.get("note") == "Salary" }
+        .filter { it.get("id") in paydays && it.get("otherId") in salaries }
+        .forEach { it.put("note", JSONObject.NULL) }
+    rows("planned").forEach { it.put("payments", JSONObject.NULL) }
+    rows("budgets").forEach { it.put("eachPayday", 0) }
+    rows("goals").forEach { row ->
+        row.put("perPayday", row.get("plannedAmount"))
+        row.put("wantedBy", JSONObject.NULL)
+        row.put("since", today.plusDays(1).toEpochDay())
+        listOf("plannedAmount", "plannedDate", "plannedAfter").forEach { row.remove(it) }
+    }
+    put("goal_paydays", JSONArray())
 }
 
 // Not "names": JSONObject has one of its own, which would be called instead.

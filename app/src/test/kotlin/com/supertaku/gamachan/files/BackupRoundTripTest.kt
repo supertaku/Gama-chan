@@ -10,7 +10,7 @@ import com.supertaku.gamachan.data.GamachanDatabase
 import com.supertaku.gamachan.data.GoalRow
 import com.supertaku.gamachan.data.PlannedRow
 import com.supertaku.gamachan.data.SettingsRow
-import com.supertaku.gamachan.data.SplitRow
+import com.supertaku.gamachan.data.OwnName
 import com.supertaku.gamachan.data.Store
 import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.AccountKind
@@ -102,16 +102,22 @@ class BackupRoundTripTest {
         // The highest id ever given out is above the highest there is.
         store.deletePlanned(store.savePlanned(planned("Gone", cash, categoryId = food.id)))
 
-        val pay = store.confirmPayday(today, today, Event.Income(bank, salary, 20_000_00), "", today = today)!!
         store.changePayday(today.plusDays(15), today.plusDays(16))
-        store.setBudget(food.id, 3_000_00)
+        store.setBudget(food.id, 3_000_00, eachPayday = true)
+        store.savePlanned(planned("Course", cash, categoryId = food.id).copy(payments = 12))
 
-        val goal = store.saveGoal(
-            GoalRow(name = "Trip", target = 5_000_00, plannedAmount = 500_00, plannedDate = today.toEpochDay()),
+        val goal = store.saveGoal(GoalRow(name = "Trip", target = 5_000_00, perPayday = 500_00), today)
+        store.saveGoal(
+            GoalRow(name = "Fiesta", target = 5_000_00, wantedBy = today.plusMonths(6).toEpochDay()),
+            today,
         )
-        store.saveSplit(SplitRow(pay.id, 1_00, 2_00, 300_00, 4_00), goal)
-        store.moveGoalMoney(goal, bank.id, cash.id, 100_00, record = true, today = today)
+        // The payday of tomorrow, whose pay is in already.
+        store.confirmPayday(today.plusDays(1), today, Event.Income(bank, salary, 20_000_00), "", today, mapOf(goal to 300_00L))
+        store.tieToGoal(store.add(today, Event.Transfer(bank, cash, 100_00), today = today).id, goal)
         store.takeFromGoal(goal, cash.id, 10_00, today)
+        val late = store.saveGoal(GoalRow(name = "Late", target = 0, perPayday = 1_00), today)
+        // Its payday comes a week later and is dealt with by hand.
+        store.setAside(late, cash.id, 1_00, today.plusDays(40))
         store.finishGoal(store.saveGoal(GoalRow(name = "Done", target = 1_00)), today)
 
         database.dao().save(
@@ -131,6 +137,10 @@ class BackupRoundTripTest {
                 lastBackupOn = today.minusDays(9).toEpochDay(),
                 appLock = true,
                 hideAmounts = true,
+                feesName = "Bank fees",
+                interestName = "Tubo",
+                untrackedName = "Nawala",
+                setupStep = 3,
             ),
         )
     }
@@ -281,7 +291,7 @@ class BackupRoundTripTest {
         fun JSONObject.row(table: String) = tables().getJSONArray(table).getJSONObject(0)
 
         assertEquals(BackupProblem.NEWER, problem { put("database", GamachanDatabase.VERSION + 1) })
-        assertEquals(BackupProblem.DAMAGED, problem { tables().remove("splits") })
+        assertEquals(BackupProblem.DAMAGED, problem { tables().remove("budgets") })
         assertEquals(BackupProblem.DAMAGED, problem { tables().put("extra", org.json.JSONArray()) })
         assertEquals(BackupProblem.DAMAGED, problem { row("accounts").remove("starter") })
         assertEquals(BackupProblem.DAMAGED, problem { row("accounts").put("colour", "red") })
@@ -304,5 +314,36 @@ class BackupRoundTripTest {
         }
         store.setBudget(8, 1_00)
         assertEquals(BudgetRow(8, 1_00), store.plans().budgets.single())
+    }
+
+    @Test
+    fun aBackupFromTheVersionBeforeIsBroughtUpToDate() {
+        fill()
+        val json = Backup(made, store.contents()).toJson()
+        json.put("database", 3)
+        val tables = json.getJSONObject("tables")
+        fun each(table: String, change: JSONObject.() -> Unit) =
+            tables.getJSONArray(table).let { rows -> repeat(rows.length()) { rows.getJSONObject(it).change() } }
+        tables.remove("goal_paydays")
+        tables.put("splits", org.json.JSONArray())
+        each("settings") { listOf("feesName", "interestName", "untrackedName", "setupStep").forEach { remove(it) } }
+        each("planned") { remove("payments") }
+        each("budgets") { remove("eachPayday") }
+        each("goals") {
+            put("plannedAmount", get("perPayday"))
+            put("plannedDate", if (isNull("perPayday")) JSONObject.NULL else today.toEpochDay())
+            put("plannedAfter", 0)
+            listOf("perPayday", "wantedBy", "since").forEach { remove(it) }
+        }
+
+        val backup = readBackupBytes(json.toString().toByteArray())
+        checkContents(context, backup.contents)
+        store.replaceAll(backup.contents)
+
+        val trip = store.plans().goals.first { it.name == "Trip" }
+        assertEquals(500_00L, trip.perPayday)
+        assertEquals(null, trip.wantedBy)
+        assertEquals(false, store.plans().budgets.single().eachPayday)
+        assertEquals(emptyMap<OwnName, String>(), store.settings().names)
     }
 }
