@@ -52,7 +52,7 @@ Covered by tests but not tried by hand yet: Undo of an edit or of several entrie
 ## Next
 
 1. **Task 16** on the owner's phone.
-2. **Last of all:** push to `main` and put the APK on GitHub. It needs a signing key, made only with the owner's yes, kept safe and never in the repository.
+2. **The APK on GitHub.** The code is on `main` since 31 December 2026. The APK waits: the owner said "not now" to making the signing key. Ask again before making it. With the key, put `keystore.properties` in the project folder (never committed) and build `assembleRelease`, which works unsigned today. That build has not been tried on a phone or emulator, and its lint check was skipped because the lint tool is not downloaded. Publishing a release needs GitHub sign-in as the owner of the repository.
 
 **Settled:** the receipt library does try to hand usage figures to Google Play services. The app refuses it, and the reader works without.
 
