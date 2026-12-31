@@ -145,11 +145,12 @@ fun GoalScreen(
             color = if (outlook == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
         )
         if (wanted != null || (parseCentavos(draft.perPayday) ?: 0L) > 0) StartField(draft, book, today, ::change)
+        val takesUnused = remember(book, draft.id) { draft.id != 0L && book.savingsGoal()?.goal?.id == draft.id }
         AccountChoice(R.string.goal_keep_in, book.keptChoices(), draft.accountId, "goal_account") {
             change(draft.copy(accountId = it))
         }
         Text(
-            stringResource(R.string.goal_keep_note),
+            stringResource(if (takesUnused) R.string.goal_keep_note_unused else R.string.goal_keep_note),
             Modifier.testTag("goal_keep_note"),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

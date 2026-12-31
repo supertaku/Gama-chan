@@ -128,8 +128,9 @@ private fun JSONObject.toVersion4(today: LocalDate) {
 
 // The same as the migration of the database from version 4 to 5 does.
 private fun JSONObject.toVersion5() {
-    rows("transactions").forEach { it.put("budgetId", JSONObject.NULL) }
-    rows("settings").forEach { it.put("usualPay", JSONObject.NULL) }
+    rows("transactions").forEach { it.put("budgetId", JSONObject.NULL).put("paidWith", JSONObject.NULL) }
+    rows("goals").forEach { it.put("accountId", JSONObject.NULL) }
+    rows("settings").forEach { it.put("usualPay", JSONObject.NULL).put("payAccountId", JSONObject.NULL) }
     rows("planned").forEach { row ->
         listOf("installment", "paidBefore", "estimated").forEach { row.put(it, 0) }
         listOf("actualDue", "actualAmount").forEach { row.put(it, JSONObject.NULL) }

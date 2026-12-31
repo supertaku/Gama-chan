@@ -60,7 +60,7 @@ val PlannedRow.mark: Mark
     }
 
 /** Both kinds in one list, earliest first. On one day, what is to be paid comes before what is set aside. */
-fun coming(dues: List<Due>, goals: List<GoalDue>): List<Coming> =
+fun coming(dues: List<Due>, goals: List<GoalDue> = emptyList()): List<Coming> =
     (dues.map { Coming.Pay(it) } + goals.map { Coming.Save(it) }).sortedBy { it.date.toEpochDay() }
 
 /** What is ahead in one month, by its day. */

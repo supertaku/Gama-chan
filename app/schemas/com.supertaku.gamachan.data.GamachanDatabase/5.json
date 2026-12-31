@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 5,
-    "identityHash": "7d5afeb417352aa48b40598814cd6643",
+    "identityHash": "88cb4ccd6fbdb76fb9a4d36e59588cb9",
     "entities": [
       {
         "tableName": "accounts",
@@ -152,7 +152,7 @@
       },
       {
         "tableName": "settings",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `paySchedule` TEXT NOT NULL, `cushion` INTEGER NOT NULL, `recordsSince` INTEGER, `setupFinished` INTEGER NOT NULL, `lastTransactionId` INTEGER NOT NULL, `scheduleSince` INTEGER, `mascotSize` TEXT, `mascotSizedOn` INTEGER, `shortSince` INTEGER, `jokesMuted` INTEGER NOT NULL DEFAULT 0, `coinsAskedOn` INTEGER, `gapAnsweredOn` INTEGER, `lastBackupOn` INTEGER, `appLock` INTEGER NOT NULL DEFAULT 0, `hideAmounts` INTEGER NOT NULL DEFAULT 0, `feesName` TEXT, `interestName` TEXT, `untrackedName` TEXT, `setupStep` INTEGER, `usualPay` INTEGER, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `paySchedule` TEXT NOT NULL, `cushion` INTEGER NOT NULL, `recordsSince` INTEGER, `setupFinished` INTEGER NOT NULL, `lastTransactionId` INTEGER NOT NULL, `scheduleSince` INTEGER, `mascotSize` TEXT, `mascotSizedOn` INTEGER, `shortSince` INTEGER, `jokesMuted` INTEGER NOT NULL DEFAULT 0, `coinsAskedOn` INTEGER, `gapAnsweredOn` INTEGER, `lastBackupOn` INTEGER, `appLock` INTEGER NOT NULL DEFAULT 0, `hideAmounts` INTEGER NOT NULL DEFAULT 0, `feesName` TEXT, `interestName` TEXT, `untrackedName` TEXT, `setupStep` INTEGER, `usualPay` INTEGER, `payAccountId` INTEGER, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -268,6 +268,11 @@
           {
             "fieldPath": "usualPay",
             "columnName": "usualPay",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "payAccountId",
+            "columnName": "payAccountId",
             "affinity": "INTEGER"
           }
         ],
@@ -691,7 +696,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '7d5afeb417352aa48b40598814cd6643')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '88cb4ccd6fbdb76fb9a4d36e59588cb9')"
     ]
   }
 }

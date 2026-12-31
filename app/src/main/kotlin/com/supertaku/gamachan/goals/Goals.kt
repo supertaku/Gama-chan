@@ -274,7 +274,7 @@ fun Book.newGoal(): GoalDraft = GoalDraft(accountId = keptChoices().let { choice
 })
 
 /** The accounts a goal can be kept in. */
-fun Book.keptChoices(): List<AccountRow> = accounts.filter { it.kind.isMoney && !it.hidden }
+fun Book.keptChoices(): List<AccountRow> = accounts.filter { it.kind.isMoney && !it.hidden }.sortedBy { it.kind }
 
 fun GoalRow.toDraft() = GoalDraft(
     id = id,

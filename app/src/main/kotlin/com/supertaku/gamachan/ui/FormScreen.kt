@@ -52,7 +52,9 @@ import com.supertaku.gamachan.R
 class StepFrame {
     /** After the form was closed without saving. */
     var onClosed: () -> Unit = {}
-    var onSkip: () -> Unit = {}
+
+    /** Goes on without this form. Null when the owner opened it themself, so that Back is enough. */
+    var onSkip: (() -> Unit)? by mutableStateOf(null)
     internal var guard: ((() -> Unit) -> Unit)? = null
 
     /** Does [go], or asks first when there is something to lose. */
@@ -135,8 +137,8 @@ fun FormScreen(
                 }
                 if (onSave != null) {
                     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                        if (step != null) {
-                            TextButton({ ask(step.onSkip) }, Modifier.heightIn(min = 56.dp).testTag("start_skip")) {
+                        step?.onSkip?.let { skip ->
+                            TextButton({ ask(skip) }, Modifier.heightIn(min = 56.dp).testTag("start_skip")) {
                                 Text(stringResource(R.string.skip), style = MaterialTheme.typography.titleMedium)
                             }
                         }

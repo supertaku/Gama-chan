@@ -8,6 +8,7 @@ import com.supertaku.gamachan.data.GoalRow
 import com.supertaku.gamachan.data.NewAccount
 import com.supertaku.gamachan.data.PlannedRow
 import com.supertaku.gamachan.data.Store
+import com.supertaku.gamachan.data.confirmPayday
 import com.supertaku.gamachan.data.finishSetup
 import com.supertaku.gamachan.data.saveGoal
 import com.supertaku.gamachan.data.savePlanned
@@ -22,6 +23,7 @@ import com.supertaku.gamachan.mascot.mood
 import com.supertaku.gamachan.mascot.remembered
 import com.supertaku.gamachan.plan.Coming
 import com.supertaku.gamachan.plan.Repeat
+import com.supertaku.gamachan.plan.paydayTomorrow
 import java.time.LocalDate
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -127,7 +129,7 @@ class HomeTest {
 
         val parts = home().parts!!
         assertEquals(true to 1_000_00L, parts.noMoneyYet to parts.toReady)
-        assertEquals(listOf("Internet", "Rent"), home().dues.mapNotNull { (it as? Coming.Pay)?.due?.item?.name })
+        assertEquals(listOf("Internet", "Rent"), home().dues.map { it.name })
         assertEquals(0L, store.snapshot().ledger.netWorth())
         assertEquals(Mood.GetReady(LocalDate.of(2027, 1, 15)), store.snapshot().mood(home(), today))
         assertNull(store.snapshot().remembered(today).shortSince)
@@ -178,6 +180,19 @@ class HomeTest {
         bill("Phone", today.plusDays(3))
 
         assertEquals(listOf("Power", "Rent", "Phone"), home().dues.map { (it as Coming.Pay).due.item.name })
+    }
+
+    @Test
+    fun theDayBeforePaydaySaysThatItIsToBeSplit() {
+        open()
+        val payday = LocalDate.of(2027, 1, 15)
+        assertNull(store.snapshot().paydayTomorrow(payday.minusDays(2)))
+        assertEquals(payday, store.snapshot().paydayTomorrow(payday.minusDays(1))?.date)
+        assertNull(store.snapshot().paydayTomorrow(payday))
+        // Pay that came early has nothing more to say.
+        val early = Event.Income(account("Cash"), account("Salary"), 1_000_00)
+        store.confirmPayday(payday, payday.minusDays(1), early, "", payday.minusDays(1))
+        assertNull(store.snapshot().paydayTomorrow(payday.minusDays(1)))
     }
 
     @Test

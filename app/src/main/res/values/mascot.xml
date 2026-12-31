@@ -12,6 +12,7 @@
     <string name="gama_remind_tomorrow">Let\'s get ready for tomorrow.</string>
     <string name="gama_remind_today">Let\'s pay it and be done.</string>
     <string name="gama_remind_late">Shall we take a look? We can still fix it.</string>
+    <string name="gama_remind_pay_tomorrow">I can\'t wait!</string>
     <string name="gama_remind_pay_today">Let\'s confirm it once it arrives.</string>
     <string name="gama_remind_pay_late">Let\'s confirm it in Calendar.</string>
 

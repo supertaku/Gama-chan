@@ -237,6 +237,10 @@ class SetupFlowTest {
         test.waitFor("screen_PaySetting")
         assertFalse(test.shown("start_demo"))
         test.field("pay_MONTHLY").assertIsSelected()
+        // It goes on only once the salary has its account.
+        test.click("save")
+        assertFalse(test.shown("start_ACCOUNTS"))
+        test.field("pay_account_${test.id("BDO")}").performClick()
         test.click("save")
         test.waitFor("start_ACCOUNTS")
         test.waitFor("start_account_${test.id("BDO")}")
@@ -281,6 +285,7 @@ class SetupFlowTest {
         test.field("balance_1").assertTextContains("80")
         test.field("name_2").assertTextContains("Cash")
         assertEquals(emptyList<Any>(), test.book().accounts)
+        test.field("pay_account_1").performClick()
         test.click("finish")
 
         pastDemo("start_BILLS")
@@ -309,8 +314,13 @@ class SetupFlowTest {
         test.field("name_1").performTextInput("Cash")
         test.field("add_account").performClick()
         test.field("name_2").performTextInput("BDO")
+        // So does the salary.
+        test.click("finish")
+        compose.onNodeWithText("Choose the account your salary goes into.").assertIsDisplayed()
+        test.field("pay_account_2").performClick()
         test.click("finish")
         pastDemo("start_BILLS")
+        assertEquals(test.id("BDO"), test.book().settings.payAccountId)
         // It could be either of them, so the owner says which.
         test.click("start_next")
         test.waitFor("start_pick_account")

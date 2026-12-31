@@ -39,7 +39,7 @@ internal fun ComingRows(
     looks: Map<Long, CategoryLook>,
     today: LocalDate,
     onDue: (Due) -> Unit,
-    onGoalDue: (GoalDue) -> Unit,
+    onGoalDue: (GoalDue) -> Unit = {},
     inDays: Boolean = false,
     /** Given to say where the money for each is, if anywhere. */
     book: Book? = null,

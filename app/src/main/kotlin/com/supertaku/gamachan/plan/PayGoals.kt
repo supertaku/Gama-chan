@@ -9,6 +9,7 @@ import com.supertaku.gamachan.data.GoalMoveRow
 import com.supertaku.gamachan.data.GoalPaydayRow
 import com.supertaku.gamachan.data.PaydayRow
 import com.supertaku.gamachan.data.Store
+import com.supertaku.gamachan.data.changePayAccount
 import com.supertaku.gamachan.data.confirmPayday
 import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.AccountKind
@@ -139,7 +140,7 @@ fun Book.safeAfterPay(
         return null
     }
     val parts = try {
-        payParts(event.to.id, event.amount, goals, bills, unused).filter { !it.moves || it.route !in notYet }
+        payParts(event.to.id, event.amount, goals, bills, unused).made(notYet)
     } catch (_: IllegalArgumentException) {
         return null
     }
@@ -210,6 +211,8 @@ internal fun savePay(store: Store, form: Form.Sweldo, today: LocalDate = LocalDa
         unused = requireNotNull(parseCentavos(form.unused)) { "Type each amount like 1,250.50." },
         notYet = form.notYet,
     ) ?: return emptyList()
+    // The first pay says where the next ones go.
+    if (store.snapshot().payAccount() == null) form.draft.accountId?.let(store::changePayAccount)
     val on = (pay as? Event.Income)?.let { store.snapshot().moveAfterPay(it, form.move) }
     return listOfNotNull(change, on?.let { Change(store.add(date, it, today = today, paidWith = change.id).id) })
 }

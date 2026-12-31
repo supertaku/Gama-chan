@@ -316,6 +316,7 @@ class Store(internal val database: GamachanDatabase) {
             ).toMap(),
             setupStep = it.setupStep,
             usualPay = it.usualPay,
+            payAccountId = it.payAccountId,
             mascot = MascotMemory(
                 size = it.mascotSize ?: MascotSize.NORMAL,
                 sizedOn = it.mascotSizedOn?.let(LocalDate::ofEpochDay),

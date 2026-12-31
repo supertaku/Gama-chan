@@ -46,6 +46,7 @@ import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.plan.MoneyField
 import com.supertaku.gamachan.settings.ordinal
 import com.supertaku.gamachan.ui.CardHeading
+import com.supertaku.gamachan.ui.Choice
 import com.supertaku.gamachan.ui.FloatingCard
 import com.supertaku.gamachan.ui.ForSpendingSwitch
 import com.supertaku.gamachan.ui.PillChip
@@ -114,6 +115,19 @@ internal fun FirstAccounts(draft: SetupDraft, onChange: (SetupDraft) -> Unit, on
                 { onChange(draft.addAccount()) },
                 Modifier.testTag("add_account"),
             )
+            val payAccounts = draft.payAccounts().filter { it.name.isNotBlank() }
+            if (payAccounts.size > 1) {
+                FloatingCard(padding = PaddingValues(20.dp), spacing = 10.dp) {
+                    Choice(
+                        label = stringResource(R.string.pay_goes_into),
+                        options = payAccounts,
+                        selected = payAccounts.find { it.key == draft.payAccount() },
+                        name = { it.name.trim() },
+                        tag = { "pay_account_${it.key}" },
+                        onPick = { onChange(draft.copy(payInto = it.key.toLong())) },
+                    )
+                }
+            }
         }
         Foot {
             if (problem != null) {

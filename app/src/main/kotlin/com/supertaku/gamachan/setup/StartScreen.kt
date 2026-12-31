@@ -223,7 +223,7 @@ fun StartScreen(
         frame.onSkip = {
             model.close()
             goOn()
-        }
+        }.takeIf { step != SetupStep.BILLS }
     }
 
     // The first account is saved, so everything else can be done with the app's own forms.
@@ -241,7 +241,7 @@ fun StartScreen(
             return@LaunchedEffect
         }
         when (step) {
-            SetupStep.PAYDAY -> model.open(Form.PaySetting(saved.settings.toPayDraft(), fromPlan = true))
+            SetupStep.PAYDAY -> model.open(Form.PaySetting(saved.toPayDraft(), fromPlan = true))
             SetupStep.BUDGET -> if (!has(step)) model.open(Form.Budget(saved.newBudget(LocalDate.now())))
             else -> Unit
         }
@@ -322,7 +322,7 @@ fun StartScreen(
                                     scaleX = 1f + (GREETING_SCALE - 1f) * left
                                     scaleY = scaleX
                                 },
-                            onSkip = ::goOn.takeIf { finished && !formOpened },
+                            onSkip = ::goOn.takeIf { finished && !formOpened && step != SetupStep.BILLS },
                             onDone = { demo = false },
                         )
                         !finished && step == SetupStep.PAYDAY -> FirstPay(draft, onDraft, ::goOn)

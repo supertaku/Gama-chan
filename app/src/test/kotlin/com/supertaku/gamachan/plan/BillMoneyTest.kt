@@ -278,11 +278,10 @@ class BillMoneyTest {
     }
 
     @Test
-    fun remindersSayWhereTheMoneyIsAndPaydayNamesWhatIsMissing() {
+    fun remindersSayWhereTheMoneyIsAndPaydayListsNothing() {
         val rent = bill(date(1, 20))
         fun reminding(name: String) = store.snapshot().reminding(today).first { it.name == name }
         assertEquals(Kept.NOT_READY to "Cash", reminding("Rent").let { it.kept to it.places })
-        assertEquals("Rent", store.snapshot().reminding(today).first { it.pay }.name)
 
         store.setAsideForBill(rent, row("Savings").id, 1_000_00, today = today)
         assertEquals(Kept.NOT_READY to "Cash", reminding("Rent").let { it.kept to it.places })

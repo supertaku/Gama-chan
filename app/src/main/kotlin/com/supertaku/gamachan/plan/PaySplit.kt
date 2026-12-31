@@ -60,6 +60,10 @@ internal fun Book.placeOf(goal: GoalState): Long? = usable(goal.goal.accountId)
 /** The account a goal is kept in, or [payInto] when none was chosen. */
 internal fun Book.placeOf(goal: GoalState, payInto: Long): Long = usable(goal.goal.accountId) ?: payInto
 
+/** The account pay goes into: the one the owner said, or the only one there is. */
+fun Book.payAccount(): Long? =
+    usable(settings.payAccountId) ?: accounts.singleOrNull { it.kind.isMoney && !it.hidden }?.id
+
 private fun Book.usable(id: Long?): Long? = accounts.find { it.id == id && it.kind.isMoney && !it.hidden }?.id
 
 /**
@@ -89,6 +93,18 @@ fun Book.payParts(payInto: Long, pay: Long, goals: Map<Long, Long>, bills: Map<B
         }
     }
     return parts.values.filter { it.amount > 0 || it.goals.isNotEmpty() }
+}
+
+/**
+ * What is saved of the split: a transfer in [notYet] is left out, and what it is for goes on waiting. Only what was unused
+ * is set aside for Savings where it is, as nothing would ask for it again.
+ */
+internal fun List<PayPart>.made(notYet: Set<Route>): List<PayPart> = mapNotNull { part ->
+    when {
+        !part.moves || part.route !in notYet -> part
+        part.unused > 0 -> PayPart(Route(part.route.fromId, part.route.fromId), unused = part.unused, savingsId = part.savingsId)
+        else -> null
+    }
 }
 
 private fun Book.goalsById(): Map<Long, GoalState> = goals().associateBy { it.goal.id }

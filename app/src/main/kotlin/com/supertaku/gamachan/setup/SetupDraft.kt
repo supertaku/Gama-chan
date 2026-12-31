@@ -35,6 +35,8 @@ data class SetupDraft(
     val weekday: DayOfWeek = DayOfWeek.FRIDAY,
     /** What a payday usually brings. Empty when it is not said. */
     val usualPay: String = "",
+    /** The account pay goes into: its key while the accounts are only typed, and its id once they are saved. */
+    val payInto: Long? = null,
 ) : Serializable {
 
     fun addAccount() = copy(accounts = accounts + AccountDraft(key = accounts.maxOf { it.key } + 1))
@@ -51,9 +53,16 @@ data class SetupDraft(
             names == NameProblem.BLANK -> R.string.problem_name
             names == NameProblem.REPEATED -> R.string.problem_same_name
             accounts.any { parseCentavos(it.balance) == null } -> R.string.problem_amount
+            payAccounts().isNotEmpty() && payAccount() == null -> R.string.problem_pay_account
             else -> payProblem()
         }
     }
+
+    /** The typed accounts pay can go into. */
+    fun payAccounts(): List<AccountDraft> = accounts.filter { it.kind.isMoney }
+
+    /** The key of the one it goes into. With only one there is nothing to ask. */
+    fun payAccount(): Int? = payAccounts().let { all -> all.singleOrNull() ?: all.find { it.key.toLong() == payInto } }?.key
 
     /** What to fix about the payday alone, or null. */
     @StringRes
@@ -71,6 +80,7 @@ data class SetupDraft(
             kind = it.kind,
             balance = requireNotNull(parseCentavos(it.balance)),
             forSpending = it.forSpending && it.kind.isMoney,
+            forPay = it.key == payAccount(),
         )
     }
 

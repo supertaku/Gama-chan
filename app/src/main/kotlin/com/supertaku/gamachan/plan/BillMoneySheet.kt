@@ -117,7 +117,7 @@ fun BillMoneySheet(
 private fun safeChange(book: Book, draft: BillMoneyDraft, today: LocalDate): String? {
     val before = remember(book, today) { book.ledger.safeToSpend(book.budget(today), today) }
     val after = remember(book, draft, today) { book.safeAfter(draft, today) }
-    val counted = book.accounts.find { it.id == draft.accountId }?.forSpending == true
+    val counted = book.accounts.any { it.forSpending && (it.id == draft.accountId || it.id == draft.from) }
     return when (after) {
         null, SafeToSpend.NoPayday -> null
         before -> stringResource(if (counted) R.string.safe_stays_taken else R.string.safe_stays_elsewhere)

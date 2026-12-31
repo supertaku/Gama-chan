@@ -116,6 +116,8 @@ data class SettingsRow(
     val setupStep: Int? = null,
     /** What a payday normally brings. Null until the owner says so. It is only ever an expectation. */
     val usualPay: Long? = null,
+    /** The account pay goes into. Null until the owner says so. */
+    val payAccountId: Long? = null,
 )
 
 /**

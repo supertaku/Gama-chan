@@ -3,17 +3,13 @@ package com.supertaku.gamachan.remind
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.cards.cardReminders
 import com.supertaku.gamachan.data.Book
-import com.supertaku.gamachan.goals.goalDues
 import com.supertaku.gamachan.plan.FAR_DAYS
-import com.supertaku.gamachan.plan.MOVED_DAYS
 import com.supertaku.gamachan.plan.aside
 import com.supertaku.gamachan.plan.bill
 import com.supertaku.gamachan.plan.billMoney
-import com.supertaku.gamachan.plan.billShares
 import com.supertaku.gamachan.plan.freeIn
 import com.supertaku.gamachan.plan.isReceived
 import com.supertaku.gamachan.plan.lacksKept
-import com.supertaku.gamachan.plan.listed
 import com.supertaku.gamachan.plan.openDues
 import com.supertaku.gamachan.plan.paydays
 import com.supertaku.gamachan.plan.placesOf
@@ -39,8 +35,8 @@ enum class Kept {
 private const val EARLY_DAYS = 3L
 
 /**
- * Something to be reminded of: a planned item's due date, or with [pay] a payday. The name of a payday is the goals and
- * bills it sets something aside for, if any.
+ * Something to be reminded of: a planned item's due date, or with [pay] a payday, which has no name. What the pay is for is
+ * not listed, as that is a lot to read at once: the payday sheet has it.
  */
 data class Reminding(
     val name: String,
@@ -50,9 +46,9 @@ data class Reminding(
     /** Where the money of a payment is, or should be. Never how much it is, as a notification is seen by others. */
     val places: String = "",
 ) {
-    /** A bill: the day before, the day and the day after, and earlier when it is not ready. Pay: the day and the day after. */
+    /** A bill: the day before, the day and the day after, and earlier when it is not ready. Pay: the day before too. */
     fun days(): List<LocalDate> {
-        if (pay) return listOf(due, due.plusDays(1))
+        if (pay) return listOf(due.minusDays(1), due, due.plusDays(1))
         val early = due.minusDays(EARLY_DAYS).takeIf { kept == Kept.SHORT || kept == Kept.NOT_READY }
         return listOfNotNull(early, due.minusDays(1), due, due.plusDays(1))
     }
@@ -60,9 +56,9 @@ data class Reminding(
     /** What to say on [day], one of [days], with [name] to fill in. */
     fun message(day: LocalDate): Int = when {
         pay -> when {
-            day != due -> R.string.reminder_pay_late
-            name.isEmpty() -> R.string.reminder_pay_today
-            else -> R.string.reminder_pay_goals
+            day < due -> R.string.reminder_pay_tomorrow
+            day == due -> R.string.reminder_pay_today
+            else -> R.string.reminder_pay_late
         }
         day < due.minusDays(1) -> R.string.reminder_early
         day < due -> R.string.reminder_tomorrow
@@ -81,7 +77,11 @@ data class Reminding(
 
     /** What Gama-chan adds to it when it is the only one. */
     fun said(day: LocalDate): Int = when {
-        pay -> if (day == due) R.string.gama_remind_pay_today else R.string.gama_remind_pay_late
+        pay -> when {
+            day < due -> R.string.gama_remind_pay_tomorrow
+            day == due -> R.string.gama_remind_pay_today
+            else -> R.string.gama_remind_pay_late
+        }
         day < due.minusDays(1) -> R.string.gama_remind_early
         day < due -> R.string.gama_remind_tomorrow
         day == due -> R.string.gama_remind_today
@@ -126,15 +126,8 @@ fun Book.reminding(today: LocalDate): List<Reminding> {
     // Paydays from before the records started are in the opening balances.
     val since = settings.paydaysSince ?: return bills
     val paydays = paydays()
-    val goals = goalDues(today, to)
-    val soon = today.plusDays(MOVED_DAYS)
     val pay = paydays.between(from, to)
         .filter { it.date > since && !isReceived(paydays, it.scheduled, today) }
-        .map { payday ->
-            val saved = goals.filter { it.date == payday.date }.map { it.goal.goal.name }
-            // Only for the one that is close: what is still missing by a later one cannot be known yet.
-            val owed = if (payday.date <= soon) billShares(payday.date, today).map { it.due.item.name } else emptyList()
-            Reminding(listed((owed + saved).distinct()), payday.date, pay = true)
-        }
+        .map { Reminding("", it.date, pay = true) }
     return bills + pay
 }

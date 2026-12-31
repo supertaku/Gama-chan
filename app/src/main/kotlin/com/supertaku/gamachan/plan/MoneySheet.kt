@@ -164,7 +164,7 @@ fun MoneySheet(
                 }
             }
         }
-        WhereAndWhen(draft, book, ::change)
+        WhereAndWhen(draft, book, onChange = ::change)
         ShortageNote(book, draft, paying = form.bill?.let { BillDue(it.plannedId, it.due) })
         if (draft.type == EntryType.REPAY && left != null && cents != null && cents > left) {
             Text(
@@ -226,7 +226,13 @@ internal fun dueWords(date: LocalDate, today: LocalDate): String = when {
  * as it is never filled in quietly.
  */
 @Composable
-internal fun WhereAndWhen(draft: EntryDraft, book: Book, onChange: (EntryDraft) -> Unit) {
+internal fun WhereAndWhen(
+    draft: EntryDraft,
+    book: Book,
+    /** False when the account is settled, so that only the day can be changed. */
+    asksAccount: Boolean = true,
+    onChange: (EntryDraft) -> Unit,
+) {
     val accounts = book.accounts
     val today = LocalDate.now()
     val account = accounts.find { it.id == draft.accountId }
@@ -255,13 +261,15 @@ internal fun WhereAndWhen(draft: EntryDraft, book: Book, onChange: (EntryDraft) 
             )
         }
         if (open) {
-            AccountChoice(
-                label = accountLabel(draft.type),
-                options = draft.accountOptions(accounts),
-                selected = draft.accountId,
-                tag = "account",
-                onPick = { onChange(draft.withAccount(it, accounts)) },
-            )
+            if (asksAccount) {
+                AccountChoice(
+                    label = accountLabel(draft.type),
+                    options = draft.accountOptions(accounts),
+                    selected = draft.accountId,
+                    tag = "account",
+                    onPick = { onChange(draft.withAccount(it, accounts)) },
+                )
+            }
             DateField(date) { onChange(draft.copy(date = it.toEpochDay())) }
             if (draft.type == EntryType.REPAY) {
                 AmountField(draft.interest, R.string.field_interest, "interest", Spot.INTEREST) { onChange(draft.copy(interest = it)) }

@@ -178,6 +178,7 @@ class BackupRoundTripTest {
                 untrackedName = "Nawala",
                 setupStep = 3,
                 usualPay = 20_000_00,
+                payAccountId = 1,
             ),
         )
     }
@@ -365,8 +366,8 @@ class BackupRoundTripTest {
         tables.put("splits", org.json.JSONArray())
         each("settings") { listOf("feesName", "interestName", "untrackedName", "setupStep").forEach { remove(it) } }
         tables.remove("bill_money")
-        each("settings") { remove("usualPay") }
-        each("transactions") { remove("budgetId") }
+        each("settings") { listOf("usualPay", "payAccountId").forEach { remove(it) } }
+        each("transactions") { listOf("budgetId", "paidWith").forEach { remove(it) } }
         each("planned") { listOf("payments", "installment", "paidBefore", "estimated", "actualDue", "actualAmount").forEach { remove(it) } }
         // There was one to a category, for the month.
         tables.getJSONArray("budgets").let { while (it.length() > 1) it.remove(1) }
@@ -375,7 +376,7 @@ class BackupRoundTripTest {
             put("plannedAmount", get("perPayday"))
             put("plannedDate", if (isNull("perPayday")) JSONObject.NULL else today.toEpochDay())
             put("plannedAfter", 0)
-            listOf("perPayday", "wantedBy", "since").forEach { remove(it) }
+            listOf("perPayday", "wantedBy", "since", "accountId").forEach { remove(it) }
         }
 
         val backup = readBackupBytes(json.toString().toByteArray())

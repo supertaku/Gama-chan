@@ -128,7 +128,10 @@ fun PaySheet(
             stringResource(R.string.pay_expected, shortDay(date, today)),
         ) { DateTile(date, today, Gold, OnGold) }
         BigAmount(draft.amount, { onChange(form.copy(draft = draft.copy(amount = it))) }, "amount", focus = form.start.amount.isBlank())
-        WhereAndWhen(draft, book) { onChange(form.copy(draft = it)) }
+        // Settled with the payday, so it is asked here only before that, or for pay typed with another account.
+        val settled = book.payAccount()
+        WhereAndWhen(draft, book, asksAccount = settled == null || form.start.accountId != settled) { onChange(form.copy(draft = it)) }
+        if (settled == null) Text(stringResource(R.string.pay_account_asked), style = MaterialTheme.typography.bodySmall, color = softer())
         if (saving != null) {
             val usual = remember(book, saving) { book.usualSpending(saving.id) }
             MoveOn(saving, spending, form.move.toId ?: usual?.id, form.move) { onChange(form.copy(move = it)) }

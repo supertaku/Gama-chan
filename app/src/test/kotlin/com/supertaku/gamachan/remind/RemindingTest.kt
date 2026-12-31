@@ -21,14 +21,15 @@ class RemindingTest {
     }
 
     @Test
-    fun payIsAskedAboutOnTheDayAndTheDayAfter() {
+    fun payIsToldOfTheDayBeforeAndAskedAboutAfter() {
         val pay = Reminding("", day, pay = true)
 
-        assertEquals(listOf(day, day.plusDays(1)), pay.days())
+        assertEquals(listOf(day.minusDays(1), day, day.plusDays(1)), pay.days())
+        assertEquals(R.string.reminder_pay_tomorrow, pay.message(day.minusDays(1)))
         assertEquals(R.string.reminder_pay_today, pay.message(day))
         assertEquals(R.string.reminder_pay_late, pay.message(day.plusDays(1)))
         assertEquals(listOf(pay), remindersOn(listOf(pay), day))
-        assertEquals(emptyList<Reminding>(), remindersOn(listOf(pay), day.minusDays(1)))
+        assertEquals(emptyList<Reminding>(), remindersOn(listOf(pay), day.minusDays(2)))
     }
 
     @Test

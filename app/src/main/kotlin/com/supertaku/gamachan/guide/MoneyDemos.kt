@@ -146,8 +146,8 @@ internal fun PaydayDemo(playing: Boolean) {
                 ) {
                     Box(Modifier.size(46.dp).background(Gold, RoundedCornerShape(15.dp)), Alignment.Center) {
                         Text(if (came) "✓" else "15", color = OnGold, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Finger({ clock.tap(8.2f) })
                     }
-                    Finger({ clock.tap(8.2f) })
                 }
                 val left = PAY - PAY_FOR_BILL - PAY_FOR_SAVINGS
                 Movement(stringResource(R.string.guide_plan_bill) + " · GCash", if (came) formatTypedPesos(PAY_FOR_BILL) else stringResource(R.string.guide_not_yet))
@@ -172,7 +172,10 @@ internal fun BillDemo(playing: Boolean) {
         Box(Modifier.padding(vertical = 6.dp).clearAndSetSemantics {}, Alignment.Center) {
             Column(Modifier.during(clock, 0f, 4.2f), Arrangement.spacedBy(10.dp)) {
                 TypedField(clock, stringResource(R.string.field_what), rent, 0.7f, 1.4f, Modifier.fillMaxWidth())
-                TypedField(clock, stringResource(R.string.field_amount), formatTypedPesos(RENT), 2f, 3f, Modifier.fillMaxWidth())
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TypedField(clock, stringResource(R.string.field_amount), formatTypedPesos(RENT), 1.8f, 2.6f, Modifier.weight(1f))
+                    TypedField(clock, stringResource(R.string.field_paid_from), "BDO", 3f, 3.3f, Modifier.weight(1f))
+                }
                 TappedButton(clock, stringResource(R.string.save), 3.9f, Modifier.fillMaxWidth())
             }
             val kept by remember { derivedStateOf { clock.floatValue >= 6.4f } }

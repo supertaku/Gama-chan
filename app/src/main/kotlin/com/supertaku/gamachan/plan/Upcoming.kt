@@ -51,6 +51,12 @@ fun Book.latePaydays(today: LocalDate): List<Payday> {
         .filter { it.date > since && !isReceived(paydays, it.scheduled, today) }
 }
 
+/** The payday of tomorrow, not confirmed yet: time to think of how it is split. */
+fun Book.paydayTomorrow(today: LocalDate): Payday? {
+    val paydays = paydays()
+    return paydays.between(today.plusDays(1), today.plusDays(1)).find { !isReceived(paydays, it.scheduled, today) }
+}
+
 /** What the last confirmed payday brought in, or null before the first. */
 fun Book.lastPay(): Long? {
     val id = plans.paydays.mapNotNull { it.transactionId }.maxOrNull() ?: return null

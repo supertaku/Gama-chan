@@ -44,7 +44,6 @@ import com.supertaku.gamachan.data.Entry
 import com.supertaku.gamachan.engine.Payday
 import com.supertaku.gamachan.files.BackupLine
 import com.supertaku.gamachan.files.backupDue
-import com.supertaku.gamachan.goals.GoalDue
 import com.supertaku.gamachan.history.EntryRow
 import com.supertaku.gamachan.history.accountNames
 import com.supertaku.gamachan.history.describe
@@ -61,6 +60,7 @@ import com.supertaku.gamachan.plan.Unconnected
 import com.supertaku.gamachan.plan.expectedPay
 import com.supertaku.gamachan.plan.latePaydays
 import com.supertaku.gamachan.plan.listed
+import com.supertaku.gamachan.plan.paydayTomorrow
 import com.supertaku.gamachan.plan.unconnected
 import com.supertaku.gamachan.setup.SetupStep
 import com.supertaku.gamachan.ui.Button
@@ -93,7 +93,6 @@ fun HomeScreen(
     onAddPayDate: () -> Unit,
     onPayday: (Payday) -> Unit,
     onDue: (Due) -> Unit,
-    onGoalDue: (GoalDue) -> Unit,
     onOpen: (Entry) -> Unit,
     /** What Gama-chan has to say to the last save, if he has not yet. */
     answer: Answer?,
@@ -159,7 +158,7 @@ fun HomeScreen(
             // Never put off: without an account it gets nothing on payday.
             val loose = remember(book, today) { book.unconnected(today) }
             if (loose.isNotEmpty() && setup == null) NoAccountCard(loose, { onPickAccount(loose.first()) }, Modifier.rise(1))
-            Contents(book, home, today, onPayday, onDue, onGoalDue, onOpen)
+            Contents(book, home, today, onPayday, onDue, onOpen)
             // One offer at a time: the line about a backup waits for these cards.
             if (!back && unasked == null && setup == null) {
                 if (remember(book, today) { book.coinCountOffered(today) }) {
@@ -235,7 +234,6 @@ private fun Contents(
     today: LocalDate,
     onPayday: (Payday) -> Unit,
     onDue: (Due) -> Unit,
-    onGoalDue: (GoalDue) -> Unit,
     onOpen: (Entry) -> Unit,
 ) {
     val looks = remember(book) { book.looks() }
@@ -248,7 +246,10 @@ private fun Contents(
             val note = stringResource(if (late.date == today) R.string.pay_due_today else R.string.pay_late)
             PayRow(late, note, book.expectedPay(), today, "home_payday_${late.scheduled.toEpochDay()}") { onPayday(late) }
         }
-        ComingRows(home.dues, looks, today, onDue, onGoalDue, inDays = true)
+        remember(book, today) { book.paydayTomorrow(today) }?.let { next ->
+            PayRow(next, stringResource(R.string.pay_tomorrow), book.expectedPay(), today, "home_payday_tomorrow") { onPayday(next) }
+        }
+        ComingRows(home.dues, looks, today, onDue, inDays = true)
     }
 
     FloatingCard(Modifier.rise(2)) {

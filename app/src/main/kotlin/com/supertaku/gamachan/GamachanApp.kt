@@ -322,7 +322,7 @@ fun GamachanApp(
                                 onAddBill = { model.openPlanned(due = it) },
                                 onAddPayDate = { model.openPayDate() },
                                 onChangePayday = { model.openPayDate(it.scheduled, it.date) },
-                                onPaydays = { model.open(Form.PaySetting(saved.settings.toPayDraft(), fromPlan = true)) },
+                                onPaydays = { model.open(Form.PaySetting(saved.toPayDraft(), fromPlan = true)) },
                                 onAhead = { model.open(Form.Ahead) },
                                 onStatistics = {
                                     // The month being looked at, or the current one when that is still to come.
@@ -372,7 +372,6 @@ fun GamachanApp(
                             onAddPayDate = { model.openPayDate() },
                             onPayday = model::openPayday,
                             onDue = model::openDue,
-                            onGoalDue = model::openGoalDue,
                             onOpen = ::open,
                             // He speaks once he has the coin.
                             answer = model.answer.takeUnless { coming },
@@ -669,8 +668,9 @@ private fun FormOf(
                 onClose = model::close,
             )
         }
-        is Form.PaySetting ->
-            PaySettingScreen(form, model.message, model::change, onSave = model::save, onClose = model::close)
+        is Form.PaySetting -> book?.let {
+            PaySettingScreen(form, it, model.message, model::change, onSave = model::save, onClose = model::close)
+        }
         is Form.Cushion ->
             CushionScreen(form, model.message, model::change, onSave = model::save, onClose = model::close)
         is Form.Sounds -> SoundsScreen(app.preferences, onClose = model::close)

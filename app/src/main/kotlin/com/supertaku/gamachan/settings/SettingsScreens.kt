@@ -8,6 +8,7 @@ import android.os.Build
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -52,9 +53,11 @@ import com.supertaku.gamachan.data.isCategory
 import com.supertaku.gamachan.data.isRandom
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.PaySchedule
+import com.supertaku.gamachan.entry.AccountChoice
 import com.supertaku.gamachan.entry.DeleteButton
 import com.supertaku.gamachan.files.FilesPage
 import com.supertaku.gamachan.files.lastBackupText
+import com.supertaku.gamachan.goals.keptChoices
 import com.supertaku.gamachan.history.label
 import com.supertaku.gamachan.history.ownName
 import com.supertaku.gamachan.plan.MoneyField
@@ -107,7 +110,7 @@ fun SettingsScreen(
         FloatingCard {
             CardHeading(stringResource(R.string.settings_money))
             SettingRow(R.string.pay_title, scheduleText(book.settings.paySchedule), "settings_payday") {
-                onOpen(Form.PaySetting(book.settings.toPayDraft()))
+                onOpen(Form.PaySetting(book.toPayDraft()))
             }
             SettingRow(R.string.sum_cushion, formatPesos(book.settings.cushion), "settings_cushion") {
                 onOpen(Form.Cushion(cushionText(book.settings.cushion)))
@@ -296,6 +299,7 @@ private fun scheduleText(schedule: PaySchedule): String = when (schedule) {
 @Composable
 fun PaySettingScreen(
     form: Form.PaySetting,
+    book: Book,
     message: String?,
     onChange: (Form.PaySetting) -> Unit,
     onSave: () -> Unit,
@@ -311,14 +315,19 @@ fun PaySettingScreen(
         carded = false,
     ) {
         PayFields(form.draft) { onChange(form.copy(draft = it)) }
-        MoneyField(form.draft.usualPay, R.string.usual_pay, "usual_pay", Spot.USUAL_PAY) {
-            onChange(form.copy(draft = form.draft.copy(usualPay = it)))
+        FloatingCard(padding = PaddingValues(20.dp), spacing = 10.dp) {
+            AccountChoice(R.string.pay_goes_into, book.keptChoices(), form.draft.payInto, "pay_account") {
+                onChange(form.copy(draft = form.draft.copy(payInto = it)))
+            }
+            MoneyField(form.draft.usualPay, R.string.usual_pay, "usual_pay", Spot.USUAL_PAY) {
+                onChange(form.copy(draft = form.draft.copy(usualPay = it)))
+            }
+            Text(
+                stringResource(R.string.usual_pay_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
-        Text(
-            stringResource(R.string.usual_pay_note),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
         Text(
             stringResource(R.string.settings_pay_note),
             style = MaterialTheme.typography.bodySmall,

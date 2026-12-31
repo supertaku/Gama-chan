@@ -96,6 +96,7 @@ import com.supertaku.gamachan.plan.newInstallment
 import com.supertaku.gamachan.plan.newPlanned
 import com.supertaku.gamachan.plan.nextCardDue
 import com.supertaku.gamachan.plan.openDues
+import com.supertaku.gamachan.plan.payAccount
 import com.supertaku.gamachan.plan.payDraft
 import com.supertaku.gamachan.plan.payShares
 import com.supertaku.gamachan.plan.payingDraft
@@ -445,8 +446,9 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     }
 
     // Pay typed in the log bar opens the same sheet, once it is said to be that of a payday.
-    private fun openPayday(scheduled: LocalDate, draft: EntryDraft) {
+    private fun openPayday(scheduled: LocalDate, typed: EntryDraft) {
         val book = book.value ?: return
+        val draft = if (typed.accountId == null) typed.copy(accountId = book.payAccount()) else typed
         val today = LocalDate.now()
         val pay = parseCentavos(draft.amount)?.takeIf { it > 0 } ?: book.expectedPay()
         val shares = book.payShares(pay, scheduled, today)

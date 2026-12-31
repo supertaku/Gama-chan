@@ -115,6 +115,7 @@ fun Store.deleteAccount(id: Long) {
         require(book.canDelete(row)) { "This account has entries. Close it instead." }
         requireAnotherOpen(row)
         book.startOf(id)?.let { delete(it.transaction.id) }
+        if (row().payAccountId == id) dao.save(row().copy(payAccountId = null))
         dao.deleteAccount(id)
     }
 }
@@ -167,6 +168,8 @@ fun Store.closeAccount(id: Long, toId: Long?, today: LocalDate = LocalDate.now()
         }
         // A payment planned to a card that is closed is for nothing.
         dao.planned().filter { it.cardId == id }.forEach { deletePlanned(it.id) }
+        // The pay goes on into where the rest went. With nothing left in it, the next payday asks.
+        if (row().payAccountId == id) dao.save(row().copy(payAccountId = toId?.takeIf { it != id }))
         dao.update(row.copy(hidden = true))
     }
 }

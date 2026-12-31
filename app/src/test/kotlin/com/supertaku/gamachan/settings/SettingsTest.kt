@@ -222,7 +222,7 @@ class SettingsTest {
 
     @Test
     fun anotherPaydayCountsFromTheDayItIsChanged() {
-        SetupDraft(pay = PayChoice.WEEKLY, weekday = DayOfWeek.MONDAY).savePayday(store, date(1, 20))
+        SetupDraft(pay = PayChoice.WEEKLY, weekday = DayOfWeek.MONDAY, payInto = account("Cash").id).savePayday(store, date(1, 20))
 
         assertEquals(PaySchedule.Weekly(DayOfWeek.MONDAY), store.settings().paySchedule)
         assertEquals(date(1, 25), store.snapshot().upcoming(date(1, 20)).payday?.date)
@@ -233,7 +233,7 @@ class SettingsTest {
 
     @Test
     fun aPaydaySavedAsItWasChangesNothing() {
-        store.settings().toPayDraft().savePayday(store, date(1, 20))
+        store.snapshot().toPayDraft().savePayday(store, date(1, 20))
 
         assertNull(store.settings().scheduleSince)
         assertEquals(listOf(date(1, 15)), store.snapshot().latePaydays(date(1, 20)).map { it.date })
@@ -249,14 +249,14 @@ class SettingsTest {
         open(PaySchedule.Irregular(emptySet()))
         store.addPayDate(date(1, 20))
 
-        store.settings().toPayDraft().savePayday(store, today)
+        store.snapshot().toPayDraft().savePayday(store, today)
 
         assertEquals(PaySchedule.Irregular(setOf(date(1, 20))), store.settings().paySchedule)
     }
 
     @Test
     fun theFormShowsThePaydayThatIsSaved() {
-        assertEquals(setOf(15, 31), store.settings().toPayDraft().monthDays)
+        assertEquals(setOf(15, 31), store.snapshot().toPayDraft().monthDays)
         val weekly = PaySchedule.Weekly(DayOfWeek.FRIDAY)
         for (schedule in listOf(PaySchedule.DEFAULT, PaySchedule.Monthly(setOf(7)), weekly)) {
             assertEquals(schedule, store.settings().copy(paySchedule = schedule).toPayDraft().paySchedule())
@@ -302,11 +302,11 @@ class SettingsTest {
 
     @Test
     fun theUsualPayIsSavedAndABlankOneIsNone() {
-        fun save(typed: String) = store.settings().toPayDraft().copy(usualPay = typed).savePayday(store, today)
+        fun save(typed: String) = store.snapshot().toPayDraft().copy(usualPay = typed).savePayday(store, today)
 
         save("20,000")
         assertEquals(20_000_00L, store.settings().usualPay)
-        assertEquals("20,000.00", store.settings().toPayDraft().usualPay)
+        assertEquals("20,000.00", store.snapshot().toPayDraft().usualPay)
         assertEquals("Type the amount like 1,250.50, or leave it empty.", refused { save("abc") })
         save("")
         assertNull(store.settings().usualPay)

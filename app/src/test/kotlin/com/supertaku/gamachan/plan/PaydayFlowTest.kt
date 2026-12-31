@@ -40,8 +40,9 @@ class PaydayFlowTest {
         test.setUp(today.minusDays(9))
         test.read {
             val store = test.app.store
-            SetupDraft(pay = PayChoice.WEEKLY, weekday = today.dayOfWeek).savePayday(store, today.minusDays(8))
             fun account(name: String) = store.accounts().first { it.name == name }.let { Account(it.id, it.kind) }
+            SetupDraft(pay = PayChoice.WEEKLY, weekday = today.dayOfWeek, payInto = account("Cash").id)
+                .savePayday(store, today.minusDays(8))
             val last = today.minusWeeks(1)
             store.confirmPayday(last, last, Event.Income(account("Cash"), account("Salary"), 14_000_00), "", today)
         }

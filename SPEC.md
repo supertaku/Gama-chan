@@ -65,7 +65,7 @@ Per day = safe to spend / days from today up to the day before payday. It is nev
 
 | Tab | Content, top to bottom |
 |---|---|
-| Home | Date and settings gear, frog and one line, safe to spend with per-day amount, "lasts until", next 3 dues, today's entries |
+| Home | Date and settings gear, frog and one line, safe to spend with per-day amount, "lasts until", next 3 payments due (goals not among them) and, from the day before payday, the salary to split, today's entries |
 | Accounts | Net worth, then cash, bank, e-wallet, cards, pay later. Cards show amount due first, not credit left. A tap opens the account's own page |
 | Plan | Four sections, one shown at a time: Bills, Goals, Loans, and apart from them Budgets |
 | Calendar | Two views. Calendar: what happened and what is ahead, by day. Transactions: search, filters, entries by day; Statistics opens from here |
@@ -90,7 +90,7 @@ What Home and Plan hold: [design/home-and-plan.html](design/home-and-plan.html).
 
 **Sheets.** A tapped bill, goal, person or installment opens a sheet from below: the amount, its progress, the latest movements, one main button and two icons with a word under each. The amount, account and day can be tapped to change, for this one time. Edit always changes the thing itself, never the payment.
 
-**Confirming pay** is one sheet: the amount, account and day, what was unused and goes to Savings, each bill, installment and open goal with its amount filled in, what cards and loans need, and what is safe to spend after it. It then lists the transfers: what goes to each account, and what for. One Save records the pay and every transfer. A transfer not made yet is switched off, and what it was for stays not ready. Fees are not asked here; they are filled in on the transfer itself.
+**Confirming pay** is one sheet: the amount and day, the account the salary goes into (set once with the payday), what was unused and goes to Savings, each bill, installment and open goal with its amount filled in, what cards and loans need, and what is safe to spend after it. It then lists the transfers: what goes to each account, and what for. One Save records the pay and every transfer. A transfer not made yet is switched off, and what it was for stays not ready. Fees are not asked here; they are filled in on the transfer itself.
 
 A bill, an installment or a goal cannot be saved without an account. One that lost its account, or is from before this, is named on Home with a button to pick one.
 

@@ -31,6 +31,9 @@
     <string name="problem_name">Give every account a name.</string>
     <string name="problem_same_name">Give each account a different name.</string>
     <string name="problem_amount">Type each amount like 1,250.50.</string>
+    <string name="pay_goes_into">Your salary goes into</string>
+    <string name="pay_account_asked">Asked only once. You can change it in My paydays.</string>
+    <string name="problem_pay_account">Choose the account your salary goes into.</string>
     <string name="problem_month_day">Tap at least one payday.</string>
 
     <string name="today">Today</string>
@@ -358,7 +361,8 @@
     <string name="usual_pay">Usual pay each payday (optional)</string>
     <string name="usual_pay_note">Shown as expected in the calendar. It counts once you confirm that it arrived.</string>
     <string name="pay_late">Late. Confirm it when it arrives</string>
-    <string name="pay_due_today">Due today. Confirm it when it arrives</string>
+    <string name="pay_due_today">Due today. When it arrives, confirm it and split it</string>
+    <string name="pay_tomorrow">Tomorrow. Get ready to split it</string>
     <string name="add_bill">Add a bill</string>
     <string name="bills_empty">No bills yet. Add rent, electricity and the like, and their money is taken off safe to spend first.</string>
     <string name="bills_done">Finished</string>
@@ -436,7 +440,7 @@
     <string name="offer_bill">Mark %1$s, due %2$s, as paid</string>
 
     <string name="reminders_title">Reminders</string>
-    <string name="reminders_off">Off. Allow notifications to be reminded of bills, paydays and goals.</string>
+    <string name="reminders_off">Off. Allow notifications to be reminded of bills and paydays.</string>
     <string name="reminders_allow">Turn on reminders</string>
     <string name="reminders_keep">Keep reminders coming</string>
     <string name="reminders_autostart">This phone can stop them when the app is closed. Tap here and turn on Autostart for Gama-chan.</string>
@@ -453,9 +457,8 @@
     <string name="reminder_ready">The money is ready in %1$s.</string>
     <string name="reminder_not_ready">%1$s has enough for it. Mark it as ready.</string>
     <string name="reminder_short">%1$s doesn\'t have enough for it yet.</string>
-    <string name="reminder_pay_today">Payday today. Confirm it when the money arrives.</string>
-    <!-- The bills and goals that payday sets something aside for. -->
-    <string name="reminder_pay_goals">Payday today. Confirm it when the money arrives. It is for %1$s.</string>
+    <string name="reminder_pay_today">Payday today. When the money arrives, confirm it and split it.</string>
+    <string name="reminder_pay_tomorrow">Payday is tomorrow. Get ready to split your salary.</string>
     <string name="reminder_pay_late">Did your pay arrive? Confirm it in the app.</string>
 
     <plurals name="months">
@@ -793,7 +796,7 @@
     <string name="guide_not_yet">Not yet</string>
     <string name="guide_savings">Savings</string>
     <string name="guide_rent">Rent</string>
-    <string name="guide_bill_add">Add the bill once. It comes back every month</string>
+    <string name="guide_bill_add">Add the bill once, with the account that pays it. It comes back every month</string>
     <string name="guide_bill_keep">When its money is in the account, mark it as ready. It is not paid yet</string>
     <string name="guide_bill_pay">Paid it? Mark it as paid, and it goes on to the next month</string>
     <string name="guide_safe_start">Start with the money you have now</string>
@@ -920,7 +923,8 @@
     <string name="no_account_pick">Pick one for %1$s</string>
     <string name="start_pick_account">Tap %1$s and pick an account first.</string>
     <string name="goal_keep_in">Kept in</string>
-    <string name="goal_keep_note">On payday its money goes there, and unused money too when it is for Savings.</string>
+    <string name="goal_keep_note">On payday its money goes there.</string>
+    <string name="goal_keep_note_unused">On payday its money goes there, with what was unused before.</string>
     <string name="goal_kept_in">Kept in %1$s</string>
     <string name="goal_from">From %1$s</string>
 

@@ -32,6 +32,8 @@ data class Settings(
     val setupStep: Int? = null,
     /** What a payday normally brings, or null when the owner has not said. */
     val usualPay: Long? = null,
+    /** The account pay goes into, or null when the owner has not said. */
+    val payAccountId: Long? = null,
 ) {
     /**
      * Paydays are asked about only after this day. Those before it are in the opening balances, or belong to
@@ -50,4 +52,11 @@ data class Gate(
 )
 
 /** An account to make in setup. [balance] is what is in it, or what is owed on a card. */
-data class NewAccount(val name: String, val kind: AccountKind, val balance: Long, val forSpending: Boolean)
+data class NewAccount(
+    val name: String,
+    val kind: AccountKind,
+    val balance: Long,
+    val forSpending: Boolean,
+    /** Pay goes into it. */
+    val forPay: Boolean = false,
+)

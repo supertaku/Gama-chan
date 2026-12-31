@@ -256,7 +256,7 @@ fun Book.cardPayment(cardId: Long, amount: Long, today: LocalDate): EntryDraft {
 
 /**
  * The income to record when pay arrives, with the usual amount or that of the last pay to start with. The account is the one
- * salaries usually go into, or the only one.
+ * pay goes into, or before that was said the one salaries usually went into.
  */
 fun Book.payDraft(today: LocalDate): EntryDraft {
     val salary = accounts.find { it.kind == AccountKind.INCOME && !it.hidden && it.isStarter("Salary") }
@@ -267,7 +267,7 @@ fun Book.payDraft(today: LocalDate): EntryDraft {
         categoryId = salary?.id,
     )
     val choices = draft.accountChoices(accounts)
-    val account = choices.singleOrNull()?.id
+    val account = payAccount()
         ?: guessAccount(EntryType.INCOME, "", salary?.id, null, choices, entries)
     return draft.copy(accountId = account)
 }

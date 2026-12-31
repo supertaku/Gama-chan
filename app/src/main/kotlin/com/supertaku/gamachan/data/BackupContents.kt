@@ -48,7 +48,7 @@ internal val BACKUP_TABLES = listOf(
             number("jokesMuted"), numberOrNone("coinsAskedOn"), numberOrNone("gapAnsweredOn"),
             numberOrNone("lastBackupOn"), number("appLock"), number("hideAmounts"),
             textOrNone("feesName"), textOrNone("interestName"), textOrNone("untrackedName"),
-            numberOrNone("setupStep"), numberOrNone("usualPay"),
+            numberOrNone("setupStep"), numberOrNone("usualPay"), numberOrNone("payAccountId"),
         ),
     ),
     Table(

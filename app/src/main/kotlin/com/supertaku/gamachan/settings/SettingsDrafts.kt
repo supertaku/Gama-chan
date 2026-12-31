@@ -9,12 +9,14 @@ import com.supertaku.gamachan.data.Store
 import com.supertaku.gamachan.data.addCategory
 import com.supertaku.gamachan.data.changeCategory
 import com.supertaku.gamachan.data.changeCushion
+import com.supertaku.gamachan.data.changePayAccount
 import com.supertaku.gamachan.data.changeSchedule
 import com.supertaku.gamachan.data.changeUsualPay
 import com.supertaku.gamachan.data.demandNotNull
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.PaySchedule
 import com.supertaku.gamachan.history.named
+import com.supertaku.gamachan.plan.payDraft
 import com.supertaku.gamachan.setup.PayChoice
 import com.supertaku.gamachan.setup.SetupDraft
 import com.supertaku.gamachan.setup.parseCentavos
@@ -31,13 +33,18 @@ fun Settings.toPayDraft(): SetupDraft = when (val schedule = paySchedule) {
     is PaySchedule.Monthly -> SetupDraft(pay = PayChoice.MONTHLY, monthDays = schedule.days)
 }.copy(usualPay = usualPay?.let(::plainAmount).orEmpty())
 
+/** The same, with the account pay goes into. */
+fun Book.toPayDraft(): SetupDraft = settings.toPayDraft().copy(payInto = payDraft(LocalDate.now()).accountId)
+
 /** Throws [IllegalArgumentException] with a message to show. */
 fun SetupDraft.savePayday(store: Store, today: LocalDate = LocalDate.now()) {
     require(pay != PayChoice.MONTHLY || monthDays.isNotEmpty()) { "Tap at least one payday." }
     val usual = demandNotNull(parseCentavos(usualPay), Spot.USUAL_PAY) { "Type the amount like 1,250.50, or leave it empty." }
+    val account = demandNotNull(payInto, Spot.ACCOUNT) { "Choose the account your salary goes into." }
     store.together {
         store.changeSchedule(paySchedule(), today)
         store.changeUsualPay(usual.takeIf { it > 0 })
+        store.changePayAccount(account)
     }
 }
 

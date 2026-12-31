@@ -3,6 +3,7 @@ package com.supertaku.gamachan.data
 import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.engine.PaySchedule
 import com.supertaku.gamachan.plan.Route
+import com.supertaku.gamachan.plan.made
 import com.supertaku.gamachan.plan.noteOf
 import com.supertaku.gamachan.plan.payParts
 import com.supertaku.gamachan.plan.transferOf
@@ -148,7 +149,7 @@ fun Store.confirmPayday(
     if (confirmedBy != null && dao.transaction(confirmedBy) != null) return@together null
     // Worked out before the pay is in, as what is unused was there already.
     val before = readBook()
-    val parts = before.payParts(event.to.id, event.amount, goals, bills, unused).filter { !it.moves || it.route !in notYet }
+    val parts = before.payParts(event.to.id, event.amount, goals, bills, unused).made(notYet)
     val pay = add(date, event, note, today)
     if (scheduled != null) {
         dao.save((old ?: PaydayRow(scheduled.toEpochDay())).copy(transactionId = pay.id))

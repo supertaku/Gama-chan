@@ -10,6 +10,7 @@ import com.supertaku.gamachan.data.GoalRow
 import com.supertaku.gamachan.data.NewAccount
 import com.supertaku.gamachan.data.PlannedRow
 import com.supertaku.gamachan.data.Store
+import com.supertaku.gamachan.data.changePayAccount
 import com.supertaku.gamachan.data.closeAccount
 import com.supertaku.gamachan.data.confirmPlanned
 import com.supertaku.gamachan.data.finishSetup
@@ -68,7 +69,7 @@ class PaySplitTest {
         store = Store(database)
         store.finishSetup(
             listOf(
-                NewAccount("BDO", AccountKind.BANK, 800_00, forSpending = true),
+                NewAccount("BDO", AccountKind.BANK, 800_00, forSpending = true, forPay = true),
                 NewAccount("GCash", AccountKind.EWALLET, 0, forSpending = true),
                 NewAccount("Maya", AccountKind.EWALLET, 0, forSpending = false),
             ),
@@ -240,6 +241,18 @@ class PaySplitTest {
     }
 
     @Test
+    fun unusedMoneyIsSavedEvenBeforeItsTransfer() {
+        val form = form(unused = "700", notYet = setOf(Route(id("BDO"), id("Maya"))))
+        val promised = expected(form)
+        val saved = savePay(store, form, payday)
+        assertEquals(mapOf(id("BDO") to 700_00L), store.snapshot().savingsGoal()?.held)
+        assertEquals(8_100_00L, spendable())
+        assertEquals(promised, safe())
+        store.takeBack(saved, payday)
+        assertEquals(0L, store.snapshot().savingsGoal()?.saved)
+    }
+
+    @Test
     fun aGoalStartsWithTheFirstPayThatIsStillToCome() {
         // Set up on a payday: its pay is in the balances already.
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -308,6 +321,27 @@ class PaySplitTest {
         assertEquals(emptyList<Unconnected>(), store.snapshot().unconnected(payday))
         assertEquals(setOf(id("GCash")), store.snapshot().goals().map { it.goal.accountId }.toSet())
         assertEquals(id("GCash"), store.plans().planned.first { it.name == "Phone" }.accountId)
+    }
+
+    @Test
+    fun theSalaryHasItsAccount() {
+        assertEquals(id("BDO"), store.snapshot().payDraft(payday).accountId)
+        store.changePayAccount(id("GCash"))
+        assertEquals(id("GCash"), store.snapshot().payDraft(payday).accountId)
+        // Closed, the pay goes to where the rest went.
+        store.closeAccount(id("GCash"), id("Maya"), payday)
+        assertEquals(id("Maya"), store.snapshot().payAccount())
+        assertThrows(IllegalArgumentException::class.java) { store.changePayAccount(id("GCash")) }
+        assertThrows(IllegalArgumentException::class.java) { store.changePayAccount(id("Food")) }
+    }
+
+    @Test
+    fun aSalaryWithoutAnAccountIsAskedForItOnce() {
+        // As for someone from before it was asked in the setup.
+        store.dao.save(store.row().copy(payAccountId = null))
+        assertNull(store.snapshot().payAccount())
+        savePay(store, form(), payday)
+        assertEquals(id("BDO"), store.snapshot().payAccount())
     }
 
     @Test

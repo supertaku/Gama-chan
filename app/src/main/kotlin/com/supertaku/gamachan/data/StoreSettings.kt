@@ -104,6 +104,15 @@ fun Store.updateMascot(today: LocalDate = LocalDate.now()) {
     }
 }
 
+/** The account pay goes into from now on. */
+fun Store.changePayAccount(id: Long) {
+    database.runInTransaction {
+        val account = dao.accounts().find { it.id == id }
+        demand(account != null && account.kind.isMoney && !account.hidden, Spot.ACCOUNT) { "Choose the account your salary goes into." }
+        dao.save(row().copy(payAccountId = id))
+    }
+}
+
 /**
  * Saves everything first-run setup asked for, or nothing. Does nothing if setup is already finished,
  * so a second tap cannot add the accounts twice. [step] is the step of the setup that comes next, if any.
@@ -122,9 +131,11 @@ fun Store.finishSetup(
         STARTING_CATEGORIES.forEach {
             addAccount(it.kind, it.name, neverFlexible = it.neverFlexible, starter = it.name)
         }
+        var payInto: Long? = null
         accounts.forEach {
             val account = addAccount(it.kind, it.name, forSpending = it.forSpending)
             if (it.balance != 0L) add(today, Event.OpeningBalance(account, it.balance), today = today)
+            if (it.forPay) payInto = account.id
         }
         dao.save(
             row().copy(
@@ -133,6 +144,7 @@ fun Store.finishSetup(
                 setupFinished = true,
                 setupStep = step,
                 usualPay = usualPay,
+                payAccountId = payInto,
             ),
         )
         if (savings != null) saveGoal(GoalRow(name = savings, target = 0, accountId = placeForSavings()), today)

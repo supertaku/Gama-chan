@@ -45,7 +45,7 @@ data class Home(
     val parts: SafeToSpendParts?,
     /** Null when there is nothing to say: short, no payday ahead, or no usual spending. */
     val pace: Pace?,
-    /** The next few things to pay or set aside, overdue ones first. */
+    /** The next few things to pay, overdue ones first. Goals are not listed: they get their share when the pay is split. */
     val dues: List<Coming>,
     /** What was recorded today, the newest first. */
     val entries: List<Entry>,
@@ -68,7 +68,7 @@ fun Book.home(today: LocalDate): Home {
         } else {
             null
         },
-        dues = coming(upcoming.before + upcoming.after + upcoming.later, upcoming.goalsNow + upcoming.goalsAfter).take(DUES),
+        dues = coming(upcoming.before + upcoming.after + upcoming.later).take(DUES),
         entries = entries,
         total = dayMoney(entries),
         slices = (safe as? SafeToSpend.Enough)?.let { budgets(today).slice(it.amount) },
