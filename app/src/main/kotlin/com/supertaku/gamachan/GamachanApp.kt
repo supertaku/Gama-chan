@@ -85,6 +85,8 @@ import com.supertaku.gamachan.settings.OwnNameScreen
 import com.supertaku.gamachan.settings.PaySettingScreen
 import com.supertaku.gamachan.settings.SettingsScreen
 import com.supertaku.gamachan.settings.toSetupDraft
+import com.supertaku.gamachan.setup.Setup
+import com.supertaku.gamachan.setup.SetupStep
 import com.supertaku.gamachan.statistics.StatisticsScreen
 import com.supertaku.gamachan.ui.FreshRows
 import com.supertaku.gamachan.ui.LiveIcon
@@ -197,15 +199,7 @@ fun GamachanApp(
         model.open(if (draft == null) Form.View(entry.transaction.id) else Form.Entry(draft))
     }
 
-    // A picture that has been read opens its form, once nothing else is open over the tabs.
-    val read = app.receipts.done
-    LaunchedEffect(read, book != null, model.form == null) {
-        if (read != null && book != null && model.form == null) {
-            model.openReceipt(read)
-            app.receipts.opened()
-        }
-    }
-    ReceiptDialogs(app.receipts)
+    OpenReceipts(app, model, book)
 
     val form = model.form
     // What was just added flies to Gama-chan as a coin when it was added on Home, and its row is pointed out.
@@ -224,15 +218,7 @@ fun GamachanApp(
     var caught by remember { mutableIntStateOf(0) }
     val coming = coin != null && coin != caught
     // Heard when Gama-chan has the coin, or at once when none is thrown.
-    val sounds = LocalSounds.current
-    var heard by remember { mutableIntStateOf(model.done?.number ?: 0) }
-    val done = model.done
-    LaunchedEffect(done?.number, coming) {
-        if (done != null && done.number > heard && !coming) {
-            heard = done.number
-            sounds.play(done.sound)
-        }
-    }
+    HearSaves(model, waiting = coming)
 
     // An entry to check slides up over the tab it was typed on.
     val page = model.page
@@ -361,6 +347,8 @@ fun GamachanApp(
                             onRetype = model::openRetype,
                             onSkipGap = model::skipGap,
                             onBackUp = { app.files.show(FilesPage.BACKUP) },
+                            onFinishSetup = { app.setup = Setup(it, it.ordinal) },
+                            onNoSetup = { model.setupReached(null) },
                             lockPaused = lockPaused,
                             top = top,
                             bottom = bottom,
@@ -380,6 +368,33 @@ fun GamachanApp(
     }
 }
 
+/** A picture that has been read opens its form, once nothing else is open. */
+@Composable
+internal fun OpenReceipts(app: GamachanApplication, model: AppViewModel, book: Book?) {
+    val read = app.receipts.done
+    LaunchedEffect(read, book != null, model.form == null) {
+        if (read != null && book != null && model.form == null) {
+            model.openReceipt(read)
+            app.receipts.opened()
+        }
+    }
+    ReceiptDialogs(app.receipts)
+}
+
+/** Plays the sound of every save from now on, but not while it is [waiting]. */
+@Composable
+internal fun HearSaves(model: AppViewModel, waiting: Boolean) {
+    val sounds = LocalSounds.current
+    var heard by remember { mutableIntStateOf(model.done?.number ?: 0) }
+    val done = model.done
+    LaunchedEffect(done?.number, waiting) {
+        if (done != null && done.number > heard && !waiting) {
+            heard = done.number
+            sounds.play(done.sound)
+        }
+    }
+}
+
 /** Whether a sheet was open just before. */
 private class Behind {
     var sheet = false
@@ -387,7 +402,7 @@ private class Behind {
 
 /** The screen or sheet for what is open over the tabs. */
 @Composable
-private fun OpenForm(
+internal fun OpenForm(
     form: Form?,
     book: Book?,
     model: AppViewModel,
@@ -545,7 +560,10 @@ private fun OpenForm(
             SettingsScreen(
                 it,
                 app.preferences,
-                onGuide = { app.guide = true },
+                onGuide = {
+                    model.close()
+                    app.setup = Setup(SetupStep.ACCOUNTS, it.settings.setupStep, fromSettings = true)
+                },
                 onOpen = model::open,
                 onFiles = app.files::show,
                 phoneSecured = app.lock.phoneSecured,

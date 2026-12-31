@@ -28,7 +28,6 @@ class Preferences(context: Context) {
     private var toAskNow by mutableStateOf(
         saved.getString(TO_ASK, null).orEmpty().split(",").mapNotNull { it.toLongOrNull() }.toSet(),
     )
-    private var guideNow by mutableStateOf(saved.getBoolean(GUIDE, false))
 
     var theme: Theme
         get() = themeNow
@@ -63,14 +62,6 @@ class Preferences(context: Context) {
 
     val anySounds: Boolean get() = iconSounds || buttonSounds
 
-    /** The guide has been seen or skipped, so it no longer opens by itself. */
-    var guideSeen: Boolean
-        get() = guideNow
-        set(next) {
-            guideNow = next
-            saved.edit { putBoolean(GUIDE, next) }
-        }
-
     /**
      * Entries saved from the widget while the app was locked, by id. Home asks which bill they paid, if any. They
      * are of no use on another phone, so a backup does not carry them either.
@@ -88,7 +79,6 @@ class Preferences(context: Context) {
         const val SOUNDS = "sounds"
         const val ICON_SOUNDS = "icon_sounds"
         const val BUTTON_SOUNDS = "button_sounds"
-        const val GUIDE = "guide_seen"
         const val TO_ASK = "to_ask"
     }
 }

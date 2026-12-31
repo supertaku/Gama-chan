@@ -6,10 +6,7 @@
     <string name="tab_plan">Plan</string>
     <string name="tab_history">History</string>
 
-    <string name="setup_title">Start here</string>
-    <string name="setup_intro">What you have today, and when you get paid. Everything else can wait.</string>
     <string name="setup_add_account">Add another account</string>
-    <string name="setup_finish">Finish</string>
     <string name="account_name">Account name</string>
     <string name="account_name_hint">Cash, BDO, GCash…</string>
     <string name="account_remove">Remove this account</string>
@@ -672,40 +669,23 @@
 
     <!-- The guide. What Gama-chan says in it is in mascot.xml. -->
     <string name="settings_help">Help</string>
-    <string name="guide_open">How to use Gama-chan</string>
-    <string name="guide_open_note">A short tour, with the widget and reminders</string>
-    <string name="guide_page">Page %1$d of %2$d</string>
-    <string name="guide_skip">Skip</string>
-    <string name="guide_next">Next</string>
-    <string name="guide_start">Let\'s start</string>
-    <string name="guide_size_title">He grows with your money</string>
-    <string name="guide_round">Round</string>
-    <string name="guide_round_note">Your money lasts until payday</string>
-    <string name="guide_normal">Normal</string>
-    <string name="guide_normal_note">Just about enough</string>
-    <string name="guide_slim">Slim</string>
-    <string name="guide_slim_note">Time to go slowly</string>
-    <string name="guide_add_title">Log it in one line</string>
+    <string name="guide_open">Set up step by step</string>
+    <string name="guide_open_note">Accounts, payday, bills, budget, the widget and reminders</string>
     <string name="guide_add_sign">in front, for money you received</string>
     <string name="guide_add_amount">how much</string>
     <string name="guide_add_where">where you used it</string>
     <string name="guide_add_to">what kind of spending</string>
-    <string name="guide_safe_title">Know what you can spend</string>
     <string name="guide_safe_money">Your money</string>
     <string name="guide_safe_bills">Bills before payday</string>
     <string name="guide_safe_goals">Set aside for goals</string>
-    <string name="guide_plan_title">Plan what is coming</string>
     <string name="guide_plan_bill">Electricity</string>
     <string name="guide_plan_goal">Emergency fund</string>
-    <string name="guide_widget_title">Add from your home screen</string>
     <string name="guide_widget_hold">Hold an empty spot on your home screen</string>
     <string name="guide_widget_find">Tap Widgets and look for Gama-chan</string>
     <string name="guide_widget_drag">Drag it to where you want it</string>
     <string name="guide_widget_tap">Tap it any time to start typing</string>
     <string name="guide_widget_add">Add the widget now</string>
     <string name="guide_widget_by_hand">Your home screen only takes it by hand, in the steps above.</string>
-    <string name="guide_remind_title">Never miss a bill</string>
-    <string name="guide_shake_title">Shake for dark mode</string>
 
     <!-- Upcoming, and the sheets that open from Plan. -->
     <string name="edit">Edit</string>
@@ -831,4 +811,38 @@
     <string name="account_reopen">Open it again</string>
     <string name="closed_accounts">Closed accounts</string>
     <string name="today_first">Nothing yet. Tap + to add your first entry.</string>
+
+    <!-- Setting up, step by step -->
+    <string name="start_hello">Hi! I\'m Gama-chan, your frog purse. Let\'s set up your money together.</string>
+    <string name="start_set_up">Set up</string>
+    <string name="start_step">Step %1$d of %2$d</string>
+    <string name="start_later">Later</string>
+    <string name="start_show">Show me</string>
+    <string name="start_go">Continue</string>
+    <string name="start_next">Next</string>
+    <string name="start_done">All set</string>
+    <string name="start_lives">You find this in %1$s.</string>
+    <string name="start_accounts">Your accounts</string>
+    <string name="start_accounts_said">Start with the money you have today, and what you owe on cards.</string>
+    <string name="start_payday">Your payday</string>
+    <string name="start_payday_said">Your money has to last until payday, so tell me when that is.</string>
+    <string name="start_bills">Your bills</string>
+    <string name="start_bills_said">Add a bill once and it is kept apart for you. Goals, loans and installments are in Plan too.</string>
+    <string name="start_budget">A budget</string>
+    <string name="start_budget_said">Pick one thing to keep an eye on, and how much it may take.</string>
+    <string name="start_budget_food">Food</string>
+    <string name="start_entry">Your first entry</string>
+    <string name="start_entry_said">Tap the + and type what you spent. You check it before it is saved.</string>
+    <string name="start_entry_try">Try it with something you bought today, such as “%1$s”.</string>
+    <string name="start_extras">Make it easier</string>
+    <string name="start_extras_said">Three small things that help every day.</string>
+    <string name="start_bill_next">%1$s, next %2$s</string>
+    <string name="start_widget">Widget</string>
+    <string name="start_widget_said">Put me on your home screen! One tap and you can type.</string>
+    <string name="start_reminders_said">Around 9 in the morning I remind you of bills and paydays. Amounts never show.</string>
+    <string name="start_dark">Dark mode</string>
+    <string name="start_dark_said">Shake your phone and it goes dark, or light again. All of this is in Settings too.</string>
+    <string name="finish_title">Finish setting up</string>
+    <string name="finish_next">Next: %1$s</string>
+    <string name="finish_no">No, thanks</string>
 </resources>

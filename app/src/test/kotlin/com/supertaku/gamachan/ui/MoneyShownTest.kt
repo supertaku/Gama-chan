@@ -39,7 +39,7 @@ class MoneyShownTest {
                 "budgets/BudgetsSection.kt" to 1,
                 "entry/InstallmentFields.kt" to 9,
                 // Made up, for the demos.
-                "guide/Demos.kt" to 9,
+                "guide/Demos.kt" to 13,
                 "log/ConfirmScreen.kt" to 3,
                 "plan/MoneySheet.kt" to 1,
                 "plan/PaySheet.kt" to 1,

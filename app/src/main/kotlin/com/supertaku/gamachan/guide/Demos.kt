@@ -51,17 +51,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import com.supertaku.gamachan.R
-import com.supertaku.gamachan.mascot.MascotSize
+import com.supertaku.gamachan.data.AccountRow
+import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.ui.CategoryTile
 import com.supertaku.gamachan.ui.FloatingCard
 import com.supertaku.gamachan.ui.ItemRow
 import com.supertaku.gamachan.ui.LiveIcon
 import com.supertaku.gamachan.ui.LiveIcons
+import com.supertaku.gamachan.ui.Purse
 import com.supertaku.gamachan.ui.floating
 import com.supertaku.gamachan.ui.formatTypedPesos
+import com.supertaku.gamachan.ui.purseLook
 import com.supertaku.gamachan.ui.rimmed
 import com.supertaku.gamachan.ui.theme.CategoryLook
-import com.supertaku.gamachan.ui.theme.Gold
 import com.supertaku.gamachan.ui.theme.LocalLook
 import com.supertaku.gamachan.ui.theme.LocalMotion
 import com.supertaku.gamachan.ui.theme.PopEasing
@@ -110,79 +112,71 @@ private fun Finger(down: () -> Float, modifier: Modifier = Modifier) {
     )
 }
 
-/** His size and the money there is, going up and down together. [onSize] has him follow. */
+/** Two accounts coming in, with their balances counting up. */
 @Composable
-internal fun SizeDemo(playing: Boolean, onSize: (MascotSize) -> Unit) {
-    val clock = rememberClock(playing, 12f, 0f)
-    val step by remember { derivedStateOf { (clock.floatValue / 3f).toInt().coerceIn(0, 3) } }
-    val size = when (step) {
-        0 -> MascotSize.NORMAL
-        1 -> MascotSize.ROUND
-        2 -> MascotSize.NORMAL
-        else -> MascotSize.SLIM
-    }
-    LaunchedEffect(playing, size) { if (playing) onSize(size) }
-    FloatingCard {
-        Column(Modifier.padding(vertical = 8.dp)) {
-            MascotSize.entries.reversed().forEach { one ->
-                val on = one == size
-                val look = MaterialTheme.colorScheme
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .background(if (on) look.primaryContainer else Color.Transparent, RoundedCornerShape(16.dp))
-                        .padding(horizontal = 14.dp, vertical = 13.dp),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    val ink = if (on) look.onPrimaryContainer else look.onSurface
-                    Level(one.ordinal + 1, ink)
-                    Column {
-                        Text(
-                            stringResource(one.title),
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = ink,
-                        )
-                        Text(stringResource(one.meaning), style = MaterialTheme.typography.bodySmall, color = ink)
-                    }
-                }
+internal fun AccountsDemo(playing: Boolean) {
+    val clock = rememberClock(playing, 5f, 4.5f)
+    val made = listOf(
+        AccountRow(kind = AccountKind.CASH, name = stringResource(R.string.type_cash)) to 1_250_00L,
+        AccountRow(kind = AccountKind.EWALLET, name = "GCash") to 3_400_00L,
+    )
+    Row(Modifier.clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        made.forEachIndexed { index, (account, balance) ->
+            val at = 0.3f + 1.4f * index
+            // In whole tens, so that the figure does not flicker.
+            val counted by remember(balance) {
+                derivedStateOf { (balance * clock.settled(at + 0.3f, at + 1.5f)).toLong() / 10_00 * 10_00 }
             }
+            Purse(
+                name = account.name,
+                note = stringResource(R.string.for_spending),
+                balance = formatTypedPesos(if (counted + 10_00 > balance) balance else counted),
+                look = purseLook(account),
+                onClick = null,
+                modifier = Modifier.weight(1f).graphicsLayer {
+                    val into = PopEasing.transform(clock.part(at, at + 0.4f))
+                    alpha = clock.part(at, at + 0.15f)
+                    scaleX = 0.85f + 0.15f * into
+                    scaleY = scaleX
+                },
+            )
         }
     }
 }
 
-private val MascotSize.title: Int
-    @StringRes get() = when (this) {
-        MascotSize.SLIM -> R.string.guide_slim
-        MascotSize.NORMAL -> R.string.guide_normal
-        MascotSize.ROUND -> R.string.guide_round
-    }
-
-private val MascotSize.meaning: Int
-    @StringRes get() = when (this) {
-        MascotSize.SLIM -> R.string.guide_slim_note
-        MascotSize.NORMAL -> R.string.guide_normal_note
-        MascotSize.ROUND -> R.string.guide_round_note
-    }
-
-/** Coins in a pile, [many] of 3. */
+/** A budget that is used up a little by each thing that is bought. */
 @Composable
-private fun Level(many: Int, ink: Color) {
-    Spacer(
-        Modifier.size(34.dp, 30.dp).drawBehind {
-            val high = 8.dp.toPx()
-            repeat(3) { index ->
-                drawRoundRect(
-                    if (index < many) Gold else ink.copy(alpha = 0.16f),
-                    Offset(0f, size.height - high * (index + 1) - 3.dp.toPx() * index),
-                    Size(size.width, high),
-                    CornerRadius(high / 2),
-                )
-            }
-        },
-    )
+internal fun BudgetDemo(playing: Boolean) {
+    val clock = rememberClock(playing, 6f, 5f)
+    val budget = 3_000_00L
+    val spent by remember { derivedStateOf { BUDGET_BUYS.sumOf { (at, much) -> if (clock.floatValue > at) much else 0L } } }
+    val bar = MaterialTheme.colorScheme.primary
+    val track = MaterialTheme.colorScheme.outlineVariant
+    FloatingCard {
+        Column(Modifier.padding(vertical = 4.dp).clearAndSetSemantics {}) {
+            ItemRow(
+                name = stringResource(R.string.start_budget_food),
+                note = stringResource(R.string.budget_spent, formatTypedPesos(spent), formatTypedPesos(budget)),
+                amount = stringResource(R.string.budget_left, formatTypedPesos(budget - spent)),
+                onClick = null,
+                bar = {
+                    Spacer(
+                        Modifier.fillMaxWidth().height(9.dp).drawBehind {
+                            val round = CornerRadius(size.height / 2)
+                            drawRoundRect(track, cornerRadius = round)
+                            var used = 0f
+                            BUDGET_BUYS.forEach { (at, much) -> used += clock.settled(at, at + 0.6f) * much / budget }
+                            if (used > 0f) drawRoundRect(bar, size = Size(size.width * used, size.height), cornerRadius = round)
+                        },
+                    )
+                },
+            ) { CategoryTile(CategoryLook.FOOD) }
+        }
+    }
 }
+
+/** When something is bought in [BudgetDemo], and for how much. */
+private val BUDGET_BUYS = listOf(1f to 450_00L, 2.3f to 800_00L, 3.6f to 350_00L)
 
 /** An entry typed in one line: the + opens the bar, the words are understood, and it is saved. */
 @Composable

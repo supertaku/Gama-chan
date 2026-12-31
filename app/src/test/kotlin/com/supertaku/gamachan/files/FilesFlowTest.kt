@@ -67,8 +67,8 @@ class FilesFlowTest {
         // Made elsewhere: a phone with one account and its opening balance.
         documents.files[uri] = test.read { backupOfAnotherPhone() }
 
-        test.waitFor("screen_Setup")
-        test.field("setup_restore").performClick()
+        test.waitFor("start_greeting")
+        test.click("setup_restore")
         test.waitFor("screen_Restore")
         compose.runOnUiThread { test.app.files.opened(uri) }
         test.waitFor("password")

@@ -654,6 +654,10 @@ class Store(private val database: GamachanDatabase) {
         database.runInTransaction { dao.save(row().copy(appLock = on)) }
     }
 
+    fun setSetupStep(step: Int?) {
+        database.runInTransaction { dao.save(row().copy(setupStep = step)) }
+    }
+
     fun hideAmounts(hidden: Boolean) {
         database.runInTransaction { dao.save(row().copy(hideAmounts = hidden)) }
     }
@@ -1044,9 +1048,9 @@ class Store(private val database: GamachanDatabase) {
 
     /**
      * Saves everything first-run setup asked for, or nothing. Does nothing if setup is already finished,
-     * so a second tap cannot add the accounts twice.
+     * so a second tap cannot add the accounts twice. [step] is the step of the setup that comes next, if any.
      */
-    fun finishSetup(accounts: List<NewAccount>, paySchedule: PaySchedule, today: LocalDate) {
+    fun finishSetup(accounts: List<NewAccount>, paySchedule: PaySchedule, today: LocalDate, step: Int? = null) {
         database.runInTransaction {
             if (row().setupFinished) return@runInTransaction
             STARTING_CATEGORIES.forEach {
@@ -1061,6 +1065,7 @@ class Store(private val database: GamachanDatabase) {
                     paySchedule = PayScheduleText.write(paySchedule),
                     recordsSince = today.toEpochDay(),
                     setupFinished = true,
+                    setupStep = step,
                 ),
             )
         }

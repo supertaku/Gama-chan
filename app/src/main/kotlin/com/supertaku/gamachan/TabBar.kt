@@ -30,6 +30,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
@@ -52,12 +53,12 @@ private val PLUS_ROOM = 72.dp
 
 /**
  * The four tabs in a floating bar. A drag moves the bar a little on its [band]; only a tap changes tabs. How much
- * of the room for the + is there comes from [room], from 0 to 1.
+ * of the room for the + is there comes from [room], from 0 to 1. Without [onSelect] it is only a picture of the tabs.
  */
 @Composable
 fun TabBar(
     selected: Tab,
-    onSelect: (Tab) -> Unit,
+    onSelect: ((Tab) -> Unit)?,
     band: RubberBand,
     modifier: Modifier = Modifier,
     room: () -> Float = { 0f },
@@ -71,7 +72,7 @@ fun TabBar(
     CompositionLocalProvider(LocalDensity provides capped) {
         Row(
             modifier
-                .pulls(band)
+                .then(if (onSelect == null) Modifier.clearAndSetSemantics {} else Modifier.pulls(band))
                 .graphicsLayer {
                     translationX = band.offset.x
                     translationY = band.offset.y
@@ -109,9 +110,11 @@ fun TabBar(
                 TabButton(
                     tab,
                     tab == selected,
-                    {
-                        sounds.play(tab.sound)
-                        onSelect(tab)
+                    onSelect?.let {
+                        {
+                            sounds.play(tab.sound)
+                            it(tab)
+                        }
                     },
                     Modifier.weight(1f),
                 )
@@ -121,7 +124,7 @@ fun TabBar(
 }
 
 @Composable
-private fun TabButton(tab: Tab, selected: Boolean, onClick: () -> Unit, modifier: Modifier) {
+private fun TabButton(tab: Tab, selected: Boolean, onClick: (() -> Unit)?, modifier: Modifier) {
     val color by animateColorAsState(
         if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
         label = "tab",
@@ -129,7 +132,13 @@ private fun TabButton(tab: Tab, selected: Boolean, onClick: () -> Unit, modifier
     Column(
         modifier
             .clip(RoundedCornerShape(18.dp))
-            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .then(
+                if (onClick == null) {
+                    Modifier
+                } else {
+                    Modifier.selectable(selected = selected, role = Role.Tab, onClick = onClick)
+                },
+            )
             .heightIn(min = 58.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,

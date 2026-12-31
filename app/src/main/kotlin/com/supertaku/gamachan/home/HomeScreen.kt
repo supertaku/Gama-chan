@@ -54,6 +54,8 @@ import com.supertaku.gamachan.plan.ComingRows
 import com.supertaku.gamachan.plan.Confirms
 import com.supertaku.gamachan.plan.Due
 import com.supertaku.gamachan.plan.Unasked
+import com.supertaku.gamachan.setup.SetupStep
+import com.supertaku.gamachan.ui.Button
 import com.supertaku.gamachan.ui.CardHeading
 import com.supertaku.gamachan.ui.FloatingCard
 import com.supertaku.gamachan.ui.LiveIcon
@@ -94,6 +96,9 @@ fun HomeScreen(
     onRetype: () -> Unit,
     onSkipGap: () -> Unit,
     onBackUp: () -> Unit,
+    /** Goes on with the setup that was left halfway, or never asks again. */
+    onFinishSetup: (SetupStep) -> Unit,
+    onNoSetup: () -> Unit,
     /** The app lock is on, but the phone has no screen lock to ask with. */
     lockPaused: Boolean,
     /** Left free before the first row and after the last, for the phone's bar and the tabs. */
@@ -132,19 +137,39 @@ fun HomeScreen(
             }
         }
         if (book != null && home != null) {
+            val setup = book.settings.setupStep?.let(SetupStep.entries::getOrNull)
             if (back) {
                 BackCard(onRetype, onSkipGap, Modifier.rise(1))
             } else if (unasked != null) {
                 UnaskedCard(unasked, book, today, onTie, onNotTied, Modifier.rise(1))
+            } else if (setup != null) {
+                FinishCard(setup, { onFinishSetup(setup) }, onNoSetup, Modifier.rise(1))
             }
             Contents(book, home, today, onDue, onGoalDue, onOpen)
-            // One offer at a time: the line about a backup waits for both cards.
-            if (!back && unasked == null) {
+            // One offer at a time: the line about a backup waits for these cards.
+            if (!back && unasked == null && setup == null) {
                 if (remember(book, today) { book.coinCountOffered(today) }) {
                     CoinCountCard(onCount, onSkipCount, Modifier.rise(2))
                 } else if (remember(book, today) { book.backupDue(today) }) {
                     BackupLine(never = book.settings.lastBackupOn == null, onBackUp, Modifier.rise(2))
                 }
+            }
+        }
+    }
+}
+
+/** The setup was left halfway, at [next]. */
+@Composable
+private fun FinishCard(next: SetupStep, onGo: () -> Unit, onNo: () -> Unit, modifier: Modifier) {
+    FloatingCard(modifier.testTag("finish_setup")) {
+        CardHeading(stringResource(R.string.finish_title))
+        Text(stringResource(R.string.finish_next, stringResource(next.title)), Modifier.padding(bottom = 10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Button(onGo, Modifier.heightIn(min = 48.dp).testTag("finish_go")) {
+                Text(stringResource(R.string.start_go))
+            }
+            TextButton(onNo, Modifier.heightIn(min = 48.dp).testTag("finish_no"), sound = Sound.CLOSE) {
+                Text(stringResource(R.string.finish_no))
             }
         }
     }

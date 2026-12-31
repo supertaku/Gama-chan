@@ -36,7 +36,6 @@ import com.supertaku.gamachan.files.FileKind
 import com.supertaku.gamachan.files.FilesPage
 import com.supertaku.gamachan.files.FilesScreen
 import com.supertaku.gamachan.files.ToSave
-import com.supertaku.gamachan.guide.GuideScreen
 import com.supertaku.gamachan.lock.LockPurpose
 import com.supertaku.gamachan.lock.LockScreen
 import com.supertaku.gamachan.lock.blankPreview
@@ -44,7 +43,7 @@ import com.supertaku.gamachan.settings.Shaking
 import com.supertaku.gamachan.settings.Theme
 import com.supertaku.gamachan.settings.isDark
 import com.supertaku.gamachan.setup.SetupDraft
-import com.supertaku.gamachan.setup.SetupScreen
+import com.supertaku.gamachan.setup.StartScreen
 import com.supertaku.gamachan.ui.LocalDay
 import com.supertaku.gamachan.ui.LocalSounds
 import com.supertaku.gamachan.ui.ScreenSounds
@@ -145,16 +144,6 @@ class MainActivity : ComponentActivity() {
                                 asking = lock.asking != null,
                                 onUnlock = { askLock(LockPurpose.UNLOCK) },
                             )
-                            // Once by itself, also before the first accounts, and from Settings at any time.
-                            files.page == null && (app.guide || !app.preferences.guideSeen) -> {
-                                val leave = {
-                                    app.preferences.guideSeen = true
-                                    app.guide = false
-                                }
-                                // What was typed in the widget's bar goes before it.
-                                LaunchedEffect(app.asked) { if (app.asked != null && open.setupFinished) leave() }
-                                GuideScreen(leave)
-                            }
                             files.page != null -> {
                                 FilesScreen(
                                     files,
@@ -163,19 +152,17 @@ class MainActivity : ComponentActivity() {
                                     onChooseOpen = ::chooseOpen,
                                 )
                             }
-                            !open.setupFinished -> {
-                                SetupScreen(
-                                    draft = draft,
-                                    onChange = { draft = it },
-                                    onFinish = {
-                                        val typed = draft
-                                        app.saving.launch {
-                                            app.store.finishSetup(typed.newAccounts(), typed.paySchedule(), LocalDate.now())
-                                        }
-                                    },
-                                    onRestore = { files.show(FilesPage.RESTORE) },
-                                )
-                            }
+                            // The first run, and from Settings at any time. An update never opens it.
+                            app.setup != null || !open.setupFinished -> StartScreen(
+                                app = app,
+                                model = ViewModelProvider(this@MainActivity)[AppViewModel::class.java],
+                                finished = open.setupFinished,
+                                draft = draft,
+                                onDraft = { draft = it },
+                                onRestore = { files.show(FilesPage.RESTORE) },
+                                onTakePhoto = ::takeReceiptPhoto,
+                                onChoosePicture = ::chooseReceiptPicture,
+                            )
                             else -> screens.SaveableStateProvider("app-$restores") {
                                 GamachanApp(
                                     onLock = ::setLock,

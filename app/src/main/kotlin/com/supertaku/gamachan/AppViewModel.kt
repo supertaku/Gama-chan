@@ -59,6 +59,8 @@ import com.supertaku.gamachan.receipt.ReadPicture
 import com.supertaku.gamachan.receipt.receiptCard
 import com.supertaku.gamachan.settings.saveCushion
 import com.supertaku.gamachan.settings.savePayday
+import com.supertaku.gamachan.setup.SetupDraft
+import com.supertaku.gamachan.setup.SetupStep
 import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.savedSound
 import java.time.LocalDate
@@ -585,6 +587,23 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     fun muteJokes(muted: Boolean) {
         app.saving.launch { app.store.muteJokes(muted) }
+    }
+
+    /** What was typed for the first run is saved, and the setup goes on with the next step. */
+    fun finishSetup(typed: SetupDraft) {
+        app.saving.launch {
+            app.store.finishSetup(
+                typed.newAccounts(),
+                typed.paySchedule(),
+                LocalDate.now(),
+                step = SetupStep.PAYDAY.ordinal,
+            )
+        }
+    }
+
+    /** The step of the setup to go on with another time, or null when nothing is left of it. */
+    fun setupReached(step: Int?) {
+        app.saving.launch { app.store.setSetupStep(step) }
     }
 
     fun hideAmounts(hidden: Boolean) {

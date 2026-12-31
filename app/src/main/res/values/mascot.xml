@@ -183,38 +183,4 @@
     <string-array name="gama_coins_counted">
         <item>We counted the cash. Thank you!</item>
     </string-array>
-
-    <!-- In the guide: one after another on each page, and not in turns. -->
-    <string-array name="gama_guide_hello">
-        <item>Hi! I\'m Gama-chan, your frog purse.</item>
-        <item>I keep track of your money with you, so nothing slips away.</item>
-        <item>This takes about a minute. You can skip it and find it again in Settings.</item>
-    </string-array>
-    <string-array name="gama_guide_size">
-        <item>When there is plenty, I get round. When it is tight, I get slim.</item>
-        <item>So one look at me tells you how we are doing.</item>
-    </string-array>
-    <string-array name="gama_guide_add">
-        <item>Tap the + and type it just like this.</item>
-        <item>Then we check it together before it is saved.</item>
-    </string-array>
-    <string-array name="gama_guide_safe">
-        <item>This is yours to spend until payday. Bills and goals are already taken off.</item>
-        <item>Tap it to see how I worked it out.</item>
-    </string-array>
-    <string-array name="gama_guide_plan">
-        <item>Put your bills, paydays and goals in Plan. I do the counting.</item>
-        <item>Tick them off once they are done.</item>
-    </string-array>
-    <string-array name="gama_guide_widget">
-        <item>Put me on your home screen! One tap and you can type.</item>
-    </string-array>
-    <string-array name="gama_guide_remind">
-        <item>Around 9 in the morning I remind you of bills and paydays.</item>
-        <item>Amounts never show in a reminder.</item>
-    </string-array>
-    <string-array name="gama_guide_shake">
-        <item>Give your phone a shake and it goes dark, or light again.</item>
-        <item>That is all! Find this guide in Settings any time.</item>
-    </string-array>
 </resources>

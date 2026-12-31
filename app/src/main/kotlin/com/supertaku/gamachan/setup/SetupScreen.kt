@@ -11,19 +11,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -39,7 +34,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -49,20 +43,19 @@ import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.settings.ordinal
-import com.supertaku.gamachan.ui.Button
 import com.supertaku.gamachan.ui.CardHeading
-import com.supertaku.gamachan.ui.FilledTonalButton
 import com.supertaku.gamachan.ui.FloatingCard
 import com.supertaku.gamachan.ui.ForSpendingSwitch
 import com.supertaku.gamachan.ui.PillChip
 import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.TextButton
+import com.supertaku.gamachan.ui.WideButton
 import com.supertaku.gamachan.ui.heard
 import java.time.DayOfWeek
 import java.time.format.TextStyle
 import java.util.Locale
 
-private val ACCOUNT_TYPES = listOf(
+internal val ACCOUNT_TYPES = listOf(
     AccountKind.CASH to R.string.type_cash,
     AccountKind.BANK to R.string.type_bank,
     AccountKind.EWALLET to R.string.type_ewallet,
@@ -70,57 +63,13 @@ private val ACCOUNT_TYPES = listOf(
     AccountKind.PAY_LATER to R.string.type_pay_later,
 )
 
-/** First run: account balances and payday, and nothing else. */
+/** The accounts of the first run, as many as there are, typed in before anything is saved. */
 @Composable
-fun SetupScreen(draft: SetupDraft, onChange: (SetupDraft) -> Unit, onFinish: () -> Unit, onRestore: () -> Unit) {
-    var triedToFinish by rememberSaveable { mutableStateOf(false) }
-    val problem = if (triedToFinish) draft.problem() else null
-
-    Scaffold(
-        bottomBar = {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .imePadding()
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                if (problem != null) {
-                    Text(stringResource(problem), color = MaterialTheme.colorScheme.error)
-                }
-                Button(
-                    onClick = {
-                        triedToFinish = true
-                        if (draft.problem() == null) onFinish()
-                    },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("finish"),
-                ) {
-                    Text(stringResource(R.string.setup_finish), style = MaterialTheme.typography.titleMedium)
-                }
-            }
-        },
-    ) { innerPadding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .testTag("screen_Setup")
-                .padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text(
-                stringResource(R.string.setup_title),
-                style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.semantics { heading() },
-            )
-            Text(stringResource(R.string.setup_intro))
-            // On a new phone, a backup takes the place of all of this.
-            TextButton(onRestore, Modifier.heightIn(min = 48.dp).testTag("setup_restore")) {
-                Text(stringResource(R.string.settings_restore))
-            }
-
+internal fun FirstAccounts(draft: SetupDraft, onChange: (SetupDraft) -> Unit, onSave: () -> Unit) {
+    var tried by rememberSaveable { mutableStateOf(false) }
+    val problem = if (tried) draft.problem() else null
+    Column(Modifier.fillMaxSize()) {
+        StepPage(Modifier.weight(1f).testTag("screen_Setup")) {
             draft.accounts.forEach { account ->
                 key(account.key) {
                     AccountFields(
@@ -130,14 +79,25 @@ fun SetupScreen(draft: SetupDraft, onChange: (SetupDraft) -> Unit, onFinish: () 
                     )
                 }
             }
-            FilledTonalButton(
-                onClick = { onChange(draft.addAccount()) },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).testTag("add_account"),
-            ) {
-                Text(stringResource(R.string.setup_add_account))
+            WideButton(
+                stringResource(R.string.setup_add_account),
+                { onChange(draft.addAccount()) },
+                Modifier.testTag("add_account"),
+            )
+        }
+        Foot {
+            if (problem != null) {
+                Text(stringResource(problem), color = MaterialTheme.colorScheme.error)
             }
-
-            PayFields(draft, onChange)
+            Actions(
+                R.string.save,
+                "finish",
+                {
+                    tried = true
+                    if (draft.problem() == null) onSave()
+                },
+                sound = null,
+            )
         }
     }
 }
