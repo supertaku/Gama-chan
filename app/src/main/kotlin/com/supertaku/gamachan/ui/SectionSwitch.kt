@@ -85,7 +85,7 @@ fun <T> SectionSwitch(
                         Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(22.dp))
-                            .selectable(selected = on, role = Role.Tab, onClick = { onPick(option) })
+                            .selectable(selected = on, role = Role.Tab, onClick = heard(Sound.CHOOSE) { onPick(option) })
                             .heightIn(min = 44.dp)
                             .testTag(tag(option)),
                         contentAlignment = Alignment.Center,

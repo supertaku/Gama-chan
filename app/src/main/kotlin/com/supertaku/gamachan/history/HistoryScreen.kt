@@ -28,14 +28,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -65,6 +63,7 @@ import com.supertaku.gamachan.mascot.EmptyNote
 import com.supertaku.gamachan.statistics.firstMonth
 import com.supertaku.gamachan.ui.CardHeading
 import com.supertaku.gamachan.ui.CategoryTile
+import com.supertaku.gamachan.ui.DropdownMenuItem
 import com.supertaku.gamachan.ui.FloatingCard
 import com.supertaku.gamachan.ui.ItemRow
 import com.supertaku.gamachan.ui.LiveIcon
@@ -72,6 +71,7 @@ import com.supertaku.gamachan.ui.LiveIcons
 import com.supertaku.gamachan.ui.LocalSounds
 import com.supertaku.gamachan.ui.PillChip
 import com.supertaku.gamachan.ui.Sound
+import com.supertaku.gamachan.ui.TextButton
 import com.supertaku.gamachan.ui.fresh
 import com.supertaku.gamachan.ui.headingDay
 import com.supertaku.gamachan.ui.looks

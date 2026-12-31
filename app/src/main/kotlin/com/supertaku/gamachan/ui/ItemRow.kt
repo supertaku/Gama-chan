@@ -128,6 +128,7 @@ fun ItemRow(
     modifier: Modifier = Modifier,
     amountColor: Color = LocalContentColor.current,
     noteColor: Color = softer(),
+    sound: Sound = Sound.OPEN,
     bar: (@Composable () -> Unit)? = null,
     tile: @Composable () -> Unit,
 ) {
@@ -140,7 +141,7 @@ fun ItemRow(
                 if (onClick == null) {
                     Modifier.semantics(mergeDescendants = true) {}
                 } else {
-                    Modifier.clickable(onClick = onClick)
+                    Modifier.clickable(onClick = heard(sound, onClick))
                 },
             )
             .heightIn(min = 62.dp),

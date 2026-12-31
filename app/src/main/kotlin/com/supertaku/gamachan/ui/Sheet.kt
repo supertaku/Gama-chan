@@ -26,8 +26,8 @@ import androidx.compose.foundation.layout.tappableElement
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -56,7 +56,6 @@ import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.ui.theme.LocalMotion
 import com.supertaku.gamachan.ui.theme.Silver
-import androidx.compose.material3.LocalContentColor
 
 private val RiseEasing = CubicBezierEasing(0.2f, 0.95f, 0.25f, 1f)
 internal val Shade = Color(0x8004140E)
@@ -108,7 +107,7 @@ fun Sheet(
             Modifier
                 .fillMaxSize()
                 .drawBehind { drawRect(Shade, alpha = shade.value) }
-                .clickable(remember { MutableInteractionSource() }, null, role = Role.Button, onClick = close)
+                .clickable(remember { MutableInteractionSource() }, null, role = Role.Button, onClick = heard(Sound.CLOSE, close))
                 .semantics { contentDescription = closing }
                 .testTag("close"),
         )
@@ -150,6 +149,7 @@ fun Sheet(
                     Modifier.givesWay(touch).fillMaxWidth().heightIn(min = 56.dp).testTag("save"),
                     enabled = canSave,
                     interactionSource = touch,
+                    sound = null,
                     colors = ButtonDefaults.buttonColors(
                         disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
                         disabledContentColor = MaterialTheme.colorScheme.onPrimary,

@@ -9,12 +9,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -39,8 +37,11 @@ import com.supertaku.gamachan.loans.left
 import com.supertaku.gamachan.ui.CategoryChoice
 import com.supertaku.gamachan.ui.Choice
 import com.supertaku.gamachan.ui.FieldLabel
+import com.supertaku.gamachan.ui.FilledTonalButton
 import com.supertaku.gamachan.ui.FormScreen
+import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.SwitchRow
+import com.supertaku.gamachan.ui.TextButton
 import com.supertaku.gamachan.ui.formatDay
 import com.supertaku.gamachan.ui.shortDay
 import java.time.LocalDate
@@ -247,7 +248,7 @@ fun PayDateScreen(
             }
         }
         if (scheduled != null && book.settings.paySchedule is PaySchedule.Irregular) {
-            TextButton(onRemove, Modifier.heightIn(min = 48.dp).testTag("remove_date")) {
+            TextButton(onRemove, Modifier.heightIn(min = 48.dp).testTag("remove_date"), sound = Sound.DELETE) {
                 Text(stringResource(R.string.pay_date_remove), color = MaterialTheme.colorScheme.error)
             }
         }
@@ -317,7 +318,7 @@ internal fun DateButton(
                 ) { Text(stringResource(R.string.ok)) }
             },
             dismissButton = {
-                TextButton({ picking = false }) { Text(stringResource(R.string.cancel)) }
+                TextButton({ picking = false }, sound = Sound.CLOSE) { Text(stringResource(R.string.cancel)) }
             },
         ) {
             DatePicker(state)

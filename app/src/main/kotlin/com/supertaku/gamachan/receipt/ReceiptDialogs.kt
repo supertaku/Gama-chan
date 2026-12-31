@@ -2,13 +2,13 @@ package com.supertaku.gamachan.receipt
 
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.window.DialogProperties
 import com.supertaku.gamachan.R
+import com.supertaku.gamachan.ui.TextButton
 
 /** What is said over the tabs while a picture is read, or when one cannot be had at all. */
 @Composable

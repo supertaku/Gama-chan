@@ -55,7 +55,7 @@ fun Purse(
                 if (onClick == null) {
                     Modifier.semantics(mergeDescendants = true) {}
                 } else {
-                    Modifier.clickable(touch, LocalIndication.current, role = Role.Button, onClick = onClick)
+                    Modifier.clickable(touch, LocalIndication.current, role = Role.Button, onClick = heard(Sound.ACCOUNT, onClick))
                 },
             ),
         propagateMinConstraints = true,

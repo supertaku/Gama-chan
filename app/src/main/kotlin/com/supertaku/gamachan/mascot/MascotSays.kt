@@ -38,7 +38,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.supertaku.gamachan.R
+import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.floating
+import com.supertaku.gamachan.ui.heard
 import com.supertaku.gamachan.ui.largeLetters
 import com.supertaku.gamachan.ui.rise
 import com.supertaku.gamachan.ui.theme.LocalMotion
@@ -122,7 +124,7 @@ fun MascotSays(
                     indication = null,
                     onClickLabel = stringResource(R.string.mascot_why),
                     role = Role.Button,
-                    onClick = onTap,
+                    onClick = heard(Sound.OPEN, onTap),
                 )
             },
         )

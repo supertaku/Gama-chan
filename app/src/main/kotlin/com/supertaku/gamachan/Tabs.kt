@@ -1,6 +1,5 @@
 package com.supertaku.gamachan
 
-import com.supertaku.gamachan.ui.FlyingCoin
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -25,7 +24,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -54,6 +52,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.ui.DiscardDialog
+import com.supertaku.gamachan.ui.FlyingCoin
+import com.supertaku.gamachan.ui.TextButton
 import com.supertaku.gamachan.ui.floatingBar
 import com.supertaku.gamachan.ui.popIn
 import com.supertaku.gamachan.ui.rememberRubberBand

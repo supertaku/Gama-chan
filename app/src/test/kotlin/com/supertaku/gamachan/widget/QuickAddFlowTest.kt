@@ -73,7 +73,7 @@ class QuickAddFlowTest {
         val id = test.read {
             val store = test.app.store
             val bill = newPlanned(store.accounts(), today)
-                .copy(name = "Internet", amount = "1500", categoryId = food.id, accountId = cash.id, date = today.toEpochDay())
+                .copy(name = "Internet", amount = "1500", categoryId = food.id, accountId = cash.id, due = today.toEpochDay())
             store.savePlanned(bill.toRow())
             val event = Event.Expense(Account(cash.id, cash.kind), Account(food.id, food.kind), 500_00)
             store.add(today, event, "internet").id

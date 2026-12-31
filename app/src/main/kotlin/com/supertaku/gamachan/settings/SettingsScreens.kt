@@ -17,11 +17,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -64,6 +62,7 @@ import com.supertaku.gamachan.setup.PayFields
 import com.supertaku.gamachan.ui.CardHeading
 import com.supertaku.gamachan.ui.CategoryTile
 import com.supertaku.gamachan.ui.Choice
+import com.supertaku.gamachan.ui.FilledTonalButton
 import com.supertaku.gamachan.ui.FloatingCard
 import com.supertaku.gamachan.ui.FormScreen
 import com.supertaku.gamachan.ui.ItemRow
@@ -72,7 +71,9 @@ import com.supertaku.gamachan.ui.LiveIcons
 import com.supertaku.gamachan.ui.LocalSounds
 import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.SwitchRow
+import com.supertaku.gamachan.ui.TextButton
 import com.supertaku.gamachan.ui.formatPesos
+import com.supertaku.gamachan.ui.heard
 import com.supertaku.gamachan.ui.look
 import com.supertaku.gamachan.ui.softer
 import com.supertaku.gamachan.ui.theme.CategoryLook
@@ -127,14 +128,27 @@ fun SettingsScreen(
                 modifier = Modifier.testTag("settings_shake").padding(vertical = 9.dp),
             )
             SwitchRow(
-                title = stringResource(R.string.settings_sounds),
-                note = stringResource(R.string.settings_sounds_note),
-                checked = preferences.sounds,
+                title = stringResource(R.string.settings_icon_sounds),
+                note = stringResource(R.string.settings_icon_sounds_note),
+                checked = preferences.iconSounds,
                 onChange = {
-                    preferences.sounds = it
+                    preferences.iconSounds = it
                     if (it) sounds.play(Sound.SETTINGS)
                 },
-                modifier = Modifier.testTag("settings_sounds").padding(vertical = 9.dp),
+                modifier = Modifier.testTag("settings_icon_sounds").padding(vertical = 9.dp),
+            )
+            SwitchRow(
+                title = stringResource(R.string.settings_button_sounds),
+                note = stringResource(R.string.settings_button_sounds_note),
+                checked = preferences.buttonSounds,
+                onChange = { preferences.buttonSounds = it },
+                modifier = Modifier.testTag("settings_button_sounds").padding(vertical = 9.dp),
+            )
+            Text(
+                stringResource(R.string.settings_sounds_note),
+                Modifier.padding(bottom = 9.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = softer(),
             )
         }
         if (stopsReminders(Build.MANUFACTURER)) {
@@ -213,7 +227,7 @@ private fun SettingRow(title: Int, value: String, tag: String, onClick: () -> Un
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(role = Role.Button, onClick = heard(Sound.OPEN, onClick))
             .heightIn(min = 62.dp)
             .padding(vertical = 9.dp)
             .testTag(tag),
@@ -469,10 +483,11 @@ private fun MoveAndDelete(category: AccountRow, use: CategoryUse, book: Book, on
                 },
                 enabled = target != null,
                 modifier = Modifier.testTag("confirm_delete"),
+                sound = Sound.DELETE,
             ) { Text(stringResource(R.string.category_move_delete)) }
         },
         dismissButton = {
-            TextButton({ asking = false }) { Text(stringResource(R.string.cancel)) }
+            TextButton({ asking = false }, sound = Sound.CLOSE) { Text(stringResource(R.string.cancel)) }
         },
     )
 }

@@ -35,11 +35,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -77,8 +75,10 @@ import com.supertaku.gamachan.mascot.MascotPlayer
 import com.supertaku.gamachan.mascot.MascotSays
 import com.supertaku.gamachan.mascot.MascotSize
 import com.supertaku.gamachan.plan.RemindersCard
+import com.supertaku.gamachan.ui.Button
 import com.supertaku.gamachan.ui.LocalSounds
 import com.supertaku.gamachan.ui.Sound
+import com.supertaku.gamachan.ui.TextButton
 import com.supertaku.gamachan.ui.WideButton
 import com.supertaku.gamachan.ui.floating
 import com.supertaku.gamachan.ui.rise

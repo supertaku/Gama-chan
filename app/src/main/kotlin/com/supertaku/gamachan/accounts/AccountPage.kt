@@ -15,7 +15,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -50,6 +49,7 @@ import com.supertaku.gamachan.ui.PageBar
 import com.supertaku.gamachan.ui.Purse
 import com.supertaku.gamachan.ui.SideAction
 import com.supertaku.gamachan.ui.StartedWith
+import com.supertaku.gamachan.ui.TextButton
 import com.supertaku.gamachan.ui.WideButton
 import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.fullMonth

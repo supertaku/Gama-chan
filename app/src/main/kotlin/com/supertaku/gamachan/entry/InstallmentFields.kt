@@ -8,7 +8,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +26,7 @@ import com.supertaku.gamachan.setup.parseCentavos
 import com.supertaku.gamachan.ui.CategoryChoice
 import com.supertaku.gamachan.ui.Choice
 import com.supertaku.gamachan.ui.SwitchRow
+import com.supertaku.gamachan.ui.TextButton
 import com.supertaku.gamachan.ui.formatTypedPesos
 import com.supertaku.gamachan.ui.monthName
 import com.supertaku.gamachan.ui.shortDay

@@ -22,7 +22,9 @@ class Preferences(context: Context) {
         Theme.entries.find { it.name == saved.getString(THEME, null) } ?: Theme.PHONE,
     )
     private var shakeNow by mutableStateOf(saved.getBoolean(SHAKE, true))
-    private var soundsNow by mutableStateOf(saved.getBoolean(SOUNDS, true))
+    // There was one switch for both, which both start from.
+    private var iconSoundsNow by mutableStateOf(saved.getBoolean(ICON_SOUNDS, saved.getBoolean(SOUNDS, true)))
+    private var buttonSoundsNow by mutableStateOf(saved.getBoolean(BUTTON_SOUNDS, saved.getBoolean(SOUNDS, true)))
     private var toAskNow by mutableStateOf(
         saved.getString(TO_ASK, null).orEmpty().split(",").mapNotNull { it.toLongOrNull() }.toSet(),
     )
@@ -43,12 +45,23 @@ class Preferences(context: Context) {
             saved.edit { putBoolean(SHAKE, next) }
         }
 
-    var sounds: Boolean
-        get() = soundsNow
+    /** Tabs, the + and whatever else is an icon can be heard. */
+    var iconSounds: Boolean
+        get() = iconSoundsNow
         set(next) {
-            soundsNow = next
-            saved.edit { putBoolean(SOUNDS, next) }
+            iconSoundsNow = next
+            saved.edit { putBoolean(ICON_SOUNDS, next) }
         }
+
+    /** So can choices, switches and all other buttons, and what is saved with them. */
+    var buttonSounds: Boolean
+        get() = buttonSoundsNow
+        set(next) {
+            buttonSoundsNow = next
+            saved.edit { putBoolean(BUTTON_SOUNDS, next) }
+        }
+
+    val anySounds: Boolean get() = iconSounds || buttonSounds
 
     /** The guide has been seen or skipped, so it no longer opens by itself. */
     var guideSeen: Boolean
@@ -73,6 +86,8 @@ class Preferences(context: Context) {
         const val THEME = "theme"
         const val SHAKE = "shake"
         const val SOUNDS = "sounds"
+        const val ICON_SOUNDS = "icon_sounds"
+        const val BUTTON_SOUNDS = "button_sounds"
         const val GUIDE = "guide_seen"
         const val TO_ASK = "to_ask"
     }

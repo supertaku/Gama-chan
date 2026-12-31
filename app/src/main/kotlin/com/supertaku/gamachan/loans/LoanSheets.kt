@@ -3,7 +3,6 @@ package com.supertaku.gamachan.loans
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,7 +31,9 @@ import com.supertaku.gamachan.ui.SheetAmount
 import com.supertaku.gamachan.ui.SheetHead
 import com.supertaku.gamachan.ui.SheetList
 import com.supertaku.gamachan.ui.SideAction
+import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.StartedWith
+import com.supertaku.gamachan.ui.TextButton
 import com.supertaku.gamachan.ui.capitalized
 import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.look
@@ -231,7 +232,7 @@ fun InstallmentSheet(
                 ) { Text(stringResource(R.string.installment_pay_off)) }
             },
             dismissButton = {
-                TextButton({ ending = false }) { Text(stringResource(R.string.cancel)) }
+                TextButton({ ending = false }, sound = Sound.CLOSE) { Text(stringResource(R.string.cancel)) }
             },
         )
     }

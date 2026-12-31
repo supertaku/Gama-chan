@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Bundle
+import android.view.MotionEvent
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -46,10 +47,9 @@ import com.supertaku.gamachan.setup.SetupDraft
 import com.supertaku.gamachan.setup.SetupScreen
 import com.supertaku.gamachan.ui.LocalDay
 import com.supertaku.gamachan.ui.LocalSounds
+import com.supertaku.gamachan.ui.ScreenSounds
 import com.supertaku.gamachan.ui.Sound
-import com.supertaku.gamachan.ui.Sounds
 import com.supertaku.gamachan.ui.amountsHidden
-import com.supertaku.gamachan.ui.feel
 import com.supertaku.gamachan.ui.theme.GamachanTheme
 import com.supertaku.gamachan.ui.theme.NightPage
 import com.supertaku.gamachan.ui.theme.Page
@@ -98,7 +98,7 @@ class MainActivity : ComponentActivity() {
         blankPreview()
         // No password typed here is offered to a password manager.
         window.decorView.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
-        if (app.preferences.sounds) app.sounds
+        if (app.preferences.anySounds) app.sounds
         app.lock.look(this)
         app.receipts.start(photoExpected = savedInstanceState?.getBoolean(AWAITING_PHOTO) == true)
         setContent {
@@ -131,6 +131,12 @@ class MainActivity : ComponentActivity() {
                         // With the lock off the app is open, so turning it on does not shut the owner out at once.
                         LaunchedEffect(open?.appLock, lock.unlocked) {
                             if (open != null && !open.appLock) lock.open()
+                        }
+                        val shut = open != null && lock.locks(open.appLock)
+                        var wasShut by remember { mutableStateOf(false) }
+                        LaunchedEffect(shut) {
+                            if (wasShut && !shut) sounds.play(Sound.UNLOCKED)
+                            wasShut = shut
                         }
                         when {
                             open == null -> Surface(Modifier.fillMaxSize()) {}
@@ -185,10 +191,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    // Felt, and heard unless the owner has turned the sounds off.
-    private val sounds = Sounds { sound ->
-        window.decorView.feel(sound.touch)
-        if (app.preferences.sounds) app.sounds.play(sound)
+    private val sounds by lazy { ScreenSounds(window, app.preferences) { app.sounds } }
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        sounds.touched(event)
+        return super.dispatchTouchEvent(event)
     }
 
     // The phone's own bars and what shows behind the app follow the app, not the phone.

@@ -19,7 +19,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -49,6 +48,7 @@ import com.supertaku.gamachan.loans.LoansList
 import com.supertaku.gamachan.ui.CardHeading
 import com.supertaku.gamachan.ui.FloatingCard
 import com.supertaku.gamachan.ui.SectionSwitch
+import com.supertaku.gamachan.ui.TextButton
 import com.supertaku.gamachan.ui.rise
 
 /** The four parts of the Plan tab, one shown at a time. */

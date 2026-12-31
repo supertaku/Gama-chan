@@ -21,12 +21,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,7 +32,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -97,6 +94,8 @@ fun FormScreen(
                         onSave,
                         Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("save"),
                         enabled = canSave,
+                        // What was saved is heard, once it is.
+                        sound = null,
                     ) {
                         Text(stringResource(R.string.save), style = MaterialTheme.typography.titleMedium)
                     }
@@ -144,7 +143,7 @@ internal fun PageBar(title: String, onClose: () -> Unit) {
             style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.weight(1f).semantics { heading() },
         )
-        TextButton(onClose, Modifier.testTag("close")) { Text(stringResource(R.string.close)) }
+        TextButton(onClose, Modifier.testTag("close"), sound = Sound.CLOSE) { Text(stringResource(R.string.close)) }
     }
 }
 
@@ -156,10 +155,10 @@ fun DiscardDialog(onDiscard: () -> Unit, onKeep: () -> Unit) {
         title = { Text(stringResource(R.string.discard_title)) },
         text = { Text(stringResource(R.string.discard_text)) },
         confirmButton = {
-            TextButton(onDiscard, Modifier.testTag("discard")) { Text(stringResource(R.string.discard)) }
+            TextButton(onDiscard, Modifier.testTag("discard"), sound = Sound.DELETE) { Text(stringResource(R.string.discard)) }
         },
         dismissButton = {
-            TextButton(onKeep, Modifier.testTag("keep")) { Text(stringResource(R.string.keep)) }
+            TextButton(onKeep, Modifier.testTag("keep"), sound = Sound.CLOSE) { Text(stringResource(R.string.keep)) }
         },
     )
 }
@@ -185,14 +184,15 @@ fun SwitchRow(
     onChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val view = LocalView.current
+    val sounds = LocalSounds.current
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .toggleable(value = checked, role = Role.Switch) {
-                view.feel(if (it) Touch.ON else Touch.OFF)
+                // In this order the switch that turns the sounds on is heard, and the one that turns them off is not.
                 onChange(it)
+                sounds.play(if (it) Sound.ON else Sound.OFF)
             }
             .then(modifier),
         verticalAlignment = Alignment.CenterVertically,

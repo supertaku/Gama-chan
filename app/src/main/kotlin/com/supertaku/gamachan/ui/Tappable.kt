@@ -24,7 +24,7 @@ fun TapText(
 ) {
     val line = MaterialTheme.colorScheme.outline
     Box(
-        modifier.clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp),
+        modifier.clickable(role = Role.Button, onClick = heard(Sound.CHOOSE, onClick)).heightIn(min = 48.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
         Text(

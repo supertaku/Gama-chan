@@ -1,88 +1,90 @@
 package com.supertaku.gamachan.log
 
-import com.supertaku.gamachan.ui.oneLine
-import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.Alignment
-import androidx.compose.runtime.remember
-import androidx.compose.material3.IconButton
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.border
-import androidx.compose.foundation.background
-import androidx.compose.foundation.LocalIndication
-import com.supertaku.gamachan.ui.CategoryChoice
-import com.supertaku.gamachan.ui.playedByPress
-import com.supertaku.gamachan.ui.LiveIcons
-import com.supertaku.gamachan.ui.LiveIcon
-import com.supertaku.gamachan.ui.givesWay
-import com.supertaku.gamachan.ui.largeLetters
-import com.supertaku.gamachan.ui.capitalized
-import com.supertaku.gamachan.ui.stitched
 import androidx.annotation.StringRes
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.supertaku.gamachan.Form
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
-import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.CorrectionOffer
+import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryFields
 import com.supertaku.gamachan.entry.EntryType
 import com.supertaku.gamachan.entry.PaymentsFields
 import com.supertaku.gamachan.entry.accountLabel
 import com.supertaku.gamachan.plan.BillOffers
 import com.supertaku.gamachan.plan.GoalAmounts
-import com.supertaku.gamachan.plan.goalShares
 import com.supertaku.gamachan.plan.confirming
 import com.supertaku.gamachan.plan.fits
-import com.supertaku.gamachan.ui.TapText
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+import com.supertaku.gamachan.plan.goalShares
 import com.supertaku.gamachan.receipt.PhotoNotes
 import com.supertaku.gamachan.receipt.pickDate
 import com.supertaku.gamachan.setup.parseCentavos
+import com.supertaku.gamachan.ui.CategoryChoice
+import com.supertaku.gamachan.ui.DropdownMenuItem
 import com.supertaku.gamachan.ui.FieldLabel
-import com.supertaku.gamachan.ui.Sheet
+import com.supertaku.gamachan.ui.LiveIcon
+import com.supertaku.gamachan.ui.LiveIcons
 import com.supertaku.gamachan.ui.PillChip
+import com.supertaku.gamachan.ui.Sheet
+import com.supertaku.gamachan.ui.Sound
+import com.supertaku.gamachan.ui.TapText
+import com.supertaku.gamachan.ui.TextButton
+import com.supertaku.gamachan.ui.capitalized
 import com.supertaku.gamachan.ui.formatDay
 import com.supertaku.gamachan.ui.formatTypedPesos
+import com.supertaku.gamachan.ui.givesWay
+import com.supertaku.gamachan.ui.heard
+import com.supertaku.gamachan.ui.largeLetters
+import com.supertaku.gamachan.ui.oneLine
+import com.supertaku.gamachan.ui.playedByPress
+import com.supertaku.gamachan.ui.stitched
 import java.time.LocalDate
 
 /** What was typed, one card to an entry. Nothing is saved until Save, which saves them all or none. */
@@ -284,7 +286,7 @@ private fun Glance(
             }
             val touch = remember { MutableInteractionSource() }
             Box(Modifier.offset(x = 10.dp)) {
-                IconButton(onOpen, Modifier.size(48.dp).testTag("change_$index"), interactionSource = touch) {
+                IconButton(heard(Sound.FORM, onOpen), Modifier.size(48.dp).testTag("change_$index"), interactionSource = touch) {
                     LiveIcon(LiveIcons.Form, playedByPress(touch), soft, description = stringResource(R.string.change))
                 }
             }
@@ -439,9 +441,7 @@ private fun AccountPills(
                                 .clip(CircleShape)
                                 .background(if (on) Picked.copy(alpha = 0.2f).compositeOver(card) else page)
                                 .then(if (on) Modifier.border(2.dp, Picked, CircleShape) else Modifier)
-                                .selectable(on, touch, LocalIndication.current, role = Role.RadioButton) {
-                                    onPick(account.id)
-                                }
+                                .selectable(on, touch, LocalIndication.current, role = Role.RadioButton, onClick = heard(Sound.CHOOSE) { onPick(account.id) })
                                 .testTag("${tag}_${account.id}")
                                 .padding(horizontal = 10.dp, vertical = 4.dp),
                             contentAlignment = Alignment.Center,

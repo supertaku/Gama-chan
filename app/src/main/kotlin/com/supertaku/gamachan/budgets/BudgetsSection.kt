@@ -3,7 +3,6 @@ package com.supertaku.gamachan.budgets
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -17,6 +16,7 @@ import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.mascot.Clip
 import com.supertaku.gamachan.mascot.EmptyNote
 import com.supertaku.gamachan.plan.MoneyField
+import com.supertaku.gamachan.setup.parseCentavos
 import com.supertaku.gamachan.ui.CardHeading
 import com.supertaku.gamachan.ui.CategoryChoice
 import com.supertaku.gamachan.ui.CategoryTile
@@ -24,15 +24,16 @@ import com.supertaku.gamachan.ui.FloatingCard
 import com.supertaku.gamachan.ui.FormScreen
 import com.supertaku.gamachan.ui.GrowBar
 import com.supertaku.gamachan.ui.ItemRow
+import com.supertaku.gamachan.ui.SectionSwitch
+import com.supertaku.gamachan.ui.Sound
+import com.supertaku.gamachan.ui.TextButton
 import com.supertaku.gamachan.ui.WideButton
 import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.formatTypedPesos
-import com.supertaku.gamachan.ui.SectionSwitch
-import com.supertaku.gamachan.ui.shortDay
-import com.supertaku.gamachan.setup.parseCentavos
 import com.supertaku.gamachan.ui.fullMonth
 import com.supertaku.gamachan.ui.look
 import com.supertaku.gamachan.ui.rise
+import com.supertaku.gamachan.ui.shortDay
 import java.time.LocalDate
 import kotlin.math.abs
 
@@ -170,7 +171,7 @@ fun BudgetScreen(
         )
         if (draft.saved) {
             // Nothing recorded is lost, and Undo brings it back, so it does not ask first.
-            TextButton(onRemove, Modifier.heightIn(min = 48.dp).testTag("remove_budget")) {
+            TextButton(onRemove, Modifier.heightIn(min = 48.dp).testTag("remove_budget"), sound = Sound.DELETE) {
                 Text(stringResource(R.string.budget_remove), color = MaterialTheme.colorScheme.error)
             }
         }

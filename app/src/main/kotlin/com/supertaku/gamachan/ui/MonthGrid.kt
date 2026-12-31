@@ -109,7 +109,7 @@ fun MonthDay(
             .clip(shape)
             .background(background)
             .then(ring)
-            .selectable(selected = picked, enabled = enabled, role = Role.Button, onClick = onClick)
+            .selectable(selected = picked, enabled = enabled, role = Role.Button, onClick = heard(Sound.CHOOSE, onClick))
             .testTag("day_${date.toEpochDay()}")
             .semantics(mergeDescendants = true) { contentDescription = spoken }
             .padding(vertical = 4.dp),

@@ -59,7 +59,7 @@ fun PillChip(
 ) {
     FilterChip(
         selected = selected,
-        onClick = onClick,
+        onClick = heard(Sound.CHOOSE, onClick),
         label = { Text(text, Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.titleSmall) },
         modifier = modifier.heightIn(min = 48.dp),
         shape = CircleShape,
@@ -145,7 +145,7 @@ private fun CategoryOption(category: AccountRow, selected: Boolean, onClick: () 
             .background(color)
             // A ring as well as a colour marks the one picked.
             .then(if (selected) Modifier.border(2.dp, look.color, shape) else Modifier)
-            .selectable(selected, touch, LocalIndication.current, role = Role.RadioButton, onClick = onClick)
+            .selectable(selected, touch, LocalIndication.current, role = Role.RadioButton, onClick = heard(Sound.CHOOSE, onClick))
             .padding(horizontal = 4.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,

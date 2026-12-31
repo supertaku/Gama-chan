@@ -51,7 +51,6 @@ import com.supertaku.gamachan.ui.CountingAmount
 import com.supertaku.gamachan.ui.FloatingCard
 import com.supertaku.gamachan.ui.ItemRow
 import com.supertaku.gamachan.ui.LocalEntrance
-import com.supertaku.gamachan.ui.LocalSounds
 import com.supertaku.gamachan.ui.Purse
 import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.WideButton
@@ -89,7 +88,6 @@ fun AccountsScreen(
     modifier: Modifier = Modifier,
 ) {
     val today = LocalDate.now()
-    val sounds = LocalSounds.current
     val purses = book.accounts.filter { it.kind.isMoney && !it.hidden }.sortedBy { it.id }
     val cards = book.accounts.filter { it.kind.isCard && !it.hidden }
     val closed = book.accounts.filter { (it.kind.isMoney || it.kind.isCard) && it.hidden }
@@ -132,10 +130,7 @@ fun AccountsScreen(
                             note = stringResource(if (account.forSpending) R.string.for_spending else R.string.savings),
                             balance = formatPesos(book.balance(account)),
                             look = purseLook(account),
-                            onClick = {
-                                sounds.play(Sound.ACCOUNT)
-                                onOpen(account)
-                            },
+                            onClick = { onOpen(account) },
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
@@ -158,10 +153,7 @@ fun AccountsScreen(
                         },
                     )
                     cards.forEach { card ->
-                        CardLine(card, book, today) {
-                            sounds.play(Sound.ACCOUNT)
-                            onOpen(card)
-                        }
+                        CardLine(card, book, today) { onOpen(card) }
                     }
                 }
             }
@@ -231,6 +223,7 @@ private fun CardLine(card: AccountRow, book: Book, today: LocalDate, onClick: ()
         amount = amount,
         onClick = onClick,
         modifier = Modifier.testTag("account_row_${card.id}"),
+        sound = Sound.ACCOUNT,
     ) { BankTile(card) }
 }
 

@@ -20,14 +20,11 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -52,10 +49,15 @@ import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.settings.ordinal
+import com.supertaku.gamachan.ui.Button
 import com.supertaku.gamachan.ui.CardHeading
+import com.supertaku.gamachan.ui.FilledTonalButton
 import com.supertaku.gamachan.ui.FloatingCard
 import com.supertaku.gamachan.ui.ForSpendingSwitch
 import com.supertaku.gamachan.ui.PillChip
+import com.supertaku.gamachan.ui.Sound
+import com.supertaku.gamachan.ui.TextButton
+import com.supertaku.gamachan.ui.heard
 import java.time.DayOfWeek
 import java.time.format.TextStyle
 import java.util.Locale
@@ -215,7 +217,7 @@ internal fun PayFields(draft: SetupDraft, onChange: (SetupDraft) -> Unit) {
                         .selectable(
                             selected = draft.pay == choice,
                             role = Role.RadioButton,
-                            onClick = { onChange(draft.copy(pay = choice)) },
+                            onClick = heard(Sound.CHOOSE) { onChange(draft.copy(pay = choice)) },
                         )
                         .testTag("pay_${choice.name}"),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -277,13 +279,14 @@ private fun MonthDays(picked: Set<Int>, onChange: (Set<Int>) -> Unit) {
 private fun DayToTap(text: String, spoken: String, on: Boolean, onTap: () -> Unit, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(12.dp)
+    val tap = heard(Sound.CHOOSE, onTap)
     Box(
         modifier
             .heightIn(min = 48.dp)
             .clip(shape)
             .background(if (on) colors.primaryContainer else colors.background)
             .then(if (on) Modifier.border(2.dp, colors.primary, shape) else Modifier)
-            .toggleable(value = on, role = Role.Checkbox) { onTap() }
+            .toggleable(value = on, role = Role.Checkbox) { tap() }
             .semantics { contentDescription = spoken },
         contentAlignment = Alignment.Center,
     ) {

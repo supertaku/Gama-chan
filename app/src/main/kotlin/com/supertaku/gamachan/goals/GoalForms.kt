@@ -9,7 +9,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,7 +42,9 @@ import com.supertaku.gamachan.ui.SheetAmount
 import com.supertaku.gamachan.ui.SheetHead
 import com.supertaku.gamachan.ui.SheetList
 import com.supertaku.gamachan.ui.SideAction
+import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.TapText
+import com.supertaku.gamachan.ui.TextButton
 import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.monthName
 import com.supertaku.gamachan.ui.plainAmount
@@ -170,7 +171,7 @@ private fun FinishDialog(saved: Long, onDismiss: () -> Unit, onFinish: () -> Uni
             ) { Text(stringResource(R.string.goal_finish_yes)) }
         },
         dismissButton = {
-            TextButton(onDismiss) { Text(stringResource(R.string.cancel)) }
+            TextButton(onDismiss, sound = Sound.CLOSE) { Text(stringResource(R.string.cancel)) }
         },
     )
 }

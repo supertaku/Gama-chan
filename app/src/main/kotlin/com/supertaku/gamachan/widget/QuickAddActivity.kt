@@ -61,11 +61,11 @@ import com.supertaku.gamachan.settings.isDark
 import com.supertaku.gamachan.ui.DiscardDialog
 import com.supertaku.gamachan.ui.LocalSheetBefore
 import com.supertaku.gamachan.ui.LocalSounds
+import com.supertaku.gamachan.ui.ScreenSounds
 import com.supertaku.gamachan.ui.Shade
 import com.supertaku.gamachan.ui.Sound
-import com.supertaku.gamachan.ui.Sounds
 import com.supertaku.gamachan.ui.amountsHidden
-import com.supertaku.gamachan.ui.feel
+import com.supertaku.gamachan.ui.heard
 import com.supertaku.gamachan.ui.theme.GamachanTheme
 import com.supertaku.gamachan.ui.theme.SettleEasing
 import java.time.LocalDate
@@ -94,10 +94,7 @@ class QuickAddActivity : ComponentActivity() {
     // The home screen can be used again while "Saved" is showing.
     private var letsThrough = false
 
-    private val sounds = Sounds { sound ->
-        window.decorView.feel(sound.touch)
-        if (app.preferences.sounds) app.sounds.play(sound)
-    }
+    private val sounds by lazy { ScreenSounds(window, app.preferences) { app.sounds } }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -141,7 +138,7 @@ class QuickAddActivity : ComponentActivity() {
         }
         LaunchedEffect((snack as? Snack.Saved)?.number) {
             val saved = snack as? Snack.Saved ?: return@LaunchedEffect
-            sounds.play(Sound.SAVED)
+            sounds.play(model.done?.sound ?: Sound.SAVED)
             // Which bill this may have been is a question for the app.
             if (locked) app.preferences.toAsk += saved.changes.filterIsInstance<Change>().filter { it.isNew }.map { it.id }
         }
@@ -197,7 +194,7 @@ class QuickAddActivity : ComponentActivity() {
                 Modifier
                     .fillMaxSize()
                     .drawBehind { drawRect(Shade, alpha = shade()) }
-                    .clickable(remember { MutableInteractionSource() }, null, onClick = close)
+                    .clickable(remember { MutableInteractionSource() }, null, onClick = heard(Sound.CLOSE, close))
                     .semantics { contentDescription = closing }
                     .testTag("outside"),
             )
@@ -252,6 +249,7 @@ class QuickAddActivity : ComponentActivity() {
             finish()
             return true
         }
+        sounds.touched(event)
         return super.dispatchTouchEvent(event)
     }
 

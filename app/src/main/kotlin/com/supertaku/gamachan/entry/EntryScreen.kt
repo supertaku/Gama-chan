@@ -1,6 +1,5 @@
 package com.supertaku.gamachan.entry
 
-import androidx.compose.material3.FilledTonalButton
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,7 +14,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -47,9 +45,12 @@ import com.supertaku.gamachan.receipt.PhotoNote
 import com.supertaku.gamachan.ui.CategoryChoice
 import com.supertaku.gamachan.ui.Choice
 import com.supertaku.gamachan.ui.FieldLabel
+import com.supertaku.gamachan.ui.FilledTonalButton
 import com.supertaku.gamachan.ui.FormScreen
 import com.supertaku.gamachan.ui.SectionSwitch
+import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.SwitchRow
+import com.supertaku.gamachan.ui.TextButton
 import com.supertaku.gamachan.ui.formatDay
 import com.supertaku.gamachan.ui.formatPesos
 import java.time.LocalDate
@@ -422,7 +423,7 @@ internal fun EntryDatePicker(initial: LocalDate?, first: LocalDate?, onPick: (Lo
             ) { Text(stringResource(R.string.ok)) }
         },
         dismissButton = {
-            TextButton(onClose) { Text(stringResource(R.string.cancel)) }
+            TextButton(onClose, sound = Sound.CLOSE) { Text(stringResource(R.string.cancel)) }
         },
     ) {
         DatePicker(state)
@@ -453,10 +454,11 @@ fun DeleteButton(
                         onDelete()
                     },
                     modifier = Modifier.testTag("confirm_delete"),
+                    sound = Sound.DELETE,
                 ) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
-                TextButton({ asking = false }) { Text(stringResource(R.string.cancel)) }
+                TextButton({ asking = false }, sound = Sound.CLOSE) { Text(stringResource(R.string.cancel)) }
             },
         )
     }

@@ -483,8 +483,11 @@
     <string name="settings_look">Look and sound</string>
     <string name="settings_shake">Shake to switch</string>
     <string name="settings_shake_note">Shake the phone to go from light to dark and back</string>
-    <string name="settings_sounds">Sounds</string>
-    <string name="settings_sounds_note">As loud as your ringtone, and quiet when the phone is on silent</string>
+    <string name="settings_icon_sounds">Icon sounds</string>
+    <string name="settings_icon_sounds_note">The tabs, the + and other icons</string>
+    <string name="settings_button_sounds">Button sounds</string>
+    <string name="settings_button_sounds_note">Choices, switches, Save and other buttons</string>
+    <string name="settings_sounds_note">Sounds are as loud as your ringtone, and quiet when the phone is on silent.</string>
     <string name="settings_jokes">Jokes</string>
     <string name="settings_jokes_note">Turned off, he still tells you what is useful.</string>
     <string name="settings_monthly">Every month on the %1$s</string>

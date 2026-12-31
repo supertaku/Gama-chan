@@ -1,43 +1,44 @@
 package com.supertaku.gamachan.accounts
 
-import java.time.LocalDate
-import com.supertaku.gamachan.ui.formatPesos
-import com.supertaku.gamachan.entry.DeleteButton
-import com.supertaku.gamachan.entry.AccountChoice
-import com.supertaku.gamachan.data.AccountRow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.AlertDialog
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.R
+import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.engine.AccountKind
+import com.supertaku.gamachan.entry.AccountChoice
+import com.supertaku.gamachan.entry.DeleteButton
 import com.supertaku.gamachan.ui.Choice
 import com.supertaku.gamachan.ui.ForSpendingSwitch
 import com.supertaku.gamachan.ui.FormScreen
+import com.supertaku.gamachan.ui.Sound
+import com.supertaku.gamachan.ui.TextButton
+import com.supertaku.gamachan.ui.formatPesos
+import java.time.LocalDate
 
 internal val KINDS = mapOf(
     AccountKind.CASH to R.string.type_cash,
@@ -192,11 +193,12 @@ private fun CloseAccount(account: AccountRow, book: Book, onClose: (Long?) -> Un
                     },
                     enabled = !moves || target != null,
                     modifier = Modifier.testTag("confirm_close"),
+                    sound = Sound.DELETE,
                 ) { Text(stringResource(R.string.account_close)) }
             }
         },
         dismissButton = {
-            TextButton({ asking = false }) {
+            TextButton({ asking = false }, sound = Sound.CLOSE) {
                 Text(stringResource(if (owed > 0) R.string.ok else R.string.cancel))
             }
         },

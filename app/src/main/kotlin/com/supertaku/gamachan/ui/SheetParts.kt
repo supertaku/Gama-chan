@@ -159,7 +159,7 @@ internal fun StartedWith(start: Entry, onClick: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(role = Role.Button, onClick = heard(Sound.OPEN, onClick))
             .heightIn(min = 48.dp)
             .padding(horizontal = 8.dp)
             .testTag("started_with"),
@@ -205,7 +205,7 @@ internal fun SideAction(icon: LiveIcon, word: String, tag: String, onClick: () -
     Column(
         Modifier
             .clip(RoundedCornerShape(16.dp))
-            .clickable(touch, null, role = Role.Button, onClick = onClick)
+            .clickable(touch, null, role = Role.Button, onClick = heard(Sound.OPEN, onClick))
             .widthIn(min = 96.dp)
             .heightIn(min = 56.dp)
             .testTag(tag)

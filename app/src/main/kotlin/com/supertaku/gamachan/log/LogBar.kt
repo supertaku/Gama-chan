@@ -20,7 +20,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -77,6 +76,7 @@ import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryType
 import com.supertaku.gamachan.history.category
 import com.supertaku.gamachan.setup.parseCentavos
+import com.supertaku.gamachan.ui.DropdownMenuItem
 import com.supertaku.gamachan.ui.LiveIcon
 import com.supertaku.gamachan.ui.LiveIcons
 import com.supertaku.gamachan.ui.LocalSounds
@@ -215,6 +215,7 @@ fun LogBar(
                             .floating(CircleShape)
                             .clip(CircleShape)
                             .clickable(role = Role.Button) {
+                                sounds.play(Sound.OPEN)
                                 focus.clearFocus()
                                 onUsual(draft)
                             }

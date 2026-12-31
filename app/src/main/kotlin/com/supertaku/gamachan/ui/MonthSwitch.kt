@@ -41,7 +41,7 @@ fun MonthSwitch(month: YearMonth, first: YearMonth, last: YearMonth, onMonth: (Y
 
 @Composable
 private fun Arrow(turn: Float, name: String, tag: String, enabled: Boolean, onClick: () -> Unit) {
-    IconButton(onClick, Modifier.size(48.dp).testTag(tag), enabled = enabled) {
+    IconButton(heard(Sound.MONTH, onClick), Modifier.size(48.dp).testTag(tag), enabled = enabled) {
         LiveIcon(
             LiveIcons.Chevron,
             { 1f },

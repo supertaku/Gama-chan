@@ -73,9 +73,11 @@ class GuideTest {
         test.press("settings")
         test.field("settings_shake").assertIsOn().performClick()
         test.field("settings_shake").assertIsOff()
-        test.field("settings_sounds").assertIsOn().performClick()
-        test.field("settings_sounds").assertIsOff()
+        // Icons and buttons are turned off apart.
+        test.field("settings_icon_sounds").assertIsOn().performClick()
+        test.field("settings_icon_sounds").assertIsOff()
+        test.field("settings_button_sounds").assertIsOn()
         val kept = Preferences(app)
-        assertEquals(listOf(false, false), listOf(kept.shake, kept.sounds))
+        assertEquals(listOf(false, false, true), listOf(kept.shake, kept.iconSounds, kept.buttonSounds))
     }
 }

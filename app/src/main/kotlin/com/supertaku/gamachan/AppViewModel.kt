@@ -59,6 +59,8 @@ import com.supertaku.gamachan.receipt.ReadPicture
 import com.supertaku.gamachan.receipt.receiptCard
 import com.supertaku.gamachan.settings.saveCushion
 import com.supertaku.gamachan.settings.savePayday
+import com.supertaku.gamachan.ui.Sound
+import com.supertaku.gamachan.ui.savedSound
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -83,6 +85,9 @@ sealed interface Snack {
     /** Undo was refused, so nothing was undone. */
     data class NotUndone(val why: String, override val number: Int) : Snack
 }
+
+/** Something was saved, and [sound] says so. [number] tells one from the next. */
+data class Done(val sound: Sound, val number: Int)
 
 /** What Gama-chan has to say to the last save, on the day of it. [number] tells one from the next. */
 data class Answer(val reaction: Reaction, val day: LocalDate, val number: Int)
@@ -123,7 +128,12 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     var showHome by mutableStateOf(false)
         private set
 
+    /** The last save that worked, to be heard. */
+    var done by mutableStateOf<Done?>(null)
+        private set
+
     private var snacks = 0
+    private var saves = 0
     private var answers = 0
     private var busy = false
     private var seenRestores = app.files.restores
@@ -309,6 +319,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                 val due = book.nextCardDue(cardId, today)
                 due?.takeIf { it.auto }?.let { Form.Money(book.cardDraft(it, today), due = it.date.toEpochDay()) }
             },
+            sound = Sound.LOAN,
         ) { store ->
             val draft = checkNotNull(store.entry(entryId).toDraft()) { "An installment can be changed" }
             draft.copy(endedOn = today.toEpochDay()).save(store, today)
@@ -459,68 +470,68 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         when (val open = form) {
             is Form.Money -> {
                 val bill = open.bill ?: return
-                write { it.skipPlanned(bill.plannedId, LocalDate.ofEpochDay(bill.due)) }
+                write(sound = null) { it.skipPlanned(bill.plannedId, LocalDate.ofEpochDay(bill.due)) }
             }
-            is Form.GoalMoney -> write { it.skipGoal(open.draft.goalId) }
+            is Form.GoalMoney -> write(sound = null) { it.skipGoal(open.draft.goalId) }
             else -> Unit
         }
     }
 
     fun deletePlanned(id: Long) {
-        if (form != null) write { it.deletePlanned(id) }
+        if (form != null) write(sound = null) { it.deletePlanned(id) }
     }
 
     /** Takes away the date of irregular pay in the open form. */
     fun removePayDate() {
         val scheduled = (form as? Form.PayDate)?.draft?.scheduled ?: return
-        write { it.removePayDate(LocalDate.ofEpochDay(scheduled)) }
+        write(sound = null) { it.removePayDate(LocalDate.ofEpochDay(scheduled)) }
     }
 
     /** Puts the payday in the open form back on its usual date. */
     fun resetPayday() {
         val scheduled = (form as? Form.PayDate)?.draft?.scheduled ?: return
-        write { it.changePayday(LocalDate.ofEpochDay(scheduled), null) }
+        write(sound = null) { it.changePayday(LocalDate.ofEpochDay(scheduled), null) }
     }
 
     /** Takes away the budget in the open form. */
     fun removeBudget() {
         val category = (form as? Form.Budget)?.draft?.categoryId ?: return
-        write({ change: Undoable -> offerUndo(listOf(change)) }) { it.removeBudget(category) }
+        write({ change: Undoable -> offerUndo(listOf(change)) }, sound = null) { it.removeBudget(category) }
     }
 
     /** Marks the goal finished, or opens it again. */
     fun finishGoal(id: Long, finished: Boolean) {
         if (form == null) return
-        write { it.finishGoal(id, LocalDate.now().takeIf { finished }) }
+        write(sound = Sound.GOAL.takeIf { finished }) { it.finishGoal(id, LocalDate.now().takeIf { finished }) }
     }
 
     fun deleteGoal() {
         val id = (form as? Form.Goal)?.draft?.id ?: return
-        write { it.deleteGoal(id) }
+        write(sound = null) { it.deleteGoal(id) }
     }
 
     /** Stops offering the category in the open form, or offers it again. */
     fun hideCategory(hidden: Boolean) {
         val open = form as? Form.Category ?: return
-        write(next = { _: Unit -> open.under }) { it.hideCategory(open.draft.id, hidden) }
+        write(next = { _: Unit -> open.under }, sound = null) { it.hideCategory(open.draft.id, hidden) }
     }
 
     /** Deletes the category in the open form. Its entries and bills go [to] another one. */
     fun deleteCategory(to: MoveTo?) {
         val open = form as? Form.Category ?: return
-        write(next = { _: Unit -> open.under }) { it.deleteCategory(open.draft.id, to) }
+        write(next = { _: Unit -> open.under }, sound = null) { it.deleteCategory(open.draft.id, to) }
     }
 
     /** Deletes the account in the open form, which nothing was recorded with. */
     fun deleteAccount() {
         val id = (form as? Form.Account)?.details?.id ?: return
-        write({ _: Unit -> keepPage(null) }) { it.deleteAccount(id) }
+        write({ _: Unit -> keepPage(null) }, sound = null) { it.deleteAccount(id) }
     }
 
     /** Closes the account in the open form. What is left in it goes to [toId]. */
     fun closeAccount(toId: Long?) {
         val id = (form as? Form.Account)?.details?.id ?: return
-        write({ _: Unit -> keepPage(null) }) { it.closeAccount(id, toId) }
+        write({ _: Unit -> keepPage(null) }, sound = null) { it.closeAccount(id, toId) }
     }
 
     fun reopenAccount(id: Long) {
@@ -528,7 +539,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     }
 
     fun delete(id: Long) {
-        if (form != null) write { it.delete(id) }
+        if (form != null) write(sound = null) { it.delete(id) }
     }
 
     // With no difference there is nothing to take back, only something to answer.
@@ -637,8 +648,14 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     }
 
     // [busy] is set before anything is started, so a second tap does nothing. [next] is the form that
-    // follows, if one does.
-    private fun <T> write(done: (T) -> Unit = {}, next: (T) -> Form? = { null }, action: (Store) -> T) {
+    // follows, if one does. A change to entries, bills or goals is heard as what it was, anything else as
+    // [sound], which is null for what was heard already when its button was pressed.
+    private fun <T> write(
+        done: (T) -> Unit = {},
+        next: (T) -> Form? = { null },
+        sound: Sound? = Sound.SAVED,
+        action: (Store) -> T,
+    ) {
         if (busy) return
         busy = true
         message = null
@@ -648,16 +665,24 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             // Started in the app's scope: it must finish even if the screen is closed.
             val outcome = app.saving.async {
                 try {
-                    Result.success(action(app.store))
+                    val result = action(app.store)
+                    val changes = (result as? List<*> ?: listOf(result)).filterIsInstance<Undoable>()
+                    val heard = if (sound == null || changes.isEmpty()) {
+                        sound
+                    } else {
+                        app.store.snapshot().savedSound(changes, LocalDate.now())
+                    }
+                    Result.success(result to heard)
                 } catch (e: IllegalArgumentException) {
-                    Result.failure<T>(e)
+                    Result.failure<Pair<T, Sound?>>(e)
                 }
             }.await()
             busy = false
             outcome
-                .onSuccess {
-                    done(it)
-                    show(next(it))
+                .onSuccess { (result, heard) ->
+                    done(result)
+                    if (heard != null) this@AppViewModel.done = Done(heard, ++saves)
+                    show(next(result))
                 }
                 .onFailure { message = it.message.orEmpty() }
         }

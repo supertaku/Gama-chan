@@ -30,11 +30,19 @@ import kotlinx.coroutines.launch
 enum class Touch { TICK, PRESS, ON, OFF, DONE }
 
 /**
- * A short sound for something pressed, like what its icon does. [side] is where the icon is, from -1 at the left
- * edge to 1 at the right, and the sound comes from there. It is one of ours ([file]) or of the Jiggicons
- * library ([library], in its assets).
+ * A short sound for something pressed, like what its icon does or, for a button without one, like what comes of it.
+ * It comes from where the button was touched, or else from [side], from -1 at the left edge to 1 at the right. It is
+ * one of ours ([file]) or of the Jiggicons library ([library], in its assets). [level] is how loud it is beside the
+ * others, the most frequent being the quietest, and [pitch] how high.
  */
-enum class Sound(val side: Float, val touch: Touch, @RawRes val file: Int = 0, val library: String? = null) {
+enum class Sound(
+    val side: Float,
+    val touch: Touch,
+    @RawRes val file: Int = 0,
+    val library: String? = null,
+    val level: Float = 1f,
+    val pitch: Float = 1f,
+) {
     HOME(-0.8f, Touch.TICK, library = "home-1"),
     ACCOUNTS(-0.4f, Touch.TICK, library = "briefcase-1"),
     PLAN(0.4f, Touch.TICK, R.raw.sound_plan),
@@ -53,6 +61,27 @@ enum class Sound(val side: Float, val touch: Touch, @RawRes val file: Int = 0, v
     SAVED(-0.35f, Touch.DONE, R.raw.sound_save),
     MASCOT(-0.6f, Touch.PRESS, R.raw.sound_gama),
     THEME(0f, Touch.DONE, R.raw.sound_theme),
+
+    // The buttons without an icon of their own, by what they do.
+    CHOOSE(0f, Touch.TICK, library = "bookmark-1", level = 0.4f),
+    ON(0.8f, Touch.ON, library = "toggle-left-1", level = 0.55f, pitch = 1.12f),
+    OFF(0.8f, Touch.OFF, library = "toggle-left-1", level = 0.55f, pitch = 0.88f),
+    OPEN(0f, Touch.TICK, library = "door-1", level = 0.45f),
+    CLOSE(0.8f, Touch.TICK, library = "door-1", level = 0.45f, pitch = 0.8f),
+    MONTH(0f, Touch.TICK, library = "calendar-1", level = 0.5f),
+    DELETE(0f, Touch.PRESS, library = "eraser-1", level = 0.7f),
+    UNLOCKED(0f, Touch.DONE, library = "lock-1", level = 0.8f),
+    BILL(-0.35f, Touch.DONE, library = "receipt-1"),
+    MONEY(-0.35f, Touch.DONE, library = "money-1"),
+    GOAL(-0.35f, Touch.DONE, library = "trophy-1"),
+    LOAN(-0.35f, Touch.DONE, library = "handshake-1"),
+    ;
+
+    /** What was saved flies to Gama-chan, so it is heard there and not where the button was. */
+    val stays: Boolean get() = this in setOf(SAVED, BILL, MONEY, GOAL, LOAN, UNLOCKED, THEME)
+
+    /** Whether it is the sound of an icon. The others are of buttons, and the owner can turn off either kind. */
+    val icon: Boolean get() = ordinal < CHOOSE.ordinal && this != SAVED
 }
 
 /** Plays a [Sound] and lets it be felt. Does nothing until the app provides a real one, as in a test. */
@@ -121,15 +150,16 @@ class SoundPlayer(private val context: Context, scope: CoroutineScope) {
         null
     }
 
-    fun play(sound: Sound) {
+    /** [side] is where it comes from, from -1 at the left to 1 at the right. */
+    fun play(sound: Sound, side: Float = sound.side) {
         val ringer = audio ?: return
         val most = ringer.getStreamMaxVolume(AudioManager.STREAM_RING)
         if (ringer.ringerMode != AudioManager.RINGER_MODE_NORMAL || most <= 0) return
         if (ringer.getStreamVolume(AudioManager.STREAM_RING) == 0) return
         val id = loaded[sound] ?: return
         // The library's sounds move between the speakers by themselves, so they are only leaned a little.
-        val lean = sound.side * if (sound.library == null) 0.75f else 0.5f
-        pool.play(id, min(1f, 1f - lean), min(1f, 1f + lean), 1, 0, 1f)
+        val lean = side * if (sound.library == null) 0.75f else 0.5f
+        pool.play(id, sound.level * min(1f, 1f - lean), sound.level * min(1f, 1f + lean), 1, 0, sound.pitch)
     }
 
     /** The library's sound, louder and softer in tone. Made once and kept with what Android may clear. */

@@ -225,12 +225,12 @@ fun GamachanApp(
     val coming = coin != null && coin != caught
     // Heard when Gama-chan has the coin, or at once when none is thrown.
     val sounds = LocalSounds.current
-    var heard by rememberSaveable { mutableIntStateOf(0) }
-    LaunchedEffect(justSaved?.number, coming) {
-        val number = justSaved?.number ?: return@LaunchedEffect
-        if (number > heard && !coming) {
-            heard = number
-            sounds.play(Sound.SAVED)
+    var heard by remember { mutableIntStateOf(model.done?.number ?: 0) }
+    val done = model.done
+    LaunchedEffect(done?.number, coming) {
+        if (done != null && done.number > heard && !coming) {
+            heard = done.number
+            sounds.play(done.sound)
         }
     }
 
