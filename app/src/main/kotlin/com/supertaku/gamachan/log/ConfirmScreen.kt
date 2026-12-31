@@ -94,8 +94,14 @@ fun ConfirmScreen(
     onChange: (Form.Confirm) -> Unit,
     onSave: () -> Unit,
     onClose: () -> Unit,
+    /**
+     * Set over a locked phone: every field is then for the app itself, which is given the cards. No bill, goal or
+     * older entry is shown, and none is changed.
+     */
+    onFields: ((Form.Confirm) -> Unit)? = null,
 ) {
     val resources = LocalResources.current
+    val quiet = onFields != null
     val cards = form.cards
     val missing = cards.map { it.missing(book.accounts) }
     val needed = missing.flatten().distinct().sorted().joinToString {
@@ -117,7 +123,7 @@ fun ConfirmScreen(
         // A bill or payday picked for this entry is dropped once the entry no longer fits it.
         val next = card.copy(confirms = card.confirms?.takeIf { book.fits(card.draft, it, LocalDate.now()) })
         val today = LocalDate.now()
-        onChange(form.copy(cards = cards.mapIndexed { i, old -> if (i == index) next.withGoals(book, today) else old }))
+        onChange(form.copy(cards = cards.mapIndexed { i, old -> if (i == index && !quiet) next.withGoals(book, today) else if (i == index) next else old }))
     }
 
     // The button says it when only the category is missing.
@@ -148,15 +154,20 @@ fun ConfirmScreen(
                 }
                 Column(Modifier.testTag("card_$index"), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     val open = form.open == index
-                    val change = { onChange(form.copy(open = if (open) null else index)) }
+                    val change = {
+                        val next = form.copy(open = if (open) null else index)
+                        if (onFields != null) onFields(next) else onChange(next)
+                    }
                     if (open) {
                         PhotoNotes(card, book.accounts, onDate = { replace(index, card.pickDate(it)) })
                         OpenCard(card, book, onChange = { replace(index, it) })
                     } else {
-                        Glance(card, book, index, onChange = { replace(index, it) }, onOpen = change)
+                        Glance(card, book, index, quiet, onChange = { replace(index, it) }, onOpen = change)
                     }
-                    BillOffers(card.draft, card.confirms, book, "offer_${index}_") {
-                        replace(index, card.copy(draft = card.draft.confirming(card.confirms, it, book), confirms = it))
+                    if (!quiet) {
+                        BillOffers(card.draft, card.confirms, book, "offer_${index}_") {
+                            replace(index, card.copy(draft = card.draft.confirming(card.confirms, it, book), confirms = it))
+                        }
                     }
                     val goals = card.goals
                     if (goals != null) {
@@ -165,7 +176,7 @@ fun ConfirmScreen(
                         GoalAmounts(shares, goals, "card_${index}_") { replace(index, card.copy(goals = it)) }
                     }
                     // An open card has it among its fields.
-                    if (!open) {
+                    if (!open && !quiet) {
                         CorrectionOffer(
                             card.draft,
                             book,
@@ -239,7 +250,15 @@ private fun AmountPicks(card: LogCard, onChange: (LogCard) -> Unit) {
  * field. What is missing is in the error colour.
  */
 @Composable
-private fun Glance(card: LogCard, book: Book, index: Int, onChange: (LogCard) -> Unit, onOpen: () -> Unit) {
+private fun Glance(
+    card: LogCard,
+    book: Book,
+    index: Int,
+    /** Says nothing of who is in the records. */
+    quiet: Boolean,
+    onChange: (LogCard) -> Unit,
+    onOpen: () -> Unit,
+) {
     val draft = card.draft
     val accounts = book.accounts
     val tag = "card_${index}_"
@@ -312,7 +331,7 @@ private fun Glance(card: LogCard, book: Book, index: Int, onChange: (LogCard) ->
             R.string.field_who,
             who.ifEmpty { null },
             "${tag}person",
-            note = stringResource(R.string.person_new).takeIf { new },
+            note = stringResource(R.string.person_new).takeIf { new && !quiet },
         )
     }
     if (card.typeSuggested) Suggested("${tag}type_suggested")

@@ -1,0 +1,115 @@
+package com.supertaku.gamachan.widget
+
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.performTextInput
+import androidx.lifecycle.Lifecycle
+import androidx.test.core.app.ActivityScenario
+import com.supertaku.gamachan.Form
+import com.supertaku.gamachan.TestApp
+import com.supertaku.gamachan.engine.Event
+import com.supertaku.gamachan.lock.FakePhoneLock
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** Typing over the home screen. */
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w411dp-h891dp")
+class QuickAddBarTest {
+
+    @get:Rule
+    val compose = createEmptyComposeRule()
+
+    private val test by lazy { TestApp(compose) }
+    private var scenario: ActivityScenario<QuickAddActivity>? = null
+
+    @After
+    fun close() {
+        scenario?.close()
+    }
+
+    private fun pressWidget(locked: Boolean = false) {
+        test.app.lock.phone = FakePhoneLock()
+        test.save()
+        test.read { test.app.store.setAppLock(locked) }
+        scenario = ActivityScenario.launch(QuickAddActivity::class.java)
+        test.waitFor("log_bar")
+    }
+
+    private fun gone() = compose.waitUntil(10_000) {
+        compose.waitForIdle()
+        scenario?.state == Lifecycle.State.DESTROYED
+    }
+
+    private fun type(line: String) {
+        test.node("log_bar").performTextInput(line)
+        test.click("log_send")
+        test.waitFor("screen_Confirm")
+    }
+
+    @Test
+    fun whatIsTypedIsCheckedAndSavedAndCanBeUndone() {
+        pressWidget()
+        type("coffee 80 cash food")
+        test.click("save")
+
+        test.waitFor("snack")
+        assertEquals(80_00L, (test.book().entries.last().transaction.event as Event.Expense).amount)
+        test.click("undo")
+        gone()
+        assertEquals(3, test.book().entries.size)
+    }
+
+    @Test
+    fun aTapOutsideClosesItAndAsksOnlyWhenSomethingIsTyped() {
+        pressWidget()
+        test.node("log_bar").performTextInput("coffee")
+        test.click("outside")
+        test.click("keep")
+        assertTrue(test.shown("log_bar"))
+        test.click("outside")
+        test.click("discard")
+        gone()
+    }
+
+    @Test
+    fun nothingTypedClosesAtOnce() {
+        pressWidget()
+        test.click("outside")
+        gone()
+    }
+
+    @Test
+    fun aLockedPhoneSavesButGivesEveryFieldToTheApp() {
+        pressWidget(locked = true)
+        // What was bought before is not shown on the home screen.
+        assertFalse(test.shown("usual_0"))
+        type("coffee 80 cash food")
+        assertFalse(test.app.lock.unlocked)
+
+        test.click("change_0")
+
+        gone()
+        val asked = test.app.asked as Asked.Open
+        assertEquals("80", (asked.form as Form.Confirm).cards.single().draft.amount)
+        assertEquals(3, test.book().entries.size)
+    }
+
+    @Test
+    fun whatALockedPhoneSavesIsKeptForHomeToAskAbout() {
+        pressWidget(locked = true)
+        type("internet 500 cash food")
+        test.click("save")
+
+        test.waitFor("snack")
+        val id = test.book().entries.maxOf { it.transaction.id }
+        compose.waitUntil(10_000) { test.app.preferences.toAsk == setOf(id) }
+        assertFalse(test.app.lock.unlocked)
+    }
+}

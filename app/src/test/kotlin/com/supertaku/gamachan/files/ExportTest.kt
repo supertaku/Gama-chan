@@ -86,7 +86,7 @@ class ExportTest {
     @Test
     fun aFeeGoesByTheNameTheOwnerGaveIt() {
         val plain = contents(entry(1, "transfer", 1, 1, 100_00, extra = 15_00, extraCategory = -4))
-        val csv = lines(Contents(plain.tables + ("settings" to listOf(mapOf("feesName" to "Bank fees"))), plain.counted))
+        val csv = lines(Contents(plain.tables + ("settings" to listOf(mapOf("feesName" to "Bank fees"))), plain.counters))
 
         assertEquals("2026-12-30,\"Transfer\",\"Cash\",\"Cash\",100.00,15.00,\"Bank fees\",,\"\",,\"\"", csv[1])
     }

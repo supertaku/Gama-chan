@@ -59,7 +59,7 @@ import com.supertaku.gamachan.ui.theme.Silver
 import androidx.compose.material3.LocalContentColor
 
 private val RiseEasing = CubicBezierEasing(0.2f, 0.95f, 0.25f, 1f)
-private val Shade = Color(0x8004140E)
+internal val Shade = Color(0x8004140E)
 
 /** True when a sheet takes the place of another, so that what is behind them stays dark in between. */
 val LocalSheetBefore = staticCompositionLocalOf { false }

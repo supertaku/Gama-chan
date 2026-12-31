@@ -75,6 +75,7 @@ import com.supertaku.gamachan.plan.PaySheet
 import com.supertaku.gamachan.plan.PlanScreen
 import com.supertaku.gamachan.plan.PlanSection
 import com.supertaku.gamachan.plan.PlannedScreen
+import com.supertaku.gamachan.plan.unasked
 import com.supertaku.gamachan.receipt.ReceiptDialogs
 import com.supertaku.gamachan.remind.Reminders
 import com.supertaku.gamachan.settings.CategoriesScreen
@@ -96,6 +97,7 @@ import com.supertaku.gamachan.ui.LocalSounds
 import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.plainAmount
 import com.supertaku.gamachan.ui.theme.LocalMotion
+import com.supertaku.gamachan.widget.Asked
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -169,12 +171,24 @@ fun GamachanApp(
         adding = open
         typing = open
     }
-    // The widget asks for the log bar. While the app is locked the asking waits, as this is not on screen.
-    LaunchedEffect(app.quickAdd) {
-        if (app.quickAdd) {
-            app.quickAdd = false
-            if (model.showLogBar()) add(true)
+    // The widget's bar hands on what it has no room for. While the app is locked that waits, as this is not on
+    // screen, and so it does while a form is being filled in.
+    val asked = app.asked
+    LaunchedEffect(asked, book != null, model.form == null) {
+        if (asked == null || book == null || !model.makeRoom()) return@LaunchedEffect
+        app.asked = null
+        when (asked) {
+            is Asked.Open -> model.openAsked(asked.form)
+            Asked.TakePhoto -> onTakePhoto()
+            Asked.ChoosePicture -> onChoosePicture()
         }
+    }
+    // An entry saved over a locked phone may have been a bill, which only the app may ask.
+    val waiting = app.preferences.toAsk
+    val unasked = remember(book, waiting, today) { book?.unasked(waiting, today) }
+    LaunchedEffect(book, unasked) {
+        val saved = book
+        if (saved != null && unasked == null && waiting.isNotEmpty()) model.nothingToAsk(saved)
     }
     LaunchedEffect(model.form == null) { if (model.form != null) add(false) }
 
@@ -329,6 +343,9 @@ fun GamachanApp(
                         )
                         selected == Tab.Home -> HomeScreen(
                             book = saved,
+                            unasked = unasked,
+                            onTie = model::tie,
+                            onNotTied = model::notTied,
                             onSettings = { model.open(Form.Settings) },
                             onHide = model::hideAmounts,
                             onAddPayDate = { model.openPayDate() },

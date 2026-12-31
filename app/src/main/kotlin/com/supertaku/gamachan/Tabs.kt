@@ -82,7 +82,7 @@ private val MOUTH_DOWN = 137.dp
 private val MOUTH_SIDE = 82.dp
 
 /** The half of the + when it is in the log bar, and the space around it there. */
-private val PLUS_INSET = 46.dp
+internal val PLUS_INSET = 46.dp
 
 /**
  * The four tabs, with the + in the middle that opens the log bar on all of them. [adding] is whether it is open.

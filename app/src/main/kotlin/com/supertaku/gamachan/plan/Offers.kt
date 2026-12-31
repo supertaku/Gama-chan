@@ -9,9 +9,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.Book
+import com.supertaku.gamachan.data.Entry
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryType
+import com.supertaku.gamachan.entry.toDraft
 import com.supertaku.gamachan.log.itemWords
 import com.supertaku.gamachan.ui.FieldLabel
 import com.supertaku.gamachan.ui.PillChip
@@ -84,6 +86,19 @@ fun Book.offers(draft: EntryDraft, today: LocalDate): List<Offer> {
     }
 }
 
+/** A saved entry that no one was asked about yet, as [draft], and that may have paid a bill or been a payday. */
+data class Unasked(val entry: Entry, val draft: EntryDraft)
+
+/** The first of the entries with these [ids] that a bill or payday fits and that is not tied to one already. */
+fun Book.unasked(ids: Set<Long>, today: LocalDate): Unasked? {
+    if (ids.isEmpty()) return null
+    val tied = plans.settled.mapNotNull { it.transactionId } + plans.paydays.mapNotNull { it.transactionId }
+    return entries.asSequence()
+        .filter { it.transaction.id in ids && it.transaction.id !in tied }
+        .mapNotNull { entry -> entry.toDraft()?.let { Unasked(entry, it) } }
+        .firstOrNull { offers(it.draft, today).isNotEmpty() }
+}
+
 /** Whether [draft] can still be confirming [confirms], after something in it was changed. */
 fun Book.fits(draft: EntryDraft, confirms: Confirms, today: LocalDate): Boolean =
     offers(draft, today).any { it.confirms == confirms }
@@ -103,11 +118,18 @@ fun EntryDraft.confirming(before: Confirms?, picked: Confirms?, book: Book): Ent
 
 /** The bills and paydays an entry may be confirming. None is picked until the owner picks it. */
 @Composable
-fun BillOffers(draft: EntryDraft, confirms: Confirms?, book: Book, tag: String, onPick: (Confirms?) -> Unit) {
+fun BillOffers(
+    draft: EntryDraft,
+    confirms: Confirms?,
+    book: Book,
+    tag: String,
+    titled: Boolean = true,
+    onPick: (Confirms?) -> Unit,
+) {
     val today = LocalDate.now()
     val offers = book.offers(draft, today)
     if (offers.isEmpty()) return
-    FieldLabel(stringResource(R.string.offer_title))
+    if (titled) FieldLabel(stringResource(R.string.offer_title))
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),

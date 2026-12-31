@@ -11,6 +11,7 @@ import com.supertaku.gamachan.lock.AppLock
 import com.supertaku.gamachan.receipt.ReceiptController
 import com.supertaku.gamachan.settings.Preferences
 import com.supertaku.gamachan.ui.SoundPlayer
+import com.supertaku.gamachan.widget.Asked
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -28,8 +29,8 @@ open class GamachanApplication : Application() {
     /** For saves, which must finish even if the screen is rotated or closed. */
     val saving = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    /** The widget was pressed, and the log bar has not been readied for it yet. */
-    var quickAdd by mutableStateOf(false)
+    /** What the widget's typing bar left for the app to open. It waits while the app is locked. */
+    var asked by mutableStateOf<Asked?>(null)
 
     /** The guide was asked for in Settings. */
     var guide by mutableStateOf(false)

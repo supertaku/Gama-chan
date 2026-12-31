@@ -49,7 +49,7 @@
             </intent-filter>
         </activity>
 
-        <!-- The home screen widget, and the screen it opens, which shows nothing and only brings the app up. -->
+        <!-- The home screen widget, and the typing bar it opens over the home screen, in a task of its own. -->
         <receiver
             android:name=".widget.QuickAddWidget"
             android:exported="false"
@@ -65,9 +65,10 @@
             android:name=".widget.QuickAddActivity"
             android:excludeFromRecents="true"
             android:exported="false"
-            android:noHistory="true"
+            android:launchMode="singleInstance"
             android:taskAffinity=""
-            android:theme="@android:style/Theme.NoDisplay" />
+            android:theme="@style/Theme.Gamachan.Over"
+            android:windowSoftInputMode="adjustResize" />
 
         <!-- Starts the library together with the app. MlKitReader starts it instead, kept away from other apps. -->
         <provider

@@ -5,7 +5,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
-import androidx.compose.ui.test.junit4.AndroidComposeTestRule
+import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -22,7 +22,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 
 /** Helpers for tests that drive the whole app. */
-class TestApp(private val compose: AndroidComposeTestRule<*, MainActivity>) {
+class TestApp(private val compose: ComposeTestRule) {
     val app: GamachanApplication get() = ApplicationProvider.getApplicationContext()
 
     // The database refuses the main thread, which is where a test runs.
@@ -34,6 +34,12 @@ class TestApp(private val compose: AndroidComposeTestRule<*, MainActivity>) {
 
     /** Skips first-run setup with ₱1,000 in cash, ₱5,000 in BDO and a card that is owed ₱300. */
     fun setUp() {
+        save()
+        waitFor("screen_Home")
+    }
+
+    /** The same, with no screen of the app open. */
+    fun save() {
         read {
             app.store.finishSetup(
                 listOf(
@@ -45,7 +51,6 @@ class TestApp(private val compose: AndroidComposeTestRule<*, MainActivity>) {
                 LocalDate.now(),
             )
         }
-        waitFor("screen_Home")
     }
 
     fun shown(tag: String) = compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()

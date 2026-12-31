@@ -9,8 +9,10 @@ import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.supertaku.gamachan.GamachanApplication
+import com.supertaku.gamachan.Form
 import com.supertaku.gamachan.MainActivity
 import com.supertaku.gamachan.TestApp
+import com.supertaku.gamachan.widget.Asked
 import com.supertaku.gamachan.settings.Preferences
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -56,13 +58,13 @@ class GuideTest {
     }
 
     @Test
-    fun theWidgetGoesStraightToTypingFromTheGuide() {
+    fun whatTheWidgetAskedForGoesBeforeTheGuide() {
         test.setUp()
         compose.runOnUiThread { app.guide = true }
         test.waitFor("screen_Guide")
-        compose.runOnUiThread { app.quickAdd = true }
+        compose.runOnUiThread { app.asked = Asked.Open(Form.Settings) }
         test.waitForGone("screen_Guide")
-        test.waitFor("log_bar")
+        test.waitFor("screen_Settings")
     }
 
     @Test

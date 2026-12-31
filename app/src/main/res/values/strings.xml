@@ -359,6 +359,9 @@
 
 
     <string name="offer_title">Is this one of these?</string>
+    <string name="unasked_title">Was this one of your bills?</string>
+    <string name="unasked_note">You saved %1$s, %2$s, from your home screen.</string>
+    <string name="unasked_no">No, something else</string>
     <string name="offer_payday">Confirm the payday of %1$s</string>
     <string name="offer_bill">Mark %1$s, due %2$s, as paid</string>
 
@@ -647,7 +650,7 @@
     <string name="amounts_show">Show amounts</string>
 
     <string name="widget_label">Add entry</string>
-    <string name="widget_description">A button that opens Gama-chan ready for typing. It shows no amounts.</string>
+    <string name="widget_description">A button to type an entry right on your home screen. It shows no amounts.</string>
 
     <!-- The camera button at the log bar, for a screen reader, and its two choices. -->
     <string name="receipt_add">Read a receipt</string>

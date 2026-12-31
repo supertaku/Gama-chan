@@ -121,6 +121,8 @@ fun LogBar(
     onReady: () -> Unit = {},
     onTakePhoto: () -> Unit = {},
     onChoosePicture: () -> Unit = {},
+    /** Usual entries are offered while nothing is typed. */
+    offersUsual: Boolean = true,
 ) {
     val typingField = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -205,7 +207,7 @@ fun LogBar(
                         description = stringResource(R.string.log_form),
                     )
                 }
-                usual.forEachIndexed { index, draft ->
+                if (offersUsual) usual.forEachIndexed { index, draft ->
                     val (short, whole) = usualLabel(draft, book.accounts)
                     Box(
                         Modifier

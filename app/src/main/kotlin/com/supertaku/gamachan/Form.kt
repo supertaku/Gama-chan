@@ -47,6 +47,8 @@ sealed interface Form : Serializable {
         val cards: List<LogCard>,
         val open: Int? = null,
         val start: List<LogCard> = emptyList(),
+        /** Typed in the widget's bar, so the log bar of the app is left as it is. */
+        val elsewhere: Boolean = false,
     ) : Form {
         override val sheet: Boolean get() = true
     }

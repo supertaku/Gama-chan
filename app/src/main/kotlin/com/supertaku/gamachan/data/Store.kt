@@ -92,6 +92,9 @@ data class GoalChange(val moveId: Long) : Undoable
  */
 data class Marked(val coinsAskedOn: Long?, val gapAnsweredOn: Long?, val coins: Boolean) : Undoable
 
+/** An entry that was saved before, tied to the bill or payday it paid. */
+data class Tied(val entryId: Long) : Undoable
+
 /** What would have to go elsewhere if a category were deleted. */
 data class CategoryUse(val entries: Int, val bills: Int, val budget: Boolean) {
     val used: Boolean get() = entries > 0 || bills > 0 || budget
@@ -192,6 +195,10 @@ class Store(private val database: GamachanDatabase) {
                 is GoalChange -> {
                     dao.deleteGoalMove(change.moveId)
                     dao.deletePaydaysOfMove(change.moveId)
+                }
+                is Tied -> {
+                    dao.unsettle(change.entryId)
+                    dao.unconfirm(change.entryId)
                 }
                 is Marked -> dao.save(
                     row().copy(coinsAskedOn = change.coinsAskedOn, gapAnsweredOn = change.gapAnsweredOn),
@@ -827,6 +834,25 @@ class Store(private val database: GamachanDatabase) {
         val transaction = add(date, event, note, today)
         dao.save(SettledRow(plannedId, due.toEpochDay(), transaction.id))
         Change(transaction.id)
+    }
+
+    /** Marks the payment due on [due] as made by an entry that is saved already. */
+    fun settleWith(entryId: Long, plannedId: Long, due: LocalDate): Tied = database.runInTransaction<Tied> {
+        val item = requireNotNull(dao.plannedItem(plannedId)) { "That bill is not saved" }
+        require(!isSettled(plannedId, due)) { "That one is already paid." }
+        requirePays(item, entry(entryId).transaction.event)
+        dao.save(SettledRow(plannedId, due.toEpochDay(), entryId))
+        Tied(entryId)
+    }
+
+    /** The same for the payday on [scheduled] and money received that is saved already. */
+    fun confirmPaydayWith(entryId: Long, scheduled: LocalDate): Tied = database.runInTransaction<Tied> {
+        require(entry(entryId).transaction.event is Event.Income) { "A payday is confirmed with money received" }
+        val old = dao.payday(scheduled.toEpochDay())
+        val confirmedBy = old?.transactionId
+        require(confirmedBy == null || dao.transaction(confirmedBy) == null) { "That payday is already confirmed." }
+        dao.save((old ?: PaydayRow(scheduled.toEpochDay())).copy(transactionId = entryId))
+        Tied(entryId)
     }
 
     /** Passes over one due date without recording any spending. */

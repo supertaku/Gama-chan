@@ -131,10 +131,10 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     fun open(next: Form) = show(next)
 
     /**
-     * For the widget, which wants the log bar. A screen with nothing to lose is closed for it. A form is left
+     * For what was asked for in the widget's bar. A screen with nothing to lose is closed for it. A form is left
      * as it is, with whatever is in it, and the answer is no.
      */
-    fun showLogBar(): Boolean {
+    fun makeRoom(): Boolean {
         if (busy) return false
         when (form) {
             null -> Unit
@@ -154,19 +154,20 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         if (restores == seenRestores) return
         seenRestores = restores
         keep(Typed())
+        app.preferences.toAsk = emptySet()
         forgetAnswer()
         snack = null
         leave()
     }
 
-    // A card read from a photo came from no typing, so what is in the log bar is not part of it.
-    private fun Form.Confirm.fromPhoto(): Boolean = cards.any { it.photo != null }
+    // What came from a photo or from the widget is no part of what is typed in the log bar.
+    private fun Form.Confirm.fromLogBar(): Boolean = !elsewhere && cards.none { it.photo != null }
 
     /** Closing the confirm card throws away what was typed: the screen has asked first. */
     fun close() {
         if (busy) return
         val open = form
-        if (open is Form.Confirm && !open.fromPhoto()) keep(Typed())
+        if (open is Form.Confirm && open.fromLogBar()) keep(Typed())
         show(open?.under)
     }
 
@@ -184,11 +185,12 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         saved[TYPED] = next
     }
 
-    /** Turns the log bar into a confirm card. Nothing is saved yet. */
-    fun read(today: LocalDate = LocalDate.now()) {
+    /** Turns the log bar into a confirm card. Nothing is saved yet. With [quiet] it brings up no goals and no fields. */
+    fun read(today: LocalDate = LocalDate.now(), quiet: Boolean = false) {
         val book = book.value ?: return
         val result = readLog(typed.text, book.accounts, book.entries, today, typed.plain)
         if (result.cards.isEmpty()) return
+        if (quiet) return show(Form.Confirm(result.cards))
         // The first card that needs more than a tap or two starts open.
         val incomplete = result.cards.indexOfFirst { it.needsFields(book.accounts) }
         show(Form.Confirm(result.cards.map { it.withGoals(book, today) }, incomplete.takeIf { it >= 0 }))
@@ -207,6 +209,35 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         }
         val card = receiptCard(receipt, book.accounts, book.entries, today)
         show(Form.Confirm(listOf(card), open = 0.takeIf { card.needsFields(book.accounts) }))
+    }
+
+    /** What was asked for in the widget's bar. Cards from there have not been asked about goals yet. */
+    fun openAsked(asked: Form) {
+        val book = book.value ?: return
+        val today = LocalDate.now()
+        show(if (asked is Form.Confirm) asked.copy(cards = asked.cards.map { it.withGoals(book, today) }) else asked)
+    }
+
+    /** Ties an entry from the widget to the bill or payday it paid. */
+    fun tie(entryId: Long, confirms: Confirms) {
+        app.preferences.toAsk -= entryId
+        write({ change: Undoable -> offerUndo(listOf(change)) }) { store ->
+            when (confirms) {
+                is Confirms.Bill -> store.settleWith(entryId, confirms.plannedId, LocalDate.ofEpochDay(confirms.due))
+                is Confirms.Pay -> store.confirmPaydayWith(entryId, LocalDate.ofEpochDay(confirms.scheduled))
+            }
+        }
+    }
+
+    /** It paid no bill. */
+    fun notTied(entryId: Long) {
+        app.preferences.toAsk -= entryId
+    }
+
+    /** Forgets the entries from the widget that no bill fits, so that they are not looked at again. */
+    fun nothingToAsk(book: Book) {
+        val newest = book.entries.maxOfOrNull { it.transaction.id } ?: 0
+        app.preferences.toAsk = app.preferences.toAsk.filter { it > newest }.toSet()
     }
 
     /** The confirm card for a usual entry. Nothing is saved without it. */
@@ -367,7 +398,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             is Form.Account -> write { open.details.save(it) }
             is Form.Confirm -> write(
                 { changes: List<Change> ->
-                    if (!open.fromPhoto()) keep(Typed())
+                    if (open.fromLogBar()) keep(Typed())
                     offerUndo(changes)
                 },
             ) { open.cards.save(it) }

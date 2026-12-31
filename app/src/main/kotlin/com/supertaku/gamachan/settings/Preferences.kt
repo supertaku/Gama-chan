@@ -1,6 +1,8 @@
 package com.supertaku.gamachan.settings
 
 import android.content.Context
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -21,6 +23,9 @@ class Preferences(context: Context) {
     )
     private var shakeNow by mutableStateOf(saved.getBoolean(SHAKE, true))
     private var soundsNow by mutableStateOf(saved.getBoolean(SOUNDS, true))
+    private var toAskNow by mutableStateOf(
+        saved.getString(TO_ASK, null).orEmpty().split(",").mapNotNull { it.toLongOrNull() }.toSet(),
+    )
     private var guideNow by mutableStateOf(saved.getBoolean(GUIDE, false))
 
     var theme: Theme
@@ -53,10 +58,30 @@ class Preferences(context: Context) {
             saved.edit { putBoolean(GUIDE, next) }
         }
 
+    /**
+     * Entries saved from the widget while the app was locked, by id. Home asks which bill they paid, if any. They
+     * are of no use on another phone, so a backup does not carry them either.
+     */
+    var toAsk: Set<Long>
+        get() = toAskNow
+        set(next) {
+            toAskNow = next
+            saved.edit { putString(TO_ASK, next.joinToString(",")) }
+        }
+
     private companion object {
         const val THEME = "theme"
         const val SHAKE = "shake"
         const val SOUNDS = "sounds"
         const val GUIDE = "guide_seen"
+        const val TO_ASK = "to_ask"
     }
+}
+
+/** What the owner chose, or what the phone is set to. */
+@Composable
+fun Preferences.isDark(): Boolean = when (theme) {
+    Theme.PHONE -> isSystemInDarkTheme()
+    Theme.LIGHT -> false
+    Theme.DARK -> true
 }

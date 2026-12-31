@@ -16,13 +16,10 @@ import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.activity.result.contract.ActivityResultContracts.TakePicture
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,6 +41,7 @@ import com.supertaku.gamachan.lock.LockScreen
 import com.supertaku.gamachan.lock.blankPreview
 import com.supertaku.gamachan.settings.Shaking
 import com.supertaku.gamachan.settings.Theme
+import com.supertaku.gamachan.settings.isDark
 import com.supertaku.gamachan.setup.SetupDraft
 import com.supertaku.gamachan.setup.SetupScreen
 import com.supertaku.gamachan.ui.LocalDay
@@ -104,7 +102,7 @@ class MainActivity : ComponentActivity() {
         app.lock.look(this)
         app.receipts.start(photoExpected = savedInstanceState?.getBoolean(AWAITING_PHOTO) == true)
         setContent {
-            val dark = isDark()
+            val dark = app.preferences.isDark()
             LaunchedEffect(dark) { followBars(dark) }
             LaunchedEffect(day) {
                 while (day == LocalDate.now()) delay(untilTomorrow())
@@ -147,15 +145,11 @@ class MainActivity : ComponentActivity() {
                                     app.preferences.guideSeen = true
                                     app.guide = false
                                 }
-                                // The widget, which one page of it offers to add, always goes straight to typing.
-                                LaunchedEffect(app.quickAdd) {
-                                    if (app.quickAdd) if (open.setupFinished) leave() else app.quickAdd = false
-                                }
+                                // What was typed in the widget's bar goes before it.
+                                LaunchedEffect(app.asked) { if (app.asked != null && open.setupFinished) leave() }
                                 GuideScreen(leave)
                             }
                             files.page != null -> {
-                                // No log bar here: a press of the widget is let go rather than kept for later.
-                                SideEffect { app.quickAdd = false }
                                 FilesScreen(
                                     files,
                                     open.lastBackupOn,
@@ -164,7 +158,6 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
                             !open.setupFinished -> {
-                                SideEffect { app.quickAdd = false }
                                 SetupScreen(
                                     draft = draft,
                                     onChange = { draft = it },
@@ -196,14 +189,6 @@ class MainActivity : ComponentActivity() {
     private val sounds = Sounds { sound ->
         window.decorView.feel(sound.touch)
         if (app.preferences.sounds) app.sounds.play(sound)
-    }
-
-    /** What the owner chose, or what the phone is set to. */
-    @Composable
-    private fun isDark(): Boolean = when (app.preferences.theme) {
-        Theme.PHONE -> isSystemInDarkTheme()
-        Theme.LIGHT -> false
-        Theme.DARK -> true
     }
 
     // The phone's own bars and what shows behind the app follow the app, not the phone.

@@ -15,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
@@ -42,15 +43,18 @@ import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Entry
 import com.supertaku.gamachan.files.BackupLine
 import com.supertaku.gamachan.files.backupDue
+import com.supertaku.gamachan.goals.GoalDue
 import com.supertaku.gamachan.history.EntryRow
 import com.supertaku.gamachan.history.accountNames
 import com.supertaku.gamachan.history.describe
 import com.supertaku.gamachan.history.signedPesos
 import com.supertaku.gamachan.mascot.DayMascot
 import com.supertaku.gamachan.mascot.isQuiet
-import com.supertaku.gamachan.goals.GoalDue
+import com.supertaku.gamachan.plan.BillOffers
 import com.supertaku.gamachan.plan.ComingRows
+import com.supertaku.gamachan.plan.Confirms
 import com.supertaku.gamachan.plan.Due
+import com.supertaku.gamachan.plan.Unasked
 import com.supertaku.gamachan.ui.CardHeading
 import com.supertaku.gamachan.ui.FloatingCard
 import com.supertaku.gamachan.ui.LiveIcon
@@ -69,6 +73,10 @@ import java.time.LocalDate
 fun HomeScreen(
     /** Null while the database is being read. */
     book: Book?,
+    /** An entry from the widget that may have paid a bill. */
+    unasked: Unasked?,
+    onTie: (Long, Confirms) -> Unit,
+    onNotTied: (Long) -> Unit,
     onSettings: () -> Unit,
     /** Covers up every amount, or shows them again. */
     onHide: (Boolean) -> Unit,
@@ -124,16 +132,44 @@ fun HomeScreen(
             }
         }
         if (book != null && home != null) {
-            if (back) BackCard(onRetype, onSkipGap, Modifier.rise(1))
+            if (back) {
+                BackCard(onRetype, onSkipGap, Modifier.rise(1))
+            } else if (unasked != null) {
+                UnaskedCard(unasked, book, today, onTie, onNotTied, Modifier.rise(1))
+            }
             Contents(book, home, today, onDue, onGoalDue, onOpen)
             // One offer at a time: the line about a backup waits for both cards.
-            if (!back) {
+            if (!back && unasked == null) {
                 if (remember(book, today) { book.coinCountOffered(today) }) {
                     CoinCountCard(onCount, onSkipCount, Modifier.rise(2))
                 } else if (remember(book, today) { book.backupDue(today) }) {
                     BackupLine(never = book.settings.lastBackupOn == null, onBackUp, Modifier.rise(2))
                 }
             }
+        }
+    }
+}
+
+/** Asks about an entry that was saved from the widget while the app was locked. */
+@Composable
+private fun UnaskedCard(
+    unasked: Unasked,
+    book: Book,
+    today: LocalDate,
+    onTie: (Long, Confirms) -> Unit,
+    onNotTied: (Long) -> Unit,
+    modifier: Modifier,
+) {
+    val resources = LocalResources.current
+    val id = unasked.entry.transaction.id
+    val names = remember(book, resources) { accountNames(resources, book.accounts, book.settings.names) }
+    val words = describe(resources, unasked.entry, names, today)
+    FloatingCard(modifier.testTag("unasked")) {
+        CardHeading(stringResource(R.string.unasked_title))
+        Text(stringResource(R.string.unasked_note, words.title, words.amount), Modifier.padding(bottom = 10.dp))
+        BillOffers(unasked.draft, null, book, "unasked_", titled = false) { if (it != null) onTie(id, it) }
+        TextButton({ onNotTied(id) }, Modifier.heightIn(min = 48.dp).testTag("unasked_no")) {
+            Text(stringResource(R.string.unasked_no))
         }
     }
 }
