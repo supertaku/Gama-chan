@@ -237,6 +237,8 @@
     <string name="detail_ended">ended %1$s</string>
     <string name="detail_owed">owed</string>
     <string name="log_label">Log anything</string>
+    <!-- What can be typed: + or -, how much, where, and what it is added to. -->
+    <string name="log_example">+ 200 Jollibee Food</string>
     <string name="log_send">Check this entry</string>
     <string name="log_form">Open the full form</string>
     <string name="saved">Saved.</string>
@@ -491,6 +493,15 @@
 
     <string name="settings">Settings</string>
     <string name="settings_money">Your money</string>
+    <string name="settings_look">Look and sound</string>
+    <string name="settings_theme">Light or dark</string>
+    <string name="theme_phone">Like the phone</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="settings_shake">Shake to switch</string>
+    <string name="settings_shake_note">Shake the phone to go from light to dark and back</string>
+    <string name="settings_sounds">Sounds</string>
+    <string name="settings_sounds_note">As loud as your ringtone, and quiet when the phone is on silent</string>
     <string name="settings_jokes">Jokes</string>
     <string name="settings_jokes_note">Turned off, he still tells you what is useful.</string>
     <string name="settings_monthly">Monthly, on day %1$d</string>
@@ -654,4 +665,41 @@
     <string name="receipt_fee">Includes a fee of %1$s.</string>
     <string name="receipt_which_date">Which date?</string>
     <string name="needed_date">date</string>
+
+    <!-- The guide. What Gama-chan says in it is in mascot.xml. -->
+    <string name="settings_help">Help</string>
+    <string name="guide_open">How to use Gama-chan</string>
+    <string name="guide_open_note">A short tour, with the widget and reminders</string>
+    <string name="guide_page">Page %1$d of %2$d</string>
+    <string name="guide_skip">Skip</string>
+    <string name="guide_next">Next</string>
+    <string name="guide_start">Let\'s start</string>
+    <string name="guide_size_title">He grows with your money</string>
+    <string name="guide_round">Round</string>
+    <string name="guide_round_note">Your money lasts until payday</string>
+    <string name="guide_normal">Normal</string>
+    <string name="guide_normal_note">Just about enough</string>
+    <string name="guide_slim">Slim</string>
+    <string name="guide_slim_note">Time to go slowly</string>
+    <string name="guide_add_title">Log it in one line</string>
+    <string name="guide_add_sign">adds, or takes away</string>
+    <string name="guide_add_amount">how much</string>
+    <string name="guide_add_where">where you used it</string>
+    <string name="guide_add_to">what it is added to</string>
+    <string name="guide_safe_title">Know what you can spend</string>
+    <string name="guide_safe_money">Your money</string>
+    <string name="guide_safe_bills">Bills before payday</string>
+    <string name="guide_safe_goals">Set aside for goals</string>
+    <string name="guide_plan_title">Plan what is coming</string>
+    <string name="guide_plan_bill">Electricity</string>
+    <string name="guide_plan_goal">Emergency fund</string>
+    <string name="guide_widget_title">Add from your home screen</string>
+    <string name="guide_widget_hold">Hold an empty spot on your home screen</string>
+    <string name="guide_widget_find">Tap Widgets and look for Gama-chan</string>
+    <string name="guide_widget_drag">Drag it to where you want it</string>
+    <string name="guide_widget_tap">Tap it any time to start typing</string>
+    <string name="guide_widget_add">Add the widget now</string>
+    <string name="guide_widget_by_hand">Your home screen only takes it by hand, in the steps above.</string>
+    <string name="guide_remind_title">Never miss a bill</string>
+    <string name="guide_shake_title">Shake for dark mode</string>
 </resources>

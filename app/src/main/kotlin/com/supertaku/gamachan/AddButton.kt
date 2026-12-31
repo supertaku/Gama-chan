@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.ui.LiveIcon
 import com.supertaku.gamachan.ui.LiveIcons
+import com.supertaku.gamachan.ui.LocalSounds
+import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.givesWay
 import com.supertaku.gamachan.ui.theme.LocalMotion
 import kotlin.math.roundToInt
@@ -79,6 +81,7 @@ internal fun AddButton(
     val ink by animateColorAsState(if (open) colors.onPrimaryContainer else colors.onPrimary, spec, label = "ink")
     val page = colors.background
     val touch = remember { MutableInteractionSource() }
+    val sounds = LocalSounds.current
 
     Box(
         modifier
@@ -117,7 +120,10 @@ internal fun AddButton(
                 drawRoundRect(color, cornerRadius = CornerRadius(21.dp.toPx()))
             }
             .clip(PlusShape)
-            .clickable(touch, ripple(), role = Role.Button, onClick = onClick)
+            .clickable(touch, ripple(), role = Role.Button) {
+                sounds.play(Sound.PLUS)
+                onClick()
+            }
             .testTag("add_entry"),
         contentAlignment = Alignment.Center,
     ) {

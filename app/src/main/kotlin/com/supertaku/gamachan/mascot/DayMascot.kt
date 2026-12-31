@@ -16,6 +16,8 @@ import com.supertaku.gamachan.Answer
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.home.Home
 import com.supertaku.gamachan.ui.LocalEntrance
+import com.supertaku.gamachan.ui.LocalSounds
+import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.amountsHidden
 import com.supertaku.gamachan.ui.rise
 import java.time.LocalDate
@@ -40,6 +42,7 @@ fun DayMascot(
     modifier: Modifier = Modifier,
 ) {
     val resources = LocalResources.current
+    val sounds = LocalSounds.current
     val mood = remember(home, today) { book.mood(home, today) }
     val quiet = remember(book, today) { book.isQuiet(today) }
     val jokes = remember(book, today) { book.mayJoke(today) }
@@ -99,6 +102,7 @@ fun DayMascot(
         seated = true,
         aloud = aside != null,
         onTap = {
+            sounds.play(Sound.MASCOT)
             why = lines.why(book.reach(today), player.stage.size)
             taps++
             player.play(Clip.POKED)

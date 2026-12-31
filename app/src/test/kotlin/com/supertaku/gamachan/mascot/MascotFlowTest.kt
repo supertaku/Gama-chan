@@ -33,7 +33,7 @@ class MascotFlowTest {
     @Before
     fun setUp() {
         test.setUp()
-        waitForLine("gastos today")
+        waitForLine("spent today")
     }
 
     private fun waitForLine(part: String) {
@@ -71,10 +71,10 @@ class MascotFlowTest {
     @Test
     fun anEntryIsAnsweredAndUndoTakesTheAnswerBack() {
         log("coffee 80 Cash")
-        waitForLine("₱80 sa Food")
+        waitForLine("₱80 on Food")
 
         test.click("undo")
-        waitForLine("gastos today")
+        waitForLine("spent today")
     }
 
     @Test
@@ -90,6 +90,6 @@ class MascotFlowTest {
         // He still has something useful to say.
         test.click("close")
         test.waitFor("screen_Home")
-        waitForLine("gastos today")
+        waitForLine("spent today")
     }
 }

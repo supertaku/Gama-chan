@@ -89,7 +89,7 @@ What Home and Plan hold: [design/home-and-plan.html](design/home-and-plan.html).
 - No screen shows more than one mascot message.
 - A plus or minus sign always accompanies colour for money in and out.
 
-**Language.** Everything on screen is in English, except Gama-chan's own lines (section 4). Tagalog words typed in the log bar are still understood.
+**Language.** English, on every screen and for Gama-chan, except his "Aray ko po!". His Taglish lines in section 4 show the tone; what he says now is in `mascot.xml`. Tagalog words typed in the log bar are still understood.
 
 **Log anything bar.** Rules only, then always a card to confirm.
 

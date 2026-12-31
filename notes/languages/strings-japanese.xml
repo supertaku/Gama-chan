@@ -1,0 +1,696 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Gama-chan</string>
+    <string name="tab_home">ホーム</string>
+    <string name="tab_accounts">口座</string>
+    <string name="tab_plan">計画</string>
+    <string name="tab_history">履歴</string>
+
+    <string name="setup_title">はじめに</string>
+    <string name="setup_intro">今あるお金と給料日だけ入れましょう。ほかは後で大丈夫です。</string>
+    <string name="setup_add_account">口座を追加</string>
+    <string name="setup_finish">完了</string>
+    <string name="account_name">口座の名前</string>
+    <string name="account_name_hint">現金、BDO、GCash…</string>
+    <string name="account_remove">この口座を外す</string>
+    <string name="type_cash">現金</string>
+    <string name="type_bank">銀行</string>
+    <string name="type_ewallet">電子マネー</string>
+    <string name="type_credit_card">クレジットカード</string>
+    <string name="amount_balance">今日の残高</string>
+    <string name="amount_owed">今日の利用残高</string>
+    <string name="peso_prefix">₱</string>
+    <string name="card_note">支払い中の分割払いは含めないでください。後で追加できます。</string>
+    <string name="for_spending">普段使い</string>
+    <string name="for_spending_note">「使えるお金」に含めます</string>
+    <string name="pay_title">給料日</string>
+    <string name="pay_weekend_note">給料日が土日の場合は、その前の金曜日として数えます。</string>
+    <string name="pay_twice_a_month">15日と月の最終営業日</string>
+    <string name="pay_monthly">毎月</string>
+    <string name="pay_weekly">毎週</string>
+    <string name="pay_irregular">不定期</string>
+    <string name="pay_month_day">毎月の日にち</string>
+    <string name="pay_month_day_note">1〜31。月末なら31と入れます。</string>
+    <string name="pay_irregular_note">給料日は、分かったときに後から追加できます。</string>
+    <string name="problem_name">すべての口座に名前を付けてください。</string>
+    <string name="problem_same_name">口座には別々の名前を付けてください。</string>
+    <string name="problem_amount">金額は 1,250.50 のように入力してください。</string>
+    <string name="problem_month_day">給料日を1〜31で入力してください。</string>
+
+    <string name="today">今日</string>
+    <string name="yesterday">昨日</string>
+    <string name="close">閉じる</string>
+    <string name="save">保存</string>
+    <string name="cancel">キャンセル</string>
+    <string name="ok">OK</string>
+    <string name="delete">削除</string>
+
+    <string name="net_worth">純資産</string>
+    <string name="net_worth_note">分割払いも含めて、すべての借金を差し引いています。</string>
+    <string name="card_owed">利用残高 %1$s</string>
+    <string name="card_paid_ahead">払い過ぎ %1$s</string>
+    <string name="due_day_line">支払日は%1$d日</string>
+    <string name="savings">貯金</string>
+    <string name="people">人</string>
+    <string name="owes_me">貸している</string>
+    <string name="sum_due">お支払い %1$s</string>
+    <string name="sum_owed">残高 %1$s</string>
+    <plurals name="credit_cards">
+        <item quantity="other">クレジットカード</item>
+    </plurals>
+    <string name="add_account_button">口座を追加</string>
+    <string name="account_new">新しい口座</string>
+    <string name="account_edit">口座</string>
+    <string name="account_kind">種類：%1$s</string>
+    <string name="due_day">支払日（任意）</string>
+    <string name="due_day_note">1〜31</string>
+
+    <string name="entry_new">新しい記録</string>
+    <string name="entry_edit">記録を編集</string>
+    <string name="entry_view">記録</string>
+    <string name="type_expense">支出</string>
+    <string name="type_income">収入</string>
+    <string name="type_transfer">振替</string>
+    <string name="type_refund">返金</string>
+    <string name="field_amount">金額</string>
+    <string name="field_opening_money">最初の残高</string>
+    <string name="field_opening_owed">最初の利用残高</string>
+    <string name="field_paid_from">支払い元</string>
+    <string name="field_goes_into">入金先</string>
+    <string name="field_from">移動元</string>
+    <string name="field_to">移動先</string>
+    <string name="field_goes_back">返金先</string>
+    <string name="field_category">カテゴリ</string>
+    <string name="field_date">日付</string>
+    <string name="field_fee">手数料（任意）</string>
+    <string name="field_note">メモ（任意）</string>
+    <string name="field_note_hint">コーヒー</string>
+    <string name="field_account">口座：%1$s</string>
+    <string name="no_accounts">使える口座がありません。「口座」で追加してください。</string>
+    <string name="delete_title">この記録を削除しますか？</string>
+    <string name="delete_text">元に戻せません。</string>
+    <string name="view_only">この種類の記録はまだ変更できません。削除はできます。</string>
+
+    <string name="installment_switch">分割払いにする</string>
+    <string name="field_total">合計</string>
+    <string name="field_left">残りの金額</string>
+    <string name="field_months">回数（か月）</string>
+    <string name="field_months_left">残りの月数</string>
+    <string name="field_first_month">最初の支払い月</string>
+    <string name="field_first_unpaid">まだ払っていない最初の月</string>
+    <string name="share_month">毎月 %1$s</string>
+    <string name="share_last">毎月 %1$s、最後の月は %2$s</string>
+    <string name="lower_opening">カードの最初の残高に含まれている</string>
+    <string name="lower_opening_note">二重に数えないよう、その残高（%1$s）を同じ額だけ減らします。</string>
+    <string name="field_charge">手数料・利息</string>
+    <string name="ended_mark">解約または繰り上げ返済</string>
+    <string name="ended_note">残りはすべて、選んだ日が支払日になります。お金は動きません。支払いや返金は別に記録してください。</string>
+    <string name="ended_line">%1$sに終了。残りはすべてその日が支払日です。</string>
+    <string name="ended_clear">終了を取り消す</string>
+    <string name="delete_running_text">元に戻せません。カードの最初の残高は変わりません。</string>
+
+    <string name="card_due">支払日 %1$s</string>
+    <string name="installments_header">分割払い</string>
+    <string name="installments_none">支払い中の分割払いはありません。</string>
+    <string name="installment_line">毎月 %1$s · %2$s</string>
+    <string name="add_running">支払い中の分割払いを追加</string>
+    <string name="add_charge">手数料・利息を追加</string>
+
+    <string name="search">検索</string>
+    <string name="search_close">検索を閉じる</string>
+    <string name="filter_account">口座</string>
+    <string name="filter_category">カテゴリ</string>
+    <string name="filter_type">種類</string>
+    <string name="filter_all">すべて</string>
+    <string name="filter_clear">クリア</string>
+    <string name="history_empty">まだ記録がありません。</string>
+    <string name="history_no_match">見つかりませんでした。</string>
+
+    <string name="history_by_day">日ごと</string>
+    <string name="history_calendar">カレンダー</string>
+    <string name="spent_in">%1$sの支出</string>
+    <string name="spent_by_day_note">買った日で数えるので、分割払いも全額です。統計では毎月の分だけ数えます。</string>
+    <string name="spent_filtered">検索と絞り込みに合うものだけです。</string>
+    <string name="spent_highest">最も多い日：%2$sの%1$s</string>
+    <!-- The day whose bar stands out, and what was spent on it. -->
+    <string name="spent_on">%1$s：%2$s</string>
+    <!-- Read out for the chart. -->
+    <string name="chart_days">日ごとの支出。%1$s</string>
+    <string name="calendar_pick">日をタップすると記録が見られます。</string>
+    <string name="calendar_empty_day">この日の記録はありません。</string>
+    <string name="calendar_spent">支出 %1$s</string>
+    <string name="calendar_back">戻った額が支出より%1$s多い</string>
+    <string name="calendar_nothing_spent">支出なし</string>
+    <string name="calendar_nothing">記録なし</string>
+    <plurals name="calendar_entries">
+        <item quantity="other">%1$d件の記録</item>
+    </plurals>
+
+    <string name="statistics">統計</string>
+    <string name="month_previous">前の月</string>
+    <string name="month_next">次の月</string>
+    <string name="stats_money">お金の出入り</string>
+    <string name="stats_in">入ったお金</string>
+    <string name="stats_out">使ったお金</string>
+    <string name="stats_categories">カテゴリ別の支出</string>
+    <string name="stats_nothing">%1$sの支出はありません。</string>
+    <string name="stats_share">支出の%1$d%%</string>
+    <string name="stats_back">戻った額が支出より多い</string>
+    <string name="stats_hidden">非表示のカテゴリ</string>
+    <string name="stats_months">最近の数か月</string>
+    <!-- The month being looked at, in the list of months. -->
+    <string name="stats_shown">%1$s（上に表示中）</string>
+    <string name="stats_month_in">入金 %1$s</string>
+    <string name="stats_note">月ごとの集計です。分割払いはその月の分だけ数え、返金は差し引きます。振替、貸し借り、カードの支払い、残高の修正は含みません。手数料と利息は含みます。</string>
+
+    <string name="kind_card_purchase">カードでの買い物</string>
+    <string name="kind_card_payment">カードの支払い</string>
+    <string name="kind_card_charge">カードの手数料・利息</string>
+    <string name="kind_installment">分割払いの買い物</string>
+    <string name="kind_running_installment">支払い中の分割払い</string>
+    <string name="kind_borrow">借りた</string>
+    <string name="kind_repay">返した</string>
+    <string name="kind_lend">貸した</string>
+    <string name="kind_collect">返してもらった</string>
+    <string name="kind_give_up">回収をあきらめた</string>
+    <string name="kind_card_for_someone">人の分をカードで支払い</string>
+    <string name="kind_owed_by_me">前から借りている</string>
+    <string name="kind_owed_to_me">前から貸している</string>
+    <string name="loan">貸し借り</string>
+    <string name="loan_new">貸し借りを記録</string>
+    <string name="loan_what">内容</string>
+    <string name="field_who">相手</string>
+    <string name="field_new_person">新しい名前</string>
+    <string name="person_new">新しい人</string>
+    <string name="who_none">まだ選べる人がいません。先に貸し借りを記録してください。</string>
+    <string name="left_line">残り %1$s。</string>
+    <string name="left_repay">残り %1$s。それを超えた分は利息として数えます。</string>
+    <string name="field_interest">このうち利息（任意）</string>
+    <string name="person_owes_me">%1$s（貸している）</string>
+    <string name="person_i_owe">%1$s（借りている）</string>
+
+    <string name="loans_i_owe">借りているお金</string>
+    <string name="loans_owed_to_me">貸しているお金</string>
+    <string name="loans_empty">貸し借りはありません。借りたり貸したりしたらここに記録します。</string>
+    <string name="loans_add">貸し借りを追加</string>
+    <string name="loans_next">次回：%2$sに%1$s</string>
+    <string name="loans_overdue">期限切れ：%1$s（%2$s期限）</string>
+    <string name="loans_paid_off">完済</string>
+    <string name="loans_not_counted">返ってくるまで「使えるお金」には含めません</string>
+    <string name="add_borrowed">借りた</string>
+    <string name="add_lent">貸した</string>
+    <string name="add_card_for">人の分をカードで払った</string>
+    <string name="add_owed_by_me">前から借りている</string>
+    <string name="add_owed_to_me">前から貸している</string>
+    <string name="person_pay_due">%1$s期限の分を払う</string>
+    <string name="person_repay">返済を記録</string>
+    <string name="person_borrow">さらに借りた</string>
+    <string name="person_plan">返済を予定する</string>
+    <string name="person_change_plan">返済の予定を変更</string>
+    <string name="person_collect">受け取りを記録</string>
+    <string name="person_lend">さらに貸した</string>
+    <string name="person_card">カードで立て替えた</string>
+    <string name="person_give_up">回収をあきらめる</string>
+
+    <string name="planned_repayment">借金の返済</string>
+    <string name="planned_repayment_new">新しい返済予定</string>
+    <string name="planned_repayment_edit">返済予定を変更</string>
+    <string name="planned_lender">借りている相手</string>
+    <string name="planned_no_lender">先に「計画」の「貸し借り」で借金を記録してください。そうすると返済が「使えるお金」から引かれます。</string>
+    <string name="planned_repayment_name">名前（任意）</string>
+    <string name="planned_interest">このうち利息（任意）</string>
+    <string name="change_repayment">この返済を変更</string>
+    <string name="delete_repayment_title">この返済予定を削除しますか？</string>
+    <string name="kind_correction">残高の修正</string>
+    <string name="kind_opening_balance">最初の残高</string>
+    <string name="group_utang">貸し借り</string>
+    <string name="group_adjustment">調整</string>
+    <string name="name_correction">修正</string>
+    <string name="name_untracked">記録していない支出</string>
+    <string name="name_fees">手数料</string>
+    <string name="name_interest">利息</string>
+    <string name="name_unknown">不明な口座</string>
+    <string name="detail_fee">手数料 %1$s</string>
+    <string name="detail_interest">利息 %1$s</string>
+    <string name="detail_ended">%1$sに終了</string>
+    <string name="detail_owed">利用残高</string>
+    <string name="log_label">何でも記録</string>
+    <!-- What can be typed: + or -, how much, where, and what it is added to. -->
+    <string name="log_example">+ 200 Jollibee 食費</string>
+    <string name="log_send">内容を確認</string>
+    <string name="log_form">入力画面を開く</string>
+    <string name="saved">保存しました。</string>
+    <string name="add_entry">記録を追加</string>
+    <string name="undo">元に戻す</string>
+    <!-- A highlighted word under the log bar, and what it was read as. -->
+    <string name="word_chip">%1$s · %2$s</string>
+    <string name="meaning_amount">金額</string>
+    <string name="meaning_date">日付</string>
+    <string name="meaning_action">種類</string>
+    <string name="meaning_account">口座</string>
+    <string name="meaning_person">人</string>
+    <string name="meaning_category">カテゴリ</string>
+    <string name="meaning_text">文字</string>
+    <string name="word_read">読み取り済み。タップすると普通の文字になります。</string>
+    <string name="word_plain">普通の文字。タップすると読み取ります。</string>
+    <!-- A button for an entry logged often: what it was, the amount and the account. -->
+    <string name="usual_entry">%1$s %2$s、%3$s</string>
+    <string name="choose_category">カテゴリを選択</string>
+    <string name="usual_typed">%1$s：%2$s</string>
+    <string name="usual_transfer">%1$sから%2$sへ</string>
+    <plurals name="confirm_title">
+        <item quantity="other">%1$d件の記録を確認</item>
+    </plurals>
+    <string name="still_needed">未入力：%1$s</string>
+    <string name="needed_direction">内容</string>
+    <string name="needed_person">相手</string>
+    <string name="needed_amount">金額</string>
+    <string name="needed_account">口座</string>
+    <string name="needed_destination">移動先</string>
+    <string name="needed_category">カテゴリ</string>
+    <string name="field_type">種類</string>
+    <string name="fee">手数料</string>
+    <string name="note">メモ</string>
+    <string name="note_none">なし</string>
+    <string name="choose">選択</string>
+    <string name="amount_type">金額を入力</string>
+    <string name="amount_which">どの金額ですか？</string>
+    <string name="suggested">候補</string>
+    <string name="suggested_hint">候補です。違っていたら変更してください。</string>
+    <string name="change">変更</string>
+    <string name="done">完了</string>
+    <string name="remove">外す</string>
+    <string name="discard_title">入力した内容を破棄しますか？</string>
+    <string name="discard_text">まだ保存されていません。</string>
+    <string name="discard">破棄</string>
+    <string name="keep">続ける</string>
+
+    <string name="plan_budgets">予算</string>
+    <string name="plan_upcoming">予定</string>
+    <string name="plan_goals">目標</string>
+    <string name="plan_utang">貸し借り</string>
+    <string name="before_payday">給料日まで</string>
+    <string name="payday_header">給料日</string>
+    <string name="after_payday">給料日の後</string>
+    <string name="later_header">その後</string>
+    <string name="coming_up">これからの予定</string>
+    <string name="no_pay_date">次の給料日が未定です。追加してください。</string>
+    <string name="nothing_due">予定はありません。</string>
+    <string name="due_overdue">期限切れ</string>
+    <string name="due_today">今日まで</string>
+    <string name="due_tomorrow">明日</string>
+    <string name="held_back">取り置き済みのため、この合計には含みません</string>
+    <string name="sweldo">給料</string>
+    <string name="pay_counts">確認すると計算に入ります</string>
+    <string name="pay_late">遅れています。届いたら確認してください</string>
+    <string name="pay_due_today">今日です。届いたら確認してください</string>
+    <string name="add_planned">支払いや給料日を追加</string>
+    <string name="add_bill">支払いを追加</string>
+    <string name="add_pay_date">給料日を追加</string>
+    <string name="change_payday">給料日を変更</string>
+
+    <string name="planned_new">新しい支払い</string>
+    <string name="planned_edit">支払いを変更</string>
+    <string name="planned_bill">請求</string>
+    <string name="planned_card">カードの支払い</string>
+    <string name="planned_name">名前</string>
+    <string name="planned_name_hint">電気、家賃…</string>
+    <string name="planned_due">支払日</string>
+    <string name="planned_next_due">次の支払日</string>
+    <string name="planned_card_field">カード</string>
+    <string name="repeat_label">繰り返し</string>
+    <string name="repeat_once">1回だけ</string>
+    <string name="repeat_weekly">毎週</string>
+    <string name="repeat_monthly">毎月</string>
+    <string name="repeat_yearly">毎年</string>
+    <string name="delete_planned_title">この支払いを削除しますか？</string>
+    <string name="delete_planned_text">今後は計算に入りません。過去の支払いは履歴に残ります。</string>
+
+    <string name="bill_paid_title">支払い済みにする</string>
+    <string name="bill_due">%1$s、支払日 %2$s</string>
+    <string name="change_bill">この支払いを変更</string>
+    <string name="skip_bill">今回だけスキップ</string>
+    <string name="skip_title">この支払いをスキップしますか？</string>
+    <string name="skip_text">計算に入らず、支出としても記録されません。</string>
+    <string name="skip">スキップ</string>
+
+    <string name="pay_arrived_title">給料が届いた</string>
+    <string name="pay_expected">%1$sの給料</string>
+    <string name="change_date">日付を変更</string>
+
+    <string name="pay_date_new">給料日を追加</string>
+    <string name="pay_date_edit">給料日を変更</string>
+    <string name="pay_date_which">どの給料日</string>
+    <string name="pay_date_new_date">変更後の日付</string>
+    <string name="pay_date_date">給料日</string>
+    <string name="pay_date_reset">いつもの日に戻す</string>
+    <string name="pay_date_remove">この日を削除</string>
+
+    <string name="split_title">給料を分ける</string>
+    <string name="split_pay">給料：%1$s</string>
+    <string name="split_planned">次の給料日までの予定：支払い %1$s、家族 %2$s。</string>
+    <string name="split_bills">支払い</string>
+    <string name="split_family">家族</string>
+    <string name="split_savings">貯金</string>
+    <string name="split_left">使える残り：%1$s</string>
+    <string name="split_over">給料より%1$s多くなっています。</string>
+    <string name="split_bad">金額は 1,250.50 のように入力してください。</string>
+    <string name="split_note">これは計画です。お金は動きません。</string>
+
+    <string name="offer_title">この中にありますか？</string>
+    <string name="offer_payday">%1$sの給料を確認する</string>
+    <string name="offer_bill">%1$s（%2$s期限）を支払い済みにする</string>
+
+    <string name="reminders_title">お知らせ</string>
+    <string name="reminders_on">支払いと給料日を、朝9時ごろにお知らせします。</string>
+    <string name="reminders_off">オフです。通知を許可するとお知らせが届きます。</string>
+    <string name="reminders_allow">お知らせをオンにする</string>
+    <string name="reminders_autostart">Xiaomi・Redmi・POCOのスマホでは、アプリを閉じたり再起動したりするとお知らせが止まることがあります。アプリの設定で「自動起動」をオンにしてください。</string>
+    <string name="reminders_settings">アプリの設定を開く</string>
+    <string name="reminder_channel">支払いと給料日</string>
+    <plurals name="reminder_count">
+        <item quantity="other">%1$d件のお知らせ</item>
+    </plurals>
+    <string name="reminder_tomorrow">%1$sは明日が支払日です。</string>
+    <string name="reminder_today">%1$sは今日が支払日です。</string>
+    <string name="reminder_overdue">%1$sの支払日は昨日でした。</string>
+    <string name="reminder_pay_today">今日は給料日です。届いたら確認してください。</string>
+    <string name="reminder_pay_late">給料は届きましたか？アプリで確認してください。</string>
+
+    <plurals name="months">
+        <item quantity="other">%1$dか月</item>
+    </plurals>
+    <plurals name="months_left">
+        <item quantity="other">残り%1$dか月</item>
+    </plurals>
+
+    <string name="next_due">次の支払い</string>
+    <string name="today_empty">まだ記録がありません。</string>
+    <string name="safe_to_spend">使えるお金</string>
+    <string name="first_title">まずこれを払いましょう</string>
+    <!-- In this order, while money has been short for two paydays. -->
+    <string-array name="first_things">
+        <item>食べ物</item>
+        <item>家賃と住まい</item>
+        <item>電気・水道などの公共料金</item>
+        <item>薬</item>
+        <item>仕事への交通費</item>
+    </string-array>
+    <!-- Read out by a screen reader: "Double tap to…" -->
+    <string name="mascot_why">この大きさの理由を聞く</string>
+    <string name="until_payday">給料日まで</string>
+    <string name="see_how">計算を見る</string>
+    <string name="sum_open">計算の内訳を表示中</string>
+    <string name="sum_closed">タップすると計算の内訳が見られます</string>
+    <!-- An amount for each day, and the next payday. -->
+    <string name="per_day">%2$sまで1日 %1$s</string>
+    <string name="until_day">%1$sまで</string>
+    <string name="short_by">%1$s不足</string>
+    <string name="payday_on">給料日は%1$s</string>
+    <string name="pace_learning">いつものペースを学習中：%2$d日中%1$d日目</string>
+    <string name="pace_lasts">いつものペースなら%1$sまでもちます</string>
+    <plurals name="days">
+        <item quantity="other">%1$d日</item>
+    </plurals>
+    <plurals name="in_days">
+        <item quantity="other">あと%1$d日</item>
+    </plurals>
+    <string name="sum_money">普段使いのお金</string>
+    <string name="sum_bills">%1$sまでの支払い</string>
+    <string name="sum_family">%1$sまでの家族の分</string>
+    <string name="sum_loans">%1$sまでの返済</string>
+    <string name="sum_cards">これから払うカード利用分</string>
+    <string name="sum_installments">%1$sまでの分割払い</string>
+    <string name="sum_goals">目標のために取り置き</string>
+    <string name="sum_cushion">予備のお金</string>
+    <string name="sum_short">不足</string>
+
+    <string name="budgets_empty">まだ予算がありません。カテゴリごとに毎月使う額を決めましょう。</string>
+    <string name="budgets_note">毎月新しく始まります。分割払いはその月の分だけ数えます。</string>
+    <string name="budget_add">予算を追加</string>
+    <string name="budget_new">新しい予算</string>
+    <string name="budget_edit">予算を変更</string>
+    <string name="budget_amount">毎月の金額</string>
+    <string name="budget_remove">この予算を削除</string>
+    <string name="budget_left">残り %1$s</string>
+    <string name="budget_over">%1$sオーバー</string>
+    <!-- What was spent, of the budget. -->
+    <string name="budget_spent">%2$sのうち%1$s</string>
+
+    <string name="goals_empty">まだ目標がありません。貯めたいものを追加しましょう。</string>
+    <string name="goals_set_aside">%1$sを取り置き中</string>
+    <string name="goals_finished">達成済み</string>
+    <string name="goal_add">目標を追加</string>
+    <string name="goal_new">新しい目標</string>
+    <string name="goal_edit">目標を変更</string>
+    <string name="goal_name_hint">緊急用のお金、パソコン…</string>
+    <string name="goal_target">必要な金額</string>
+    <string name="goal_plan_switch">取り置く額を予定する</string>
+    <string name="goal_plan_note">日付が次の給料日より前なら「使えるお金」から引きます。</string>
+    <string name="goal_plan_amount">予定の金額</string>
+    <string name="goal_plan_date">取り置く期限</string>
+    <string name="goal_to_go">あと%1$s（目標%2$s）</string>
+    <string name="goal_reached">%1$sを達成しました</string>
+    <string name="goal_planned_line">%2$sまでに%1$sを予定</string>
+    <string name="goal_finished_on">%1$sに達成</string>
+    <string name="goal_change">変更・完了・削除</string>
+    <string name="goal_finish">この目標を完了</string>
+    <string name="goal_finish_title">この目標を完了しますか？</string>
+    <string name="goal_finish_text">取り置いた%1$sは普段のお金に戻ります。買ったものは記録してください。</string>
+    <string name="goal_finish_yes">完了</string>
+    <string name="goal_reopen">この目標を再開</string>
+    <string name="goal_delete_title">この目標を削除しますか？</string>
+    <string name="goal_delete_text">取り置きは解除されます。記録は残ります。</string>
+    <string name="goal_set_aside">お金を取り置く</string>
+    <string name="goal_take_back">取り置きから戻す</string>
+    <string name="goal_move">別の口座に移す</string>
+    <string name="goal_account">口座</string>
+    <!-- An account, and what is set aside in it for this goal. -->
+    <string name="goal_account_held">%1$s · %2$s</string>
+    <string name="goal_set_aside_note">口座に残したまま「使えるお金」から引きます。お金は動きません。</string>
+    <string name="goal_take_back_note">「使えるお金」に戻ります。お金は動きません。</string>
+    <string name="goal_not_spending">この口座は普段使いではないため「使えるお金」は変わりません。お金は動きません。</string>
+    <string name="goal_record">振替を記録する</string>
+    <string name="goal_record_note">すでに記録した場合はオフにしてください。</string>
+    <string name="split_goal">貯金の目的</string>
+    <string name="split_no_goal">目標なし</string>
+    <string name="split_goal_note">貯金は「使えるお金」から引かれ、給料が入った口座に残ります。</string>
+    <string name="transfer_goal">これは目標のために取り置くお金ですか？</string>
+    <string name="transfer_no_goal">いいえ</string>
+
+    <string name="owned">資産 %1$s</string>
+
+    <string name="person_rename">名前を変更</string>
+    <string name="person_rename_note">この人の記録と予定すべてに新しい名前が表示されます。</string>
+
+    <string name="settings">設定</string>
+    <string name="settings_money">お金</string>
+    <string name="settings_look">見た目と音</string>
+    <string name="settings_theme">明るさ</string>
+    <string name="theme_phone">スマホに合わせる</string>
+    <string name="theme_light">ライト</string>
+    <string name="theme_dark">ダーク</string>
+    <string name="settings_shake">振って切り替え</string>
+    <string name="settings_shake_note">スマホを振るとライトとダークが切り替わります</string>
+    <string name="settings_sounds">音</string>
+    <string name="settings_sounds_note">着信音と同じ大きさで鳴り、マナーモードでは鳴りません</string>
+    <string name="settings_language">言語</string>
+    <string name="settings_jokes">冗談</string>
+    <string name="settings_jokes_note">オフでも、役に立つことは教えてくれます。</string>
+    <string name="settings_monthly">毎月%1$d日</string>
+    <string name="settings_weekly">毎週%1$s</string>
+    <string name="settings_pay_note">今日から適用します。確認済みの給料日は変わりません。</string>
+    <string name="settings_cushion_note">この金額はいつも「使えるお金」から除きます。不要なら空欄にしてください。</string>
+    <string name="settings_categories">カテゴリ</string>
+    <plurals name="categories">
+        <item quantity="other">%1$d件のカテゴリ</item>
+    </plurals>
+    <string name="categories_spending">支出</string>
+    <string name="categories_hidden">非表示</string>
+    <string name="category_add">カテゴリを追加</string>
+    <string name="category_new">新しいカテゴリ</string>
+    <string name="category_edit">カテゴリを変更</string>
+    <string name="category_fixed">毎日の支出ではない</string>
+    <string name="category_fixed_note">請求や家族への仕送りなど。いつものペースには含めません。</string>
+    <string name="category_hide">このカテゴリを隠す</string>
+    <string name="category_show">もう一度表示</string>
+    <string name="category_hide_note">隠すと新しい記録では選べなくなります。過去の記録、予定、予算は残ります。</string>
+    <string name="category_hidden_note">このカテゴリは非表示のため、新しい記録では選べません。</string>
+
+    <string name="ahead_title">これからの残高</string>
+    <string name="ahead_guess">予想</string>
+    <string name="ahead_intro">予定と、1日%1$sのいつもの支出から見た、普段使いの口座の日ごとの残高です。</string>
+    <string name="ahead_lowest_line">最低：%2$sの%1$s（線上の丸）</string>
+    <string name="ahead_today_line">今日：%1$s</string>
+    <string name="ahead_end_line">%2$s時点：%1$s</string>
+    <string name="ahead_zero_mark">横の点線はゼロです。</string>
+    <string name="ahead_payday_mark">縦の点線は給料日（%1$s）です。</string>
+    <string name="ahead_chart">%1$sから%2$sまでの予想。%3$sから始まり、%5$sに最低の%4$s、最後は%6$sです。</string>
+    <string name="ahead_counted">計算に入れたもの</string>
+    <string name="ahead_held">最初に除いたもの：カードの残高%1$s、目標のお金%2$s。予備の%3$sは線に含まれます。</string>
+    <string name="ahead_pay_counted">%1$sの給料は、前回と同じ%2$sと予想しています。</string>
+    <string name="ahead_pay_unknown">%1$sの給料は含みません。確認した給料がまだありません。</string>
+    <string name="ahead_pay_irregular">%1$sの給料は含みません。不定期の給料は金額が分かりません。</string>
+    <string name="ahead_pay_elsewhere">%1$sの給料は含みません。前回は普段使いではない口座に入りました。</string>
+    <string name="ahead_late">期日を過ぎて未確認の給料は含みません。「予定」で確認してください。</string>
+    <string name="ahead_until_next">次の次の給料日が分からないため、予想はその前日までです。</string>
+    <string name="ahead_changes">残高が変わる予定</string>
+    <string name="ahead_no_changes">この期間の予定はありません。</string>
+    <string name="ahead_after">この日の後の残り %1$s</string>
+    <string name="ahead_other">分割払いまたは目標</string>
+    <string name="ahead_planned">予定</string>
+
+    <string name="count_title">現金を数える</string>
+    <string name="count_cash">現金を数える</string>
+    <string name="count_card_note">手元の現金がアプリとずれていませんか？時間のあるときに数えてみましょう。</string>
+    <string name="count_now">数える</string>
+    <string name="count_not_now">後で</string>
+    <string name="count_note">今ある金額を入力してください。数えないものは空欄で構いません。差額は残高の修正として保存され、履歴で見られます。</string>
+    <string name="count_recorded">記録：%1$s</string>
+    <string name="count_less">記録より%1$s少ない</string>
+    <string name="count_more">記録より%1$s多い</string>
+
+    <string name="gap_title">残高を更新</string>
+    <string name="gap_card_note">数日ぶりですね。今の残高を入れるだけで続けられます。間の日を埋める必要はありません。</string>
+    <string name="gap_skip">スキップ</string>
+    <string name="gap_note">各口座の今の残高と、分割払いも含めたカードの残高を入力してください。変えないものは空欄で構いません。足りない分は「記録していない支出」として保存され、履歴で見られます。</string>
+    <string name="gap_unconfirmed">未確認の給料や支払いがあります。済んでいるなら先に確認してください。二重に数えられてしまいます。</string>
+
+    <string name="correction_offer">%1$sにもう数えましたか？</string>
+    <string name="correction_offer_note">%1$sに残高を入力する前に払った場合はオンにすると、二重に引かれません。その修正は%2$sから%3$sになります。</string>
+    <string name="correction_missing">%1$s不足</string>
+    <string name="correction_extra">%1$s超過</string>
+    <string name="correction_none">なし（削除されます）</string>
+
+    <string name="settings_backup">バックアップ</string>
+    <string name="backup_title">バックアップする</string>
+    <string name="backup_intro">すべての記録と設定を、パスワードで守った1つのファイルにします。パソコンやドライブなど、このスマホ以外にも保管してください。</string>
+    <string name="backup_forgotten">パスワードを忘れると復元できません。あなた自身でも開けなくなります。</string>
+    <string name="backup_password">パスワード</string>
+    <string name="backup_password_again">パスワードをもう一度</string>
+    <string name="backup_password_note">%1$d文字以上。</string>
+    <string name="backup_password_short">%1$d文字以上にしてください。</string>
+    <string name="backup_password_differ">2つのパスワードが一致しません。</string>
+    <string name="backup_save">バックアップを保存</string>
+    <string name="backup_saved">バックアップを保存しました。</string>
+    <string name="backup_failed">バックアップできませんでした。残ったファイルは使わないでください。もう一度お試しください。</string>
+    <string name="backup_unsound">記録がアプリの確認を通らなかったため、保存しませんでした。アプリはそのままにして、詳しい人に見てもらってください。</string>
+    <string name="last_backup">前回のバックアップ：%1$s</string>
+    <string name="last_backup_never">前回のバックアップ：なし</string>
+    <string name="backup_due">1週間以上バックアップしていません。</string>
+    <string name="backup_due_never">記録のバックアップがまだありません。</string>
+    <string name="files_working">処理中…</string>
+    <string name="files_lost">保存先を選んでいる間にアプリが閉じたため、何も書き込まれませんでした。空のファイルを削除して、もう一度お試しください。</string>
+    <string name="files_no_picker">このスマホにはファイルを選ぶアプリがありません。</string>
+
+    <string name="settings_export_note">CSVまたはJSON（暗号化なし）</string>
+    <string name="export_title">書き出し</string>
+    <string name="export_warning">これらのファイルは暗号化されません。開いた人は誰でも記録を読めます。</string>
+    <string name="export_csv_note">CSV：記録を表にしたもの。表計算ソフト用です。</string>
+    <string name="export_csv">CSVを保存</string>
+    <string name="export_json_note">JSON：すべての記録と設定。ほかのプログラム用です。</string>
+    <string name="export_json">JSONを保存</string>
+    <string name="export_no_restore">これらはアプリに戻せません。戻すにはバックアップを作ってください。</string>
+    <string name="export_saved">保存しました。暗号化されていません。</string>
+    <string name="export_failed">ファイルを最後まで書き込めませんでした。使わずに、もう一度お試しください。</string>
+
+    <string name="settings_restore">バックアップから復元</string>
+    <string name="settings_restore_note">すべてをバックアップの内容に置き換えます</string>
+    <string name="restore_title">復元</string>
+    <string name="restore_intro">バックアップを元に戻します。アプリの内容はすべて置き換わります。確認するまで何も変わりません。</string>
+    <string name="restore_choose">バックアップファイルを選択</string>
+    <string name="restore_password">このバックアップのパスワード</string>
+    <string name="restore_open">バックアップを開く</string>
+    <string name="restore_found">%1$sのバックアップ</string>
+    <plurals name="restore_entries">
+        <item quantity="other">%1$d件の記録</item>
+    </plurals>
+    <plurals name="restore_now">
+        <item quantity="other">アプリには今%1$d件の記録があります。</item>
+    </plurals>
+    <string name="restore_replace">すべて置き換える</string>
+    <string name="restore_confirm_title">すべて置き換えますか？</string>
+    <string name="restore_confirm_text">アプリの記録と設定はすべて、%1$sのバックアップ（%2$s）に置き換わります。元に戻せません。</string>
+    <string name="restore_keep">今のままにする</string>
+    <string name="restore_done">バックアップを復元しました。</string>
+    <string name="restore_failed">復元できませんでした。何も変わっていません。</string>
+    <string name="problem_not_a_backup">Gama-chanのバックアップファイルではありません。</string>
+    <string name="problem_cut_off">ファイルが途中で切れています。別のコピーをお試しください。</string>
+    <string name="problem_damaged">ファイルが壊れていて使えません。別のコピーをお試しください。</string>
+    <string name="problem_newer">新しいGama-chanで作られたバックアップです。アプリを更新してから復元してください。</string>
+    <string name="problem_password">パスワードが違います。</string>
+    <string name="problem_unsound">開けましたが、記録の計算が合わないため使いませんでした。</string>
+    <string name="problem_too_large">Gama-chanのバックアップにしては大きすぎます。</string>
+    <string name="problem_unreadable">ファイルを読めませんでした。もう一度お試しください。</string>
+
+    <string name="settings_privacy">プライバシー</string>
+    <string name="lock_title">アプリのロック</string>
+    <string name="lock_note">アプリを開くときや戻ったときに、指紋や画面ロックで確認します</string>
+    <string name="lock_note_none">スマホに画面ロックがありません。先にスマホの設定でPIN、パターン、パスワードを設定してください。</string>
+    <string name="lock_note_paused">スマホに画面ロックがないため、確認なしで開きます。もう一度ロックするには設定してください。</string>
+    <string name="lock_paused">アプリのロックが働いていません。スマホに画面ロックがありません。</string>
+    <string name="lock_locked">ロック中</string>
+    <string name="lock_unlock">ロック解除</string>
+    <string name="lock_ask_unlock">Gama-chanのロックを解除</string>
+    <string name="lock_ask_on">アプリのロックをオンにする</string>
+    <string name="lock_ask_off">アプリのロックをオフにする</string>
+
+    <string name="amounts_hide">金額を隠す</string>
+    <string name="amounts_show">金額を表示</string>
+
+    <string name="widget_label">記録を追加</string>
+    <string name="widget_description">すぐ入力できる状態でGama-chanを開くボタンです。金額は表示しません。</string>
+
+    <!-- The camera button at the log bar, for a screen reader, and its two choices. -->
+    <string name="receipt_add">レシートを読み取る</string>
+    <string name="receipt_take_photo">写真を撮る</string>
+    <string name="receipt_choose">写真を選ぶ</string>
+    <string name="receipt_reading">読み取り中…</string>
+    <string name="receipt_reading_note">写真はこのスマホの外に出ません。</string>
+    <string name="receipt_no_camera">カメラアプリがありません。代わりに写真を選べます。</string>
+    <string name="receipt_no_picker">このスマホでは写真を選べません。</string>
+    <string name="receipt_unreadable">写真を読み取れませんでした。ここに入力するか、もっとはっきりした写真をお試しください。</string>
+    <string name="receipt_read_note">写真から読み取りました。保存する前に確認してください。</string>
+    <string name="receipt_no_date">日付が見つからなかったので、今日にしました。</string>
+    <string name="receipt_fee">手数料%1$sを含みます。</string>
+    <string name="receipt_which_date">どの日付ですか？</string>
+    <string name="needed_date">日付</string>
+
+    <!-- The guide. What Gama-chan says in it is in mascot.xml. -->
+    <string name="settings_help">ヘルプ</string>
+    <string name="guide_open">Gama-chanの使い方</string>
+    <string name="guide_open_note">ウィジェットやお知らせも分かる短いガイド</string>
+    <string name="guide_page">%2$dページ中%1$dページ目</string>
+    <string name="guide_skip">スキップ</string>
+    <string name="guide_next">次へ</string>
+    <string name="guide_start">はじめる</string>
+    <string name="guide_hello_title">ようこそ！</string>
+    <string name="guide_size_title">お金で大きさが変わる</string>
+    <string name="guide_round">まんまる</string>
+    <string name="guide_round_note">給料日まで余裕あり</string>
+    <string name="guide_normal">ふつう</string>
+    <string name="guide_normal_note">ちょうどいいくらい</string>
+    <string name="guide_slim">スリム</string>
+    <string name="guide_slim_note">今はひかえめに</string>
+    <string name="guide_add_title">1行で記録</string>
+    <string name="guide_add_sign">足す・引く</string>
+    <string name="guide_add_amount">いくら</string>
+    <string name="guide_add_where">どこで使ったか</string>
+    <string name="guide_add_to">どこに加えるか</string>
+    <string name="guide_safe_title">使えるお金が分かる</string>
+    <string name="guide_safe_money">手持ちのお金</string>
+    <string name="guide_safe_bills">給料日までの支払い</string>
+    <string name="guide_safe_goals">目標のための取り置き</string>
+    <string name="guide_plan_title">これからの予定を立てる</string>
+    <string name="guide_plan_bill">電気代</string>
+    <string name="guide_plan_goal">緊急用のお金</string>
+    <string name="guide_widget_title">ホーム画面からすぐ記録</string>
+    <string name="guide_widget_hold">ホーム画面の空いた所を長押し</string>
+    <string name="guide_widget_find">「ウィジェット」でGama-chanを探す</string>
+    <string name="guide_widget_drag">好きな場所にドラッグ</string>
+    <string name="guide_widget_tap">タップすればすぐ入力できる</string>
+    <string name="guide_widget_add">今すぐウィジェットを追加</string>
+    <string name="guide_widget_by_hand">この端末では、上の手順で追加してください。</string>
+    <string name="guide_remind_title">支払いを忘れない</string>
+    <string name="guide_shake_title">振ってダークモード</string>
+</resources>

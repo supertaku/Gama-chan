@@ -1,47 +1,37 @@
 package com.supertaku.gamachan.history
 
-import com.supertaku.gamachan.ui.fresh
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.Alignment
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.IconButton
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.AnimatedVisibility
-import com.supertaku.gamachan.ui.theme.SettleEasing
-import com.supertaku.gamachan.ui.theme.LocalMotion
-import com.supertaku.gamachan.ui.headingDay
-import com.supertaku.gamachan.ui.playedByPress
-import com.supertaku.gamachan.ui.LiveIcons
-import com.supertaku.gamachan.ui.LiveIcon
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -52,9 +42,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -64,21 +57,32 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.R
-import com.supertaku.gamachan.statistics.firstMonth
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Entry
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.loans.knownPeople
+import com.supertaku.gamachan.mascot.Clip
+import com.supertaku.gamachan.mascot.EmptyNote
+import com.supertaku.gamachan.statistics.firstMonth
 import com.supertaku.gamachan.ui.CardHeading
 import com.supertaku.gamachan.ui.CategoryTile
 import com.supertaku.gamachan.ui.FloatingCard
 import com.supertaku.gamachan.ui.ItemRow
+import com.supertaku.gamachan.ui.LiveIcon
+import com.supertaku.gamachan.ui.LiveIcons
+import com.supertaku.gamachan.ui.LocalSounds
 import com.supertaku.gamachan.ui.PillChip
 import com.supertaku.gamachan.ui.SectionSwitch
+import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.formatDay
+import com.supertaku.gamachan.ui.fresh
+import com.supertaku.gamachan.ui.headingDay
 import com.supertaku.gamachan.ui.looks
+import com.supertaku.gamachan.ui.playedByPress
 import com.supertaku.gamachan.ui.rise
 import com.supertaku.gamachan.ui.theme.CategoryLook
+import com.supertaku.gamachan.ui.theme.LocalMotion
+import com.supertaku.gamachan.ui.theme.SettleEasing
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -145,6 +149,7 @@ fun HistoryScreen(
                         LiveIcons.Search,
                         stringResource(if (searching) R.string.search_close else R.string.search),
                         "search_open",
+                        Sound.SEARCH,
                         on = searching,
                     ) {
                         if (searching) onFilter(HistoryFilter())
@@ -154,9 +159,16 @@ fun HistoryScreen(
                         LiveIcons.Calendar,
                         stringResource(if (view.calendar) R.string.history_by_day else R.string.history_calendar),
                         if (view.calendar) "history_by_day" else "history_calendar",
+                        Sound.CALENDAR,
                         on = view.calendar,
                     ) { onView(view.copy(calendar = !view.calendar)) }
-                    HeaderButton(LiveIcons.Statistics, stringResource(R.string.statistics), "statistics", onClick = onStatistics)
+                    HeaderButton(
+                        LiveIcons.Statistics,
+                        stringResource(R.string.statistics),
+                        "statistics",
+                        Sound.STATISTICS,
+                        onClick = onStatistics,
+                    )
                 }
                 val motion = LocalMotion.current
                 AnimatedVisibility(
@@ -233,7 +245,8 @@ fun HistoryScreen(
         }
         if (days.isEmpty()) {
             item {
-                Text(stringResource(if (book.entries.isEmpty()) R.string.history_empty else R.string.history_no_match))
+                val none = if (book.entries.isEmpty()) R.string.history_empty else R.string.history_no_match
+                EmptyNote(book, stringResource(none), Clip.LOOK_AROUND, "history_empty")
             }
         }
         days.entries.forEachIndexed { index, (date, entries) ->
@@ -258,9 +271,11 @@ private fun HeaderButton(
     icon: LiveIcon,
     description: String,
     tag: String,
+    sound: Sound,
     on: Boolean = false,
     onClick: () -> Unit,
 ) {
+    val sounds = LocalSounds.current
     val touch = remember { MutableInteractionSource() }
     // The title keeps its height: the round button reaches out above and below it.
     Box(
@@ -271,7 +286,10 @@ private fun HeaderButton(
             .wrapContentHeight(unbounded = true),
     ) {
         IconButton(
-            onClick,
+            {
+                sounds.play(sound)
+                onClick()
+            },
             Modifier.size(48.dp).testTag(tag),
             interactionSource = touch,
             colors = IconButtonDefaults.iconButtonColors(

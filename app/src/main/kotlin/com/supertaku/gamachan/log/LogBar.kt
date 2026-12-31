@@ -1,23 +1,7 @@
 package com.supertaku.gamachan.log
 
-import com.supertaku.gamachan.ui.PESO
-import kotlinx.coroutines.flow.first
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.LocalIndication
-import com.supertaku.gamachan.ui.floating
-import com.supertaku.gamachan.ui.capitalized
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -40,6 +24,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SuggestionChip
@@ -52,19 +37,30 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -75,6 +71,7 @@ import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.AccountRow
@@ -86,13 +83,19 @@ import com.supertaku.gamachan.history.category
 import com.supertaku.gamachan.setup.parseCentavos
 import com.supertaku.gamachan.ui.LiveIcon
 import com.supertaku.gamachan.ui.LiveIcons
+import com.supertaku.gamachan.ui.LocalSounds
+import com.supertaku.gamachan.ui.PESO
 import com.supertaku.gamachan.ui.PillChip
-import com.supertaku.gamachan.ui.formatPesos
+import com.supertaku.gamachan.ui.Sound
+import com.supertaku.gamachan.ui.capitalized
+import com.supertaku.gamachan.ui.floating
 import com.supertaku.gamachan.ui.floatingBar
+import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.playedByPress
 import com.supertaku.gamachan.ui.playedWhen
 import com.supertaku.gamachan.ui.popIn
 import java.time.LocalDate
+import kotlinx.coroutines.flow.first
 
 private val ButtonShape = RoundedCornerShape(16.dp)
 
@@ -140,6 +143,7 @@ fun LogBar(
     }
 
     val focus = LocalFocusManager.current
+    val sounds = LocalSounds.current
     var focused by remember { mutableStateOf(false) }
 
     // Closing the keyboard closes the bar, unless there is something in it still to be sent.
@@ -190,6 +194,7 @@ fun LogBar(
                         .floating(CircleShape)
                         .clip(CircleShape)
                         .clickable(touch, LocalIndication.current, role = Role.Button) {
+                            sounds.play(Sound.FORM)
                             focus.clearFocus()
                             onForm()
                         }
@@ -235,7 +240,7 @@ fun LogBar(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.Bottom,
         ) {
-            // Empty, it shows no hint. A screen reader still says what it is for.
+            // Empty, it shows an example. A screen reader says what it is for.
             val label = stringResource(R.string.log_label)
             BasicTextField(
                 value = typed.text,
@@ -254,13 +259,26 @@ fun LogBar(
                     Box(
                         Modifier.heightIn(min = 48.dp).padding(horizontal = 6.dp, vertical = 4.dp),
                         contentAlignment = Alignment.CenterStart,
-                    ) { field() }
+                    ) {
+                        if (typed.text.isEmpty()) {
+                            Text(
+                                stringResource(R.string.log_example),
+                                Modifier.clearAndSetSemantics {},
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        field()
+                    }
                 },
             )
             ReceiptButton(onOpen = { focus.clearFocus() }, onTakePhoto, onChoosePicture)
             val ready = book != null && typed.text.isNotBlank()
             FilledIconButton(
                 onClick = {
+                    sounds.play(Sound.SEND)
                     focus.clearFocus()
                     onSend()
                 },
@@ -288,10 +306,12 @@ fun LogBar(
 @Composable
 private fun ReceiptButton(onOpen: () -> Unit, onTakePhoto: () -> Unit, onChoosePicture: () -> Unit) {
     var offering by remember { mutableStateOf(false) }
+    val sounds = LocalSounds.current
     Box {
         val touch = remember { MutableInteractionSource() }
         IconButton(
             onClick = {
+                sounds.play(Sound.CAMERA)
                 onOpen()
                 offering = true
             },

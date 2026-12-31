@@ -1,14 +1,5 @@
 package com.supertaku.gamachan.ui
 
-import kotlinx.coroutines.flow.first
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.rememberUpdatedState
-import kotlin.math.roundToInt
-import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.layout.LastBaseline
-import androidx.compose.ui.layout.FirstBaseline
-import androidx.compose.ui.layout.AlignmentLine
-import androidx.compose.ui.layout.layout
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.tween
@@ -18,17 +9,26 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.AlignmentLine
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.LastBaseline
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.TextUnit
 import com.supertaku.gamachan.ui.theme.LocalMotion
 import kotlin.math.pow
+import kotlin.math.roundToInt
 import kotlin.math.roundToLong
+import kotlinx.coroutines.flow.first
 
 // Fast at first, then slowly onto the exact amount.
-private val CountEasing = Easing { 1f - (1f - it).pow(4) }
+internal val CountEasing = Easing { 1f - (1f - it).pow(4) }
 
 /** An amount part of the way from [from] to [to]. In whole centavos, and exactly [to] at the end. */
 internal fun counted(from: Long, to: Long, progress: Float): Long =

@@ -1,10 +1,5 @@
 package com.supertaku.gamachan.plan
 
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.zIndex
-import com.supertaku.gamachan.ui.theme.IOweLook
-import com.supertaku.gamachan.ui.theme.CardLook
-import com.supertaku.gamachan.ui.WideButton
 import android.Manifest
 import android.app.NotificationManager
 import android.content.Intent
@@ -36,6 +31,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -46,6 +42,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.ahead.canLookAhead
 import com.supertaku.gamachan.budgets.BudgetState
@@ -64,13 +61,16 @@ import com.supertaku.gamachan.ui.DateTile
 import com.supertaku.gamachan.ui.FloatingCard
 import com.supertaku.gamachan.ui.ItemRow
 import com.supertaku.gamachan.ui.SectionSwitch
+import com.supertaku.gamachan.ui.WideButton
 import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.looks
 import com.supertaku.gamachan.ui.onTile
 import com.supertaku.gamachan.ui.rise
 import com.supertaku.gamachan.ui.softer
+import com.supertaku.gamachan.ui.theme.CardLook
 import com.supertaku.gamachan.ui.theme.CategoryLook
 import com.supertaku.gamachan.ui.theme.Gold
+import com.supertaku.gamachan.ui.theme.IOweLook
 import com.supertaku.gamachan.ui.theme.LocalLook
 import com.supertaku.gamachan.ui.theme.OnGold
 import com.supertaku.gamachan.ui.tile
@@ -237,7 +237,7 @@ private fun UpcomingList(
         )
     }
 
-    Reminders()
+    RemindersCard()
 }
 
 @Composable
@@ -309,7 +309,7 @@ private fun PayRow(
 
 /** Whether reminders can be shown, and what some phones need so that they keep coming. */
 @Composable
-private fun Reminders() {
+internal fun RemindersCard() {
     val context = LocalContext.current
     // Looked at again on coming back from the question or from the phone's settings.
     val focused = LocalWindowInfo.current.isWindowFocused

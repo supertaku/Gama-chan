@@ -3,6 +3,7 @@ package com.supertaku.gamachan.ui
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -25,7 +27,7 @@ import com.supertaku.gamachan.ui.theme.Silver
 /** Also the corners of the purse. */
 private val CORNER = 22.dp
 
-/** An account as a small purse with a silver rim and a stitched seam. [color] is from `purseColor`. */
+/** An account as a small purse with a silver rim and a stitched seam, with the mark of its bank. [color] is from `purseColor`. */
 @Composable
 fun Purse(
     name: String,
@@ -38,17 +40,25 @@ fun Purse(
     under: String? = null,
 ) {
     val shape = RoundedCornerShape(CORNER)
-    val small = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp)
     val touch = remember { MutableInteractionSource() }
-    Column(
+    Box(
         modifier
             .givesWay(touch)
             .floating(shape, Color.Transparent)
             .rimmed(color, CORNER, Silver, 5.dp)
             .clip(shape)
-            .clickable(touch, LocalIndication.current, role = Role.Button, onClick = onClick)
-            .padding(start = 16.dp, top = 19.dp, end = 16.dp, bottom = 16.dp),
+            .clickable(touch, LocalIndication.current, role = Role.Button, onClick = onClick),
+        propagateMinConstraints = true,
     ) {
+        Box(Modifier.padding(top = 15.dp, end = 14.dp), Alignment.TopEnd) { BankMark(name) }
+        PurseWords(name, note, balance, under)
+    }
+}
+
+@Composable
+private fun PurseWords(name: String, note: String?, balance: String, under: String?) {
+    val small = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp)
+    Column(Modifier.padding(start = 16.dp, top = 19.dp, end = 16.dp, bottom = 16.dp)) {
         Text(name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = Color.White)
         if (note != null) {
             Text(note, style = small, color = Color.White.copy(alpha = 0.88f))

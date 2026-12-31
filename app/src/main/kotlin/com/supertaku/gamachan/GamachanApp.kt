@@ -1,13 +1,5 @@
 package com.supertaku.gamachan
 
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.SideEffect
-import com.supertaku.gamachan.ui.theme.LocalMotion
-import com.supertaku.gamachan.ui.LocalHold
-import com.supertaku.gamachan.ui.LocalFresh
-import com.supertaku.gamachan.ui.FreshRows
-import com.supertaku.gamachan.data.Change
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
@@ -41,9 +33,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -60,6 +54,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -75,6 +70,7 @@ import com.supertaku.gamachan.budgets.BudgetDraft
 import com.supertaku.gamachan.budgets.BudgetScreen
 import com.supertaku.gamachan.budgets.toDraft
 import com.supertaku.gamachan.count.CountScreen
+import com.supertaku.gamachan.data.Change
 import com.supertaku.gamachan.data.Entry
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryScreen
@@ -109,12 +105,18 @@ import com.supertaku.gamachan.settings.PaySettingScreen
 import com.supertaku.gamachan.settings.SettingsScreen
 import com.supertaku.gamachan.statistics.StatisticsScreen
 import com.supertaku.gamachan.ui.DiscardDialog
+import com.supertaku.gamachan.ui.FreshRows
 import com.supertaku.gamachan.ui.LiveIcon
 import com.supertaku.gamachan.ui.LiveIcons
 import com.supertaku.gamachan.ui.LocalEntrance
+import com.supertaku.gamachan.ui.LocalFresh
+import com.supertaku.gamachan.ui.LocalHold
+import com.supertaku.gamachan.ui.LocalSounds
+import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.floatingBar
 import com.supertaku.gamachan.ui.popIn
 import com.supertaku.gamachan.ui.rememberRubberBand
+import com.supertaku.gamachan.ui.theme.LocalMotion
 import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.delay
@@ -122,11 +124,11 @@ import kotlinx.coroutines.delay
 /** How long "Saved" and its Undo stay. */
 private const val SNACK_MILLIS = 6_000L
 
-enum class Tab(@StringRes val label: Int, val icon: LiveIcon) {
-    Home(R.string.tab_home, LiveIcons.Home),
-    Accounts(R.string.tab_accounts, LiveIcons.Accounts),
-    Plan(R.string.tab_plan, LiveIcons.Plan),
-    History(R.string.tab_history, LiveIcons.History),
+enum class Tab(@StringRes val label: Int, val icon: LiveIcon, val sound: Sound) {
+    Home(R.string.tab_home, LiveIcons.Home, Sound.HOME),
+    Accounts(R.string.tab_accounts, LiveIcons.Accounts, Sound.ACCOUNTS),
+    Plan(R.string.tab_plan, LiveIcons.Plan, Sound.PLAN),
+    History(R.string.tab_history, LiveIcons.History, Sound.HISTORY),
 }
 
 @Composable
@@ -229,6 +231,16 @@ fun GamachanApp(
     SideEffect { throws.from = form }
     var caught by remember { mutableIntStateOf(0) }
     val coming = coin != null && coin != caught
+    // Heard when Gama-chan has the coin, or at once when none is thrown.
+    val sounds = LocalSounds.current
+    var heard by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(justSaved?.number, coming) {
+        val number = justSaved?.number ?: return@LaunchedEffect
+        if (number > heard && !coming) {
+            heard = number
+            sounds.play(Sound.SAVED)
+        }
+    }
 
     // An entry to check slides up over the tab it was typed on.
     if (form == null || form is Form.Confirm) {
@@ -481,6 +493,8 @@ fun GamachanApp(
         is Form.Settings -> book?.let {
             SettingsScreen(
                 it,
+                app.preferences,
+                onGuide = { app.guide = true },
                 onOpen = model::open,
                 onFiles = app.files::show,
                 phoneSecured = app.lock.phoneSecured,

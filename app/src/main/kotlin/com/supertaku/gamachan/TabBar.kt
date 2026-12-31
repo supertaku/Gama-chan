@@ -1,15 +1,12 @@
 package com.supertaku.gamachan
 
-import kotlin.math.roundToInt
-import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.layout.layout
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -29,19 +26,24 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.ui.LiveIcon
+import com.supertaku.gamachan.ui.LocalSounds
 import com.supertaku.gamachan.ui.RubberBand
+import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.floatingBar
 import com.supertaku.gamachan.ui.playedWhen
 import com.supertaku.gamachan.ui.pulls
 import com.supertaku.gamachan.ui.theme.SlideEasing
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /** Four names side by side have no room for letters larger than this. */
 private const val LARGEST_LETTERS = 1.3f
@@ -64,6 +66,7 @@ fun TabBar(
     val place by animateFloatAsState(selected.ordinal.toFloat(), tween(460, easing = SlideEasing), label = "tab")
     val highlight = MaterialTheme.colorScheme.primaryContainer
     val density = LocalDensity.current
+    val sounds = LocalSounds.current
     val capped = Density(density.density, density.fontScale.coerceAtMost(LARGEST_LETTERS))
 
     CompositionLocalProvider(LocalDensity provides capped) {
@@ -104,7 +107,15 @@ fun TabBar(
                         },
                     )
                 }
-                TabButton(tab, tab == selected, { onSelect(tab) }, Modifier.weight(1f))
+                TabButton(
+                    tab,
+                    tab == selected,
+                    {
+                        sounds.play(tab.sound)
+                        onSelect(tab)
+                    },
+                    Modifier.weight(1f),
+                )
             }
         }
     }

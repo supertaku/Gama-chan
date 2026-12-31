@@ -37,6 +37,8 @@ class MoneyShownTest {
         assertEquals(
             mapOf(
                 "entry/InstallmentFields.kt" to 3,
+                // Made up, for the demos.
+                "guide/Demos.kt" to 9,
                 "log/ConfirmScreen.kt" to 3,
                 "plan/PlanForms.kt" to 3,
                 // The fee on a photo's card, which is part of the amount still being checked.

@@ -1,0 +1,707 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Gama-chan</string>
+    <string name="tab_home">Home</string>
+    <string name="tab_accounts">Accounts</string>
+    <string name="tab_plan">Plano</string>
+    <string name="tab_history">History</string>
+
+    <string name="setup_title">Simulan natin</string>
+    <string name="setup_intro">Magkano ang pera mo ngayon, at kailan ang sahod mo. Puwede nang mamaya ang iba.</string>
+    <string name="setup_add_account">Magdagdag ng account</string>
+    <string name="setup_finish">Tapos na</string>
+    <string name="account_name">Pangalan ng account</string>
+    <string name="account_name_hint">Cash, BDO, GCash…</string>
+    <string name="account_remove">Alisin ang account na ito</string>
+    <string name="type_cash">Cash</string>
+    <string name="type_bank">Bangko</string>
+    <string name="type_ewallet">E-wallet</string>
+    <string name="type_credit_card">Credit card</string>
+    <string name="amount_balance">Laman ngayon</string>
+    <string name="amount_owed">Utang mo ngayon</string>
+    <string name="peso_prefix">₱</string>
+    <string name="card_note">Huwag isama ang mga hulugan. Puwede silang idagdag mamaya.</string>
+    <string name="for_spending">Panggastos</string>
+    <string name="for_spending_note">Kasama sa puwedeng gastusin</string>
+    <string name="pay_title">Araw ng sahod</string>
+    <string name="pay_weekend_note">Kapag Sabado o Linggo ang sahod, sa Biyernes bago iyon ang bilang.</string>
+    <string name="pay_twice_a_month">Ika-15 at huling araw ng trabaho</string>
+    <string name="pay_monthly">Buwanan</string>
+    <string name="pay_weekly">Lingguhan</string>
+    <string name="pay_irregular">Hindi pare-pareho</string>
+    <string name="pay_month_day">Araw ng buwan</string>
+    <string name="pay_month_day_note">1 hanggang 31. Ilagay ang 31 kung katapusan ng buwan.</string>
+    <string name="pay_irregular_note">Puwede mong idagdag ang mga petsa ng sahod kapag alam mo na.</string>
+    <string name="problem_name">Bigyan ng pangalan ang bawat account.</string>
+    <string name="problem_same_name">Dapat iba-iba ang pangalan ng mga account.</string>
+    <string name="problem_amount">I-type ang bawat halaga nang ganito: 1,250.50.</string>
+    <string name="problem_month_day">I-type ang araw ng sahod, mula 1 hanggang 31.</string>
+
+    <string name="today">Ngayon</string>
+    <string name="yesterday">Kahapon</string>
+    <string name="close">Isara</string>
+    <string name="save">I-save</string>
+    <string name="cancel">Huwag muna</string>
+    <string name="ok">OK</string>
+    <string name="delete">Burahin</string>
+
+    <string name="net_worth">Kabuuang yaman</string>
+    <string name="net_worth_note">Bilang na rito ang lahat ng utang, pati mga hulugan.</string>
+    <string name="card_owed">Utang: %1$s</string>
+    <string name="card_paid_ahead">Sobra ang bayad: %1$s</string>
+    <string name="due_day_line">Due tuwing ika-%1$d</string>
+    <string name="savings">Ipon</string>
+    <string name="people">Mga tao</string>
+    <string name="owes_me">May utang sa akin</string>
+    <string name="sum_due">%1$s ang due</string>
+    <string name="sum_owed">%1$s ang utang</string>
+    <plurals name="credit_cards">
+        <item quantity="one">Credit card</item>
+        <item quantity="other">Mga credit card</item>
+    </plurals>
+    <string name="add_account_button">Magdagdag ng account</string>
+    <string name="account_new">Bagong account</string>
+    <string name="account_edit">Account</string>
+    <string name="account_kind">Uri: %1$s</string>
+    <string name="due_day">Araw ng due (puwedeng wala)</string>
+    <string name="due_day_note">1 hanggang 31</string>
+
+    <string name="entry_new">Bagong entry</string>
+    <string name="entry_edit">Baguhin ang entry</string>
+    <string name="entry_view">Entry</string>
+    <string name="type_expense">Gastos</string>
+    <string name="type_income">Kita</string>
+    <string name="type_transfer">Lipat</string>
+    <string name="type_refund">Refund</string>
+    <string name="field_amount">Halaga</string>
+    <string name="field_opening_money">Laman noon</string>
+    <string name="field_opening_owed">Utang noon</string>
+    <string name="field_paid_from">Binayad mula sa</string>
+    <string name="field_goes_into">Papasok sa</string>
+    <string name="field_from">Mula sa</string>
+    <string name="field_to">Papunta sa</string>
+    <string name="field_goes_back">Babalik sa</string>
+    <string name="field_category">Kategorya</string>
+    <string name="field_date">Petsa</string>
+    <string name="field_fee">Fee (puwedeng wala)</string>
+    <string name="field_note">Note (puwedeng wala)</string>
+    <string name="field_note_hint">kape</string>
+    <string name="field_account">Account: %1$s</string>
+    <string name="no_accounts">Walang bagay na account. Magdagdag sa Accounts.</string>
+    <string name="delete_title">Buburahin ang entry na ito?</string>
+    <string name="delete_text">Hindi na ito maibabalik.</string>
+    <string name="view_only">Hindi pa puwedeng baguhin ang ganitong entry. Puwede mo itong burahin.</string>
+
+    <string name="installment_switch">Hulugan</string>
+    <string name="field_total">Kabuuan</string>
+    <string name="field_left">Natitira pa</string>
+    <string name="field_months">Ilang buwan</string>
+    <string name="field_months_left">Buwang natitira</string>
+    <string name="field_first_month">Unang buwan ng bayad</string>
+    <string name="field_first_unpaid">Unang buwang hindi pa bayad</string>
+    <string name="share_month">%1$s kada buwan</string>
+    <string name="share_last">%1$s kada buwan, %2$s sa huli</string>
+    <string name="lower_opening">Kasama na sa unang balanse ng card</string>
+    <string name="lower_opening_note">Babawasan ang balanseng iyon (%1$s) ng ganito ring halaga para hindi madoble.</string>
+    <string name="field_charge">Fee o interest</string>
+    <string name="ended_mark">Na-cancel o maagang nabayaran</string>
+    <string name="ended_note">Magiging due sa petsang pipiliin mo ang lahat ng natitira. Walang gagalaw na pera: hiwalay na entry ang bayad o refund.</string>
+    <string name="ended_line">Natapos noong %1$s. Due sa petsang iyon ang lahat ng natitira.</string>
+    <string name="ended_clear">Hindi pa tapos</string>
+    <string name="delete_running_text">Hindi na ito maibabalik. Mananatili ang unang balanse ng card.</string>
+
+    <string name="card_due">Due sa %1$s</string>
+    <string name="installments_header">Mga hulugan</string>
+    <string name="installments_none">Walang hulugan ngayon.</string>
+    <string name="installment_line">%1$s kada buwan · %2$s</string>
+    <string name="add_running">Magdagdag ng kasalukuyang hulugan</string>
+    <string name="add_charge">Magdagdag ng fee o interest</string>
+
+    <string name="search">Maghanap</string>
+    <string name="search_close">Isara ang paghahanap</string>
+    <string name="filter_account">Account</string>
+    <string name="filter_category">Kategorya</string>
+    <string name="filter_type">Uri</string>
+    <string name="filter_all">Lahat</string>
+    <string name="filter_clear">I-clear</string>
+    <string name="history_empty">Wala pang entry.</string>
+    <string name="history_no_match">Walang tugma.</string>
+
+    <string name="history_by_day">Ayon sa araw</string>
+    <string name="history_calendar">Kalendaryo</string>
+    <string name="spent_in">Gastos sa %1$s</string>
+    <string name="spent_by_day_note">Bilang sa araw na binili, kaya buo ang hulugan dito. Sa Statistics, buwanang hati lang ang bilang.</string>
+    <string name="spent_filtered">Ang mga tugma lang sa hinanap at pinili mo.</string>
+    <string name="spent_highest">Pinakamalaki: %1$s noong %2$s</string>
+    <!-- The day whose bar stands out, and what was spent on it. -->
+    <string name="spent_on">%1$s: %2$s</string>
+    <!-- Read out for the chart. -->
+    <string name="chart_days">Gastos bawat araw. %1$s</string>
+    <string name="calendar_pick">I-tap ang isang araw para makita ang mga entry.</string>
+    <string name="calendar_empty_day">Walang naitala sa araw na ito.</string>
+    <string name="calendar_spent">Gumastos ng %1$s</string>
+    <string name="calendar_back">Mas malaki ng %1$s ang bumalik kaysa sa ginastos</string>
+    <string name="calendar_nothing_spent">Walang ginastos</string>
+    <string name="calendar_nothing">Walang naitala</string>
+    <plurals name="calendar_entries">
+        <item quantity="one">%1$d entry</item>
+        <item quantity="other">%1$d entry</item>
+    </plurals>
+
+    <string name="statistics">Statistics</string>
+    <string name="month_previous">Nakaraang buwan</string>
+    <string name="month_next">Susunod na buwan</string>
+    <string name="stats_money">Pumasok at lumabas na pera</string>
+    <string name="stats_in">Pumasok</string>
+    <string name="stats_out">Ginastos</string>
+    <string name="stats_categories">Gastos ayon sa kategorya</string>
+    <string name="stats_nothing">Walang ginastos noong %1$s.</string>
+    <string name="stats_share">%1$d%% ng gastos</string>
+    <string name="stats_back">Mas malaki ang bumalik kaysa sa ginastos</string>
+    <string name="stats_hidden">Nakatagong kategorya</string>
+    <string name="stats_months">Mga nakaraang buwan</string>
+    <!-- The month being looked at, in the list of months. -->
+    <string name="stats_shown">%1$s, nasa itaas</string>
+    <string name="stats_month_in">Pumasok: %1$s</string>
+    <string name="stats_note">Buwanang tingin: hati lang ng buwan ang bilang sa hulugan, at bawas na ang mga refund. Hindi kasama ang mga lipat, utang, bayad sa card at pagtatama ng balanse. Kasama ang mga fee at interest.</string>
+
+    <string name="kind_card_purchase">Binili sa card</string>
+    <string name="kind_card_payment">Bayad sa card</string>
+    <string name="kind_card_charge">Fee o interest ng card</string>
+    <string name="kind_installment">Hulugang binili</string>
+    <string name="kind_running_installment">Kasalukuyang hulugan</string>
+    <string name="kind_borrow">Umutang</string>
+    <string name="kind_repay">Nagbayad ng utang</string>
+    <string name="kind_lend">Nagpautang</string>
+    <string name="kind_collect">Nasingil</string>
+    <string name="kind_give_up">Utang na hindi na sisingilin</string>
+    <string name="kind_card_for_someone">Binili sa card para sa iba</string>
+    <string name="kind_owed_by_me">Dati ko nang utang</string>
+    <string name="kind_owed_to_me">Dati nang utang sa akin</string>
+    <string name="loan">Utang</string>
+    <string name="loan_new">Bagong entry ng utang</string>
+    <string name="loan_what">Ano ang nangyari</string>
+    <string name="field_who">Sino</string>
+    <string name="field_new_person">Bagong pangalan</string>
+    <string name="person_new">Bagong tao</string>
+    <string name="who_none">Wala pang mapipili. Itala muna ang utang.</string>
+    <string name="left_line">%1$s ang natitira.</string>
+    <string name="left_repay">%1$s ang natitira. Interest na ang anumang sobra.</string>
+    <string name="field_interest">Interest sa halagang ito (puwedeng wala)</string>
+    <string name="person_owes_me">%1$s (may utang sa akin)</string>
+    <string name="person_i_owe">%1$s (may utang ako)</string>
+
+    <string name="loans_i_owe">Utang ko</string>
+    <string name="loans_owed_to_me">Utang sa akin</string>
+    <string name="loans_empty">Walang utang. Dito itala ang hiniram o pinahiram mo.</string>
+    <string name="loans_add">Magdagdag ng utang</string>
+    <string name="loans_next">Susunod: %1$s sa %2$s</string>
+    <string name="loans_overdue">Lampas na: %1$s, due noong %2$s</string>
+    <string name="loans_paid_off">Bayad na</string>
+    <string name="loans_not_counted">Hindi kasama sa puwedeng gastusin hanggang mabayaran</string>
+    <string name="add_borrowed">Umutang ako</string>
+    <string name="add_lent">Nagpautang ako</string>
+    <string name="add_card_for">Binayaran ko sa card ko ang sa iba</string>
+    <string name="add_owed_by_me">May dati na akong utang</string>
+    <string name="add_owed_to_me">May dati nang utang sa akin</string>
+    <string name="person_pay_due">Bayaran ang due sa %1$s</string>
+    <string name="person_repay">Itala ang bayad ko</string>
+    <string name="person_borrow">Umutang pa ako</string>
+    <string name="person_plan">Planuhin ang pagbabayad</string>
+    <string name="person_change_plan">Baguhin ang planong bayad</string>
+    <string name="person_collect">Itala ang nasingil</string>
+    <string name="person_lend">Nagpautang pa ako</string>
+    <string name="person_card">Binayaran ko sa card ko</string>
+    <string name="person_give_up">Huwag nang singilin</string>
+
+    <string name="planned_repayment">Bayad sa utang</string>
+    <string name="planned_repayment_new">Bagong planong bayad</string>
+    <string name="planned_repayment_edit">Baguhin ang planong bayad</string>
+    <string name="planned_lender">Kanino ka may utang</string>
+    <string name="planned_no_lender">Itala muna ang utang sa Plano, Utang. Saka lang ibabawas ang bayad sa puwedeng gastusin.</string>
+    <string name="planned_repayment_name">Pangalan (puwedeng wala)</string>
+    <string name="planned_interest">Interest sa halagang ito (puwedeng wala)</string>
+    <string name="change_repayment">Baguhin ang bayad na ito</string>
+    <string name="delete_repayment_title">Buburahin ang planong bayad na ito?</string>
+    <string name="kind_correction">Pagtatama ng balanse</string>
+    <string name="kind_opening_balance">Unang balanse</string>
+    <string name="group_utang">Mga utang</string>
+    <string name="group_adjustment">Pagtatama</string>
+    <string name="name_correction">Pagtatama</string>
+    <string name="name_untracked">Hindi naitalang gastos</string>
+    <string name="name_fees">Mga fee</string>
+    <string name="name_interest">Interest</string>
+    <string name="name_unknown">Hindi kilalang account</string>
+    <string name="detail_fee">fee %1$s</string>
+    <string name="detail_interest">interest %1$s</string>
+    <string name="detail_ended">natapos noong %1$s</string>
+    <string name="detail_owed">utang</string>
+    <string name="log_label">Magtala ng kahit ano</string>
+    <!-- What can be typed: + or -, how much, where, and what it is added to. -->
+    <string name="log_example">+ 200 Jollibee Pagkain</string>
+    <string name="log_send">Tingnan ang entry na ito</string>
+    <string name="log_form">Buksan ang buong form</string>
+    <string name="saved">Na-save na.</string>
+    <string name="add_entry">Magdagdag ng entry</string>
+    <string name="undo">Ibalik</string>
+    <!-- A highlighted word under the log bar, and what it was read as. -->
+    <string name="word_chip">%1$s · %2$s</string>
+    <string name="meaning_amount">halaga</string>
+    <string name="meaning_date">petsa</string>
+    <string name="meaning_action">uri</string>
+    <string name="meaning_account">account</string>
+    <string name="meaning_person">tao</string>
+    <string name="meaning_category">kategorya</string>
+    <string name="meaning_text">text</string>
+    <string name="word_read">Nabasa. I-tap para gawing simpleng text.</string>
+    <string name="word_plain">Simpleng text. I-tap para basahin.</string>
+    <!-- A button for an entry logged often: what it was, the amount and the account. -->
+    <string name="usual_entry">%1$s %2$s, %3$s</string>
+    <string name="choose_category">Pumili ng kategorya</string>
+    <string name="usual_typed">%1$s: %2$s</string>
+    <string name="usual_transfer">%1$s papunta sa %2$s</string>
+    <plurals name="confirm_title">
+        <item quantity="one">Tingnan ang entry na ito</item>
+        <item quantity="other">Tingnan ang %1$d entry na ito</item>
+    </plurals>
+    <string name="still_needed">Kailangan pa: %1$s</string>
+    <string name="needed_direction">ano ang nangyari</string>
+    <string name="needed_person">sino</string>
+    <string name="needed_amount">halaga</string>
+    <string name="needed_account">account</string>
+    <string name="needed_destination">saan mapupunta</string>
+    <string name="needed_category">kategorya</string>
+    <string name="field_type">Uri</string>
+    <string name="fee">Fee</string>
+    <string name="note">Note</string>
+    <string name="note_none">Wala</string>
+    <string name="choose">Pumili</string>
+    <string name="amount_type">I-type ang halaga</string>
+    <string name="amount_which">Aling halaga?</string>
+    <string name="suggested">Mungkahi</string>
+    <string name="suggested_hint">Mungkahi lang. Palitan kung mali.</string>
+    <string name="change">Baguhin</string>
+    <string name="done">Tapos na</string>
+    <string name="remove">Alisin</string>
+    <string name="discard_title">Itatapon ang na-type mo?</string>
+    <string name="discard_text">Hindi pa ito na-save.</string>
+    <string name="discard">Itapon</string>
+    <string name="keep">Ituloy</string>
+
+    <string name="plan_budgets">Budget</string>
+    <string name="plan_upcoming">Paparating</string>
+    <string name="plan_goals">Goals</string>
+    <string name="plan_utang">Utang</string>
+    <string name="before_payday">Bago magsahod</string>
+    <string name="payday_header">Araw ng sahod</string>
+    <string name="after_payday">Pagkatapos ng sahod</string>
+    <string name="later_header">Sa susunod pa</string>
+    <string name="coming_up">Mga paparating</string>
+    <string name="no_pay_date">Wala pang petsa ng susunod na sahod. Idagdag ito.</string>
+    <string name="nothing_due">Walang due.</string>
+    <string name="due_overdue">Lampas na</string>
+    <string name="due_today">Due ngayon</string>
+    <string name="due_tomorrow">Bukas</string>
+    <string name="held_back">Naitabi na, hindi kasama sa kabuuang ito</string>
+    <string name="sweldo">Sahod</string>
+    <string name="pay_counts">Bibilangin kapag kinumpirma mo</string>
+    <string name="pay_late">Huli na. Kumpirmahin kapag dumating</string>
+    <string name="pay_due_today">Ngayon ang sahod. Kumpirmahin kapag dumating</string>
+    <string name="add_planned">Magdagdag ng bayarin o sahod</string>
+    <string name="add_bill">Magdagdag ng bayarin</string>
+    <string name="add_pay_date">Magdagdag ng petsa ng sahod</string>
+    <string name="change_payday">Baguhin ang araw ng sahod</string>
+
+    <string name="planned_new">Bagong bayarin</string>
+    <string name="planned_edit">Baguhin ang bayarin</string>
+    <string name="planned_bill">Bayarin</string>
+    <string name="planned_card">Bayad sa card</string>
+    <string name="planned_name">Pangalan</string>
+    <string name="planned_name_hint">Kuryente, Upa…</string>
+    <string name="planned_due">Petsa ng due</string>
+    <string name="planned_next_due">Susunod na due</string>
+    <string name="planned_card_field">Card</string>
+    <string name="repeat_label">Umuulit</string>
+    <string name="repeat_once">Isang beses</string>
+    <string name="repeat_weekly">Linggo-linggo</string>
+    <string name="repeat_monthly">Buwan-buwan</string>
+    <string name="repeat_yearly">Taon-taon</string>
+    <string name="delete_planned_title">Buburahin ang bayaring ito?</string>
+    <string name="delete_planned_text">Hindi na ito ibibilang. Mananatili sa History ang mga nabayaran na.</string>
+
+    <string name="bill_paid_title">Markahang bayad na</string>
+    <string name="bill_due">%1$s, due sa %2$s</string>
+    <string name="change_bill">Baguhin ang bayaring ito</string>
+    <string name="skip_bill">Laktawan ngayon</string>
+    <string name="skip_title">Lalaktawan ang bayad na ito?</string>
+    <string name="skip_text">Hindi ito ibibilang, at walang itatalang gastos.</string>
+    <string name="skip">Laktawan</string>
+
+    <string name="pay_arrived_title">Dumating na ang sahod</string>
+    <string name="pay_expected">Sahod ng %1$s</string>
+    <string name="change_date">Baguhin ang petsa</string>
+
+    <string name="pay_date_new">Magdagdag ng petsa ng sahod</string>
+    <string name="pay_date_edit">Baguhin ang araw ng sahod</string>
+    <string name="pay_date_which">Aling sahod</string>
+    <string name="pay_date_new_date">Ilipat sa</string>
+    <string name="pay_date_date">Petsa ng sahod</string>
+    <string name="pay_date_reset">Ibalik sa dating petsa</string>
+    <string name="pay_date_remove">Alisin ang petsang ito</string>
+
+    <string name="split_title">Hatiin ang sahod</string>
+    <string name="split_pay">Sahod: %1$s</string>
+    <string name="split_planned">Nakaplano bago ang susunod na sahod: bayarin %1$s, pamilya %2$s.</string>
+    <string name="split_bills">Bayarin</string>
+    <string name="split_family">Pamilya</string>
+    <string name="split_savings">Ipon</string>
+    <string name="split_left">Matitirang panggastos: %1$s</string>
+    <string name="split_over">Sobra iyan ng %1$s sa sahod.</string>
+    <string name="split_bad">I-type ang bawat halaga nang ganito: 1,250.50.</string>
+    <string name="split_note">Plano mo lang ito. Walang gagalaw na pera.</string>
+
+    <string name="offer_title">Isa ba ito sa mga ito?</string>
+    <string name="offer_payday">Kumpirmahin ang sahod ng %1$s</string>
+    <string name="offer_bill">Markahang bayad na ang %1$s, due sa %2$s</string>
+
+    <string name="reminders_title">Mga paalala</string>
+    <string name="reminders_on">Naka-on para sa bayarin at sahod, bandang 9 ng umaga.</string>
+    <string name="reminders_off">Naka-off. Payagan ang notifications para mapaalalahanan ka.</string>
+    <string name="reminders_allow">I-on ang mga paalala</string>
+    <string name="reminders_autostart">Sa mga teleponong Xiaomi, Redmi at POCO, puwedeng tumigil ang mga paalala kapag isinara ang app o nag-restart ang telepono. Sa settings ng app, i-on ang Autostart.</string>
+    <string name="reminders_settings">Buksan ang settings ng app</string>
+    <string name="reminder_channel">Mga bayarin at sahod</string>
+    <plurals name="reminder_count">
+        <item quantity="one">%1$d paalala</item>
+        <item quantity="other">%1$d paalala</item>
+    </plurals>
+    <string name="reminder_tomorrow">Due na bukas ang %1$s.</string>
+    <string name="reminder_today">Due ngayon ang %1$s.</string>
+    <string name="reminder_overdue">Due kahapon ang %1$s.</string>
+    <string name="reminder_pay_today">Araw ng sahod ngayon. Kumpirmahin kapag dumating ang pera.</string>
+    <string name="reminder_pay_late">Dumating na ba ang sahod mo? Kumpirmahin sa app.</string>
+
+    <plurals name="months">
+        <item quantity="one">%1$d buwan</item>
+        <item quantity="other">%1$d buwan</item>
+    </plurals>
+    <plurals name="months_left">
+        <item quantity="one">%1$d buwan pa</item>
+        <item quantity="other">%1$d buwan pa</item>
+    </plurals>
+
+    <string name="next_due">Susunod na due</string>
+    <string name="today_empty">Wala pang naitala.</string>
+    <string name="safe_to_spend">Puwedeng gastusin</string>
+    <string name="first_title">Unahin ang mga ito</string>
+    <!-- In this order, while money has been short for two paydays. -->
+    <string-array name="first_things">
+        <item>Pagkain</item>
+        <item>Upa at bahay</item>
+        <item>Kuryente, tubig at iba pang utility</item>
+        <item>Gamot</item>
+        <item>Pamasahe papuntang trabaho</item>
+    </string-array>
+    <!-- Read out by a screen reader: "Double tap to…" -->
+    <string name="mascot_why">marinig kung bakit ganito ang laki niya</string>
+    <string name="until_payday">Hanggang sahod</string>
+    <string name="see_how">Tingnan kung paano</string>
+    <string name="sum_open">Ipinapakita kung paano ito nakuha</string>
+    <string name="sum_closed">I-tap para makita kung paano ito nakuha</string>
+    <!-- An amount for each day, and the next payday. -->
+    <string name="per_day">%1$s kada araw hanggang %2$s</string>
+    <string name="until_day">hanggang %1$s</string>
+    <string name="short_by">kulang ng %1$s</string>
+    <string name="payday_on">Sahod sa %1$s</string>
+    <string name="pace_learning">Inaaral ang gastos mo: araw %1$d ng %2$d</string>
+    <string name="pace_lasts">Sa karaniwan mong gastos, aabot hanggang %1$s</string>
+    <plurals name="days">
+        <item quantity="one">%1$d araw</item>
+        <item quantity="other">%1$d araw</item>
+    </plurals>
+    <plurals name="in_days">
+        <item quantity="one">Sa loob ng %1$d araw</item>
+        <item quantity="other">Sa loob ng %1$d araw</item>
+    </plurals>
+    <string name="sum_money">Perang panggastos</string>
+    <string name="sum_bills">Mga bayarin bago ang %1$s</string>
+    <string name="sum_family">Para sa pamilya bago ang %1$s</string>
+    <string name="sum_loans">Bayad sa utang bago ang %1$s</string>
+    <string name="sum_cards">Gastos sa card na babayaran</string>
+    <string name="sum_installments">Mga hulugan bago ang %1$s</string>
+    <string name="sum_goals">Nakatabi para sa goals</string>
+    <string name="sum_cushion">Reserba</string>
+    <string name="sum_short">Kulang</string>
+
+    <string name="budgets_empty">Wala pang budget. Itakda kung magkano ang gagastusin sa isang kategorya bawat buwan.</string>
+    <string name="budgets_note">Panibago ang simula bawat buwan. Hati lang ng buwan ang bilang sa hulugan.</string>
+    <string name="budget_add">Magdagdag ng budget</string>
+    <string name="budget_new">Bagong budget</string>
+    <string name="budget_edit">Baguhin ang budget</string>
+    <string name="budget_amount">Halaga bawat buwan</string>
+    <string name="budget_remove">Alisin ang budget na ito</string>
+    <string name="budget_left">%1$s ang natitira</string>
+    <string name="budget_over">sobra ng %1$s</string>
+    <!-- What was spent, of the budget. -->
+    <string name="budget_spent">%1$s sa %2$s</string>
+
+    <string name="goals_empty">Wala pang goal. Magdagdag ng pag-iipunan.</string>
+    <string name="goals_set_aside">%1$s ang nakatabi</string>
+    <string name="goals_finished">Natapos na</string>
+    <string name="goal_add">Magdagdag ng goal</string>
+    <string name="goal_new">Bagong goal</string>
+    <string name="goal_edit">Baguhin ang goal</string>
+    <string name="goal_name_hint">Emergency fund, Laptop…</string>
+    <string name="goal_target">Magkano ang kailangan mo</string>
+    <string name="goal_plan_switch">Magplano ng itatabing halaga</string>
+    <string name="goal_plan_note">Ibabawas sa puwedeng gastusin kapag bago ang susunod na sahod ang petsa nito.</string>
+    <string name="goal_plan_amount">Planong halaga</string>
+    <string name="goal_plan_date">Itatabi bago ang</string>
+    <string name="goal_to_go">%1$s pa, sa %2$s</string>
+    <string name="goal_reached">Buo mo na ang %1$s</string>
+    <string name="goal_planned_line">%1$s ang plano bago ang %2$s</string>
+    <string name="goal_finished_on">Natapos noong %1$s</string>
+    <string name="goal_change">Baguhin, tapusin o alisin</string>
+    <string name="goal_finish">Tapusin ang goal na ito</string>
+    <string name="goal_finish_title">Tatapusin ang goal na ito?</string>
+    <string name="goal_finish_text">Hindi na nakatabi ang %1$s na para rito. Itala bilang entry ang bibilhin mo.</string>
+    <string name="goal_finish_yes">Tapusin</string>
+    <string name="goal_reopen">Buksan ulit ang goal na ito</string>
+    <string name="goal_delete_title">Buburahin ang goal na ito?</string>
+    <string name="goal_delete_text">Hindi na nakatabi ang para rito. Mananatili ang mga entry mo.</string>
+    <string name="goal_set_aside">Magtabi ng pera</string>
+    <string name="goal_take_back">Kunin ulit ang pera</string>
+    <string name="goal_move">Ilipat sa ibang account</string>
+    <string name="goal_account">Account</string>
+    <!-- An account, and what is set aside in it for this goal. -->
+    <string name="goal_account_held">%1$s · %2$s</string>
+    <string name="goal_set_aside_note">Nasa account pa rin ito at ibabawas sa puwedeng gastusin. Walang gagalaw na pera.</string>
+    <string name="goal_take_back_note">Babalik ito sa puwedeng gastusin. Walang gagalaw na pera.</string>
+    <string name="goal_not_spending">Hindi panggastos ang account na ito, kaya hindi magbabago ang puwedeng gastusin. Walang gagalaw na pera.</string>
+    <string name="goal_record">Itala ang paglipat</string>
+    <string name="goal_record_note">I-off kung naitala mo na ito.</string>
+    <string name="split_goal">Itabi ang ipon para sa</string>
+    <string name="split_no_goal">Walang goal</string>
+    <string name="split_goal_note">Ibabawas ang ipon sa puwedeng gastusin, at mananatili sa account kung saan pumasok ang sahod.</string>
+    <string name="transfer_goal">Para ba sa isang goal ang perang ito?</string>
+    <string name="transfer_no_goal">Hindi</string>
+
+    <string name="owned">Pag-aari: %1$s</string>
+
+    <string name="person_rename">Palitan ang pangalan</string>
+    <string name="person_rename_note">Makikita ang bagong pangalan sa lahat ng entry at plano kasama ang taong ito.</string>
+
+    <string name="settings">Settings</string>
+    <string name="settings_money">Ang pera mo</string>
+    <string name="settings_look">Itsura at tunog</string>
+    <string name="settings_theme">Light o dark</string>
+    <string name="theme_phone">Gaya ng phone</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="settings_shake">I-shake para magpalit</string>
+    <string name="settings_shake_note">I-shake ang telepono para magpalit ng light at dark</string>
+    <string name="settings_sounds">Mga tunog</string>
+    <string name="settings_sounds_note">Kasinlakas ng ringtone mo, at tahimik kapag naka-silent ang telepono</string>
+    <string name="settings_language">Wika</string>
+    <string name="settings_jokes">Mga biro</string>
+    <string name="settings_jokes_note">Kapag naka-off, sasabihin pa rin niya ang mahalaga.</string>
+    <string name="settings_monthly">Buwanan, tuwing ika-%1$d</string>
+    <string name="settings_weekly">Tuwing %1$s</string>
+    <string name="settings_pay_note">Bibilangin ito mula ngayon. Hindi magbabago ang mga nakumpirma mo nang sahod.</string>
+    <string name="settings_cushion_note">Laging hindi kasama ang halagang ito sa puwedeng gastusin. Iwanang blangko kung wala.</string>
+    <string name="settings_categories">Mga kategorya</string>
+    <plurals name="categories">
+        <item quantity="one">%1$d kategorya</item>
+        <item quantity="other">%1$d kategorya</item>
+    </plurals>
+    <string name="categories_spending">Gastos</string>
+    <string name="categories_hidden">Nakatago</string>
+    <string name="category_add">Magdagdag ng kategorya</string>
+    <string name="category_new">Bagong kategorya</string>
+    <string name="category_edit">Baguhin ang kategorya</string>
+    <string name="category_fixed">Hindi pang-araw-araw na gastos</string>
+    <string name="category_fixed_note">Para sa bayarin at suporta sa pamilya. Hindi kasama sa karaniwan mong gastos.</string>
+    <string name="category_hide">Itago ang kategoryang ito</string>
+    <string name="category_show">Ipakita ulit</string>
+    <string name="category_hide_note">Kapag itinago, hindi na ito iaalok sa mga bagong entry. Mananatili ang mga lumang entry, plano at budget nito.</string>
+    <string name="category_hidden_note">Nakatago ang kategoryang ito kaya hindi iniaalok sa mga bagong entry.</string>
+
+    <string name="ahead_title">Balanse sa susunod na mga araw</string>
+    <string name="ahead_guess">Hula lang</string>
+    <string name="ahead_intro">Ang pera sa mga panggastos mong account bawat araw, ayon sa mga plano at karaniwang gastos na %1$s kada araw.</string>
+    <string name="ahead_lowest_line">Pinakamababa: %1$s sa %2$s, may bilog sa linya</string>
+    <string name="ahead_today_line">Ngayon: %1$s</string>
+    <string name="ahead_end_line">Pagdating ng %2$s: %1$s</string>
+    <string name="ahead_zero_mark">Zero ang pahigang putol-putol na linya.</string>
+    <string name="ahead_payday_mark">Araw ng sahod, %1$s, ang patayong putol-putol na linya.</string>
+    <string name="ahead_chart">Hula mula %1$s hanggang %2$s. Nagsisimula sa %3$s, pinakamababa sa %4$s noong %5$s, at nagtatapos sa %6$s.</string>
+    <string name="ahead_counted">Ano ang bilang</string>
+    <string name="ahead_held">Itinabi na sa simula: utang sa card %1$s at pera ng goals %2$s. Nasa linya pa rin ang reserba mong %3$s.</string>
+    <string name="ahead_pay_counted">Hula na %2$s ang sahod sa %1$s, gaya ng huli.</string>
+    <string name="ahead_pay_unknown">Hindi bilang ang sahod sa %1$s: wala pang nakumpirmang sahod.</string>
+    <string name="ahead_pay_irregular">Hindi bilang ang sahod sa %1$s: walang tiyak na halaga ang hindi pare-parehong sahod.</string>
+    <string name="ahead_pay_elsewhere">Hindi bilang ang sahod sa %1$s: pumasok ang huli sa account na hindi panggastos.</string>
+    <string name="ahead_late">Hindi bilang ang sahod na due na pero hindi pa kumpirmado. Kumpirmahin ito sa Paparating.</string>
+    <string name="ahead_until_next">Walang alam na sahod pagkatapos ng susunod, kaya hanggang sa araw bago iyon lang ang hula.</string>
+    <string name="ahead_changes">Ano ang magpapabago nito</string>
+    <string name="ahead_no_changes">Walang nakaplano sa mga araw na ito.</string>
+    <string name="ahead_after">%1$s ang matitira pagkatapos ng araw na ito</string>
+    <string name="ahead_other">Mga hulugan o goals</string>
+    <string name="ahead_planned">Nakaplano</string>
+
+    <string name="count_title">Bilangin ang cash mo</string>
+    <string name="count_cash">Bilangin ang cash</string>
+    <string name="count_card_note">Iba na ba ang cash mo sa nasa app? Bilangin kapag may oras ka.</string>
+    <string name="count_now">Bilangin</string>
+    <string name="count_not_now">Mamaya na</string>
+    <string name="count_note">I-type ang hawak mo ngayon. Iwanang blangko ang ayaw mong bilangin. Itatala ang pagkakaiba bilang pagtatama ng balanse, na makikita sa History.</string>
+    <string name="count_recorded">Nakatala: %1$s</string>
+    <string name="count_less">Kulang ng %1$s sa nakatala</string>
+    <string name="count_more">Sobra ng %1$s sa nakatala</string>
+
+    <string name="gap_title">I-update ang mga balanse</string>
+    <string name="gap_card_note">Ilang araw na ang lumipas. I-type ang laman ng mga account ngayon at tuloy lang. Hindi na kailangang punan ang mga araw sa pagitan.</string>
+    <string name="gap_skip">Laktawan</string>
+    <string name="gap_note">I-type ang laman ngayon ng bawat account, at lahat ng utang sa bawat card, pati hulugan. Iwanang blangko kung walang babaguhin. Itatala ang kulang bilang hindi naitalang gastos, na makikita sa History.</string>
+    <string name="gap_unconfirmed">May sahod o bayad na hindi pa kumpirmado. Kung nangyari na, kumpirmahin muna para hindi madoble.</string>
+
+    <string name="correction_offer">Nabilang na ba noong %1$s?</string>
+    <string name="correction_offer_note">I-on kung binayaran ito bago mo i-type ang balanse noong %1$s, para hindi mabawas nang dalawang beses. Magiging %3$s ang pagtatamang iyon mula %2$s.</string>
+    <string name="correction_missing">kulang ng %1$s</string>
+    <string name="correction_extra">sobra ng %1$s</string>
+    <string name="correction_none">wala, at aalisin</string>
+
+    <string name="settings_backup">Backup</string>
+    <string name="backup_title">Mag-backup</string>
+    <string name="backup_intro">Isang file na may lahat ng tala at settings mo, naka-lock ng password. Magtago ng kopya sa labas ng teleponong ito, gaya ng computer o drive.</string>
+    <string name="backup_forgotten">Hindi na mababawi ang nakalimutang password. Kung wala ito, walang makakabukas ng backup, kahit ikaw.</string>
+    <string name="backup_password">Password</string>
+    <string name="backup_password_again">I-type ulit ang password</string>
+    <string name="backup_password_note">Hindi bababa sa %1$d character.</string>
+    <string name="backup_password_short">Gumamit ng hindi bababa sa %1$d character.</string>
+    <string name="backup_password_differ">Hindi magkapareho ang dalawang password.</string>
+    <string name="backup_save">I-save ang backup</string>
+    <string name="backup_saved">Na-save ang backup.</string>
+    <string name="backup_failed">Hindi nagawa ang backup, at walang bibilanging naka-backup. Huwag umasa sa naiwang file. Subukan ulit.</string>
+    <string name="backup_unsound">Hindi pumasa sa sariling pagsusuri ng app ang mga tala mo, kaya walang na-save na backup. Huwag munang galawin ang app at ipatingin ito.</string>
+    <string name="last_backup">Huling backup: %1$s</string>
+    <string name="last_backup_never">Huling backup: wala pa</string>
+    <string name="backup_due">Mahigit isang linggo nang walang backup.</string>
+    <string name="backup_due_never">Wala pang backup ang mga tala mo.</string>
+    <string name="files_working">Ginagawa na…</string>
+    <string name="files_lost">Nagsara ang app habang pumipili ka ng lugar, kaya walang naisulat. Burahin ang blangkong file at subukan ulit.</string>
+    <string name="files_no_picker">Walang magamit na file picker sa teleponong ito.</string>
+
+    <string name="settings_export_note">CSV o JSON, hindi naka-encrypt</string>
+    <string name="export_title">I-export</string>
+    <string name="export_warning">Hindi naka-encrypt ang mga file na ito. Mababasa ng sinumang magbubukas ang mga tala mo.</string>
+    <string name="export_csv_note">CSV: ang mga entry mo bilang table, para sa spreadsheet.</string>
+    <string name="export_csv">I-save ang CSV</string>
+    <string name="export_json_note">JSON: lahat ng tala at setting, para sa ibang program.</string>
+    <string name="export_json">I-save ang JSON</string>
+    <string name="export_no_restore">Hindi maibabalik sa app ang mga ito. Para roon, gumawa ng backup.</string>
+    <string name="export_saved">Na-save ang file. Hindi ito naka-encrypt.</string>
+    <string name="export_failed">Hindi naisulat nang buo ang file. Huwag umasa rito. Subukan ulit.</string>
+
+    <string name="settings_restore">Ibalik mula sa backup</string>
+    <string name="settings_restore_note">Papalitan ng backup file ang lahat</string>
+    <string name="restore_title">Ibalik</string>
+    <string name="restore_intro">Ibinabalik ang isang backup. Papalitan nito ang lahat sa app. Walang magbabago hangga\'t hindi mo kinukumpirma.</string>
+    <string name="restore_choose">Piliin ang backup file</string>
+    <string name="restore_password">Password ng backup na ito</string>
+    <string name="restore_open">Buksan ang backup</string>
+    <string name="restore_found">Backup mula noong %1$s</string>
+    <plurals name="restore_entries">
+        <item quantity="one">%1$d entry</item>
+        <item quantity="other">%1$d entry</item>
+    </plurals>
+    <plurals name="restore_now">
+        <item quantity="one">May %1$d entry sa app ngayon.</item>
+        <item quantity="other">May %1$d entry sa app ngayon.</item>
+    </plurals>
+    <string name="restore_replace">Palitan ang lahat</string>
+    <string name="restore_confirm_title">Papalitan ang lahat?</string>
+    <string name="restore_confirm_text">Papalitan ang lahat ng tala at setting sa app ng backup mula noong %1$s, na may %2$s. Hindi na ito mababawi.</string>
+    <string name="restore_keep">Panatilihin ang nasa akin</string>
+    <string name="restore_done">Nasa app na ulit ang backup mo.</string>
+    <string name="restore_failed">Walang nabago. Hindi naibalik ang backup.</string>
+    <string name="problem_not_a_backup">Hindi ito backup file ng Gama-chan.</string>
+    <string name="problem_cut_off">Putol ang backup file na ito: may kulang. Subukan ang ibang kopya.</string>
+    <string name="problem_damaged">Sira ang backup file na ito at hindi magagamit. Subukan ang ibang kopya.</string>
+    <string name="problem_newer">Mula sa mas bagong Gama-chan ang backup na ito. I-update ang app, saka ibalik.</string>
+    <string name="problem_password">Hindi mabuksan ng password na iyan ang backup.</string>
+    <string name="problem_unsound">Nabuksan ang backup pero hindi tugma ang mga entry, kaya hindi ito ginamit.</string>
+    <string name="problem_too_large">Masyadong malaki ang file para maging backup ng Gama-chan.</string>
+    <string name="problem_unreadable">Hindi mabasa ang file. Subukan ulit.</string>
+
+    <string name="settings_privacy">Privacy</string>
+    <string name="lock_title">App lock</string>
+    <string name="lock_note">Hihingin ang fingerprint o screen lock mo kapag binuksan ang app, at kapag bumalik ka</string>
+    <string name="lock_note_none">Walang screen lock ang telepono mo. Maglagay muna ng PIN, pattern o password sa settings ng telepono.</string>
+    <string name="lock_note_paused">Walang screen lock ang telepono mo, kaya nagbubukas ang app nang hindi nagtatanong. Maglagay para ma-lock ulit.</string>
+    <string name="lock_paused">Hindi gumagana ang app lock: walang screen lock ang telepono mo.</string>
+    <string name="lock_locked">Naka-lock</string>
+    <string name="lock_unlock">I-unlock</string>
+    <string name="lock_ask_unlock">I-unlock ang Gama-chan</string>
+    <string name="lock_ask_on">I-on ang app lock</string>
+    <string name="lock_ask_off">I-off ang app lock</string>
+
+    <string name="amounts_hide">Itago ang mga halaga</string>
+    <string name="amounts_show">Ipakita ang mga halaga</string>
+
+    <string name="widget_label">Magtala</string>
+    <string name="widget_description">Button na nagbubukas ng Gama-chan para makapag-type agad. Walang ipinapakitang halaga.</string>
+
+    <!-- The camera button at the log bar, for a screen reader, and its two choices. -->
+    <string name="receipt_add">Basahin ang resibo</string>
+    <string name="receipt_take_photo">Kumuha ng litrato</string>
+    <string name="receipt_choose">Pumili ng litrato</string>
+    <string name="receipt_reading">Binabasa…</string>
+    <string name="receipt_reading_note">Hindi lalabas ng teleponong ito ang litrato.</string>
+    <string name="receipt_no_camera">Walang camera app ang teleponong ito. Puwede kang pumili ng litrato.</string>
+    <string name="receipt_no_picker">Walang paraan para pumili ng litrato sa teleponong ito.</string>
+    <string name="receipt_unreadable">Hindi mabasa ang litrato. I-type dito ang entry, o subukan ang mas malinaw.</string>
+    <string name="receipt_read_note">Nabasa mula sa litrato. Tingnan muna bago i-save.</string>
+    <string name="receipt_no_date">Walang nakitang petsa, kaya ngayon ang inilagay.</string>
+    <string name="receipt_fee">May kasamang fee na %1$s.</string>
+    <string name="receipt_which_date">Aling petsa?</string>
+    <string name="needed_date">petsa</string>
+
+    <!-- The guide. What Gama-chan says in it is in mascot.xml. -->
+    <string name="settings_help">Tulong</string>
+    <string name="guide_open">Paano gamitin ang Gama-chan</string>
+    <string name="guide_open_note">Maikling gabay, kasama ang widget at mga paalala</string>
+    <string name="guide_page">Pahina %1$d ng %2$d</string>
+    <string name="guide_skip">Laktawan</string>
+    <string name="guide_next">Susunod</string>
+    <string name="guide_start">Simulan na</string>
+    <string name="guide_hello_title">Tuloy ka!</string>
+    <string name="guide_size_title">Lumalaki siya kasabay ng pera mo</string>
+    <string name="guide_round">Bilog</string>
+    <string name="guide_round_note">Aabot ang pera hanggang sahod</string>
+    <string name="guide_normal">Normal</string>
+    <string name="guide_normal_note">Sakto lang</string>
+    <string name="guide_slim">Slim</string>
+    <string name="guide_slim_note">Dahan-dahan muna</string>
+    <string name="guide_add_title">Itala sa isang linya</string>
+    <string name="guide_add_sign">dagdag, o bawas</string>
+    <string name="guide_add_amount">magkano</string>
+    <string name="guide_add_where">saan ginamit</string>
+    <string name="guide_add_to">saan idadagdag</string>
+    <string name="guide_safe_title">Alamin ang puwedeng gastusin</string>
+    <string name="guide_safe_money">Pera mo</string>
+    <string name="guide_safe_bills">Bayarin bago magsahod</string>
+    <string name="guide_safe_goals">Nakatabi para sa goals</string>
+    <string name="guide_plan_title">Iplano ang mga paparating</string>
+    <string name="guide_plan_bill">Kuryente</string>
+    <string name="guide_plan_goal">Emergency fund</string>
+    <string name="guide_widget_title">Magtala mula sa home screen</string>
+    <string name="guide_widget_hold">Pindutin nang matagal ang bakanteng parte ng home screen</string>
+    <string name="guide_widget_find">I-tap ang Widgets at hanapin ang Gama-chan</string>
+    <string name="guide_widget_drag">I-drag ito kung saan mo gusto</string>
+    <string name="guide_widget_tap">I-tap ito kahit kailan para mag-type</string>
+    <string name="guide_widget_add">Ilagay na ang widget</string>
+    <string name="guide_widget_by_hand">Kailangang ikaw ang maglagay nito, ayon sa mga hakbang sa itaas.</string>
+    <string name="guide_remind_title">Walang makakalimutang bayarin</string>
+    <string name="guide_shake_title">I-shake para sa dark mode</string>
+</resources>

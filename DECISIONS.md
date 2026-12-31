@@ -90,14 +90,13 @@ Streaks, live prices, multiple currencies, multiple profiles, tax/invoice/warran
 
 ## Round 7 (asked for 31 December 2026, after trying 0.1.0 on the phone)
 
-Settled so far:
-
-1. **First-time guide** with demo videos. Gama-chan greets, and explains in a few short lines with his animations. Can be opened again at any time.
-2. **Language setting:** Tagalog and Taglish, English, Japanese, for the screens and for what Gama-chan says.
-3. **Shaking the phone** switches between light and dark.
-4. **Icon sounds,** each like its icon's movement and coming from its side of the screen. Deep and warm, not thin. Settings has one on and off switch only. Loudness follows the phone's ringtone volume.
-5. **Bank logos** as a soft backdrop in the upper right corner of an account's card. Banks: BDO, BPI, Metrobank, Landbank, PNB, Security Bank, UnionBank, RCBC, Chinabank, EastWest, DBP, PSBank, AUB, Bank of Commerce, PBCOM, Philtrust, Maybank, HSBC, Citi, MariBank, GoTyme, Tonik, UNO, UnionDigital, OFBank, CIMB, Komo, DiskarTech. E-wallets: GCash, Maya (one logo for its bank too), GrabPay, ShopeePay, Coins.ph, PalawanPay. Others show their initials. Ask before downloading any.
-6. **An example in the + bar,** in the form "+ or −, where, how much, what it is added to or taken from". How it is read is talked over before it is built.
+1. **Guide.** First there is only Gama-chan, somewhat bigger, who greets with three short lines. Then he shrinks into his place while the first page comes in. A page follows for each thing: his size, logging in one line, safe to spend, Plan, the widget, reminders, shaking for dark mode. Each page has a small demo that plays inside the app, so it follows light or dark. It opens once by itself, also after an update, and from Settings at any time. The widget page can put the widget on the home screen.
+2. **Language:** English for now, on every screen and for Gama-chan, who keeps only "Aray ko po!". This replaces his Taglish of the earlier rounds. A setting for Tagalog, English and Japanese was built and taken out again before any release; the translated words are kept in [notes/languages](notes/languages/), unused.
+3. **Shaking the phone** switches between light and dark, and Settings has the choice too. The new look spreads fast from the upper right, and its last part slowly, so that it is seen.
+4. **Icon sounds,** each like its icon's movement and coming from its side of the screen. Deep and warm, not thin. Settings has one on and off switch only. Loudness follows the phone's ringtone volume. Our own icons stay; from Jiggicons only sounds are used, where they fit. They come with the library and are never copied into this repository, which its terms do not allow.
+5. **Bank logos** pressed into the upper right corner of an account's card, found by the account's name. The names of the banks and e-wallets are in `BankMark.kt`. An account of another kind, and Philtrust for want of a good picture, shows its initials. The logos belong to the banks: look at this again before the app goes to the Play Store.
+6. **The + bar** shows an example: `+ 200 Jollibee Food`. The sign stands beside the amount and is about the last thing named: `+` adds to that spending or account, `−` takes away from it. All that was understood before still is, and what is missing is asked for on the card.
+7. **Also:** small vibrations, Gama-chan on empty screens, coins falling into a purse on payday, a smaller and quicker app. Not chosen: charts to touch, a monthly recap.
 
 ## Working style
 

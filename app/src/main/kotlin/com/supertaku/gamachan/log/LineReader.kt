@@ -79,11 +79,17 @@ internal fun segments(text: String): List<Pair<Int, String>> = PARTS.findAll(tex
 // Commas part two words, except inside a number such as 1,250.
 private val BREAKS = Regex("""\s+|(?<!\d),|,(?!\d{3}(?!\d))""")
 
-// The words of one entry, and where each is in it.
+// The words of one entry, and where each is in it. A + or - at the very start or right before a number is a
+// word of its own, so "-Jollibee" is "-" and "Jollibee". The one in "7-eleven" stays.
 private fun placedWords(text: String): List<Pair<Span, String>> = buildList {
     var from = 0
     fun addUpTo(end: Int) {
-        if (end > from) add(Span(from, end) to text.substring(from, end))
+        if (end <= from) return
+        val word = text.substring(from, end)
+        val sign = word.length > 1 && word[0] in SIGNS && (isEmpty() || amountOf(word.substring(1)) != null)
+        if (sign) add(Span(from, from + 1) to word.take(1))
+        val start = if (sign) from + 1 else from
+        add(Span(start, end) to text.substring(start, end))
     }
     BREAKS.findAll(text).forEach { gap ->
         addUpTo(gap.range.first)
@@ -91,6 +97,9 @@ private fun placedWords(text: String): List<Pair<Span, String>> = buildList {
     }
     addUpTo(text.length)
 }
+
+private const val MINUS = "-\u2212\u2013"
+private const val SIGNS = "+$MINUS"
 
 /** Where every word of the typed text is. */
 internal fun wordSpans(text: String): List<Span> = segments(text).flatMap { (start, line) ->
@@ -170,6 +179,10 @@ private val FEE_WORDS = setOf("fee", "charge")
 private val SPENT_WORDS = setOf("spent", "spend", "gastos", "gumastos", "nagastos", "ginastos")
 private val SALARY_WORDS = setOf("salary", "sweldo", "suweldo", "sahod")
 
+// After a + or -, these say what the amount is added to or taken off, as a category or account does.
+private val EXPENSE_NAMES = setOf("expense", "expenses", "gastos", "gastusin")
+private val INCOME_NAMES = setOf("income", "kita")
+
 private val FROM_WORDS = setOf("from", "galing", "mula")
 private val TO_WORDS = setOf("to", "into", "sa", "papunta", "papuntang")
 
@@ -227,7 +240,10 @@ fun readLine(
         .filter { it.second.isNotEmpty() }
     val date = takeDate(words, today, marks)
     val card = named.any { it.account.kind == AccountKind.CREDIT_CARD }
-    val (action, salary) = takeAction(words, card, cashIn, cashOut, marks)
+    val signed = takeSign(words, named, categories, marks)
+    val (said, salary) = takeAction(words, card, cashIn, cashOut, marks)
+    // Words such as "paid" or "salary" say more than a sign does.
+    val action = said ?: signed
     val who = takeWho(words, accounts, action, marks)
     val (amounts, note) = takeAmounts(words, marks, loan = who.action in LOAN_ACTIONS)
 
@@ -253,6 +269,49 @@ fun readLine(
         person = who.person,
         theyActed = who.theyActed,
     )
+}
+
+/**
+ * What a + or - means: it adds the amount to, or takes it off, the last thing named. "+ 200 Jollibee Food" adds
+ * to what was spent on food, and "- 200 Jollibee Cash" takes it out of the cash: both are spending. Null
+ * without a sign, or with nothing named for it to be about.
+ */
+private fun takeSign(
+    words: List<Word>,
+    named: List<NamedAccount>,
+    categories: List<Pair<AccountRow, List<IntRange>>>,
+    marks: MutableList<Mark>,
+): Action? {
+    val at = words.indices.firstOrNull { index ->
+        val word = words[index]
+        val next = words.getOrNull(index + 1)
+        word.free && word.raw.length == 1 && word.raw[0] in SIGNS && next != null &&
+            (index == 0 || next.span.start == word.span.end)
+    } ?: return null
+    val plus = words[at].raw == "+"
+    words[at].used = true
+    marks += mark(words, at..at, Meaning.ACTION)
+
+    val spending = categories.any { it.first.kind == AccountKind.EXPENSE }
+    val account = named.lastOrNull()?.let { last ->
+        marks.filter { it.meaning == Meaning.ACCOUNT }.maxOf { it.span.start } to when {
+            // Whatever is bought with a card is added to its debt.
+            last.account.kind == AccountKind.CREDIT_CARD || !plus -> Action.SPENT
+            spending -> Action.REFUND
+            else -> Action.INCOME
+        }
+    }
+    fun category(income: Boolean) = if (income) Action.INCOME.takeIf { plus } else if (plus) Action.SPENT else Action.REFUND
+    val grouped = categories.map { (row, places) ->
+        words[places.last().first].span.start to category(row.kind == AccountKind.INCOME)
+    }
+    // "Expenses" and "income" leave the note: they are no part of what was bought.
+    val general = words.lastOrNull { it.free && (it.plain in EXPENSE_NAMES || it.plain in INCOME_NAMES) }?.let {
+        it.used = true
+        marks += Mark(it.span, Meaning.ACTION)
+        it.span.start to category(it.plain in INCOME_NAMES)
+    }
+    return (grouped + listOfNotNull(account, general)).maxByOrNull { it.first }?.second
 }
 
 /** Where [name] is written among the words that are still free. */

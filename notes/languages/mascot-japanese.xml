@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Everything Gama-chan says: short and warm, in the language of the app. In Tagalog that is Taglish.
+Everything else on screen is in strings.xml.
+    Several items under one name mean the same, and he takes turns with them. Every item of a name takes the
+    same values. A name ending in _plain is for when he does not joke: muted, in quiet mode, or about family,
+    health and debt. When each one is said: Mood.kt and Reaction.kt.
+-->
+<resources>
+    <!-- Under a reminder of one thing. -->
+    <string name="gama_remind_tomorrow">明日に備えておこう。</string>
+    <string name="gama_remind_today">払ってすっきりしよう。</string>
+    <string name="gama_remind_late">見てみよう。まだ間に合うよ。</string>
+    <string name="gama_remind_pay_today">届いたら確認しようね。</string>
+    <string name="gama_remind_pay_late">「計画」で確認しよう。</string>
+
+    <!-- The day, on Home. -->
+    <string-array name="gama_pay_today">
+        <item>給料日だ！届いたら確認しようね。</item>
+        <item>今日は給料日！お金が届いたら教えてね。</item>
+    </string-array>
+    <string-array name="gama_pay_today_plain">
+        <item>今日は給料日です。届いたら確認しましょう。</item>
+    </string-array>
+    <string-array name="gama_pay_late">
+        <item>お給料は届いた？「計画」で確認しよう。</item>
+        <item>お給料はもう来たかな？来ていたら「計画」で確認しよう。</item>
+    </string-array>
+    <string-array name="gama_quiet">
+        <item>ゆっくりいこう。まずはリストのものから。</item>
+        <item>ひとつずつね。リストの順に進めよう。</item>
+    </string-array>
+    <string-array name="gama_short">
+        <item>今はゆっくり。まず支払いから。</item>
+        <item>少し足りないね。まず支払いから。</item>
+    </string-array>
+    <!-- 1: what it is called. -->
+    <string-array name="gama_overdue_one">
+        <item>%1$sの期限が過ぎているよ。見てみる？</item>
+        <item>%1$sがまだ払われていないよ。見てみる？</item>
+    </string-array>
+    <!-- 1: how many. -->
+    <string-array name="gama_overdue_many">
+        <item>期限が過ぎた支払いが%1$d件あるよ。見てみる？</item>
+    </string-array>
+    <string-array name="gama_bills_today">
+        <item>今日の支払いが%1$d件あるよ。見てみる？</item>
+    </string-array>
+    <string-array name="gama_bills_tomorrow">
+        <item>明日までの支払いが%1$d件あるよ。見てみる？</item>
+    </string-array>
+    <!-- 1: how many. 2: a weekday. -->
+    <string-array name="gama_bills_until">
+        <item>%2$sまでの支払いが%1$d件あるよ。見てみる？</item>
+        <item>%2$sまでに%1$d件の支払い。のぞいてみる？</item>
+    </string-array>
+
+    <!-- How the day begins, then what was spent, then what is next. -->
+    <string-array name="gama_comfortable">
+        <item>おなかいっぱい！</item>
+        <item>ポケットに余裕があるよ！</item>
+        <item>安心、安心！</item>
+    </string-array>
+    <string-array name="gama_fair">
+        <item>ちょうどいい感じ。</item>
+        <item>まだ大丈夫だよ。</item>
+    </string-array>
+    <string-array name="gama_tight">
+        <item>今はゆっくり。</item>
+        <item>のんびりいこう。</item>
+    </string-array>
+    <string-array name="gama_spent_none">
+        <item>今日はまだ支出なし。</item>
+        <item>今日はまだ何も使っていないよ。</item>
+    </string-array>
+    <!-- 1: an amount, still small for a day. -->
+    <string-array name="gama_spent_little">
+        <item>今日はまだ%1$sだけ。</item>
+        <item>今日の支出はまだ%1$s。</item>
+    </string-array>
+    <!-- 1: an amount. -->
+    <string-array name="gama_spent">
+        <item>今日はここまで%1$s。</item>
+        <item>今日の支出は%1$s。</item>
+    </string-array>
+    <!-- 1: what is due. 2: a weekday. -->
+    <string-array name="gama_due_today">
+        <item>今日は%1$sの支払日。</item>
+    </string-array>
+    <string-array name="gama_due_tomorrow">
+        <item>明日は%1$sだよ。</item>
+        <item>%1$sは明日までだよ。</item>
+    </string-array>
+    <string-array name="gama_due_day">
+        <item>%2$sに%1$s。</item>
+        <item>次は%2$sの%1$s。</item>
+    </string-array>
+
+    <!-- Why he is this size, after a tap. 1: the payday. 2: a percentage. -->
+    <string-array name="gama_size_round">
+        <item>いつもの使い方なら%1$sまでお金がもつから、まんまるなんだ。</item>
+    </string-array>
+    <string-array name="gama_size_normal">
+        <item>%1$sまで、いつもの支出の約%2$d%%をまかなえるから、普通の大きさだよ。</item>
+    </string-array>
+    <string-array name="gama_size_slim">
+        <item>%1$sまで、いつもの支出の半分もまかなえないから、今はスリムなんだ。</item>
+    </string-array>
+    <string-array name="gama_size_short">
+        <item>%1$sまでのお金がまだ足りないから、今はスリムなんだ。</item>
+    </string-array>
+    <string-array name="gama_size_growing">
+        <item>%1$sまで余裕が出てきたから、少しずつ丸くなるよ。1日に1段階ずつ。</item>
+    </string-array>
+    <string-array name="gama_size_shrinking">
+        <item>%1$sまで少し厳しいから、少しずつ細くなるよ。1日に1段階ずつ。</item>
+    </string-array>
+    <!-- 1: which day of learning. 2: how many there are. -->
+    <string-array name="gama_size_learning">
+        <item>今は普通の大きさ。いつもの支出を勉強中だよ：%2$d日中%1$d日目。</item>
+    </string-array>
+    <string-array name="gama_size_no_payday">
+        <item>今はこの大きさ。次の給料日がまだ決まっていないからね。</item>
+    </string-array>
+
+    <!-- Only for one Food, Shopping or Fun entry of at least 3 usual days. 1: amount. 2: category. 3: left a day. 4: payday. -->
+    <string-array name="gama_big_purchase">
+        <item>わあ！%2$sに%1$s。%4$sまで、まだ1日%3$s使えるよ。</item>
+    </string-array>
+    <string-array name="gama_big_purchase_plain">
+        <item>%2$sに%1$s。%4$sまで、まだ1日%3$s使えます。</item>
+    </string-array>
+    <!-- 1: an amount. -->
+    <string-array name="gama_money_back">
+        <item>カエル！%1$sが帰ってきたよ。</item>
+        <item>ケロッ！%1$sがおうちに帰る！</item>
+    </string-array>
+    <string-array name="gama_money_back_plain">
+        <item>記録しました。%1$sが戻りました。</item>
+    </string-array>
+    <!-- 1: the goal. 2: what is set aside for it. -->
+    <string-array name="gama_goal_reached">
+        <item>%1$s達成！%2$s貯まったよ。</item>
+        <item>やったね！%1$sがそろったよ：%2$s。</item>
+    </string-array>
+    <string-array name="gama_goal_reached_plain">
+        <item>%1$sを達成しました。%2$s貯まりました。</item>
+    </string-array>
+    <string-array name="gama_logged">
+        <item>記録したよ。</item>
+        <item>オッケー、書いておいたよ。</item>
+    </string-array>
+    <!-- 1: how many. -->
+    <string-array name="gama_logged_many">
+        <item>%1$d件、記録したよ。</item>
+    </string-array>
+    <!-- 1: an amount. 2: a category. -->
+    <string-array name="gama_logged_amount">
+        <item>記録したよ。%2$sに%1$s。</item>
+        <item>書いておいたよ：%2$s %1$s。</item>
+    </string-array>
+    <string-array name="gama_logged_left">
+        <item>記録したよ。%2$sの予算はあと%1$s。</item>
+        <item>書いておいたよ。%2$sの予算はまだ%1$sあるよ。</item>
+    </string-array>
+    <string-array name="gama_logged_over">
+        <item>記録したよ。%2$sの予算を%1$sオーバーしているよ。</item>
+    </string-array>
+
+    <!-- On the screen where confirmed pay is split. -->
+    <string-array name="gama_pay_arrived">
+        <item>給料日！分けてみよう。</item>
+        <item>お給料が来たよ！分けてみる？</item>
+    </string-array>
+    <string-array name="gama_pay_arrived_plain">
+        <item>お給料が届きました。分けましょうか。</item>
+    </string-array>
+
+    <!-- For task 13. No screen says these yet. -->
+    <string-array name="gama_back_after_gap">
+        <item>おかえり！残高を入れるだけで続けられるよ。</item>
+    </string-array>
+    <string-array name="gama_coins_counted">
+        <item>現金を数え終わったよ。ありがとう！</item>
+    </string-array>
+
+    <!-- In the guide: one after another on each page, and not in turns. -->
+    <string-array name="gama_guide_hello">
+        <item>はじめまして！カエルのがま口、Gama-chanだよ。</item>
+        <item>お金の記録をいっしょに続けよう。</item>
+        <item>1分くらいで終わるよ。スキップしても、設定からまた見られるからね。</item>
+        <item>まず、どの言葉がいい？</item>
+    </string-array>
+    <string-array name="gama_guide_size">
+        <item>お金に余裕があると丸くなって、少ないと細くなるよ。</item>
+        <item>だから、ぼくを見れば今の様子が分かるんだ。</item>
+    </string-array>
+    <string-array name="gama_guide_add">
+        <item>＋をタップして、こんなふうに入力してね。</item>
+        <item>保存する前に、いっしょに確認しよう。</item>
+    </string-array>
+    <string-array name="gama_guide_safe">
+        <item>給料日までに使えるお金だよ。支払いと目標の分はもう引いてあるよ。</item>
+        <item>タップすると計算が見られるよ。</item>
+    </string-array>
+    <string-array name="gama_guide_plan">
+        <item>支払い、給料日、目標は「計画」に入れてね。計算はまかせて。</item>
+        <item>終わったらチェックしよう。</item>
+    </string-array>
+    <string-array name="gama_guide_widget">
+        <item>ぼくをホーム画面に置いてね！タップ1回で入力できるよ。</item>
+    </string-array>
+    <string-array name="gama_guide_remind">
+        <item>朝9時ごろに、支払いと給料日をお知らせするよ。</item>
+        <item>お知らせに金額は出ないから安心してね。</item>
+    </string-array>
+    <string-array name="gama_guide_shake">
+        <item>スマホを振ると暗くなって、もう一度振ると明るくなるよ。</item>
+        <item>これでおしまい！このガイドは設定からいつでも見られるよ。</item>
+    </string-array>
+</resources>

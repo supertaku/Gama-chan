@@ -73,7 +73,7 @@ class RemindersTest {
         val (title, text) = remindOf("Electricity" to today.plusDays(1)).words()
 
         assertEquals("Electricity is due tomorrow.", title)
-        assertEquals("Ihanda na natin para bukas.", text)
+        assertEquals("Let's get ready for tomorrow.", text)
     }
 
     @Test

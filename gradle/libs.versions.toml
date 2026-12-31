@@ -8,6 +8,8 @@ room = "2.8.5"
 ksp = "2.3.16"
 # The text reader with its model inside the app. The Play Services one downloads its model.
 mlkitText = "16.0.1"
+# Only its sounds are used. They stay in the library: its terms do not allow handing them on in this repo.
+jiggicons = "0.1.0"
 junit = "4.13.2"
 robolectric = "4.18.1"
 
@@ -22,6 +24,7 @@ compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
 room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
 mlkit-text-recognition = { module = "com.google.mlkit:text-recognition", version.ref = "mlkitText" }
+jiggicons = { module = "com.jiggicons:jiggicons-compose", version.ref = "jiggicons" }
 junit = { module = "junit:junit", version.ref = "junit" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 

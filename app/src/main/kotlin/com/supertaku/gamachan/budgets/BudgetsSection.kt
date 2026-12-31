@@ -1,7 +1,5 @@
 package com.supertaku.gamachan.budgets
 
-import androidx.compose.ui.graphics.Color
-import com.supertaku.gamachan.ui.WideButton
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -13,12 +11,15 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.Form
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.Book
+import com.supertaku.gamachan.mascot.Clip
+import com.supertaku.gamachan.mascot.EmptyNote
 import com.supertaku.gamachan.plan.MoneyField
 import com.supertaku.gamachan.ui.CardHeading
 import com.supertaku.gamachan.ui.CategoryChoice
@@ -27,6 +28,7 @@ import com.supertaku.gamachan.ui.FloatingCard
 import com.supertaku.gamachan.ui.FormScreen
 import com.supertaku.gamachan.ui.GrowBar
 import com.supertaku.gamachan.ui.ItemRow
+import com.supertaku.gamachan.ui.WideButton
 import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.fullMonth
 import com.supertaku.gamachan.ui.look
@@ -51,9 +53,7 @@ fun BudgetsList(book: Book, onAdd: () -> Unit, onChange: (BudgetState) -> Unit) 
     val canAdd = remember(book) { book.unbudgeted().isNotEmpty() }
 
     if (budgets.rows.isEmpty()) {
-        FloatingCard(Modifier.rise(0), padding = PaddingValues(20.dp)) {
-            Text(stringResource(R.string.budgets_empty), Modifier.testTag("budgets_empty"))
-        }
+        EmptyNote(book, stringResource(R.string.budgets_empty), Clip.COIN_COUNT, "budgets_empty")
     } else {
         FloatingCard(Modifier.rise(0)) {
             CardHeading(fullMonth(budgets.month), leftText(budgets.left), "budgets_left")

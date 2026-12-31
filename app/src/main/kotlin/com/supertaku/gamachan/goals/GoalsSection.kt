@@ -1,8 +1,5 @@
 package com.supertaku.gamachan.goals
 
-import com.supertaku.gamachan.ui.theme.goalLook
-import com.supertaku.gamachan.ui.CategoryTile
-import com.supertaku.gamachan.ui.WideButton
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -20,18 +17,23 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.Book
+import com.supertaku.gamachan.mascot.Clip
+import com.supertaku.gamachan.mascot.EmptyNote
 import com.supertaku.gamachan.ui.Action
 import com.supertaku.gamachan.ui.Actions
 import com.supertaku.gamachan.ui.CardHeading
+import com.supertaku.gamachan.ui.CategoryTile
 import com.supertaku.gamachan.ui.FloatingCard
 import com.supertaku.gamachan.ui.GrowBar
 import com.supertaku.gamachan.ui.ItemRow
 import com.supertaku.gamachan.ui.LetterTile
+import com.supertaku.gamachan.ui.WideButton
 import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.rise
 import com.supertaku.gamachan.ui.shortDay
 import com.supertaku.gamachan.ui.theme.Gold
 import com.supertaku.gamachan.ui.theme.OnGold
+import com.supertaku.gamachan.ui.theme.goalLook
 import java.time.LocalDate
 
 /**
@@ -51,9 +53,7 @@ fun GoalsList(
     var picked by rememberSaveable { mutableStateOf<Long?>(null) }
 
     if (goals.isEmpty()) {
-        FloatingCard(Modifier.rise(0), padding = PaddingValues(20.dp)) {
-            Text(stringResource(R.string.goals_empty), Modifier.testTag("goals_empty"))
-        }
+        EmptyNote(book, stringResource(R.string.goals_empty), Clip.LOOK_AROUND, "goals_empty")
     }
     if (open.isNotEmpty()) {
         FloatingCard(Modifier.rise(0)) {

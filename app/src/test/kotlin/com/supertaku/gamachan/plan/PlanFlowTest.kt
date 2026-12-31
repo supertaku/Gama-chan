@@ -80,7 +80,7 @@ class PlanFlowTest {
 
         test.waitFor("screen_Split")
         test.waitFor("mascot")
-        test.node("mascot").assertTextContains("Hatiin na natin?", substring = true)
+        test.node("mascot").assertTextContains("Shall we split it?", substring = true)
         test.field("split_bills").performTextInput("5000")
         test.click("save")
         test.waitForGone("screen_Split")

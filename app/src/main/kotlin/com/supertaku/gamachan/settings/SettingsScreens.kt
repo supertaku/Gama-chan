@@ -1,12 +1,8 @@
 package com.supertaku.gamachan.settings
 
-import com.supertaku.gamachan.ui.LiveIcons
-import com.supertaku.gamachan.ui.LiveIcon
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.Alignment
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -18,8 +14,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -45,6 +43,10 @@ import com.supertaku.gamachan.ui.Choice
 import com.supertaku.gamachan.ui.FloatingCard
 import com.supertaku.gamachan.ui.FormScreen
 import com.supertaku.gamachan.ui.ItemRow
+import com.supertaku.gamachan.ui.LiveIcon
+import com.supertaku.gamachan.ui.LiveIcons
+import com.supertaku.gamachan.ui.LocalSounds
+import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.SwitchRow
 import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.look
@@ -56,6 +58,8 @@ import java.util.Locale
 @Composable
 fun SettingsScreen(
     book: Book,
+    preferences: Preferences,
+    onGuide: () -> Unit,
     onOpen: (Form) -> Unit,
     onFiles: (FilesPage) -> Unit,
     /** Whether the phone has a screen lock for the app lock to ask with. */
@@ -64,6 +68,7 @@ fun SettingsScreen(
     onMute: (Boolean) -> Unit,
     onClose: () -> Unit,
 ) {
+    val sounds = LocalSounds.current
     FormScreen(
         title = stringResource(R.string.settings),
         tag = "screen_Settings",
@@ -86,6 +91,45 @@ fun SettingsScreen(
                 pluralStringResource(R.plurals.categories, showing, showing),
                 "settings_categories",
             ) { onOpen(Form.Categories) }
+        }
+        FloatingCard {
+            CardHeading(stringResource(R.string.settings_look))
+            Column(Modifier.padding(top = 4.dp, bottom = 9.dp)) {
+            }
+            Column(Modifier.padding(top = 4.dp, bottom = 9.dp)) {
+                Choice(
+                    label = stringResource(R.string.settings_theme),
+                    options = Theme.entries,
+                    selected = preferences.theme,
+                    name = { stringResource(it.label) },
+                    tag = { "theme_${it.name}" },
+                    onPick = {
+                        if (it != preferences.theme) sounds.play(Sound.THEME)
+                        preferences.theme = it
+                    },
+                )
+            }
+            SwitchRow(
+                title = stringResource(R.string.settings_shake),
+                note = stringResource(R.string.settings_shake_note),
+                checked = preferences.shake,
+                onChange = { preferences.shake = it },
+                modifier = Modifier.testTag("settings_shake").padding(vertical = 9.dp),
+            )
+            SwitchRow(
+                title = stringResource(R.string.settings_sounds),
+                note = stringResource(R.string.settings_sounds_note),
+                checked = preferences.sounds,
+                onChange = {
+                    preferences.sounds = it
+                    if (it) sounds.play(Sound.SETTINGS)
+                },
+                modifier = Modifier.testTag("settings_sounds").padding(vertical = 9.dp),
+            )
+        }
+        FloatingCard {
+            CardHeading(stringResource(R.string.settings_help))
+            SettingRow(R.string.guide_open, stringResource(R.string.guide_open_note), "settings_guide", onGuide)
         }
         FloatingCard {
             CardHeading(stringResource(R.string.settings_privacy))
@@ -128,6 +172,13 @@ fun SettingsScreen(
         }
     }
 }
+
+private val Theme.label: Int
+    get() = when (this) {
+        Theme.PHONE -> R.string.theme_phone
+        Theme.LIGHT -> R.string.theme_light
+        Theme.DARK -> R.string.theme_dark
+    }
 
 private val AccountRow.isCategory: Boolean get() = kind == AccountKind.EXPENSE || kind == AccountKind.INCOME
 

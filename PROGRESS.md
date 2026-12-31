@@ -45,13 +45,13 @@ Read this first, then only the parts of [SPEC.md](SPEC.md) that a task names. Ag
 | M | Mascot and his animations | `b3fdf59` | files checked; the owner approved his look and all 17 animations |
 | R | First build, all tests, review and polish | `eaf3185` and the one after it | on the emulator, beside the drawing |
 
-All 701 tests pass (164 money engine, 537 app) and the app builds. The app has no internet permission. The database is version 3. What changed and what to know is in [notes/review-polish-handover.md](notes/review-polish-handover.md).
+All tests of 0.1.0 passed (164 money engine, 537 app) and the app builds. The app has no internet permission. The database is version 3. What changed and what to know is in [notes/review-polish-handover.md](notes/review-polish-handover.md).
 
 Covered by tests but not tried by hand yet: Undo of an edit or of several entries, the app lock, a restart, and split pay. The app with a screen reader has not been tried at all. Do these in task 16.
 
 ## Next
 
-0. **Version 0.1.1** fixes a crash of 0.1.0: Android can say twice that a clip of Gama-chan is over, and crashed when nobody listened any more (`ClipEndTest`). Built and signed; publishing waits for the owner's yes. Then round 7 of [DECISIONS.md](DECISIONS.md).
+0. **Version 0.2.0** has round 7 of [DECISIONS.md](DECISIONS.md): the guide, Gama-chan in English, light and dark by shaking, sounds, bank logos, payday coins. It also moves on to a new day by itself when it was left open. All 725 tests passed, and it was tried on the emulator as an update over 0.1.1. Its sounds have not been listened to there. 0.1.1 only fixed a crash of 0.1.0.
 1. **Task 16** on the owner's phone.
 2. **New versions of the APK.** Raise `versionCode` and `versionName`, build `assembleRelease`, try it over the old one, then make a GitHub release and point the About link of the repository at the new file. The signing key is in a private folder of the owner, outside the project; `keystore.properties` in the project folder names it and is never committed. The lint check of a release was skipped, because the lint tool is not downloaded.
 

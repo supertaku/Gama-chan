@@ -1,18 +1,16 @@
 package com.supertaku.gamachan.mascot
 
-import com.supertaku.gamachan.ui.rise
-import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
@@ -39,9 +37,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.ui.floating
 import com.supertaku.gamachan.ui.largeLetters
+import com.supertaku.gamachan.ui.rise
 import com.supertaku.gamachan.ui.theme.LocalMotion
 import kotlinx.coroutines.delay
 
@@ -96,6 +96,9 @@ fun MascotSays(
     /** Has a screen reader say the line when it changes, as for an answer to what was just done. */
     aloud: Boolean = false,
     color: Color = MaterialTheme.colorScheme.surfaceContainer,
+    /** For moving him, or his bubble, from somewhere else to their places here. */
+    figure: Modifier = Modifier,
+    bubble: Modifier = Modifier,
     onTap: (() -> Unit)? = null,
 ) {
     val stage = player.stage
@@ -130,8 +133,8 @@ fun MascotSays(
     if (largeLetters()) {
         // The line gets the whole width, over his head.
         Column(whole) {
-            Bubble(line, color, touch, BubbleShape, Modifier.fillMaxWidth())
-            Figure(player, seated)
+            Bubble(line, color, touch, BubbleShape, bubble.fillMaxWidth())
+            Figure(player, seated, figure)
         }
     } else {
         Row(
@@ -139,8 +142,8 @@ fun MascotSays(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Figure(player, seated, Modifier.align(Alignment.Bottom))
-            Bubble(line, color, touch, BubbleShape, Modifier.weight(1f).padding(bottom = 12.dp))
+            Figure(player, seated, Modifier.align(Alignment.Bottom).then(figure))
+            Bubble(line, color, touch, BubbleShape, Modifier.weight(1f).padding(bottom = 12.dp).then(bubble))
         }
     }
 }

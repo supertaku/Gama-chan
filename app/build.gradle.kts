@@ -16,8 +16,8 @@ android {
         applicationId = "com.supertaku.gamachan"
         minSdk = 29
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.1.1"
+        versionCode = 3
+        versionName = "0.2.0"
 
         // The text reader brings native code. Only the phones and the emulator of this project need it,
         // and leaving out the other kinds keeps the app small.
@@ -37,6 +37,23 @@ android {
             keyPassword = key.getProperty("keyPassword")
         }
         buildTypes.getByName("release").signingConfig = owner
+    }
+
+    buildTypes {
+        release {
+            // Leaves out all code and pictures that nothing uses, most of it from the libraries, and makes the
+            // rest quicker.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "keep.pro")
+        }
+    }
+
+    androidResources {
+        // The app is in English. The libraries bring some eighty more languages.
+        localeFilters += "en"
+        // The drawings of the sound library, which the app has its own for.
+        ignoreAssetsPatterns += "!<dir>icons"
     }
 
     buildFeatures {
@@ -109,6 +126,8 @@ dependencies {
     implementation(libs.activity.compose)
     // Reads receipts on the phone. AndroidManifest.xml takes out its internet permission and usage reports.
     implementation(libs.mlkit.text.recognition)
+    // For its sounds alone, so nothing that it needs to draw its icons comes with it.
+    implementation(libs.jiggicons) { isTransitive = false }
 
     debugImplementation(libs.compose.ui.test.manifest)
 

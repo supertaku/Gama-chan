@@ -56,31 +56,31 @@ class LinesTest {
 
     @Test
     fun theLinesOfTheSpec() {
-        assertEquals("Busog ako! ₱226 pa lang today. Kuryente na bukas.", lines().say(comfortable).line)
+        assertEquals("I'm full! Only ₱226 today. Kuryente is due tomorrow.", lines().say(comfortable).line)
         assertEquals(
-            "Dahan-dahan muna. ₱226 na today. Kuryente na bukas.",
+            "Slowly for now. ₱226 so far today. Kuryente is due tomorrow.",
             lines().say(comfortable.copy(feel = Feel.TIGHT)).line,
         )
-        assertEquals("Dahan-dahan muna. Unahin natin ang bills.", lines().say(Mood.Short).line)
+        assertEquals("Slowly for now. Bills come first.", lines().say(Mood.Short).line)
         assertEquals(
-            "May 3 bayarin hanggang Saturday. Tingnan natin?",
+            "Bills due by Saturday: 3. Shall we take a look?",
             lines().say(Mood.BillsSoon(3, TODAY.plusDays(2))).line,
         )
         assertEquals(
-            "Aray ko poo! ₱2,400 sa Shopping. ₱310 a day pa rin tayo hanggang Jan 15.",
+            "Aray ko po! ₱2,400 on Shopping. We still have ₱310 a day until Jan 15.",
             lines().say(reactions[0]).line,
         )
-        assertEquals("Kaeru! Bumalik ang ₱1,000.", lines().say(reactions[1]).line)
-        assertEquals("Noted. ₱180 na lang sa Food budget.", lines().say(reactions[7]).line)
-        assertEquals("Sweldo Day! Hatiin na natin?", lines().say(Reaction.PayArrived).line)
-        assertEquals("Welcome back! I-type lang ang balances, tuloy tayo.", lines().say(Reaction.BackAfterGap).line)
+        assertEquals("Yay! ₱1,000 came back.", lines().say(reactions[1]).line)
+        assertEquals("Noted. ₱180 left in the Food budget.", lines().say(reactions[7]).line)
+        assertEquals("Payday! Shall we split it?", lines().say(Reaction.PayArrived).line)
+        assertEquals("Welcome back! Just type the balances and we carry on.", lines().say(Reaction.BackAfterGap).line)
     }
 
     @Test
     fun arayIsSaidOnlyForABigPurchase() {
         val big = reactions[0]
         for (turn in 0 until 6) {
-            assertTrue(lines(turn = turn).say(big).line.startsWith("Aray ko poo!"))
+            assertTrue(lines(turn = turn).say(big).line.startsWith("Aray ko po!"))
             assertFalse(lines(jokes = false, turn = turn).say(big).line.contains("Aray"))
         }
         val others = reactions.drop(1).map { lines().say(it).line } + moods.map { lines().say(it).line } +
@@ -91,24 +91,24 @@ class LinesTest {
     @Test
     fun mutedHeStillSaysTheUsefulPart() {
         val muted = lines(jokes = false)
-        assertEquals("₱226 pa lang today. Kuryente na bukas.", muted.say(comfortable).line)
+        assertEquals("Only ₱226 today. Kuryente is due tomorrow.", muted.say(comfortable).line)
         assertEquals(
-            "₱2,400 sa Shopping. ₱310 a day pa rin tayo hanggang Jan 15.",
+            "₱2,400 on Shopping. We still have ₱310 a day until Jan 15.",
             muted.say(reactions[0]).line,
         )
         assertEquals(Clip.ENTRY_LOGGED, muted.say(reactions[0]).clip)
-        assertEquals("Noted. Bumalik ang ₱1,000.", muted.say(reactions[1]).line)
-        val jokes = listOf("Aray", "Kaeru", "Busog", "bulsa", "Kampante", "Sweldo Day")
+        assertEquals("Noted. ₱1,000 came back.", muted.say(reactions[1]).line)
+        val jokes = listOf("Aray", "Yay", "Hop!", "full!", "pocket", "at ease")
         assertEquals(emptyList<String>(), all(jokes = false).filter { line -> jokes.any { it in line } })
     }
 
     @Test
     fun aSeriousDayAndASeriousRefundAreNotJokedAbout() {
         assertEquals(
-            "₱226 pa lang today. Kuryente na bukas.",
+            "Only ₱226 today. Kuryente is due tomorrow.",
             lines().say(comfortable.copy(serious = true)).line,
         )
-        assertEquals("Noted. Bumalik ang ₱1,000.", lines().say(reactions[2]).line)
+        assertEquals("Noted. ₱1,000 came back.", lines().say(reactions[2]).line)
     }
 
     @Test
@@ -130,13 +130,13 @@ class LinesTest {
     fun theReasonForHisSizeFitsTheSizeHeHas() {
         fun why(reach: Reach, now: MascotSize) = lines().why(reach, now).line
 
-        assertTrue(why(Reach.Share(125, PAYDAY), MascotSize.ROUND).startsWith("Bilog ako"))
+        assertTrue(why(Reach.Share(125, PAYDAY), MascotSize.ROUND).startsWith("I'm round"))
         assertTrue("70%" in why(Reach.Share(70, PAYDAY), MascotSize.NORMAL))
-        assertTrue(why(Reach.Share(20, PAYDAY), MascotSize.SLIM).startsWith("Slim muna ako"))
+        assertTrue(why(Reach.Share(20, PAYDAY), MascotSize.SLIM).startsWith("I'm slim for now"))
         assertTrue("day 5 of 14" in why(Reach.Learning(5), MascotSize.NORMAL))
         // Still on his way.
-        assertTrue("bibilog" in why(Reach.Share(125, PAYDAY), MascotSize.NORMAL))
-        assertTrue("liliit" in why(Reach.Short(PAYDAY), MascotSize.ROUND))
+        assertTrue("rounder" in why(Reach.Share(125, PAYDAY), MascotSize.NORMAL))
+        assertTrue("slimmer" in why(Reach.Short(PAYDAY), MascotSize.ROUND))
         assertEquals(Clip.POKED, lines().why(Reach.NoPayday, MascotSize.SLIM).clip)
     }
 

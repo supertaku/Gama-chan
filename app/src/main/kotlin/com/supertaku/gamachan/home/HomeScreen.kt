@@ -1,17 +1,13 @@
 package com.supertaku.gamachan.home
 
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.zIndex
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -20,6 +16,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -30,8 +27,11 @@ import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import com.supertaku.gamachan.Answer
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.count.BackCard
@@ -51,10 +51,12 @@ import com.supertaku.gamachan.mascot.isQuiet
 import com.supertaku.gamachan.plan.Bills
 import com.supertaku.gamachan.plan.Due
 import com.supertaku.gamachan.ui.CardHeading
-import com.supertaku.gamachan.ui.amountsHidden
 import com.supertaku.gamachan.ui.FloatingCard
 import com.supertaku.gamachan.ui.LiveIcon
 import com.supertaku.gamachan.ui.LiveIcons
+import com.supertaku.gamachan.ui.LocalSounds
+import com.supertaku.gamachan.ui.Sound
+import com.supertaku.gamachan.ui.amountsHidden
 import com.supertaku.gamachan.ui.longDay
 import com.supertaku.gamachan.ui.looks
 import com.supertaku.gamachan.ui.playedByPress
@@ -175,9 +177,17 @@ private fun Header(today: LocalDate, onSettings: () -> Unit, onHide: (Boolean) -
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f).semantics { heading() },
         )
+        val sounds = LocalSounds.current
         val eye = remember { MutableInteractionSource() }
         val hidden = amountsHidden
-        IconButton({ onHide(!hidden) }, Modifier.offset(x = 10.dp).size(48.dp).testTag("hide_amounts"), interactionSource = eye) {
+        IconButton(
+            {
+                sounds.play(Sound.EYE)
+                onHide(!hidden)
+            },
+            Modifier.offset(x = 10.dp).size(48.dp).testTag("hide_amounts"),
+            interactionSource = eye,
+        ) {
             LiveIcon(
                 if (hidden) LiveIcons.EyeShut else LiveIcons.Eye,
                 playedByPress(eye),
@@ -187,7 +197,10 @@ private fun Header(today: LocalDate, onSettings: () -> Unit, onHide: (Boolean) -
         }
         val touch = remember { MutableInteractionSource() }
         IconButton(
-            onSettings,
+            {
+                sounds.play(Sound.SETTINGS)
+                onSettings()
+            },
             // The icon, not the round button, lines up with the cards.
             Modifier.offset(x = 10.dp).size(48.dp).testTag("settings"),
             interactionSource = touch,

@@ -1,11 +1,18 @@
 package com.supertaku.gamachan.ui
 
 import android.content.res.Resources
+import androidx.compose.runtime.staticCompositionLocalOf
 import com.supertaku.gamachan.R
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+
+/**
+ * The day that is on screen. The screens ask the clock themselves. This one is static, so that when it changes
+ * everything under it is drawn again, and so asks again. What was typed stays.
+ */
+val LocalDay = staticCompositionLocalOf<LocalDate> { LocalDate.now() }
 
 /** What was typed as "coffee" is shown as "Coffee". */
 fun String.capitalized(): String = replaceFirstChar { it.uppercaseChar() }

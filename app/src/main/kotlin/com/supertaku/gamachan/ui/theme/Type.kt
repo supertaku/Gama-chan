@@ -17,7 +17,7 @@ private fun figtree(weight: FontWeight) = Font(
 )
 
 /** The font of the whole app. Its licence is in assets/licenses. */
-private val AppFont = FontFamily(
+internal val AppFont = FontFamily(
     figtree(FontWeight.Medium),
     figtree(FontWeight.SemiBold),
     figtree(FontWeight.Bold),

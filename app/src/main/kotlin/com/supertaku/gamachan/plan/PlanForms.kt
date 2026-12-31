@@ -1,6 +1,5 @@
 package com.supertaku.gamachan.plan
 
-import androidx.compose.material3.FilledTonalButton
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,6 +10,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SelectableDates
@@ -44,6 +44,7 @@ import com.supertaku.gamachan.ui.CategoryChoice
 import com.supertaku.gamachan.ui.Choice
 import com.supertaku.gamachan.ui.FieldLabel
 import com.supertaku.gamachan.ui.FormScreen
+import com.supertaku.gamachan.ui.PaydayPurse
 import com.supertaku.gamachan.ui.formatDay
 import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.formatTypedPesos
@@ -364,10 +365,7 @@ fun SplitScreen(
         canSave = left != null && left >= 0,
     ) {
         if (book != null) PaydayMascot(book)
-        Text(
-            stringResource(R.string.split_pay, formatTypedPesos(draft.pay)),
-            style = MaterialTheme.typography.titleMedium,
-        )
+        PaydayPurse(draft.pay, { stringResource(R.string.split_pay, formatTypedPesos(it)) })
         if (draft.plannedBills > 0 || draft.plannedFamily > 0) {
             Text(
                 stringResource(

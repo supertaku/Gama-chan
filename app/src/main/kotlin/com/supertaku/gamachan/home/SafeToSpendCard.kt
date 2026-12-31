@@ -1,22 +1,13 @@
 package com.supertaku.gamachan.home
 
-import com.supertaku.gamachan.ui.CoinInk
-import com.supertaku.gamachan.ui.oneLine
-import com.supertaku.gamachan.ui.wholePesos
-import com.supertaku.gamachan.ui.popIn
-import com.supertaku.gamachan.ui.stitched
-import com.supertaku.gamachan.ui.rimmed
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.ui.unit.DpOffset
-import androidx.compose.ui.graphics.shadow.Shadow
-import androidx.compose.ui.draw.dropShadow
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -54,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -63,6 +55,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -74,23 +67,32 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.engine.SafeToSpend
 import com.supertaku.gamachan.engine.SafeToSpendParts
+import com.supertaku.gamachan.ui.CoinInk
 import com.supertaku.gamachan.ui.CountingAmount
 import com.supertaku.gamachan.ui.LiveIcon
 import com.supertaku.gamachan.ui.LiveIcons
+import com.supertaku.gamachan.ui.LocalSounds
+import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.floating
 import com.supertaku.gamachan.ui.formatPesos
+import com.supertaku.gamachan.ui.oneLine
+import com.supertaku.gamachan.ui.popIn
+import com.supertaku.gamachan.ui.rimmed
 import com.supertaku.gamachan.ui.shortDay
+import com.supertaku.gamachan.ui.stitched
 import com.supertaku.gamachan.ui.theme.Gold
 import com.supertaku.gamachan.ui.theme.LocalLook
 import com.supertaku.gamachan.ui.theme.LocalMotion
 import com.supertaku.gamachan.ui.theme.OnGold
 import com.supertaku.gamachan.ui.theme.PopEasing
 import com.supertaku.gamachan.ui.theme.SettleEasing
+import com.supertaku.gamachan.ui.wholePesos
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
@@ -125,6 +127,7 @@ internal fun SafeToSpendCard(home: Home, today: LocalDate, onAddPayDate: () -> U
     var opened by rememberSaveable { mutableStateOf(false) }
     val parts = home.parts
     val open = opened && parts != null
+    val sounds = LocalSounds.current
     val motion = LocalMotion.current
 
     Box(modifier.fillMaxWidth()) {
@@ -140,7 +143,10 @@ internal fun SafeToSpendCard(home: Home, today: LocalDate, onAddPayDate: () -> U
                 if (parts == null) {
                     NoPayday(onAddPayDate)
                 } else {
-                    Summary(home, parts, today, open) { opened = !opened }
+                    Summary(home, parts, today, open) {
+                        sounds.play(Sound.PURSE)
+                        opened = !opened
+                    }
                     AnimatedVisibility(
                         open,
                         enter = if (motion) {

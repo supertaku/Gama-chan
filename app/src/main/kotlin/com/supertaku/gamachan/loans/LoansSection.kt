@@ -1,9 +1,5 @@
 package com.supertaku.gamachan.loans
 
-import com.supertaku.gamachan.ui.theme.OwedToMeLook
-import com.supertaku.gamachan.ui.theme.IOweLook
-import com.supertaku.gamachan.ui.CategoryTile
-import com.supertaku.gamachan.ui.WideButton
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -26,18 +22,24 @@ import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryType
+import com.supertaku.gamachan.mascot.Clip
+import com.supertaku.gamachan.mascot.EmptyNote
 import com.supertaku.gamachan.plan.Due
 import com.supertaku.gamachan.ui.Action
 import com.supertaku.gamachan.ui.Actions
 import com.supertaku.gamachan.ui.CardHeading
+import com.supertaku.gamachan.ui.CategoryTile
 import com.supertaku.gamachan.ui.FloatingCard
 import com.supertaku.gamachan.ui.ItemRow
 import com.supertaku.gamachan.ui.LetterTile
+import com.supertaku.gamachan.ui.WideButton
 import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.plainAmount
 import com.supertaku.gamachan.ui.rise
 import com.supertaku.gamachan.ui.shortDay
 import com.supertaku.gamachan.ui.softer
+import com.supertaku.gamachan.ui.theme.IOweLook
+import com.supertaku.gamachan.ui.theme.OwedToMeLook
 import java.time.LocalDate
 
 /**
@@ -60,9 +62,7 @@ fun LoansList(
     var adding by rememberSaveable { mutableStateOf(false) }
 
     if (loans.isEmpty) {
-        FloatingCard(Modifier.rise(0), padding = PaddingValues(20.dp)) {
-            Text(stringResource(R.string.loans_empty), Modifier.testTag("loans_empty"))
-        }
+        EmptyNote(book, stringResource(R.string.loans_empty), Clip.COMFORTABLE, "loans_empty")
     }
     if (loans.iOwe.isNotEmpty()) {
         FloatingCard(Modifier.rise(0)) {
