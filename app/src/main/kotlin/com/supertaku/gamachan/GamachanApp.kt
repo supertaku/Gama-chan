@@ -31,24 +31,9 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
-import com.supertaku.gamachan.data.Book
-import com.supertaku.gamachan.ui.plainAmount
-import com.supertaku.gamachan.ui.LocalSheetBefore
-import com.supertaku.gamachan.settings.toSetupDraft
-import com.supertaku.gamachan.plan.PaySheet
-import com.supertaku.gamachan.plan.MoneySheet
-import com.supertaku.gamachan.loans.loans
-import com.supertaku.gamachan.loans.PersonSheet
-import com.supertaku.gamachan.loans.InstallmentSheet
-import com.supertaku.gamachan.goals.goals
-import com.supertaku.gamachan.goals.GoalSheet
-import com.supertaku.gamachan.goals.GoalMoneySheet
-import com.supertaku.gamachan.entry.EntryType
-import com.supertaku.gamachan.cards.allInstallments
 import com.supertaku.gamachan.accounts.AccountActions
 import com.supertaku.gamachan.accounts.AccountDetails
 import com.supertaku.gamachan.accounts.AccountPage
-import com.supertaku.gamachan.count.FixBalanceSheet
 import com.supertaku.gamachan.accounts.AccountScreen
 import com.supertaku.gamachan.accounts.AccountsScreen
 import com.supertaku.gamachan.accounts.toDetails
@@ -56,25 +41,37 @@ import com.supertaku.gamachan.ahead.AheadScreen
 import com.supertaku.gamachan.budgets.BudgetDraft
 import com.supertaku.gamachan.budgets.BudgetScreen
 import com.supertaku.gamachan.budgets.toDraft
+import com.supertaku.gamachan.cards.allInstallments
 import com.supertaku.gamachan.count.CountScreen
+import com.supertaku.gamachan.count.FixBalanceSheet
+import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Change
 import com.supertaku.gamachan.data.Entry
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryScreen
+import com.supertaku.gamachan.entry.EntryType
 import com.supertaku.gamachan.entry.ViewEntryScreen
 import com.supertaku.gamachan.entry.toDraft
 import com.supertaku.gamachan.files.FilesPage
 import com.supertaku.gamachan.goals.GoalDraft
+import com.supertaku.gamachan.goals.GoalMoneySheet
 import com.supertaku.gamachan.goals.GoalScreen
+import com.supertaku.gamachan.goals.GoalSheet
+import com.supertaku.gamachan.goals.goals
 import com.supertaku.gamachan.goals.toDraft
 import com.supertaku.gamachan.history.HistoryFilter
 import com.supertaku.gamachan.history.HistoryScreen
 import com.supertaku.gamachan.history.HistoryView
 import com.supertaku.gamachan.home.HomeScreen
+import com.supertaku.gamachan.loans.InstallmentSheet
 import com.supertaku.gamachan.loans.PersonScreen
+import com.supertaku.gamachan.loans.PersonSheet
+import com.supertaku.gamachan.loans.loans
 import com.supertaku.gamachan.log.ConfirmScreen
 import com.supertaku.gamachan.log.LogBar
+import com.supertaku.gamachan.plan.MoneySheet
 import com.supertaku.gamachan.plan.PayDateScreen
+import com.supertaku.gamachan.plan.PaySheet
 import com.supertaku.gamachan.plan.PlanScreen
 import com.supertaku.gamachan.plan.PlanSection
 import com.supertaku.gamachan.plan.PlannedScreen
@@ -83,8 +80,10 @@ import com.supertaku.gamachan.remind.Reminders
 import com.supertaku.gamachan.settings.CategoriesScreen
 import com.supertaku.gamachan.settings.CategoryScreen
 import com.supertaku.gamachan.settings.CushionScreen
+import com.supertaku.gamachan.settings.OwnNameScreen
 import com.supertaku.gamachan.settings.PaySettingScreen
 import com.supertaku.gamachan.settings.SettingsScreen
+import com.supertaku.gamachan.settings.toSetupDraft
 import com.supertaku.gamachan.statistics.StatisticsScreen
 import com.supertaku.gamachan.ui.FreshRows
 import com.supertaku.gamachan.ui.LiveIcon
@@ -92,8 +91,10 @@ import com.supertaku.gamachan.ui.LiveIcons
 import com.supertaku.gamachan.ui.LocalEntrance
 import com.supertaku.gamachan.ui.LocalFresh
 import com.supertaku.gamachan.ui.LocalHold
+import com.supertaku.gamachan.ui.LocalSheetBefore
 import com.supertaku.gamachan.ui.LocalSounds
 import com.supertaku.gamachan.ui.Sound
+import com.supertaku.gamachan.ui.plainAmount
 import com.supertaku.gamachan.ui.theme.LocalMotion
 import java.time.LocalDate
 import java.time.YearMonth
@@ -549,9 +550,12 @@ private fun OpenForm(
                 onChange = model::change,
                 onSave = model::save,
                 onHide = model::hideCategory,
+                onDelete = model::deleteCategory,
                 onClose = model::close,
             )
         }
+        is Form.OwnNaming ->
+            OwnNameScreen(form, model.message, model::change, onSave = model::save, onClose = model::close)
     }
 }
 

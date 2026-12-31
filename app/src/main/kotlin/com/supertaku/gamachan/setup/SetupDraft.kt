@@ -11,7 +11,6 @@ import java.io.Serializable
 import java.time.DayOfWeek
 
 enum class PayChoice(@StringRes val label: Int) {
-    TWICE_A_MONTH(R.string.pay_twice_a_month),
     MONTHLY(R.string.pay_monthly),
     WEEKLY(R.string.pay_weekly),
     IRREGULAR(R.string.pay_irregular),
@@ -29,9 +28,9 @@ data class AccountDraft(
 /** Everything typed in first-run setup. Nothing is saved from it until the owner finishes. */
 data class SetupDraft(
     val accounts: List<AccountDraft> = listOf(AccountDraft(key = 1)),
-    val pay: PayChoice = PayChoice.TWICE_A_MONTH,
-    /** For monthly pay. */
-    val monthDay: String = "",
+    val pay: PayChoice = PayChoice.MONTHLY,
+    /** For pay on days of the month. 31 is the last day of any month. */
+    val monthDays: Set<Int> = PaySchedule.DEFAULT.days,
     /** For weekly pay. */
     val weekday: DayOfWeek = DayOfWeek.FRIDAY,
 ) : Serializable {
@@ -57,7 +56,7 @@ data class SetupDraft(
     /** What to fix about the payday alone, or null. */
     @StringRes
     fun payProblem(): Int? =
-        R.string.problem_month_day.takeIf { pay == PayChoice.MONTHLY && monthDay.toIntOrNull() !in 1..31 }
+        R.string.problem_month_day.takeIf { pay == PayChoice.MONTHLY && monthDays.isEmpty() }
 
     // The next two need [problem] to be null.
 
@@ -71,8 +70,7 @@ data class SetupDraft(
     }
 
     fun paySchedule(): PaySchedule = when (pay) {
-        PayChoice.TWICE_A_MONTH -> PaySchedule.DEFAULT
-        PayChoice.MONTHLY -> PaySchedule.Monthly(setOf(monthDay.toInt()))
+        PayChoice.MONTHLY -> PaySchedule.Monthly(monthDays)
         PayChoice.WEEKLY -> PaySchedule.Weekly(weekday)
         // The dates are typed in later, as they become known.
         PayChoice.IRREGULAR -> PaySchedule.Irregular(emptySet())

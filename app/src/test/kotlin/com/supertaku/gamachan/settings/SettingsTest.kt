@@ -3,6 +3,7 @@ package com.supertaku.gamachan.settings
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.supertaku.gamachan.data.CategoryUse
 import com.supertaku.gamachan.data.GamachanDatabase
 import com.supertaku.gamachan.data.NewAccount
 import com.supertaku.gamachan.data.PlannedRow
@@ -229,7 +230,7 @@ class SettingsTest {
         assertEquals(listOf(date(1, 15)), store.snapshot().latePaydays(date(1, 20)).map { it.date })
         assertEquals(
             "Type your payday, from 1 to 31.",
-            refused { SetupDraft(pay = PayChoice.MONTHLY, monthDay = "40").savePayday(store, today) },
+            refused { SetupDraft(pay = PayChoice.MONTHLY, monthDays = emptySet()).savePayday(store, today) },
         )
     }
 
@@ -246,7 +247,7 @@ class SettingsTest {
 
     @Test
     fun theFormShowsThePaydayThatIsSaved() {
-        assertEquals(PayChoice.TWICE_A_MONTH, PaySchedule.DEFAULT.toSetupDraft().pay)
+        assertEquals(setOf(15, 31), PaySchedule.DEFAULT.toSetupDraft().monthDays)
         val weekly = PaySchedule.Weekly(DayOfWeek.FRIDAY)
         for (schedule in listOf(PaySchedule.DEFAULT, PaySchedule.Monthly(setOf(7)), weekly)) {
             assertEquals(schedule, schedule.toSetupDraft().paySchedule())
@@ -263,5 +264,30 @@ class SettingsTest {
         saveCushion("", store)
         assertEquals(0L, cushion())
         assertEquals("", cushionText(0))
+    }
+
+    @Test
+    fun aCategoryKnowsWhatUsesIt() {
+        val food = account("Food")
+        store.add(today, Event.Expense(account("Cash"), food, 80_00))
+        store.setBudget(food.id, 1_000_00)
+
+        assertEquals(CategoryUse(entries = 1, bills = 0, budget = true), store.snapshot().useOf(row("Food")))
+        assertEquals(store.categoryUse(food.id), store.snapshot().useOf(row("Food")))
+        assertEquals(CategoryUse(entries = 0, bills = 0, budget = false), store.snapshot().useOf(row("Fun")))
+    }
+
+    @Test
+    fun daysOfTheMonthAreSaidAsPeopleSayThem() {
+        assertEquals(
+            listOf("1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "23rd", "30th"),
+            listOf(1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 30).map(::ordinal),
+        )
+    }
+
+    @Test
+    fun onlyXiaomiPhonesGetTheAdviceAboutAutostart() {
+        listOf("Xiaomi", "Redmi", "POCO").forEach { assertEquals(it, true, stopsReminders(it)) }
+        listOf("Google", "samsung", "").forEach { assertEquals(it, false, stopsReminders(it)) }
     }
 }

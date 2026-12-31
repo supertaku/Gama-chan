@@ -1,6 +1,9 @@
 package com.supertaku.gamachan.setup
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,6 +16,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -31,17 +36,22 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.engine.AccountKind
+import com.supertaku.gamachan.settings.ordinal
 import com.supertaku.gamachan.ui.CardHeading
 import com.supertaku.gamachan.ui.FloatingCard
 import com.supertaku.gamachan.ui.ForSpendingSwitch
@@ -55,6 +65,7 @@ private val ACCOUNT_TYPES = listOf(
     AccountKind.BANK to R.string.type_bank,
     AccountKind.EWALLET to R.string.type_ewallet,
     AccountKind.CREDIT_CARD to R.string.type_credit_card,
+    AccountKind.PAY_LATER to R.string.type_pay_later,
 )
 
 /** First run: account balances and payday, and nothing else. */
@@ -217,16 +228,7 @@ internal fun PayFields(draft: SetupDraft, onChange: (SetupDraft) -> Unit) {
         }
 
         when (draft.pay) {
-            PayChoice.TWICE_A_MONTH -> {}
-            PayChoice.MONTHLY -> OutlinedTextField(
-                value = draft.monthDay,
-                onValueChange = { typed -> onChange(draft.copy(monthDay = typed.filter(Char::isDigit).take(2))) },
-                label = { Text(stringResource(R.string.pay_month_day)) },
-                supportingText = { Text(stringResource(R.string.pay_month_day_note)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-                modifier = Modifier.fillMaxWidth().testTag("month_day"),
-            )
+            PayChoice.MONTHLY -> MonthDays(draft.monthDays) { onChange(draft.copy(monthDays = it)) }
             PayChoice.WEEKLY -> FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -244,3 +246,57 @@ internal fun PayFields(draft: SetupDraft, onChange: (SetupDraft) -> Unit) {
         }
     }
 }
+
+/** The days of a month to tap, a week to a line. Its last working day has the room that is left, as 31. */
+@Composable
+private fun MonthDays(picked: Set<Int>, onChange: (Set<Int>) -> Unit) {
+    fun tap(day: Int) = onChange(if (day in picked) picked - day else picked + day)
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        (1 until LAST_DAY).chunked(DAYS_IN_LINE).forEach { line ->
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                line.forEach { day ->
+                    DayToTap(day.toString(), ordinal(day), day in picked, { tap(day) }, Modifier.weight(1f).testTag("pay_day_$day"))
+                }
+                val room = DAYS_IN_LINE - line.size
+                if (room > 0) {
+                    val last = stringResource(R.string.pay_last_day)
+                    DayToTap(
+                        last,
+                        last,
+                        LAST_DAY in picked,
+                        { tap(LAST_DAY) },
+                        Modifier.weight(room.toFloat()).testTag("pay_day_$LAST_DAY"),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DayToTap(text: String, spoken: String, on: Boolean, onTap: () -> Unit, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(12.dp)
+    Box(
+        modifier
+            .heightIn(min = 48.dp)
+            .clip(shape)
+            .background(if (on) colors.primaryContainer else colors.background)
+            .then(if (on) Modifier.border(2.dp, colors.primary, shape) else Modifier)
+            .toggleable(value = on, role = Role.Checkbox) { onTap() }
+            .semantics { contentDescription = spoken },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text,
+            Modifier.padding(horizontal = 4.dp).clearAndSetSemantics {},
+            color = if (on) colors.onPrimaryContainer else colors.onSurface,
+            style = MaterialTheme.typography.titleSmall,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+/** Stands for the last day of any month. */
+private const val LAST_DAY = 31
+private const val DAYS_IN_LINE = 7

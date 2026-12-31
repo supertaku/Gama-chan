@@ -108,6 +108,13 @@ sealed interface MoveTo {
 private const val RANDOM = "Random"
 private const val RANDOM_INCOME = "Random income"
 
+private val AccountKind.isCategory: Boolean get() = this == AccountKind.EXPENSE || this == AccountKind.INCOME
+
+val AccountRow.isCategory: Boolean get() = kind.isCategory
+
+/** Whether this is where records without another place go. The owner may have renamed it. */
+val AccountRow.isRandom: Boolean get() = kind.isCategory && isStarter(RANDOM)
+
 private data class Category(val name: String, val kind: AccountKind, val neverFlexible: Boolean = false)
 
 private const val FAMILY = "Family"
@@ -1056,8 +1063,6 @@ class Store(private val database: GamachanDatabase) {
         requireCategoryKind(row.kind)
         return row
     }
-
-    private val AccountKind.isCategory: Boolean get() = this == AccountKind.EXPENSE || this == AccountKind.INCOME
 
     private fun requireCategoryKind(kind: AccountKind) = require(kind.isCategory) { "That is not a category" }
 

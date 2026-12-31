@@ -1,6 +1,5 @@
 package com.supertaku.gamachan
 
-import com.supertaku.gamachan.log.needsFields
 import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -8,38 +7,35 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
-import com.supertaku.gamachan.data.Book
-import com.supertaku.gamachan.count.balanceRetype
+import com.supertaku.gamachan.cards.cardSum
 import com.supertaku.gamachan.count.CashCount
 import com.supertaku.gamachan.count.CountDraft
+import com.supertaku.gamachan.count.balanceRetype
 import com.supertaku.gamachan.count.cashCount
 import com.supertaku.gamachan.count.save
+import com.supertaku.gamachan.data.AccountRow
+import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Change
+import com.supertaku.gamachan.data.MoveTo
 import com.supertaku.gamachan.data.Store
 import com.supertaku.gamachan.data.Undoable
-import com.supertaku.gamachan.cards.cardSum
-import com.supertaku.gamachan.data.AccountRow
+import com.supertaku.gamachan.engine.Payday
+import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryType
+import com.supertaku.gamachan.entry.countedAlready
 import com.supertaku.gamachan.entry.toDraft
 import com.supertaku.gamachan.goals.GoalDue
 import com.supertaku.gamachan.goals.GoalState
 import com.supertaku.gamachan.goals.GoalWay
 import com.supertaku.gamachan.goals.goalMoneyDraft
 import com.supertaku.gamachan.loans.loanDraft
-import com.supertaku.gamachan.log.withGoals
-import com.supertaku.gamachan.plan.cardPayment
-import com.supertaku.gamachan.plan.centavos
-import com.supertaku.gamachan.plan.goalShares
-import com.supertaku.gamachan.plan.nextCardDue
-import com.supertaku.gamachan.plan.typed
-import com.supertaku.gamachan.entry.countedAlready
-import com.supertaku.gamachan.engine.Payday
-import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.log.LogCard
 import com.supertaku.gamachan.log.Span
 import com.supertaku.gamachan.log.Typed
+import com.supertaku.gamachan.log.needsFields
 import com.supertaku.gamachan.log.readLog
 import com.supertaku.gamachan.log.save
+import com.supertaku.gamachan.log.withGoals
 import com.supertaku.gamachan.mascot.Reaction
 import com.supertaku.gamachan.mascot.reaction
 import com.supertaku.gamachan.mascot.remembered
@@ -49,11 +45,16 @@ import com.supertaku.gamachan.plan.FAR_DAYS
 import com.supertaku.gamachan.plan.PayDateDraft
 import com.supertaku.gamachan.plan.PlannedKind
 import com.supertaku.gamachan.plan.cardDraft
+import com.supertaku.gamachan.plan.cardPayment
+import com.supertaku.gamachan.plan.centavos
+import com.supertaku.gamachan.plan.goalShares
 import com.supertaku.gamachan.plan.newPlanned
+import com.supertaku.gamachan.plan.nextCardDue
 import com.supertaku.gamachan.plan.openDues
 import com.supertaku.gamachan.plan.payDraft
 import com.supertaku.gamachan.plan.payingDraft
 import com.supertaku.gamachan.plan.toPlannedDraft
+import com.supertaku.gamachan.plan.typed
 import com.supertaku.gamachan.receipt.ReadPicture
 import com.supertaku.gamachan.receipt.receiptCard
 import com.supertaku.gamachan.settings.saveCushion
@@ -413,6 +414,9 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             is Form.PaySetting -> write(next = { _: Unit -> open.under }) { open.draft.savePayday(it) }
             is Form.Cushion -> write(next = { _: Unit -> open.under }) { saveCushion(open.amount, it) }
             is Form.Category -> write(next = { _: Unit -> open.under }) { open.draft.save(it) }
+            is Form.OwnNaming -> write(next = { _: Unit -> open.under }) {
+                if (open.name != open.start) it.rename(open.own, open.name)
+            }
             is Form.Record, is Form.View, is Form.Statistics, is Form.Ahead, is Form.Settings, is Form.Categories,
             is Form.AccountPage, null,
             -> {}
@@ -468,6 +472,12 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     fun hideCategory(hidden: Boolean) {
         val open = form as? Form.Category ?: return
         write(next = { _: Unit -> open.under }) { it.hideCategory(open.draft.id, hidden) }
+    }
+
+    /** Deletes the category in the open form. Its entries and bills go [to] another one. */
+    fun deleteCategory(to: MoveTo?) {
+        val open = form as? Form.Category ?: return
+        write(next = { _: Unit -> open.under }) { it.deleteCategory(open.draft.id, to) }
     }
 
     /** Deletes the account in the open form, which nothing was recorded with. */

@@ -12,7 +12,6 @@ import com.supertaku.gamachan.GamachanApplication
 import com.supertaku.gamachan.MainActivity
 import com.supertaku.gamachan.TestApp
 import com.supertaku.gamachan.settings.Preferences
-import com.supertaku.gamachan.settings.Theme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -67,16 +66,14 @@ class GuideTest {
     }
 
     @Test
-    fun lightDarkShakingAndSoundsAreKept() {
+    fun shakingAndSoundsAreKept() {
         test.setUp()
         test.press("settings")
-        test.field("theme_DARK").performClick()
-        compose.waitUntil(10_000) { app.preferences.theme == Theme.DARK }
         test.field("settings_shake").assertIsOn().performClick()
         test.field("settings_shake").assertIsOff()
         test.field("settings_sounds").assertIsOn().performClick()
         test.field("settings_sounds").assertIsOff()
         val kept = Preferences(app)
-        assertEquals(listOf(Theme.DARK, false, false), listOf(kept.theme, kept.shake, kept.sounds))
+        assertEquals(listOf(false, false), listOf(kept.shake, kept.sounds))
     }
 }

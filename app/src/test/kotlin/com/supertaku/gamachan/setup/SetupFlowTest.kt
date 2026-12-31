@@ -1,6 +1,8 @@
 package com.supertaku.gamachan.setup
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -80,7 +82,8 @@ class SetupFlowTest {
         node("add_account").performClick()
         node("name_2").performTextInput("Cash")
         node("pay_MONTHLY").performClick()
-        node("month_day").performTextInput("25")
+        // The 15th and the last working day are picked to begin with.
+        listOf(15, 31, 25).forEach { node("pay_day_$it").performClick() }
 
         compose.activityRule.scenario.recreate()
 
@@ -89,7 +92,8 @@ class SetupFlowTest {
         node("type_EWALLET_1").assertIsSelected()
         node("balance_1").assertTextContains("80")
         node("name_2").assertTextContains("Cash")
-        node("month_day").assertTextContains("25")
+        node("pay_day_25").assertIsOn()
+        node("pay_day_15").assertIsOff()
         assertEquals(emptyList<Any>(), read { store.accounts() })
 
         compose.onNodeWithTag("finish").performClick()

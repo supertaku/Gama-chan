@@ -1,9 +1,12 @@
 package com.supertaku.gamachan.settings
 
 import com.supertaku.gamachan.data.AccountRow
+import com.supertaku.gamachan.data.Book
+import com.supertaku.gamachan.data.CategoryUse
 import com.supertaku.gamachan.data.Store
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.PaySchedule
+import com.supertaku.gamachan.history.named
 import com.supertaku.gamachan.setup.PayChoice
 import com.supertaku.gamachan.setup.SetupDraft
 import com.supertaku.gamachan.setup.parseCentavos
@@ -17,19 +20,12 @@ import java.time.LocalDate
 fun PaySchedule.toSetupDraft(): SetupDraft = when (this) {
     is PaySchedule.Irregular -> SetupDraft(pay = PayChoice.IRREGULAR)
     is PaySchedule.Weekly -> SetupDraft(pay = PayChoice.WEEKLY, weekday = day)
-    is PaySchedule.Monthly -> {
-        val only = days.singleOrNull()
-        if (only == null) {
-            SetupDraft(pay = PayChoice.TWICE_A_MONTH)
-        } else {
-            SetupDraft(pay = PayChoice.MONTHLY, monthDay = only.toString())
-        }
-    }
+    is PaySchedule.Monthly -> SetupDraft(pay = PayChoice.MONTHLY, monthDays = days)
 }
 
 /** Throws [IllegalArgumentException] with a message to show. */
 fun SetupDraft.savePayday(store: Store, today: LocalDate = LocalDate.now()) {
-    require(payProblem() == null) { "Type your payday, from 1 to 31." }
+    require(payProblem() == null) { "Tap at least one payday." }
     store.changeSchedule(paySchedule(), today)
 }
 
@@ -39,6 +35,22 @@ fun saveCushion(typed: String, store: Store) =
 
 /** The cushion as the form starts with it. */
 fun cushionText(cushion: Long): String = if (cushion == 0L) "" else plainAmount(cushion)
+
+/** A day of the month as it is said, such as "15th". */
+fun ordinal(day: Int): String = day.toString() + when {
+    day in 11..13 -> "th"
+    day % 10 == 1 -> "st"
+    day % 10 == 2 -> "nd"
+    day % 10 == 3 -> "rd"
+    else -> "th"
+}
+
+/** The records and plans that would move if this category were deleted, and whether a budget would go. */
+fun Book.useOf(category: AccountRow) = CategoryUse(
+    entries = entries.count { entry -> entry.transaction.event.named().any { it.id == category.id } },
+    bills = plans.planned.count { it.categoryId == category.id },
+    budget = plans.budgets.any { it.categoryId == category.id },
+)
 
 /** A category as typed. */
 data class CategoryDraft(

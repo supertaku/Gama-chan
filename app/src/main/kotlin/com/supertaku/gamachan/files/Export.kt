@@ -1,6 +1,7 @@
 package com.supertaku.gamachan.files
 
 import com.supertaku.gamachan.data.Contents
+import com.supertaku.gamachan.data.OwnName
 import com.supertaku.gamachan.engine.SystemAccounts
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -58,7 +59,11 @@ private fun day(value: Any?): String = (value as Long?)?.let { LocalDate.ofEpoch
 
 /** Every entry as a table, oldest first. It starts with a mark that tells a spreadsheet it is UTF-8. */
 fun Contents.toCsv(): ByteArray {
-    val names = OWN_NAMES + tables.getValue("accounts").associate { it["id"] as Long to it["name"] as String }
+    // What the owner calls them comes before what the app does.
+    val said = tables["settings"].orEmpty().firstOrNull().orEmpty()
+    val own = listOf("feesName" to OwnName.FEES, "interestName" to OwnName.INTEREST, "untrackedName" to OwnName.UNTRACKED)
+        .mapNotNull { (column, name) -> (said[column] as String?)?.let { name.accountId to it } }
+    val names = OWN_NAMES + own + tables.getValue("accounts").associate { it["id"] as Long to it["name"] as String }
     fun name(id: Any?): String = csvText((id as Long?)?.let { names[it] }.orEmpty())
 
     val entries = tables.getValue("transactions").sortedWith(compareBy({ it["date"] as Long }, { it["id"] as Long }))

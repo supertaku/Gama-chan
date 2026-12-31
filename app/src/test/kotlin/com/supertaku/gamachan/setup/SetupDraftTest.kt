@@ -49,8 +49,7 @@ class SetupDraftTest {
         assertEquals(R.string.problem_amount, ready.change(cash.copy(balance = "lots")).problem())
         val twice = ready.addAccount().let { it.change(it.accounts.last().copy(name = " cash ")) }
         assertEquals(R.string.problem_same_name, twice.problem())
-        assertEquals(R.string.problem_month_day, ready.copy(pay = PayChoice.MONTHLY).problem())
-        assertEquals(R.string.problem_month_day, ready.copy(pay = PayChoice.MONTHLY, monthDay = "32").problem())
+        assertEquals(R.string.problem_month_day, ready.copy(monthDays = emptySet()).problem())
     }
 
     @Test
@@ -65,7 +64,7 @@ class SetupDraftTest {
 
     @Test
     fun makesEachPaySchedule() {
-        assertEquals(PaySchedule.Monthly(setOf(31)), ready.copy(pay = PayChoice.MONTHLY, monthDay = "31").paySchedule())
+        assertEquals(PaySchedule.Monthly(setOf(5, 20)), ready.copy(monthDays = setOf(5, 20)).paySchedule())
         assertEquals(
             PaySchedule.Weekly(DayOfWeek.MONDAY),
             ready.copy(pay = PayChoice.WEEKLY, weekday = DayOfWeek.MONDAY).paySchedule(),

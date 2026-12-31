@@ -3,6 +3,7 @@ package com.supertaku.gamachan
 import com.supertaku.gamachan.accounts.AccountDetails
 import com.supertaku.gamachan.budgets.BudgetDraft
 import com.supertaku.gamachan.count.CountDraft
+import com.supertaku.gamachan.data.OwnName
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.goals.GoalDraft
 import com.supertaku.gamachan.goals.GoalMoneyDraft
@@ -144,6 +145,11 @@ sealed interface Form : Serializable {
 
     /** A category, new or being changed. */
     data class Category(val draft: CategoryDraft, val start: CategoryDraft = draft) : Form {
+        override val under: Form get() = Categories
+    }
+
+    /** Another name for what the app adds by itself. Its usual [start] is not saved as one. */
+    data class OwnNaming(val own: OwnName, val name: String, val start: String = name) : Form {
         override val under: Form get() = Categories
     }
 }

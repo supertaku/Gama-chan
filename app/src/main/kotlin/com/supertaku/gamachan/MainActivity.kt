@@ -228,7 +228,8 @@ class MainActivity : ComponentActivity() {
             Theme.DARK -> true
         }
         sounds.play(Sound.THEME)
-        app.preferences.theme = if (dark) Theme.LIGHT else Theme.DARK
+        // Back at the phone's own look, the app follows the phone again.
+        app.preferences.theme = if (dark != phone) Theme.PHONE else if (dark) Theme.LIGHT else Theme.DARK
     }
 
     override fun onResume() {

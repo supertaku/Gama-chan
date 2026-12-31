@@ -1,5 +1,8 @@
 package com.supertaku.gamachan.home
 
+import com.supertaku.gamachan.engine.Account
+import com.supertaku.gamachan.data.OwnName
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertContentDescriptionContains
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasContentDescription
@@ -102,6 +105,45 @@ class HomeFlowTest {
         test.waitFor("screen_Categories")
 
         assertEquals(true, test.book().accounts.first { it.id == pets }.hidden)
+    }
+
+    @Test
+    fun aCategoryInUseAsksWhereItsEntriesGoBeforeItIsDeleted() {
+        val food = test.book().accounts.first { it.name == "Food" }
+        val cash = test.book().accounts.first { it.name == "Cash" }
+        val coffee = test.read {
+            val event = Event.Expense(Account(cash.id, cash.kind), Account(food.id, food.kind), 80_00)
+            test.app.store.add(LocalDate.now(), event, "coffee").id
+        }
+        val other = test.id("Fun")
+        test.press("settings")
+        test.field("settings_categories").performClick()
+        test.waitFor("screen_Categories")
+        test.field("category_row_${food.id}").performClick()
+        test.waitFor("screen_Category")
+        test.field("delete").performClick()
+        // Nothing is picked beforehand, so nothing can be deleted by a quick tap.
+        test.node("confirm_delete").assertIsNotEnabled()
+        test.field("move_to_$other").performClick()
+        test.click("confirm_delete")
+        test.waitForGone("screen_Category")
+
+        assertEquals(null, test.book().accounts.find { it.id == food.id })
+        val moved = test.book().entries.first { it.transaction.id == coffee }.transaction.event as Event.Expense
+        assertEquals(other, moved.category.id)
+    }
+
+    @Test
+    fun feesCanBeCalledSomethingElse() {
+        test.press("settings")
+        test.field("settings_categories").performClick()
+        test.waitFor("screen_Categories")
+        test.field("own_FEES").performClick()
+        test.field("own_name").performTextReplacement("Bank fees")
+        test.click("save")
+        test.waitForGone("screen_OwnName")
+
+        assertEquals("Bank fees", test.book().settings.names[OwnName.FEES])
     }
 
     @Test
