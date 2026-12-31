@@ -53,7 +53,10 @@ sealed interface Form : Serializable {
     /** An entry the form cannot change yet: it can be looked at and deleted. */
     data class View(val id: Long) : Form
 
-    data class Account(val details: AccountDetails) : Form
+    data class Account(val details: AccountDetails, val start: AccountDetails = details) : Form
+
+    /** One account with everything recorded with it. What is opened from it goes back to it. */
+    data class AccountPage(val id: Long) : Form
 
     /**
      * Money going to a bill, a card or a person, or coming from one. [bill] is the planned payment it settles, and
@@ -115,8 +118,10 @@ sealed interface Form : Serializable {
     /** The guess of the money for spending in the days ahead. */
     data object Ahead : Form
 
-    /** Cash being counted, or balances being typed again after days away. */
-    data class Count(val draft: CountDraft, val start: CountDraft = draft) : Form
+    /** Balances being typed again. With [only] it is a single one, from the page of its account. */
+    data class Count(val draft: CountDraft, val only: Boolean = false, val start: CountDraft = draft) : Form {
+        override val sheet: Boolean get() = only
+    }
 
     data object Settings : Form
 

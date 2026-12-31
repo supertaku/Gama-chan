@@ -53,7 +53,7 @@ fun Book.home(today: LocalDate): Home {
     val budget = budget(today)
     val safe = ledger.safeToSpend(budget, today)
     val upcoming = upcoming(today)
-    val entries = entries.filter { it.transaction.date == today }.sortedByDescending { it.transaction.id }
+    val entries = done.filter { it.transaction.date == today }.sortedByDescending { it.transaction.id }
     return Home(
         safe = safe,
         parts = ledger.safeToSpendParts(budget, today),

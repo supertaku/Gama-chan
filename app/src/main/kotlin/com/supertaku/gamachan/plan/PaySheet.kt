@@ -33,7 +33,6 @@ import com.supertaku.gamachan.Form
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.engine.SafeToSpend
-import com.supertaku.gamachan.mascot.PaydayMascot
 import com.supertaku.gamachan.setup.parseCentavos
 import com.supertaku.gamachan.ui.BigAmount
 import com.supertaku.gamachan.ui.CategoryTile

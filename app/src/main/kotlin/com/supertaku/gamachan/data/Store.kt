@@ -926,7 +926,7 @@ class Store(private val database: GamachanDatabase) {
                 val correction = load().correction(account, amount, today) ?: return@mapNotNull null
                 Change(add(today, correction, today = today).id)
             }
-            val cashCounted = !afterGap || real.keys.any { accounts[it]?.kind == AccountKind.CASH }
+            val cashCounted = real.keys.any { accounts[it]?.kind == AccountKind.CASH }
             // Read again: each entry added above moved the last id on.
             val row = row()
             dao.save(
@@ -935,7 +935,7 @@ class Store(private val database: GamachanDatabase) {
                     gapAnsweredOn = if (afterGap) today.toEpochDay() else row.gapAnsweredOn,
                 ),
             )
-            changes + Marked(before.coinsAskedOn, before.gapAnsweredOn, coins = !afterGap)
+            changes + Marked(before.coinsAskedOn, before.gapAnsweredOn, coins = cashCounted && !afterGap)
         }
 
     /** Turns down counting cash until another week has passed. */

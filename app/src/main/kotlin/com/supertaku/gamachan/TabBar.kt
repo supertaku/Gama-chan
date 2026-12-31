@@ -37,7 +37,6 @@ import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.ui.LiveIcon
 import com.supertaku.gamachan.ui.LocalSounds
 import com.supertaku.gamachan.ui.RubberBand
-import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.floatingBar
 import com.supertaku.gamachan.ui.playedWhen
 import com.supertaku.gamachan.ui.pulls

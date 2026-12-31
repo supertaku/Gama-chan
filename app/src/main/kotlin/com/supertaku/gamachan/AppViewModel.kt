@@ -10,6 +10,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.count.balanceRetype
+import com.supertaku.gamachan.count.CashCount
+import com.supertaku.gamachan.count.CountDraft
 import com.supertaku.gamachan.count.cashCount
 import com.supertaku.gamachan.count.save
 import com.supertaku.gamachan.data.Change
@@ -66,6 +68,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val FORM = "form"
+private const val PAGE = "page"
 private const val TYPED = "typed"
 private const val LINE_LIMIT = 1_000
 
@@ -94,6 +97,10 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     val book: StateFlow<Book?> = app.store.book.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     var form by mutableStateOf<Form?>(saved[FORM])
+        private set
+
+    /** The page of an account that what is open was opened from, and goes back to. */
+    var page by mutableStateOf<Form.AccountPage?>(saved[PAGE])
         private set
 
     /** Why the last save or delete was refused. */
@@ -130,7 +137,9 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         if (busy) return false
         when (form) {
             null -> Unit
-            is Form.Settings, is Form.Statistics, is Form.Ahead, is Form.View, is Form.Categories, is Form.Record -> show(null)
+            is Form.Settings, is Form.Statistics, is Form.Ahead, is Form.View, is Form.Categories, is Form.Record,
+            is Form.AccountPage,
+            -> leave()
             else -> return false
         }
         return true
@@ -146,7 +155,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         keep(Typed())
         forgetAnswer()
         snack = null
-        show(null)
+        leave()
     }
 
     // A card read from a photo came from no typing, so what is in the log bar is not part of it.
@@ -302,6 +311,15 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         show(Form.Count(book.cashCount()))
     }
 
+    /** The boxes for typing any balance again. */
+    fun openBalances() {
+        val book = book.value ?: return
+        show(Form.Count(book.balanceRetype().copy(afterGap = false)))
+    }
+
+    /** The sheet for what is really in this account. */
+    fun openFixBalance(accountId: Long) = show(Form.Count(CountDraft(listOf(CashCount(accountId))), only = true))
+
     /** The boxes for typing every balance again after days away. */
     fun openRetype() {
         val book = book.value ?: return
@@ -342,8 +360,9 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                 // A bill picked for it is marked paid with it, as on the card that checks a typed one.
                 if (open.confirms == null) open.draft.save(it) else listOf(LogCard(open.draft, confirms = open.confirms)).save(it)
             }
-            is Form.Count -> write(::counted) { open.draft.save(it) }
-            // An account cannot be removed, so there is nothing to offer.
+            is Form.Count -> write({ changes: List<Undoable> -> if (open.only) fixed(changes) else counted(changes) }) {
+                open.draft.save(it)
+            }
             is Form.Account -> write { open.details.save(it) }
             is Form.Confirm -> write(
                 { changes: List<Change> ->
@@ -394,7 +413,9 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             is Form.PaySetting -> write(next = { _: Unit -> open.under }) { open.draft.savePayday(it) }
             is Form.Cushion -> write(next = { _: Unit -> open.under }) { saveCushion(open.amount, it) }
             is Form.Category -> write(next = { _: Unit -> open.under }) { open.draft.save(it) }
-            is Form.Record, is Form.View, is Form.Statistics, is Form.Ahead, is Form.Settings, is Form.Categories, null -> {}
+            is Form.Record, is Form.View, is Form.Statistics, is Form.Ahead, is Form.Settings, is Form.Categories,
+            is Form.AccountPage, null,
+            -> {}
         }
     }
 
@@ -449,6 +470,22 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         write(next = { _: Unit -> open.under }) { it.hideCategory(open.draft.id, hidden) }
     }
 
+    /** Deletes the account in the open form, which nothing was recorded with. */
+    fun deleteAccount() {
+        val id = (form as? Form.Account)?.details?.id ?: return
+        write({ _: Unit -> keepPage(null) }) { it.deleteAccount(id) }
+    }
+
+    /** Closes the account in the open form. What is left in it goes to [toId]. */
+    fun closeAccount(toId: Long?) {
+        val id = (form as? Form.Account)?.details?.id ?: return
+        write({ _: Unit -> keepPage(null) }) { it.closeAccount(id, toId) }
+    }
+
+    fun reopenAccount(id: Long) {
+        app.saving.launch { app.store.reopenAccount(id) }
+    }
+
     fun delete(id: Long) {
         if (form != null) write { it.delete(id) }
     }
@@ -457,6 +494,10 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     private fun counted(changes: List<Undoable>) {
         if (changes.any { it is Change }) offerUndo(changes) else react(changes)
         showHome = true
+    }
+
+    private fun fixed(changes: List<Undoable>) {
+        if (changes.any { it is Change }) offerUndo(changes)
     }
 
     private fun offerUndo(changes: List<Undoable>) {
@@ -523,11 +564,35 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     }
 
     private fun show(next: Form?) {
+        val from = form
+        val back = page
+        if (from is Form.AccountPage) {
+            keepPage(from.takeIf { next != null })
+        } else if (next == null && back != null) {
+            keepPage(null)
+            put(back)
+            return
+        }
+        put(next)
+    }
+
+    /** Closes everything that is open. */
+    private fun leave() {
+        keepPage(null)
+        put(null)
+    }
+
+    private fun put(next: Form?) {
         form = next
         saved[FORM] = next
         message = null
         // An entry may be changed in a form, and Undo must only ever act on it as it was saved.
-        if (next != null) snack = null
+        if (next != null && next !is Form.AccountPage) snack = null
+    }
+
+    private fun keepPage(next: Form.AccountPage?) {
+        page = next
+        saved[PAGE] = next
     }
 
     // [busy] is set before anything is started, so a second tap does nothing. [next] is the form that

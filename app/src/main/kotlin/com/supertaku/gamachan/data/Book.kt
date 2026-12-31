@@ -1,6 +1,7 @@
 package com.supertaku.gamachan.data
 
 import com.supertaku.gamachan.engine.Account
+import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.engine.Ledger
 import com.supertaku.gamachan.engine.PaySchedule
 import com.supertaku.gamachan.engine.SystemAccounts
@@ -35,6 +36,9 @@ class Book(
     val settings: Settings = Settings(PaySchedule.DEFAULT, 500_00, recordsSince = null, setupFinished = false),
     val plans: Plans = Plans(),
 ) {
+    /** What the owner did: every entry but what an account or a loan started with, which is on its own page. */
+    val done: List<Entry> by lazy { entries.filter { it.transaction.event !is Event.OpeningBalance } }
+
     fun balance(account: AccountRow): Long = ledger.balance(Account(account.id, account.kind))
 }
 

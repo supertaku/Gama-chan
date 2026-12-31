@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -27,14 +28,17 @@ import com.supertaku.gamachan.ui.theme.Silver
 /** Also the corners of the purse. */
 private val CORNER = 22.dp
 
-/** An account as a small purse with a silver rim and a stitched seam, with the mark of its bank. [color] is from `purseColor`. */
+/**
+ * An account as a small purse with a silver rim and a stitched seam, with the mark of its bank. [look] is from
+ * `purseLook`. With no [onClick] it is only read, as on the account's own page.
+ */
 @Composable
 fun Purse(
     name: String,
     note: String?,
     balance: String,
-    color: Color,
-    onClick: () -> Unit,
+    look: PurseLook,
+    onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     /** A second figure under the balance, such as all that a card owes. */
     under: String? = null,
@@ -45,18 +49,24 @@ fun Purse(
         modifier
             .givesWay(touch)
             .floating(shape, Color.Transparent)
-            .rimmed(color, CORNER, Silver, 5.dp)
+            .rimmed(look.leather, CORNER, Silver, 5.dp)
             .clip(shape)
-            .clickable(touch, LocalIndication.current, role = Role.Button, onClick = onClick),
+            .then(
+                if (onClick == null) {
+                    Modifier.semantics(mergeDescendants = true) {}
+                } else {
+                    Modifier.clickable(touch, LocalIndication.current, role = Role.Button, onClick = onClick)
+                },
+            ),
         propagateMinConstraints = true,
     ) {
         Box(Modifier.padding(top = 15.dp, end = 14.dp), Alignment.TopEnd) { BankMark(name) }
-        PurseWords(name, note, balance, under)
+        PurseWords(name, note, balance, look.thread, under)
     }
 }
 
 @Composable
-private fun PurseWords(name: String, note: String?, balance: String, under: String?) {
+private fun PurseWords(name: String, note: String?, balance: String, thread: Color, under: String?) {
     val small = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp)
     Column(Modifier.padding(start = 16.dp, top = 19.dp, end = 16.dp, bottom = 16.dp)) {
         Text(name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = Color.White)
@@ -70,7 +80,7 @@ private fun PurseWords(name: String, note: String?, balance: String, under: Stri
                 .padding(top = 14.dp, bottom = 13.dp)
                 .fillMaxWidth()
                 .height(2.dp)
-                .stitched(Color.White.copy(alpha = 0.34f)),
+                .stitched(thread),
         )
         Text(
             balance,

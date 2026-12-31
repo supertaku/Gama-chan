@@ -29,7 +29,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -72,9 +71,7 @@ import com.supertaku.gamachan.ui.LiveIcon
 import com.supertaku.gamachan.ui.LiveIcons
 import com.supertaku.gamachan.ui.LocalSounds
 import com.supertaku.gamachan.ui.PillChip
-import com.supertaku.gamachan.ui.SectionSwitch
 import com.supertaku.gamachan.ui.Sound
-import com.supertaku.gamachan.ui.formatDay
 import com.supertaku.gamachan.ui.fresh
 import com.supertaku.gamachan.ui.headingDay
 import com.supertaku.gamachan.ui.looks
@@ -113,7 +110,7 @@ fun HistoryScreen(
     val today = LocalDate.now()
     val names = remember(book, resources) { accountNames(resources, book.accounts, book.settings.names) }
     val looks = remember(book) { book.looks() }
-    val shown = remember(book, filter, names) { history(book.entries, filter, names) }
+    val shown = remember(book, filter, names) { history(book.done, filter, names) }
     val days = remember(shown) { shown.groupBy { it.transaction.date } }
 
     val month = if (view.calendar) view.shownMonth(today) else YearMonth.from(today)
@@ -245,7 +242,7 @@ fun HistoryScreen(
         }
         if (days.isEmpty()) {
             item {
-                val none = if (book.entries.isEmpty()) R.string.history_empty else R.string.history_no_match
+                val none = if (book.done.isEmpty()) R.string.history_empty else R.string.history_no_match
                 EmptyNote(book, stringResource(none), Clip.LOOK_AROUND, "history_empty")
             }
         }
@@ -341,7 +338,7 @@ private fun Filters(book: Book, names: Map<Long, String>, filter: HistoryFilter,
         val saved = book.accounts
             .filter { it.kind == AccountKind.EXPENSE || it.kind == AccountKind.INCOME }
             .map { it.id }
-        val own = book.entries
+        val own = book.done
             .flatMap { it.transaction.event.named() }
             .filter { it.id < 0 && it.kind == AccountKind.EXPENSE }
             .map { it.id }
@@ -349,7 +346,7 @@ private fun Filters(book: Book, names: Map<Long, String>, filter: HistoryFilter,
         (saved + (own + picked).distinct()).map { it to names[it].orEmpty() }
     }
     // The four the form makes, and whatever else is there or picked.
-    val used = remember(book) { book.entries.map { it.transaction.event.group() }.toSet() }
+    val used = remember(book) { book.done.map { it.transaction.event.group() }.toSet() }
     val types = TypeGroup.entries.filter { it <= TypeGroup.REFUND || it in used || it == filter.type }
 
     FlowRow(

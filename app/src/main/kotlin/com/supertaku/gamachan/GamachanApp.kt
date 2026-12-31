@@ -45,7 +45,10 @@ import com.supertaku.gamachan.goals.GoalSheet
 import com.supertaku.gamachan.goals.GoalMoneySheet
 import com.supertaku.gamachan.entry.EntryType
 import com.supertaku.gamachan.cards.allInstallments
+import com.supertaku.gamachan.accounts.AccountActions
 import com.supertaku.gamachan.accounts.AccountDetails
+import com.supertaku.gamachan.accounts.AccountPage
+import com.supertaku.gamachan.count.FixBalanceSheet
 import com.supertaku.gamachan.accounts.AccountScreen
 import com.supertaku.gamachan.accounts.AccountsScreen
 import com.supertaku.gamachan.accounts.toDetails
@@ -217,7 +220,11 @@ fun GamachanApp(
     }
 
     // An entry to check slides up over the tab it was typed on.
-    if (form == null || form.sheet) {
+    val page = model.page
+    if (form?.sheet == true && page != null) {
+        // What was opened from the page of an account slides up over that page.
+        AccountPage(page, book, model, Modifier.clearAndSetSemantics {})
+    } else if (form == null || form.sheet) {
         CompositionLocalProvider(LocalFresh provides fresh, LocalHold provides (coming || form != null)) {
             Tabs(
                 selected,
@@ -256,9 +263,9 @@ fun GamachanApp(
                     when {
                         selected == Tab.Accounts && saved != null -> AccountsScreen(
                             book = saved,
-                            onOpen = { model.open(Form.Account(it.toDetails())) },
+                            onOpen = { model.open(Form.AccountPage(it.id)) },
                             onAdd = { model.open(Form.Account(AccountDetails())) },
-                            onCount = model::openCount,
+                            onCount = model::openBalances,
                             onPeople = {
                                 section = PlanSection.LOANS
                                 selected = Tab.Plan
@@ -398,13 +405,16 @@ private fun OpenForm(
         }
         is Form.Account -> AccountScreen(
             details = form.details,
+            start = form.start,
             book = book,
             message = model.message,
-            onChange = { model.change(Form.Account(it)) },
+            onChange = { model.change(form.copy(details = it)) },
             onSave = model::save,
+            onDelete = model::deleteAccount,
+            onCloseAccount = model::closeAccount,
             onClose = model::close,
-            onEntry = { model.open(Form.Entry(it)) },
         )
+        is Form.AccountPage -> AccountPage(form, book, model)
         is Form.Money -> book?.let {
             MoneySheet(
                 form = form,
@@ -487,7 +497,11 @@ private fun OpenForm(
         }
         is Form.Ahead -> book?.let { AheadScreen(it, onClose = model::close) }
         is Form.Count -> book?.let {
-            CountScreen(form, it, model.message, model::change, onSave = model::save, onClose = model::close)
+            if (form.only) {
+                FixBalanceSheet(form, it, model.message, model::change, onSave = model::save, onClose = model::close)
+            } else {
+                CountScreen(form, it, model.message, model::change, onSave = model::save, onClose = model::close)
+            }
         }
         is Form.Person -> book?.let {
             PersonScreen(
@@ -541,6 +555,41 @@ private fun OpenForm(
     }
 }
 
+/** The page of an account with all that it leads to. One that is gone since closes by itself. */
+@Composable
+private fun AccountPage(form: Form.AccountPage, book: Book?, model: AppViewModel, modifier: Modifier = Modifier) {
+    if (book == null) return
+    val account = book.accounts.find { it.id == form.id } ?: return Gone(model)
+    val today = LocalDate.now().toEpochDay()
+    AccountPage(
+        account,
+        book,
+        model.snack,
+        AccountActions(
+            onMove = {
+                if (account.kind.isCard) {
+                    model.payCard(account.id)
+                } else {
+                    model.open(Form.Entry(EntryDraft(date = today, type = EntryType.TRANSFER, accountId = account.id)))
+                }
+            },
+            onFix = { model.openFixBalance(account.id) },
+            onEdit = { model.open(Form.Account(account.toDetails())) },
+            onReopen = { model.reopenAccount(account.id) },
+            onCharge = { model.open(Form.Entry(EntryDraft(date = today, type = EntryType.CHARGE, accountId = account.id))) },
+            onInstallment = { model.open(Form.Record(Form.Record.Of.INSTALLMENT, it)) },
+            onOpen = { entry ->
+                val draft = entry.toDraft()
+                model.open(if (draft == null) Form.View(entry.transaction.id) else Form.Entry(draft))
+            },
+            onUndo = model::undo,
+            onDismiss = model::dismiss,
+            onClose = model::close,
+        ),
+        modifier,
+    )
+}
+
 /** A goal, a person or an installment at a glance. One that is gone since closes by itself. */
 @Composable
 private fun RecordSheet(form: Form.Record, book: Book, model: AppViewModel) {
@@ -568,6 +617,7 @@ private fun RecordSheet(form: Form.Record, book: Book, model: AppViewModel) {
                 onMoney = { model.openLoanMoney(row.person, it) },
                 onPay = { row.next?.let(model::openDue) },
                 onEdit = { model.open(Form.Person(row.person.id, row.person.name)) },
+                onStart = { start -> start.toDraft()?.let { model.open(Form.Entry(it)) } },
                 onClose = model::close,
             )
         }

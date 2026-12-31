@@ -78,21 +78,7 @@ fun FormScreen(
     val bar = message != null || onSave != null
     Scaffold(
         topBar = {
-            // Stays put, so that a long form can be closed from anywhere in it.
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-                    .padding(start = 20.dp, top = 12.dp, end = 12.dp, bottom = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.weight(1f).semantics { heading() },
-                )
-                TextButton(close, Modifier.testTag("close")) { Text(stringResource(R.string.close)) }
-            }
+            PageBar(title, close)
         },
         bottomBar = {
             if (bar) Column(
@@ -140,6 +126,25 @@ fun FormScreen(
                 content()
             }
         }
+    }
+}
+
+/** The name of a page, and Close. It stays put, so that a long page can be closed from anywhere in it. */
+@Composable
+internal fun PageBar(title: String, onClose: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+            .padding(start = 20.dp, top = 12.dp, end = 12.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            title,
+            style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.weight(1f).semantics { heading() },
+        )
+        TextButton(onClose, Modifier.testTag("close")) { Text(stringResource(R.string.close)) }
     }
 }
 

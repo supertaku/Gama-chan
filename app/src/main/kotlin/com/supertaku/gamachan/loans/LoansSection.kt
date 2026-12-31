@@ -91,7 +91,7 @@ internal fun InstallmentState.category(book: Book): AccountRow? {
 }
 
 @Composable
-private fun InstallmentRow(row: InstallmentState, book: Book, today: LocalDate, onClick: () -> Unit) {
+internal fun InstallmentRow(row: InstallmentState, book: Book, today: LocalDate, onClick: () -> Unit) {
     val category = row.category(book)
     val look = category?.look ?: CategoryLook.OTHER
     ItemRow(

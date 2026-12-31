@@ -11,7 +11,6 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
@@ -51,9 +50,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.platform.testTag
@@ -79,7 +76,6 @@ import com.supertaku.gamachan.ui.LiveIcon
 import com.supertaku.gamachan.ui.LiveIcons
 import com.supertaku.gamachan.ui.LocalSounds
 import com.supertaku.gamachan.ui.Sound
-import com.supertaku.gamachan.ui.floating
 import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.oneLine
 import com.supertaku.gamachan.ui.popIn
@@ -89,7 +85,6 @@ import com.supertaku.gamachan.ui.stitched
 import com.supertaku.gamachan.ui.theme.Gold
 import com.supertaku.gamachan.ui.theme.LocalLook
 import com.supertaku.gamachan.ui.theme.LocalMotion
-import com.supertaku.gamachan.ui.theme.OnGold
 import com.supertaku.gamachan.ui.theme.PopEasing
 import com.supertaku.gamachan.ui.theme.SettleEasing
 import com.supertaku.gamachan.ui.wholePesos

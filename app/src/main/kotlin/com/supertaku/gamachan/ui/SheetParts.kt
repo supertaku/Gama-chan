@@ -46,6 +46,8 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.R
+import com.supertaku.gamachan.data.Entry
+import com.supertaku.gamachan.engine.Event
 
 // What the sheets for a bill, a goal, a person, an installment and a payday are made of.
 
@@ -146,6 +148,36 @@ internal fun Movement(what: String, amount: String) {
     ) {
         Text(what, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = softer())
         Text(amount, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+/** What an account or a loan started with, always after everything recorded since. A tap corrects it. */
+@Composable
+internal fun StartedWith(start: Entry, onClick: () -> Unit) {
+    val amount = (start.transaction.event as Event.OpeningBalance).amount
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 8.dp)
+            .testTag("started_with"),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            stringResource(R.string.move_started),
+            Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            formatPesos(amount),
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import com.supertaku.gamachan.MainActivity
 import com.supertaku.gamachan.TestApp
+import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
 import org.junit.Assert.assertEquals
@@ -93,9 +94,10 @@ class AccountFlowTest {
     fun aCardCanBeRenamedAndGivenADueDay() {
         val visa = test.id("Visa")
         test.press("account_row_$visa")
-        // Its kind is fixed, and there is nothing to delete.
+        test.waitFor("screen_AccountPage")
+        test.click("account_edit")
+        // Its kind is fixed.
         test.node("kind_CASH").assertDoesNotExist()
-        test.node("delete").assertDoesNotExist()
         test.field("account_name").performTextReplacement("BPI card")
         test.field("due_day").performTextInput("40")
         test.click("save")
@@ -103,7 +105,10 @@ class AccountFlowTest {
 
         test.field("due_day").performTextReplacement("5")
         test.click("save")
-        test.waitForGone("screen_Account")
+        // Back on its page, and from there to the list.
+        test.waitFor("screen_AccountPage")
+        test.click("close")
+        test.waitForGone("screen_AccountPage")
 
         waitForText("Due " + shortDay(nextDueDate(5, LocalDate.now()), LocalDate.now()))
         compose.onNodeWithText("BPI card", substring = true).performScrollTo().assertIsDisplayed()
@@ -114,10 +119,71 @@ class AccountFlowTest {
     fun forSpendingCanBeTurnedOff() {
         val cash = test.id("Cash")
         test.press("account_row_$cash")
+        test.waitFor("screen_AccountPage")
+        test.click("account_edit")
         test.field("account_spending").performClick()
         test.click("save")
         test.waitForGone("screen_Account")
 
         assertEquals(false, test.book().accounts.first { it.id == cash }.forSpending)
+    }
+
+    @Test
+    fun aBalanceIsFixedFromThePageAndUndoneThere() {
+        val cash = test.id("Cash")
+        test.press("account_row_$cash")
+        test.waitFor("screen_AccountPage")
+        test.click("account_fix")
+        test.waitFor("screen_FixBalance")
+        test.node("real_balance").performTextInput("900")
+        test.click("save")
+        test.waitForGone("screen_FixBalance")
+
+        test.waitFor("snack")
+        val correction = test.book().entries.last().transaction.event as Event.BalanceCorrection
+        assertEquals(-100_00L, correction.change)
+        test.click("undo")
+        compose.waitUntil(10_000) { test.book().entries.size == 3 }
+        test.waitFor("screen_AccountPage")
+    }
+
+    @Test
+    fun anAccountWithNothingRecordedIsDeleted() {
+        val bdo = test.id("BDO")
+        test.press("account_row_$bdo")
+        test.waitFor("screen_AccountPage")
+        test.click("account_edit")
+        test.field("delete").performClick()
+        test.click("confirm_delete")
+        test.waitForGone("screen_Account")
+
+        test.waitFor("screen_Accounts")
+        assertEquals(null, test.book().accounts.find { it.id == bdo })
+    }
+
+    @Test
+    fun anAccountWithEntriesIsClosedAndOpenedAgain() {
+        val cash = test.id("Cash")
+        val bdo = test.id("BDO")
+        test.read {
+            val store = test.app.store
+            val account = (store.ledger().transactions.first().event as Event.OpeningBalance).account
+            val food = store.accounts().first { it.name == "Food" }.let { Account(it.id, it.kind) }
+            store.add(LocalDate.now(), Event.Expense(account, food, 100_00))
+        }
+        test.press("account_row_$cash")
+        test.waitFor("screen_AccountPage")
+        test.click("account_edit")
+        test.field("close_account").performClick()
+        // What is left in it has to go somewhere.
+        test.field("close_to_$bdo").performClick()
+        test.click("confirm_close")
+        test.waitForGone("screen_Account")
+
+        test.waitForGone("account_row_$cash")
+        assertEquals(true, test.book().accounts.first { it.id == cash }.hidden)
+        test.press("closed_$cash")
+        test.click("reopen_account")
+        compose.waitUntil(10_000) { !test.book().accounts.first { it.id == cash }.hidden }
     }
 }

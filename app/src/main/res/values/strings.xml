@@ -49,7 +49,6 @@
     <string name="net_worth_note">Counts all debt in full, installments too.</string>
     <string name="card_owed">Owed %1$s</string>
     <string name="card_paid_ahead">Paid ahead %1$s</string>
-    <string name="due_day_line">Due on day %1$d</string>
     <string name="savings">Savings</string>
     <string name="people">People</string>
     <string name="owes_me">Owes me</string>
@@ -147,8 +146,6 @@
     <string name="card_due">Due %1$s</string>
     <string name="installments_header">Installments</string>
     <string name="installments_none">No installments running.</string>
-    <string name="installment_line">%1$s a month · %2$s</string>
-    <string name="add_running">Add a running installment</string>
     <string name="add_charge">Add fee or interest</string>
 
     <string name="search">Search</string>
@@ -246,7 +243,6 @@
     <string name="planned_no_lender">Record the loan first, in Plan, Loans. Only then is a repayment taken off safe to spend.</string>
     <string name="planned_repayment_name">Name (optional)</string>
     <string name="planned_interest">Interest in this amount (optional)</string>
-    <string name="change_repayment">Change this repayment</string>
     <string name="delete_repayment_title">Delete this repayment plan?</string>
     <string name="kind_correction">Balance correction</string>
     <string name="kind_opening_balance">Opening balance</string>
@@ -298,12 +294,9 @@
     <string name="needed_destination">where it goes</string>
     <string name="needed_category">category</string>
     <string name="fee">Fee</string>
-    <string name="note">Note</string>
-    <string name="note_none">None</string>
     <string name="choose">Choose</string>
     <string name="amount_type">Type the amount</string>
     <string name="amount_which">Which amount?</string>
-    <string name="suggested">Suggested</string>
     <string name="suggested_hint">Suggested. Change it if it is wrong.</string>
     <string name="change">Change</string>
     <string name="done">Done</string>
@@ -350,9 +343,6 @@
     <string name="delete_planned_text">It will no longer be counted. Past payments stay in History.</string>
 
     <string name="bill_paid_title">Mark as paid</string>
-    <string name="bill_due">%1$s, due %2$s</string>
-    <string name="change_bill">Change this bill</string>
-    <string name="skip_bill">Skip this one time</string>
     <string name="skip_title">Skip this payment?</string>
     <string name="skip_text">It will not be counted, and nothing is saved as spending.</string>
     <string name="skip">Skip</string>
@@ -544,17 +534,16 @@
     <string name="ahead_other">Installments or goals</string>
     <string name="ahead_planned">Planned</string>
 
-    <string name="count_title">Count your cash</string>
-    <string name="count_cash">Count cash</string>
+    <string name="count_title">Fix balance</string>
     <string name="count_card_note">Has your cash drifted from the app? Count it when you have a minute.</string>
     <string name="count_now">Count</string>
     <string name="count_not_now">Not now</string>
-    <string name="count_note">Type what you hold now. Leave a box empty to skip it. A difference is saved as a balance correction, which you can see in History.</string>
+    <string name="count_note">Type what is really there now, and what you owe on a card. Leave a box empty to skip it. A difference is saved as a balance correction, which you can see in History.</string>
     <string name="count_recorded">Recorded: %1$s</string>
     <string name="count_less">%1$s less than recorded</string>
     <string name="count_more">%1$s more than recorded</string>
 
-    <string name="gap_title">Update balances</string>
+    <string name="gap_title">Fix balances</string>
     <string name="gap_card_note">It has been a few days. Type what your accounts hold now and carry on. Nothing to fill in for the days between.</string>
     <string name="gap_skip">Skip</string>
     <string name="gap_note">Type what each account holds now, and all you owe on each card, installments included. Leave a box empty to leave it as it is. What is missing is saved as untracked spending, which you can see in History.</string>
@@ -795,4 +784,32 @@
     <string name="bill_all">All of it</string>
     <string name="pay_off_title">Pay it off early?</string>
     <string name="pay_off_text">The %1$s left goes into the next bill of %2$s, which opens next so you can pay it.</string>
+
+    <!-- The page of an account. -->
+    <string name="type_pay_later">Pay later</string>
+    <string name="cards_and_pay_later">Cards and pay later</string>
+    <string name="fix_balance">Fix balance</string>
+    <string name="fix_balances">Fix balances</string>
+    <string name="fix_ask">What is really in it now?</string>
+    <string name="fix_ask_owed">What do you really owe on it now?</string>
+    <string name="fix_note">The difference is saved as a balance correction.</string>
+    <string name="pay">Pay</string>
+    <string name="came_in">Came in</string>
+    <string name="went_out">Went out</string>
+    <string name="card_paid">Paid</string>
+    <string name="card_added">Added to it</string>
+    <string name="account_empty">Nothing recorded with this account yet.</string>
+    <string name="account_delete_title">Delete this account?</string>
+    <string name="account_delete_text">Nothing was recorded with it, so nothing else changes.</string>
+    <string name="account_close">Close this account</string>
+    <string name="account_close_title">Close %1$s?</string>
+    <string name="account_close_text">It is no longer offered or listed. Its entries stay in History with its name, and you can open it again from the bottom of Accounts.</string>
+    <string name="account_close_owed">You still owe %1$s on it. Pay that first.</string>
+    <string name="account_close_bills">Bills: %1$s</string>
+    <string name="account_close_goals">Goals: %1$s</string>
+    <string name="account_close_to">Where does what is left go?</string>
+    <string name="account_closed">Closed</string>
+    <string name="account_reopen">Open it again</string>
+    <string name="closed_accounts">Closed accounts</string>
+    <string name="today_first">Nothing yet. Tap + to add your first entry.</string>
 </resources>

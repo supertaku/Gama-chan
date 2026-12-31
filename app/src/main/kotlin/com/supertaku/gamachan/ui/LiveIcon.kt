@@ -238,6 +238,34 @@ object LiveIcons {
         }
     }
 
+    /** The two arrows pull apart. */
+    val Transfer = run {
+        val there = path("M5 8.500h13M14.500 5l3.500 3.500-3.500 3.500")
+        val back = path("M19 15.500H6M9.500 12L6 15.500l3.500 3.500")
+        LiveIcon { progress, tint ->
+            translate(left = 1.8f * swing(progress)) { line(there, tint) }
+            translate(left = -1.8f * swing(progress)) { line(back, tint) }
+        }
+    }
+
+    /** The card slides a little. */
+    val Pay = path(
+        "M5.500 6h13A1.500 1.500 0 0 1 20 7.500v9a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 16.500v-9" +
+            "A1.500 1.500 0 0 1 5.500 6zM4 10h16M7 14.500h3",
+    ).let { card ->
+        LiveIcon { progress, tint -> translate(left = 2.2f * swing(progress)) { line(card, tint) } }
+    }
+
+    /** The two lines in the ring come level. */
+    val Balance = run {
+        val ring = path("M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16z")
+        val lines = path("M8.500 10.300h7M8.500 13.700h7")
+        LiveIcon { progress, tint ->
+            line(ring, tint)
+            rotate(18f * swing(progress), pivot = Offset(12f, 12f)) { line(lines, tint) }
+        }
+    }
+
     /** Points down. Its place says which way it is turned. */
     val Chevron = path("M6 9l6 6 6-6").let { chevron -> LiveIcon { _, tint -> line(chevron, tint) } }
 }

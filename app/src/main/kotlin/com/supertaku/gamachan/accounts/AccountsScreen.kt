@@ -13,26 +13,21 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -43,7 +38,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.R
-import com.supertaku.gamachan.cards.CardSum
 import com.supertaku.gamachan.cards.cardSum
 import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
@@ -54,12 +48,8 @@ import com.supertaku.gamachan.ui.BankTile
 import com.supertaku.gamachan.ui.CardHeading
 import com.supertaku.gamachan.ui.CategoryTile
 import com.supertaku.gamachan.ui.CountingAmount
-import com.supertaku.gamachan.ui.DateTile
-import com.supertaku.gamachan.ui.FieldLabel
 import com.supertaku.gamachan.ui.FloatingCard
 import com.supertaku.gamachan.ui.ItemRow
-import com.supertaku.gamachan.ui.LiveIcons
-import com.supertaku.gamachan.ui.LiveTile
 import com.supertaku.gamachan.ui.LocalEntrance
 import com.supertaku.gamachan.ui.LocalSounds
 import com.supertaku.gamachan.ui.Purse
@@ -67,17 +57,14 @@ import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.WideButton
 import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.largeLetters
-import com.supertaku.gamachan.ui.onTile
 import com.supertaku.gamachan.ui.oneLine
+import com.supertaku.gamachan.ui.purseLook
 import com.supertaku.gamachan.ui.rise
 import com.supertaku.gamachan.ui.shortDay
-import com.supertaku.gamachan.ui.theme.CardLook
 import com.supertaku.gamachan.ui.theme.IOweLook
 import com.supertaku.gamachan.ui.theme.LocalMotion
 import com.supertaku.gamachan.ui.theme.OwedToMeLook
 import com.supertaku.gamachan.ui.theme.SettleEasing
-import com.supertaku.gamachan.ui.theme.purseColor
-import com.supertaku.gamachan.ui.tile
 import java.time.LocalDate
 
 /** What is in an account. A card shows what is owed, never how much credit is left. */
@@ -103,8 +90,9 @@ fun AccountsScreen(
 ) {
     val today = LocalDate.now()
     val sounds = LocalSounds.current
-    val purses = book.accounts.filter { it.kind.isMoney }.sortedBy { it.id }
-    val cards = book.accounts.filter { it.kind.isCard }
+    val purses = book.accounts.filter { it.kind.isMoney && !it.hidden }.sortedBy { it.id }
+    val cards = book.accounts.filter { it.kind.isCard && !it.hidden }
+    val closed = book.accounts.filter { (it.kind.isMoney || it.kind.isCard) && it.hidden }
     val loans = remember(book, today) { book.loans(today) }
 
     Column(
@@ -143,7 +131,7 @@ fun AccountsScreen(
                             name = account.name,
                             note = stringResource(if (account.forSpending) R.string.for_spending else R.string.savings),
                             balance = formatPesos(book.balance(account)),
-                            color = purseColor(account.id),
+                            look = purseLook(account),
                             onClick = {
                                 sounds.play(Sound.ACCOUNT)
                                 onOpen(account)
@@ -162,7 +150,13 @@ fun AccountsScreen(
         Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             if (cards.isNotEmpty()) {
                 FloatingCard(Modifier.rise(1)) {
-                    CardHeading(pluralStringResource(R.plurals.credit_cards, cards.size))
+                    CardHeading(
+                        if (cards.any { it.kind == AccountKind.PAY_LATER }) {
+                            stringResource(R.string.cards_and_pay_later)
+                        } else {
+                            pluralStringResource(R.plurals.credit_cards, cards.size)
+                        },
+                    )
                     cards.forEach { card ->
                         CardLine(card, book, today) {
                             sounds.play(Sound.ACCOUNT)
@@ -188,8 +182,22 @@ fun AccountsScreen(
                 }
             }
             WideButton(stringResource(R.string.add_account_button), onAdd, Modifier.rise(3).testTag("new_account"))
-            if (book.accounts.any { it.kind == AccountKind.CASH }) {
-                WideButton(stringResource(R.string.count_cash), onCount, Modifier.rise(3).testTag("count_cash"))
+            if (purses.isNotEmpty() || cards.isNotEmpty()) {
+                WideButton(stringResource(R.string.fix_balances), onCount, Modifier.rise(3).testTag("count_cash"))
+            }
+            if (closed.isNotEmpty()) {
+                FloatingCard(Modifier.rise(4)) {
+                    CardHeading(stringResource(R.string.closed_accounts))
+                    closed.forEach { account ->
+                        ItemRow(
+                            name = account.name,
+                            note = "",
+                            amount = "",
+                            onClick = { onOpen(account) },
+                            modifier = Modifier.testTag("closed_${account.id}"),
+                        ) { BankTile(account) }
+                    }
+                }
             }
             Text(
                 stringResource(R.string.net_worth_note),
@@ -223,13 +231,7 @@ private fun CardLine(card: AccountRow, book: Book, today: LocalDate, onClick: ()
         amount = amount,
         onClick = onClick,
         modifier = Modifier.testTag("account_row_${card.id}"),
-    ) {
-        if (next != null) {
-            DateTile(next, today, CardLook.tile(), CardLook.onTile())
-        } else {
-            BankTile(card.name, CardLook) { LiveTile(LiveIcons.Accounts, CardLook) }
-        }
-    }
+    ) { BankTile(card) }
 }
 
 private val OwnedColor = Color(0xFF2F8449)

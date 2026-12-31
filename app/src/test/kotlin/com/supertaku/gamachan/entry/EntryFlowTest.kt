@@ -239,18 +239,26 @@ class EntryFlowTest {
 
     @Test
     fun filtersNarrowTheList() {
+        // What the accounts started with is on their own pages, not in History.
+        val (cash, bdo) = listOf("Cash", "BDO").map { name ->
+            val account = test.book().accounts.first { it.name == name }
+            val food = test.book().accounts.first { it.name == "Food" }
+            test.read {
+                val event = Event.Expense(Account(account.id, account.kind), Account(food.id, food.kind), 80_00)
+                test.app.store.add(LocalDate.now(), event, "").id
+            }
+        }
         openHistory()
-        val opening = test.book().entries.map { it.transaction.id }
 
         test.click("search_open")
         test.click("filter_account")
         test.click("filter_account_${test.id("BDO")}")
 
-        test.waitForGone("entry_${opening[0]}")
-        test.node("entry_${opening[1]}").assertIsDisplayed()
+        test.waitForGone("entry_$cash")
+        test.node("entry_$bdo").assertIsDisplayed()
 
         test.click("filter_clear")
-        test.waitFor("entry_${opening[0]}")
+        test.waitFor("entry_$cash")
     }
 
     @Test

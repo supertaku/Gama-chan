@@ -24,11 +24,11 @@ data class CashCount(val accountId: Long, val typed: String = "") : Serializable
 
 data class CountDraft(
     val counts: List<CashCount>,
-    /** True when balances are typed again after days away, and false for a count of cash. */
+    /** True when balances are typed again after days away. */
     val afterGap: Boolean = false,
 ) : Serializable
 
-private fun Book.cashAccounts() = accounts.filter { it.kind == AccountKind.CASH }
+private fun Book.cashAccounts() = accounts.filter { it.kind == AccountKind.CASH && !it.hidden }
 
 /** An empty box for each cash account. */
 fun Book.cashCount(): CountDraft = CountDraft(cashAccounts().map { CashCount(it.id) })

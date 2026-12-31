@@ -178,7 +178,7 @@ Simple, rounded and calm, with motion that explains what changed. The drawing in
 - **Rubber band.** The tab bar can be dragged a little and springs back. Moved by `(1 - 1 / (0.55 * drag / limit + 1)) * limit`, with a limit of 26dp sideways and 22dp up or down. The + goes along with it, and the open log bar follows at 30%. It starts after 6dp, so a tap still changes tabs and a drag never does.
 - **Motion.** Cards rise in one after another, bars grow, amounts count up. On save a coin flies to the frog, then the number ticks down. Nothing waits for an animation, and with animations turned off on the phone there are none.
 - **Icons** make one short move, under half a second, and only as the answer to a tap. None loops.
-- **Sounds.** Every button has one, by what it does, leaning to the side where it is on the screen. The most frequent are the quietest. Typing and scrolling are silent.
+- **Sounds.** Every button has one, by what it does, leaning to the side where it is on the screen. The most frequent are the quietest. Typing and scrolling are silent. Settings turns the sounds of icons and the sounds of buttons on and off apart.
 - **Widget and notifications** look as finished as the app, with Gama-chan in them. He moves where Android can play it smoothly; elsewhere a good still picture. Notifications show no amounts, and the widget none either.
 - **Words.** The log bar shows no hint, only a name for screen readers. All other text stays as it is: the owner says when something should go.
 

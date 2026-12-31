@@ -228,6 +228,9 @@ class LoansTest {
         save(draft(EntryType.OWED_TO_ME, "400", name = "Ana"))
 
         assertTrue(lastEvent() is Event.OpeningBalance)
+        val book = store.snapshot()
+        // It is on the person's page, not among what was done.
+        assertTrue(book.done.none { it.transaction.event is Event.OpeningBalance })
         assertEquals(before - 600_00, netWorth())
         assertEquals(14_000_00L, store.ledger().balance(cash))
 

@@ -1,5 +1,21 @@
 package com.supertaku.gamachan.accounts
 
+import java.time.LocalDate
+import com.supertaku.gamachan.ui.formatPesos
+import com.supertaku.gamachan.entry.DeleteButton
+import com.supertaku.gamachan.entry.AccountChoice
+import com.supertaku.gamachan.data.AccountRow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
@@ -17,45 +33,40 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import com.supertaku.gamachan.R
-import com.supertaku.gamachan.cards.CardSection
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.engine.AccountKind
-import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.ui.Choice
-import com.supertaku.gamachan.ui.DiscardDialog
 import com.supertaku.gamachan.ui.ForSpendingSwitch
 import com.supertaku.gamachan.ui.FormScreen
 
-private val KINDS = mapOf(
+internal val KINDS = mapOf(
     AccountKind.CASH to R.string.type_cash,
     AccountKind.BANK to R.string.type_bank,
     AccountKind.EWALLET to R.string.type_ewallet,
     AccountKind.CREDIT_CARD to R.string.type_credit_card,
+    AccountKind.PAY_LATER to R.string.type_pay_later,
 )
 
 /**
- * Adds an account, or changes one. Its kind is picked once and there is no delete. A saved card also shows
- * its installments, and leads to the entries that belong to it.
+ * Adds an account, or changes one. Its kind is picked once. One that nothing was recorded with can be deleted, and any
+ * other closed, when what is left in it goes to the account the owner picks.
  */
 @Composable
 fun AccountScreen(
     details: AccountDetails,
+    start: AccountDetails,
     book: Book?,
     message: String?,
     onChange: (AccountDetails) -> Unit,
     onSave: () -> Unit,
     onClose: () -> Unit,
-    onEntry: (EntryDraft) -> Unit,
+    onDelete: () -> Unit,
+    /** Closes it, with the id of the account that gets what is left in it, if anything is. */
+    onCloseAccount: (Long?) -> Unit,
 ) {
     val new = details.id == null
     val card = details.kind.isCard
     val saved = book?.accounts?.find { it.id == details.id }
-
-    // The entry waiting to be opened while the owner is asked about changes not saved.
-    var leaving by remember { mutableStateOf<EntryDraft?>(null) }
-    leaving?.let { draft ->
-        DiscardDialog(onDiscard = { onEntry(draft) }, onKeep = { leaving = null })
-    }
 
     FormScreen(
         title = stringResource(if (new) R.string.account_new else R.string.account_edit),
@@ -63,6 +74,7 @@ fun AccountScreen(
         message = message,
         onClose = onClose,
         onSave = onSave,
+        unsaved = details != start,
     ) {
         OutlinedTextField(
             value = details.name,
@@ -121,10 +133,72 @@ fun AccountScreen(
             )
         }
 
-        if (card && book != null && saved != null) {
-            CardSection(book, saved) { draft ->
-                if (details != saved.toDetails()) leaving = draft else onEntry(draft)
+        if (book != null && saved != null && !saved.hidden) {
+            if (remember(book, saved) { book.canDelete(saved) }) {
+                DeleteButton(R.string.account_delete_title, R.string.account_delete_text, onDelete)
+            } else {
+                CloseAccount(saved, book, onCloseAccount)
             }
         }
     }
+}
+
+/** Asks where what is left in the account goes, before it is closed. */
+@Composable
+private fun CloseAccount(account: AccountRow, book: Book, onClose: (Long?) -> Unit) {
+    val today = LocalDate.now()
+    var asking by rememberSaveable { mutableStateOf(false) }
+    var target by rememberSaveable { mutableStateOf<Long?>(null) }
+    val owed = if (account.kind.isCard) maxOf(0L, -book.balance(account)) else 0L
+    TextButton({ asking = true }, Modifier.heightIn(min = 48.dp).testTag("close_account")) {
+        Text(stringResource(R.string.account_close), color = MaterialTheme.colorScheme.error)
+    }
+    if (!asking) return
+
+    val left = remember(book, account, today) { book.leftIn(account, today) }
+    val others = book.accounts.filter { it.kind.isMoney && !it.hidden && it.id != account.id }
+    val moves = left.any && owed == 0L
+    AlertDialog(
+        onDismissRequest = { asking = false },
+        title = { Text(stringResource(R.string.account_close_title, account.name)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (owed > 0) {
+                    Text(stringResource(R.string.account_close_owed, formatPesos(owed)))
+                } else {
+                    Text(stringResource(R.string.account_close_text))
+                }
+                if (moves) {
+                    val what = listOfNotNull(
+                        if (left.money > 0) formatPesos(left.money) else null,
+                        if (left.bills.isEmpty()) null else stringResource(R.string.account_close_bills, left.bills.joinToString()),
+                        if (left.goals.isEmpty()) {
+                            null
+                        } else {
+                            stringResource(R.string.account_close_goals, left.goals.joinToString { it.goal.name })
+                        },
+                    )
+                    Text(what.joinToString("\n"), fontWeight = FontWeight.SemiBold)
+                    AccountChoice(R.string.account_close_to, others, target, "close_to") { target = it }
+                }
+            }
+        },
+        confirmButton = {
+            if (owed == 0L) {
+                TextButton(
+                    onClick = {
+                        asking = false
+                        onClose(target.takeIf { moves })
+                    },
+                    enabled = !moves || target != null,
+                    modifier = Modifier.testTag("confirm_close"),
+                ) { Text(stringResource(R.string.account_close)) }
+            }
+        },
+        dismissButton = {
+            TextButton({ asking = false }) {
+                Text(stringResource(if (owed > 0) R.string.ok else R.string.cancel))
+            }
+        },
+    )
 }

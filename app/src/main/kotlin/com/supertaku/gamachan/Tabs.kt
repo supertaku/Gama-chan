@@ -124,18 +124,7 @@ internal fun Tabs(
         )
     }
 
-    val accessibility = LocalAccessibilityManager.current
-    LaunchedEffect(snack?.number) {
-        if (snack == null) return@LaunchedEffect
-        // Longer for someone who has asked the phone for more time.
-        val wait = accessibility?.calculateRecommendedTimeoutMillis(
-            SNACK_MILLIS,
-            containsText = true,
-            containsControls = true,
-        ) ?: SNACK_MILLIS
-        delay(wait)
-        onDismiss(snack.number)
-    }
+    if (snack != null) SnackTime(snack, onDismiss)
 
     val density = LocalDensity.current
     // Nothing where the phone is worked by gestures: its thin line fits under the tabs.
@@ -254,6 +243,29 @@ internal fun Tabs(
             }
         }
     }
+}
+
+/** Takes [snack] away after a few seconds. */
+@Composable
+private fun SnackTime(snack: Snack, onDismiss: (Int) -> Unit) {
+    val accessibility = LocalAccessibilityManager.current
+    LaunchedEffect(snack.number) {
+        // Longer for someone who has asked the phone for more time.
+        val wait = accessibility?.calculateRecommendedTimeoutMillis(
+            SNACK_MILLIS,
+            containsText = true,
+            containsControls = true,
+        ) ?: SNACK_MILLIS
+        delay(wait)
+        onDismiss(snack.number)
+    }
+}
+
+/** The same line on a page over the tabs. */
+@Composable
+internal fun SnackFor(snack: Snack, onUndo: () -> Unit, onDismiss: (Int) -> Unit, modifier: Modifier = Modifier) {
+    SnackTime(snack, onDismiss)
+    key(snack.number) { SnackLine(snack, onUndo, modifier) }
 }
 
 /** "Saved" with "Undo", or why Undo was refused. */

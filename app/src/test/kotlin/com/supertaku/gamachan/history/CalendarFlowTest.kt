@@ -42,11 +42,11 @@ class CalendarFlowTest {
         test.waitFor("picked_day")
         test.waitFor("entry_${coffee.id}")
         test.node("day_${LocalDate.now().toEpochDay()}").assertExists()
-        // The three opening balances are on the day too.
+        // What the accounts started with is on their own pages.
+        test.node("entry_1").assertDoesNotExist()
         test.click("search_open")
         test.waitFor("search")
         test.node("search").performTextInput("coff")
-        test.waitForGone("entry_1")
         test.node("month_spent").assertTextContains("₱80")
         test.node("entry_${coffee.id}").assertExists()
     }

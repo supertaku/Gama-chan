@@ -160,7 +160,8 @@ private fun Contents(
         val names = remember(book, resources) { accountNames(resources, book.accounts, book.settings.names) }
         CardHeading(stringResource(R.string.today), home.total?.let(::signedPesos), "today_total")
         if (home.entries.isEmpty()) {
-            Text(stringResource(R.string.today_empty), Modifier.padding(bottom = 8.dp).testTag("today_empty"))
+            val none = if (book.done.isEmpty()) R.string.today_first else R.string.today_empty
+            Text(stringResource(none), Modifier.padding(bottom = 8.dp).testTag("today_empty"))
         }
         home.entries.forEach { entry ->
             val id = entry.transaction.id

@@ -1,6 +1,8 @@
 package com.supertaku.gamachan.ui
 
+import androidx.compose.ui.graphics.luminance
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Which bank an account is taken to be with, from its name alone. */
@@ -25,6 +27,15 @@ class BankMarkTest {
     @Test
     fun everyBankIsKnownByEachOfItsNames() {
         Bank.entries.forEach { bank -> bank.names.forEach { assertEquals(it, bank, Bank.of(it)) } }
+    }
+
+    /** Names and amounts are written in white on it. */
+    @Test
+    fun whiteIsReadableOnEveryBanksColor() {
+        Bank.entries.forEach { bank ->
+            val contrast = 1.05f / (bank.leather.luminance() + 0.05f)
+            assertTrue("$bank $contrast", contrast >= 4.5f)
+        }
     }
 
     @Test

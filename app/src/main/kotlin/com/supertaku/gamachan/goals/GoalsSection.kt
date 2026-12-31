@@ -1,16 +1,10 @@
 package com.supertaku.gamachan.goals
 
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.mascot.Clip
@@ -21,13 +15,10 @@ import com.supertaku.gamachan.ui.CategoryTile
 import com.supertaku.gamachan.ui.FloatingCard
 import com.supertaku.gamachan.ui.GrowBar
 import com.supertaku.gamachan.ui.ItemRow
-import com.supertaku.gamachan.ui.LetterTile
 import com.supertaku.gamachan.ui.WideButton
 import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.rise
 import com.supertaku.gamachan.ui.shortDay
-import com.supertaku.gamachan.ui.theme.Gold
-import com.supertaku.gamachan.ui.theme.OnGold
 import com.supertaku.gamachan.ui.theme.goalLook
 import java.time.LocalDate
 

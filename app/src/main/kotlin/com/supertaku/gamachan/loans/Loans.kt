@@ -1,5 +1,7 @@
 package com.supertaku.gamachan.loans
 
+import com.supertaku.gamachan.engine.Event
+import com.supertaku.gamachan.accounts.startOf
 import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Entry
@@ -57,7 +59,13 @@ data class LoanMove(
 )
 
 /** The loan running now: all that was lent on it, what has been paid back, and what happened last. */
-data class LoanStory(val lent: Long, val paid: Long, val last: List<LoanMove>) {
+data class LoanStory(
+    val lent: Long,
+    val paid: Long,
+    val last: List<LoanMove>,
+    /** The entry for a loan from before the app. */
+    val start: Entry?,
+) {
     /** How much of it is paid back, from 0 to 1. */
     val part: Float get() = if (lent <= 0) 0f else (paid.toDouble() / lent).coerceIn(0.0, 1.0).toFloat()
 }
@@ -85,7 +93,8 @@ fun Book.loanStory(person: AccountRow, most: Int = 3): LoanStory {
             paid = 0
         }
     }
-    return LoanStory(lent, paid, moves.takeLast(most).asReversed())
+    val since = moves.filter { it.entry.transaction.event !is Event.OpeningBalance }
+    return LoanStory(lent, paid, since.takeLast(most).asReversed(), startOf(person.id))
 }
 
 /** One row of the Loans section. */

@@ -18,6 +18,7 @@ import com.supertaku.gamachan.R
 import com.supertaku.gamachan.cards.InstallmentState
 import com.supertaku.gamachan.cards.billParts
 import com.supertaku.gamachan.data.Book
+import com.supertaku.gamachan.data.Entry
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.entry.EntryType
@@ -31,6 +32,7 @@ import com.supertaku.gamachan.ui.SheetAmount
 import com.supertaku.gamachan.ui.SheetHead
 import com.supertaku.gamachan.ui.SheetList
 import com.supertaku.gamachan.ui.SideAction
+import com.supertaku.gamachan.ui.StartedWith
 import com.supertaku.gamachan.ui.capitalized
 import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.look
@@ -54,6 +56,8 @@ fun PersonSheet(
     onMoney: (EntryType) -> Unit,
     onPay: () -> Unit,
     onEdit: () -> Unit,
+    /** Opens the entry a loan from before the app started with. */
+    onStart: (Entry) -> Unit,
     onClose: () -> Unit,
 ) {
     val today = LocalDate.now()
@@ -125,6 +129,7 @@ fun PersonSheet(
                 )
             }
         }
+        story.start?.let { start -> StartedWith(start) { onStart(start) } }
     }
 }
 
@@ -135,7 +140,6 @@ private fun LoanMove.word(): Int = when (entry.transaction.event) {
     is Event.Collect -> R.string.move_paid_back
     is Event.GiveUpLoan -> R.string.kind_give_up
     is Event.CardPurchaseForSomeone -> R.string.move_card_for
-    is Event.OpeningBalance -> R.string.move_started
     else -> R.string.kind_correction
 }
 
