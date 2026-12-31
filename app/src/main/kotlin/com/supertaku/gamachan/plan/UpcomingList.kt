@@ -102,6 +102,8 @@ internal fun UpcomingList(
         modifier = Modifier.rise(0),
     )
 
+    val lastPay = remember(book) { book.lastPay() }
+
     @Composable
     fun Rows(list: List<Coming>) = ComingRows(list, looks, today, onDue, onGoalDue)
 
@@ -114,7 +116,7 @@ internal fun UpcomingList(
                 list.takeIf { it.isNotEmpty() }?.let { all -> formatPesos(all.sumOf { it.amount }) },
                 "total_day",
             )
-            if (day == next?.date) PayRow(next, R.string.pay_counts, null, today, "payday_day") { onPayday(next) }
+            if (day == next?.date) PayRow(next, R.string.pay_counts, lastPay, today, "payday_day") { onPayday(next) }
             if (list.isNotEmpty() || day != next?.date) Rows(list)
         }
     } else {
@@ -175,7 +177,7 @@ private fun PaydayCard(
         CardHeading(stringResource(R.string.payday_header), left, "days_to_payday")
         upcoming.late.forEach { late ->
             val note = if (late.date == today) R.string.pay_due_today else R.string.pay_late
-            PayRow(late, note, amount = null, today, "payday_late_${late.scheduled.toEpochDay()}") { onPayday(late) }
+            PayRow(late, note, lastPay, today, "payday_late_${late.scheduled.toEpochDay()}") { onPayday(late) }
         }
         if (next == null) {
             Text(stringResource(R.string.no_pay_date), Modifier.padding(vertical = 4.dp).testTag("no_pay_date"))
@@ -332,7 +334,7 @@ internal fun ComingRows(
 }
 
 @Composable
-private fun PayRow(
+internal fun PayRow(
     payday: Payday,
     @StringRes note: Int,
     amount: Long?,

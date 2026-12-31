@@ -537,21 +537,16 @@ internal fun WidgetDemo(playing: Boolean) {
                 translationX = 40.dp.toPx()
             },
         )
-        // 4: a tap opens the app, ready for typing.
-        Box(
-            Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    val up = clock.settled(6.3f, 6.8f) * (1f - clock.part(8.7f, 9f))
-                    alpha = up
-                    scaleX = 0.8f + 0.2f * up
-                    scaleY = scaleX
-                }
-                .background(MaterialTheme.colorScheme.background, Stage),
-        ) {
+        // 4: a tap brings up the bar to type in, right over the home screen.
+        val typing = { clock.settled(6.3f, 6.8f) * (1f - clock.part(8.7f, 9f)) }
+        Box(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black.copy(alpha = 0.45f * typing())) }) {
             Row(
                 Modifier
                     .align(Alignment.BottomCenter)
+                    .graphicsLayer {
+                        alpha = typing()
+                        translationY = 40.dp.toPx() * (1f - typing())
+                    }
                     .padding(16.dp)
                     .fillMaxWidth()
                     .height(56.dp)

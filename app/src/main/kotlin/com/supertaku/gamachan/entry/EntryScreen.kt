@@ -97,7 +97,8 @@ fun EntryScreen(
         message = message,
         onClose = onClose,
         onSave = onSave.takeUnless { picking },
-        unsaved = draft != form.start,
+        // Looking at another type is not typing anything.
+        unsaved = draft != form.start && (id != null || draft != form.start.withType(draft.type, book.accounts)),
     ) {
         if (form.photoFailed) PhotoNote(stringResource(R.string.receipt_unreadable), "photo_failed")
         when {

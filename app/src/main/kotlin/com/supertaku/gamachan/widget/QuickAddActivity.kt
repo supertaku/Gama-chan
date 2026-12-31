@@ -91,7 +91,7 @@ class QuickAddActivity : ComponentActivity() {
     /** One of its own, so that nothing open in the app is touched. */
     private val model by viewModels<AppViewModel>()
 
-    // The home screen can be used again while "Saved" is showing.
+    // The home screen is not covered any more while "Saved" is showing.
     private var letsThrough = false
 
     private val sounds by lazy { ScreenSounds(window, app.preferences) { app.sounds } }
@@ -235,7 +235,7 @@ class QuickAddActivity : ComponentActivity() {
         }
     }
 
-    /** Leaves only a strip for "Saved" at the bottom. A touch anywhere else reaches the home screen. */
+    /** Leaves only a strip for "Saved" at the bottom. A touch anywhere else closes it at once. */
     private fun letThrough() {
         if (letsThrough) return
         letsThrough = true

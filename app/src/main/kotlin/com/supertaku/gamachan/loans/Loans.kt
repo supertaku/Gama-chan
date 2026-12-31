@@ -1,12 +1,12 @@
 package com.supertaku.gamachan.loans
 
-import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.accounts.startOf
 import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Entry
 import com.supertaku.gamachan.data.PlannedRow
 import com.supertaku.gamachan.engine.AccountKind
+import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryType
 import com.supertaku.gamachan.log.guessAccount
@@ -14,6 +14,7 @@ import com.supertaku.gamachan.plan.Due
 import com.supertaku.gamachan.plan.FAR_DAYS
 import com.supertaku.gamachan.plan.openDues
 import com.supertaku.gamachan.plan.unsettledDues
+import com.supertaku.gamachan.ui.plainAmount
 import java.time.LocalDate
 
 // Plain rules for loans: nothing here saves anything, and nothing here knows about screens.
@@ -33,7 +34,14 @@ fun leftOn(person: AccountRow, entries: List<Entry>, without: Long? = null): Lon
 
 /** Money to or from someone on a loan, with the account usual for them. The amount is the owner's to type. */
 fun Book.loanDraft(person: AccountRow, type: EntryType, today: LocalDate): EntryDraft {
-    val draft = EntryDraft(date = today.toEpochDay(), type = type, personId = person.id)
+    // Paid back in full is what is left. Less can be typed over it.
+    val back = left(person).takeIf { it > 0 && (type == EntryType.COLLECT || type == EntryType.REPAY) }
+    val draft = EntryDraft(
+        date = today.toEpochDay(),
+        type = type,
+        amount = back?.let(::plainAmount).orEmpty(),
+        personId = person.id,
+    )
     val choices = draft.accountChoices(accounts)
     fun usual(like: EntryType) = guessAccount(like, "", null, person.id, choices, entries)
     val account = choices.singleOrNull()?.id ?: usual(type) ?: when (type) {

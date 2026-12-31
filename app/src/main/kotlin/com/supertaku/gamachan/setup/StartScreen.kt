@@ -361,7 +361,8 @@ private fun Head(
                 }
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // As tall as it is with the button, so that the title stays where it is when the demo makes way.
+        Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(step.title),
                 Modifier.weight(1f).semantics { heading() },

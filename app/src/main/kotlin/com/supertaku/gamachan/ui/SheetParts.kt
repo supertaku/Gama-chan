@@ -3,6 +3,7 @@ package com.supertaku.gamachan.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -94,6 +95,12 @@ internal fun BigAmount(value: String, onChange: (String) -> Unit, tag: String, f
         if (focus && !was) asked.requestFocus()
         was = true
     }
+    // An amount that was filled in is typed over: a tap picks all of it.
+    val touch = remember { MutableInteractionSource() }
+    val focused by touch.collectIsFocusedAsState()
+    LaunchedEffect(focused) {
+        if (focused) typed = typed.copy(selection = TextRange(0, typed.text.length))
+    }
     BasicTextField(
         value = typed,
         onValueChange = { next ->
@@ -106,6 +113,7 @@ internal fun BigAmount(value: String, onChange: (String) -> Unit, tag: String, f
         singleLine = true,
         textStyle = style.copy(color = colors.onSurface),
         cursorBrush = SolidColor(colors.primary),
+        interactionSource = touch,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
         modifier = Modifier
             .fillMaxWidth()

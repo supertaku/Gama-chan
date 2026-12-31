@@ -335,6 +335,7 @@ fun GamachanApp(
                             onSettings = { model.open(Form.Settings) },
                             onHide = model::hideAmounts,
                             onAddPayDate = { model.openPayDate() },
+                            onPayday = model::openPayday,
                             onDue = model::openDue,
                             onGoalDue = model::openGoalDue,
                             onOpen = ::open,

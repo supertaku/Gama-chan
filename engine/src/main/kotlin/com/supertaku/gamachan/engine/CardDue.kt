@@ -114,7 +114,8 @@ fun Event.Installment.sharesLeft(recorded: LocalDate, dueDay: Int?, today: Local
 fun Event.Installment.nextShare(recorded: LocalDate, dueDay: Int?, today: LocalDate): Pair<LocalDate, Long>? =
     sharesToCome(recorded, dueDay, today).firstOrNull()
 
-private fun Event.Installment.sharesToCome(recorded: LocalDate, dueDay: Int?, today: LocalDate): List<Pair<LocalDate, Long>> {
+/** The shares that [sharesLeft] counts, each with the day it is due. */
+fun Event.Installment.sharesToCome(recorded: LocalDate, dueDay: Int?, today: LocalDate): List<Pair<LocalDate, Long>> {
     if (hasEnded(today)) return emptyList()
     val day = dueDay ?: 1
     // Until a due date has come round since it was recorded, none of it has been asked for.

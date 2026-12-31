@@ -33,13 +33,13 @@ class TestApp(private val compose: ComposeTestRule) {
     fun id(account: String): Long = book().accounts.first { it.name == account }.id
 
     /** Skips first-run setup with ₱1,000 in cash, ₱5,000 in BDO and a card that is owed ₱300. */
-    fun setUp() {
-        save()
+    fun setUp(since: LocalDate = LocalDate.now()) {
+        save(since)
         waitFor("screen_Home")
     }
 
     /** The same, with no screen of the app open. */
-    fun save() {
+    fun save(since: LocalDate = LocalDate.now()) {
         read {
             app.store.finishSetup(
                 listOf(
@@ -48,7 +48,7 @@ class TestApp(private val compose: ComposeTestRule) {
                     NewAccount("Visa", AccountKind.CREDIT_CARD, 300_00, forSpending = false),
                 ),
                 PaySchedule.DEFAULT,
-                LocalDate.now(),
+                since,
             )
         }
     }

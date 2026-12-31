@@ -6,6 +6,7 @@ import android.animation.ValueAnimator
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -86,5 +87,14 @@ class QuickAddWidget : AppWidgetProvider() {
             ),
         )
         return views
+    }
+
+    companion object {
+        /** A phone that force-stops the app forgets what its widgets open. This tells it again. */
+        fun renew(context: Context) {
+            val manager = AppWidgetManager.getInstance(context) ?: return
+            val ids = manager.getAppWidgetIds(ComponentName(context, QuickAddWidget::class.java))
+            if (ids.isNotEmpty()) QuickAddWidget().onUpdate(context, manager, ids)
+        }
     }
 }

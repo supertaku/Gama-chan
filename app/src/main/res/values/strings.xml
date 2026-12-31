@@ -139,6 +139,7 @@
     <string name="delete_running_text">It will be removed for good. The card\'s opening balance stays as it is.</string>
 
     <string name="card_due">Due %1$s</string>
+    <string name="card_next_bill">Next bill %1$s</string>
     <string name="installments_header">Installments</string>
     <string name="installments_none">No installments running.</string>
     <string name="add_charge">Add fee or interest</string>

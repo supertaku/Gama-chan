@@ -7,6 +7,7 @@ import com.supertaku.gamachan.data.GamachanDatabase
 import com.supertaku.gamachan.data.NewAccount
 import com.supertaku.gamachan.data.PlannedRow
 import com.supertaku.gamachan.data.Store
+import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.engine.PaySchedule
@@ -119,6 +120,26 @@ class CardsTest {
         assertEquals(listOf(date(1, 10), date(2, 10), date(3, 10)), bills.map { it.date })
         assertEquals(listOf(300_00L, 300_00L), bills.drop(1).map { it.amount })
         assertEquals(1, book.dueDays(YearMonth.of(2027, 2), today).days.size)
+    }
+
+    @Test
+    fun anInstallmentPaidBeforeItsDayMovesOnAtOnce() {
+        val visa = row("Visa").let { Account(it.id, it.kind) }
+        val cash = row("Cash").let { Account(it.id, it.kind) }
+        running("900", lower = true).save(store, today)
+        val bill = store.snapshot().nextCardDue(visa.id, today)!!
+        store.add(today, Event.CardPayment(cash, visa, bill.item.amount), today = today)
+
+        val state = store.snapshot().allInstallments(today).single()
+        assertEquals(1, state.paid)
+        assertEquals(date(2, 10), state.next)
+        // Its card has nothing to pay this month, and says when it does.
+        assertEquals(date(2, 10), store.snapshot().nextCardDue(visa.id, today)?.date)
+        assertEquals(600_00L, state.left.amount)
+
+        // With all of it paid, nothing is left to list.
+        store.add(today, Event.CardPayment(cash, visa, 600_00), today = today)
+        assertEquals(emptyList<Any>(), store.snapshot().allInstallments(today))
     }
 
     @Test

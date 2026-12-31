@@ -53,6 +53,7 @@ import com.supertaku.gamachan.ui.theme.GamachanTheme
 import com.supertaku.gamachan.ui.theme.NightPage
 import com.supertaku.gamachan.ui.theme.Page
 import com.supertaku.gamachan.ui.theme.ThemeChange
+import com.supertaku.gamachan.widget.QuickAddWidget
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -99,6 +100,7 @@ class MainActivity : ComponentActivity() {
         window.decorView.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
         if (app.preferences.anySounds) app.sounds
         app.lock.look(this)
+        if (savedInstanceState == null) app.saving.launch { QuickAddWidget.renew(app) }
         app.receipts.start(photoExpected = savedInstanceState?.getBoolean(AWAITING_PHOTO) == true)
         setContent {
             val dark = app.preferences.isDark()

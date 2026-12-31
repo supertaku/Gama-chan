@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.cards.cardSum
+import com.supertaku.gamachan.cards.nextCardBill
 import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.engine.AccountKind
@@ -208,13 +209,19 @@ private fun CardLine(card: AccountRow, book: Book, today: LocalDate, onClick: ()
     val sum = remember(book, card, today) { book.cardSum(card, today) }
     val balance = book.balance(card)
     val next = card.dueDay?.let { nextDueDate(it, today) }
+    // With nothing to pay by then, the first bill that has something says more.
+    val later = remember(book, card, today) { if (sum.due == 0L) book.nextCardBill(card, today)?.date else null }
     val amount = when {
         balance > 0 -> stringResource(R.string.card_paid_ahead, formatPesos(balance))
         sum.due > 0 -> stringResource(R.string.sum_due, formatPesos(sum.due))
         else -> stringResource(R.string.sum_owed, formatPesos(sum.owed))
     }
     val notes = listOfNotNull(
-        next?.let { stringResource(R.string.card_due, shortDay(it, today)) },
+        if (later != null) {
+            stringResource(R.string.card_next_bill, shortDay(later, today))
+        } else {
+            next?.let { stringResource(R.string.card_due, shortDay(it, today)) }
+        },
         if (sum.due in 1 until sum.owed) stringResource(R.string.sum_owed, formatPesos(sum.owed)) else null,
     )
     ItemRow(

@@ -284,6 +284,7 @@ fun LogBar(
                 enabled = ready,
                 shape = ButtonShape,
                 colors = IconButtonDefaults.filledIconButtonColors(
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
                     disabledContainerColor = MaterialTheme.colorScheme.outlineVariant,
                     disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 ),

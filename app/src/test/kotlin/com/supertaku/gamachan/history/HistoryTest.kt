@@ -76,13 +76,13 @@ class HistoryTest {
             Event.Refund(cash, food, 10_00) to
                 text("Food", "Refund, Cash", "+₱10", Way.IN),
             Event.Borrow(cash, ben, 500_00) to
-                text("Borrowed", "Ben → Cash", "₱500", Way.NONE),
+                text("Borrowed", "Ben → Cash", "+₱500", Way.IN),
             Event.Repay(cash, ben, principal = 100_00, interest = 5_00) to
-                text("Repaid", "Cash → Ben, interest ₱5", "₱105", Way.NONE),
+                text("Repaid", "Cash → Ben, interest ₱5", "−₱105", Way.OUT),
             Event.Lend(cash, ana, 300_00) to
-                text("Lent", "Cash → Ana", "₱300", Way.NONE),
+                text("Lent", "Cash → Ana", "−₱300", Way.OUT),
             Event.Collect(cash, ana, 100_00) to
-                text("Collected", "Ana → Cash", "₱100", Way.NONE),
+                text("Collected", "Ana → Cash", "+₱100", Way.IN),
             Event.GiveUpLoan(ana, food, 50_00) to
                 text("Food", "Loan given up, Ana", "−₱50", Way.OUT),
             Event.CardPurchaseForSomeone(card, ana, 40_00) to

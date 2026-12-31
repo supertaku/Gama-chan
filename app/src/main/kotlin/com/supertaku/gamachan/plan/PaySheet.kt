@@ -93,7 +93,7 @@ fun PaySheet(
             stringResource(R.string.pay_arrived_title),
             stringResource(R.string.pay_expected, shortDay(date, today)),
         ) { DateTile(date, today, Gold, OnGold) }
-        BigAmount(draft.amount, { onChange(form.copy(draft = draft.copy(amount = it))) }, "amount", focus = true)
+        BigAmount(draft.amount, { onChange(form.copy(draft = draft.copy(amount = it))) }, "amount", focus = form.start.amount.isBlank())
         WhereAndWhen(draft, book) { onChange(form.copy(draft = it)) }
         GoalAmounts(shares, form.goals) { onChange(form.copy(goals = it)) }
         SafeAfter(after)

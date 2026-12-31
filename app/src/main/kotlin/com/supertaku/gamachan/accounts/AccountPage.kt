@@ -32,6 +32,7 @@ import com.supertaku.gamachan.Snack
 import com.supertaku.gamachan.SnackFor
 import com.supertaku.gamachan.cards.allInstallments
 import com.supertaku.gamachan.cards.cardSum
+import com.supertaku.gamachan.cards.nextCardBill
 import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Entry
@@ -209,10 +210,12 @@ private fun AccountPurse(account: AccountRow, book: Book, today: LocalDate) {
     }
     val sum = remember(book, account, today) { book.cardSum(account, today) }
     val next = account.dueDay?.let { nextDueDate(it, today) }
+    val later = remember(book, account, today) { if (sum.due == 0L) book.nextCardBill(account, today)?.date else null }
     Purse(
         name = account.name,
         note = when {
             account.hidden -> stringResource(R.string.account_closed)
+            later != null -> stringResource(R.string.card_next_bill, shortDay(later, today))
             next != null -> stringResource(R.string.card_due, shortDay(next, today))
             else -> stringResource(KINDS.getValue(account.kind))
         },

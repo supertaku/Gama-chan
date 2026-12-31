@@ -1,9 +1,7 @@
 package com.supertaku.gamachan.home
 
-import com.supertaku.gamachan.engine.Account
-import com.supertaku.gamachan.data.OwnName
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertContentDescriptionContains
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -14,6 +12,8 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import com.supertaku.gamachan.MainActivity
 import com.supertaku.gamachan.TestApp
+import com.supertaku.gamachan.data.OwnName
+import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
 import java.time.LocalDate
@@ -222,7 +222,8 @@ class HomeFlowTest {
         test.waitFor("screen_PersonSheet")
         test.click("save")
         test.waitFor("screen_Money")
-        test.node("amount").performTextInput("200")
+        test.node("amount").assertTextContains("500.00", substring = true)
+        test.node("amount").performTextReplacement("200")
         test.click("save")
         test.waitForGone("screen_Money")
 

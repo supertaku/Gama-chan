@@ -32,6 +32,7 @@ import com.supertaku.gamachan.entry.PaymentsFields
 import com.supertaku.gamachan.entry.accountLabel
 import com.supertaku.gamachan.loans.left
 import com.supertaku.gamachan.setup.parseCentavos
+import com.supertaku.gamachan.ui.BankTile
 import com.supertaku.gamachan.ui.BigAmount
 import com.supertaku.gamachan.ui.CategoryTile
 import com.supertaku.gamachan.ui.LiveIcons
@@ -48,7 +49,6 @@ import com.supertaku.gamachan.ui.formatTypedPesos
 import com.supertaku.gamachan.ui.look
 import com.supertaku.gamachan.ui.shortDay
 import com.supertaku.gamachan.ui.softer
-import com.supertaku.gamachan.ui.theme.CardLook
 import com.supertaku.gamachan.ui.theme.CategoryLook
 import com.supertaku.gamachan.ui.theme.IOweLook
 import com.supertaku.gamachan.ui.theme.OwedToMeLook
@@ -121,13 +121,16 @@ fun MoneySheet(
             notes.joinToString(" · "),
             noteColor = if (late) MaterialTheme.colorScheme.error else softer(),
         ) {
-            CategoryTile(
-                when {
-                    card != null -> CardLook
-                    person != null -> if (person.kind == AccountKind.I_OWE) IOweLook else OwedToMeLook
-                    else -> accounts.find { it.id == draft.categoryId }?.look ?: CategoryLook.OTHER
-                },
-            )
+            if (card != null) {
+                BankTile(card)
+            } else {
+                CategoryTile(
+                    when {
+                        person != null -> if (person.kind == AccountKind.I_OWE) IOweLook else OwedToMeLook
+                        else -> accounts.find { it.id == draft.categoryId }?.look ?: CategoryLook.OTHER
+                    },
+                )
+            }
         }
         BigAmount(draft.amount, { change(draft.copy(amount = it)) }, "amount", focus = form.start.amount.isBlank())
         WhereAndWhen(draft, book, ::change)

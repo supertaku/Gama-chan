@@ -40,6 +40,7 @@ import com.supertaku.gamachan.count.backAfterGap
 import com.supertaku.gamachan.count.coinCountOffered
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Entry
+import com.supertaku.gamachan.engine.Payday
 import com.supertaku.gamachan.files.BackupLine
 import com.supertaku.gamachan.files.backupDue
 import com.supertaku.gamachan.goals.GoalDue
@@ -53,7 +54,10 @@ import com.supertaku.gamachan.plan.BillOffers
 import com.supertaku.gamachan.plan.ComingRows
 import com.supertaku.gamachan.plan.Confirms
 import com.supertaku.gamachan.plan.Due
+import com.supertaku.gamachan.plan.PayRow
 import com.supertaku.gamachan.plan.Unasked
+import com.supertaku.gamachan.plan.lastPay
+import com.supertaku.gamachan.plan.latePaydays
 import com.supertaku.gamachan.setup.SetupStep
 import com.supertaku.gamachan.ui.Button
 import com.supertaku.gamachan.ui.CardHeading
@@ -83,6 +87,7 @@ fun HomeScreen(
     /** Covers up every amount, or shows them again. */
     onHide: (Boolean) -> Unit,
     onAddPayDate: () -> Unit,
+    onPayday: (Payday) -> Unit,
     onDue: (Due) -> Unit,
     onGoalDue: (GoalDue) -> Unit,
     onOpen: (Entry) -> Unit,
@@ -145,7 +150,7 @@ fun HomeScreen(
             } else if (setup != null) {
                 FinishCard(setup, { onFinishSetup(setup) }, onNoSetup, Modifier.rise(1))
             }
-            Contents(book, home, today, onDue, onGoalDue, onOpen)
+            Contents(book, home, today, onPayday, onDue, onGoalDue, onOpen)
             // One offer at a time: the line about a backup waits for these cards.
             if (!back && unasked == null && setup == null) {
                 if (remember(book, today) { book.coinCountOffered(today) }) {
@@ -204,6 +209,7 @@ private fun Contents(
     book: Book,
     home: Home,
     today: LocalDate,
+    onPayday: (Payday) -> Unit,
     onDue: (Due) -> Unit,
     onGoalDue: (GoalDue) -> Unit,
     onOpen: (Entry) -> Unit,
@@ -213,6 +219,11 @@ private fun Contents(
 
     FloatingCard(Modifier.rise(1)) {
         CardHeading(stringResource(R.string.next_due))
+        // Pay that has come, or should have, is confirmed first.
+        remember(book, today) { book.latePaydays(today) }.forEach { late ->
+            val note = if (late.date == today) R.string.pay_due_today else R.string.pay_late
+            PayRow(late, note, book.lastPay(), today, "home_payday_${late.scheduled.toEpochDay()}") { onPayday(late) }
+        }
         ComingRows(home.dues, looks, today, onDue, onGoalDue, inDays = true)
     }
 

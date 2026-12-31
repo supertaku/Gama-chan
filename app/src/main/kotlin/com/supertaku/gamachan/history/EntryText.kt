@@ -110,8 +110,8 @@ fun signedPesos(total: Long?): String = when {
 }
 
 /**
- * [names] comes from [accountNames]. Money that only moves (transfers, loans, opening balances) has no
- * sign: it is neither income nor spending.
+ * [names] comes from [accountNames]. A plus is money that came in and a minus money that went out, loans
+ * included. Between the owner's own accounts, cards and pay later it only moves, and has no sign.
  */
 fun describe(resources: Resources, entry: Entry, names: Map<Long, String>, today: LocalDate): EntryText {
     fun name(account: Account) = names[account.id] ?: resources.getString(R.string.name_unknown)
@@ -186,17 +186,18 @@ fun describe(resources: Resources, entry: Entry, names: Map<Long, String>, today
         is Event.Refund ->
             say(R.string.type_refund, event.amount, name(event.to), Way.IN, event.category)
         is Event.Borrow ->
-            say(R.string.kind_borrow, event.amount, move(event.lender, event.to))
+            say(R.string.kind_borrow, event.amount, move(event.lender, event.to), Way.IN)
         is Event.Repay -> say(
             R.string.kind_repay,
             Math.addExact(event.principal, event.interest),
             move(event.from, event.lender),
+            Way.OUT,
             more = if (event.interest > 0) text(R.string.detail_interest, formatPesos(event.interest)) else null,
         )
         is Event.Lend ->
-            say(R.string.kind_lend, event.amount, move(event.from, event.borrower))
+            say(R.string.kind_lend, event.amount, move(event.from, event.borrower), Way.OUT)
         is Event.Collect ->
-            say(R.string.kind_collect, event.amount, move(event.borrower, event.to))
+            say(R.string.kind_collect, event.amount, move(event.borrower, event.to), Way.IN)
         is Event.GiveUpLoan ->
             say(R.string.kind_give_up, event.amount, name(event.borrower), Way.OUT, event.category)
         is Event.CardPurchaseForSomeone ->

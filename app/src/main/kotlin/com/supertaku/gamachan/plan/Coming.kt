@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.Color
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.cards.cardBillsUntil
+import com.supertaku.gamachan.cards.nextCardBill
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Entry
 import com.supertaku.gamachan.data.PlannedRow
@@ -70,6 +71,8 @@ fun Book.dueDays(month: YearMonth, today: LocalDate): DueDays {
 fun Book.nextCardDue(cardId: Long, today: LocalDate): Due? {
     val upcoming = upcoming(today)
     return (upcoming.before + upcoming.after + upcoming.later).find { it.item.cardId == cardId }
+        // Paid for this month, it may still have a bill in a later one.
+        ?: accounts.find { it.id == cardId }?.let { nextCardBill(it, today)?.due() }
 }
 
 /** The payments made of this item, the latest first. */

@@ -13,6 +13,7 @@ import com.supertaku.gamachan.engine.nextDueDate
 import com.supertaku.gamachan.engine.nextShare
 import com.supertaku.gamachan.engine.sharesLeft
 import com.supertaku.gamachan.engine.sharesOf
+import com.supertaku.gamachan.engine.sharesToCome
 import com.supertaku.gamachan.plan.FAR_DAYS
 import com.supertaku.gamachan.plan.openDues
 import java.time.LocalDate
@@ -50,7 +51,7 @@ data class InstallmentState(
     val card: AccountRow,
     /** What one month comes to. */
     val share: Long,
-    /** How many of its [count] payments have been due. */
+    /** How many of its [count] payments have been due, or were paid before that. */
     val paid: Int,
     val count: Int,
     val left: SharesLeft,
@@ -58,23 +59,26 @@ data class InstallmentState(
     val next: LocalDate,
 )
 
-/** Every installment with payments still to come, the one due next first. */
+/** Every installment with payments still to come, the one due next first. One paid ahead of its day is no longer to come. */
 fun Book.allInstallments(today: LocalDate): List<InstallmentState> = accounts.filter { it.kind.isCard }
     .flatMap { card ->
         installments(card, today).mapNotNull { running ->
             val recorded = running.entry.transaction
             val event = recorded.event as Event.Installment
-            val share = event.nextShare(recorded.date, card.dueDay, today) ?: return@mapNotNull null
+            val owed = Account(card.id, card.kind)
+            val ahead = event.sharesToCome(recorded.date, card.dueDay, today)
+                .dropWhile { (date, _) -> ledger.cardDue(owed, card.dueDay, today, date) == 0L }
+            val next = ahead.firstOrNull()?.first ?: return@mapNotNull null
             val before = (event as? Event.RunningInstallment)?.monthsPaid ?: 0
             InstallmentState(
                 entry = running.entry,
                 card = card,
                 share = running.share,
-                paid = before + event.months - running.left.months,
+                paid = before + event.months - ahead.size,
                 count = before + event.months,
-                left = running.left,
+                left = SharesLeft(ahead.size, ahead.sumOf { it.second }),
                 // One recorded late may have had its day already. It is then in the next bill.
-                next = if (share.first < today) nextDueDate(card.dueDay ?: 1, today) else share.first,
+                next = if (next < today) nextDueDate(card.dueDay ?: 1, today) else next,
             )
         }
     }
@@ -146,6 +150,13 @@ fun Book.cardReminders(today: LocalDate): List<CardBill> = cardsByThemselves(tod
         .mapNotNull { bill(card, today, it) }
         .take(2)
         .toList()
+}
+
+/** The first payment of a card with something in it, even when its next due date has nothing. */
+fun Book.nextCardBill(card: AccountRow, today: LocalDate): CardBill? = card.dueDay?.let { day ->
+    generateSequence(nextDueDate(day, today)) { nextDueDate(day, it.plusDays(1)) }
+        .take(MONTHS_AHEAD)
+        .firstNotNullOfOrNull { bill(card, today, it) }
 }
 
 // The cards with a due day and no payment of the owner's own still open, each with that day.
