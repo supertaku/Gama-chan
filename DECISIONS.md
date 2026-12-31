@@ -185,6 +185,16 @@ The goal of the round, in the owner's words: enter the fixed costs, enter the in
 38. **Home lists only what has to be paid.** Goals are not among the dues there, as many rows are too much at once. From the day before payday one row and one notification say that the salary is to be split, without naming what for.
 39. **The salary has its own account,** set with the payday and changed in My paydays. The payday sheet says it and no longer asks. The first run asks for it together with the payday, and it becomes the first of the accounts, never asked for while adding accounts. Someone from before this is asked once, on the next payday.
 
+## Round 10 (being agreed since 1 January 2027, after using 0.4.0)
+
+The whole list, with what is still open, is in `notes/round-10-review.md`. Nothing of it is built yet.
+
+1. **Budgets can be set at any time,** also with nothing safe to spend or for more than there is. This takes the place of round 9, number 20.
+2. **An expense of more than safe to spend is not saved until the records are up to date.** The app asks what is really in the account now that it is bought, and saves the expense and that balance together. Bills, installments, goals and accounts that are not for spending are left out of this.
+3. **"Already paid" closes the closest due date of a bill that was paid in advance,** while adding the bill or later on the bill itself, also when its account is empty. It takes nothing from any account, does not count as spending, shows as paid in Calendar, and can be taken back. The next date can be marked the same way. Skip stays for a date with nothing to pay.
+4. **A goal in the list says less:** the mark of its bank in place of the star, what is saved, what is to go of the target, and "0 of 18 paydays", which counts up. The amount each payday, the dates and the account are on its own sheet.
+5. **With the lock on, the app opens on a screen of three things:** "Gama-chan" in the middle with himself in place of the first "a", and a fingerprint icon below. Android's own box comes only after a tap on the icon, which asks for the PIN or pattern on a phone without a fingerprint. With the lock off the app opens on Home.
+
 ## Working style
 
 Sonnet 5.6 by default. Opus 5.6 for planning, everything about look and feel, the Blender mascot, and one review of everything before the build.

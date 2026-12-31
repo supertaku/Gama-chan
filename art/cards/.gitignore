@@ -1,0 +1,8 @@
+# The banks' own card pictures: this repository is public, so they are copied by hand and never committed.
+reference/
+# Working files.
+work/
+__pycache__/
+*.pyc
+*.blend
+*.blend1
