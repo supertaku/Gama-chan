@@ -2,7 +2,7 @@
 <!-- Gama-chan himself, the same picture as in the app. -->
 <inset xmlns:android="http://schemas.android.com/apk/res/android"
     android:drawable="@drawable/gama_idle_normal_still"
-    android:insetLeft="14%"
-    android:insetTop="11%"
-    android:insetRight="14%"
-    android:insetBottom="17%" />
+    android:insetLeft="17%"
+    android:insetTop="8.5%"
+    android:insetRight="17%"
+    android:insetBottom="25.5%" />

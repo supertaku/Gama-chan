@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -22,6 +24,19 @@ android {
         ndk {
             abiFilters += listOf("arm64-v8a", "x86_64")
         }
+    }
+
+    // The key that signs the app stays on the owner's computer. Without it, a release is built unsigned.
+    val keyFile = rootProject.file("keystore.properties")
+    if (keyFile.exists()) {
+        val key = Properties().apply { keyFile.inputStream().use(::load) }
+        val owner = signingConfigs.create("owner") {
+            storeFile = file(key.getProperty("storeFile"))
+            storePassword = key.getProperty("storePassword")
+            keyAlias = key.getProperty("keyAlias")
+            keyPassword = key.getProperty("keyPassword")
+        }
+        buildTypes.getByName("release").signingConfig = owner
     }
 
     buildFeatures {
