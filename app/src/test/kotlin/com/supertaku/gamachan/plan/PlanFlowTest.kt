@@ -9,6 +9,9 @@ import com.supertaku.gamachan.MainActivity
 import com.supertaku.gamachan.TestApp
 import com.supertaku.gamachan.data.GoalRow
 import com.supertaku.gamachan.data.PlannedRow
+import com.supertaku.gamachan.data.changePayday
+import com.supertaku.gamachan.data.saveGoal
+import com.supertaku.gamachan.data.savePlanned
 import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.goals.goals
 import java.time.LocalDate

@@ -8,6 +8,8 @@ import com.supertaku.gamachan.data.Spot
 import com.supertaku.gamachan.data.Store
 import com.supertaku.gamachan.data.Undoable
 import com.supertaku.gamachan.data.demandNotNull
+import com.supertaku.gamachan.data.setAside
+import com.supertaku.gamachan.data.takeFromGoal
 import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.GoalPlan
 import com.supertaku.gamachan.engine.PaySchedule

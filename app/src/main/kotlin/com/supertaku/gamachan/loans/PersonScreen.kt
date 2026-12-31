@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.Form
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.Book
+import com.supertaku.gamachan.data.person
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.ui.FormScreen
 import com.supertaku.gamachan.ui.TextButton

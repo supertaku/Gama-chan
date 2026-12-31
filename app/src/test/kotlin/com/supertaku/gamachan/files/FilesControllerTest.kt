@@ -6,6 +6,8 @@ import androidx.test.core.app.ApplicationProvider
 import com.supertaku.gamachan.GamachanApplication
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.NewAccount
+import com.supertaku.gamachan.data.count
+import com.supertaku.gamachan.data.finishSetup
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.PaySchedule
 import java.io.File

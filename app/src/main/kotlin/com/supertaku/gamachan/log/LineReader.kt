@@ -1,6 +1,7 @@
 package com.supertaku.gamachan.log
 
 import com.supertaku.gamachan.data.AccountRow
+import com.supertaku.gamachan.data.person
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.setup.parseCentavos
 import java.io.Serializable

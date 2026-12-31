@@ -18,6 +18,7 @@ import com.supertaku.gamachan.AppViewModel
 import com.supertaku.gamachan.Form
 import com.supertaku.gamachan.MainActivity
 import com.supertaku.gamachan.TestApp
+import com.supertaku.gamachan.data.addAccount
 import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event

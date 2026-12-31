@@ -1,0 +1,117 @@
+package com.supertaku.gamachan.data
+
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+
+// How a database of an older version becomes one of the next. One that was released is never changed again.
+
+/** Version 2 adds the note on a transaction. */
+internal val ADD_NOTE = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE transactions ADD COLUMN note TEXT")
+    }
+}
+
+/**
+ * Version 3 adds planned payments and repayments, paydays, Sweldo Day, budgets, goals, what can be
+ * changed about a category, and what Gama-chan has to remember. It only adds tables and columns.
+ */
+internal val ADD_PLANS = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `planned` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`name` TEXT NOT NULL, `amount` INTEGER NOT NULL, `firstDue` INTEGER NOT NULL, " +
+                "`repeats` TEXT NOT NULL, `accountId` INTEGER NOT NULL, `categoryId` INTEGER, " +
+                "`cardId` INTEGER, `lenderId` INTEGER, `interest` INTEGER)",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `settled` (`plannedId` INTEGER NOT NULL, `due` INTEGER NOT NULL, " +
+                "`transactionId` INTEGER, PRIMARY KEY(`plannedId`, `due`))",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `paydays` (`scheduled` INTEGER NOT NULL, `changedTo` INTEGER, " +
+                "`transactionId` INTEGER, PRIMARY KEY(`scheduled`))",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `splits` (`transactionId` INTEGER NOT NULL, `bills` INTEGER NOT NULL, " +
+                "`family` INTEGER NOT NULL, `savings` INTEGER NOT NULL, `spending` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`transactionId`))",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `budgets` (`categoryId` INTEGER NOT NULL, " +
+                "`amount` INTEGER NOT NULL, PRIMARY KEY(`categoryId`))",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `goals` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`name` TEXT NOT NULL, `target` INTEGER NOT NULL, `plannedAmount` INTEGER, " +
+                "`plannedDate` INTEGER, `plannedAfter` INTEGER NOT NULL, `finishedOn` INTEGER)",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `goal_moves` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`goalId` INTEGER NOT NULL, `date` INTEGER NOT NULL, `amount` INTEGER NOT NULL, " +
+                "`fromId` INTEGER, `toId` INTEGER, `transactionId` INTEGER)",
+        )
+        db.execSQL("ALTER TABLE `settings` ADD COLUMN `scheduleSince` INTEGER")
+        db.execSQL("ALTER TABLE `settings` ADD COLUMN `mascotSize` TEXT")
+        db.execSQL("ALTER TABLE `settings` ADD COLUMN `mascotSizedOn` INTEGER")
+        db.execSQL("ALTER TABLE `settings` ADD COLUMN `shortSince` INTEGER")
+        db.execSQL("ALTER TABLE `settings` ADD COLUMN `jokesMuted` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE `settings` ADD COLUMN `coinsAskedOn` INTEGER")
+        db.execSQL("ALTER TABLE `settings` ADD COLUMN `gapAnsweredOn` INTEGER")
+        db.execSQL("ALTER TABLE `settings` ADD COLUMN `lastBackupOn` INTEGER")
+        db.execSQL("ALTER TABLE `settings` ADD COLUMN `appLock` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE `settings` ADD COLUMN `hideAmounts` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE `accounts` ADD COLUMN `hidden` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE `accounts` ADD COLUMN `starter` TEXT")
+        // Categories could not be renamed or added before, so every one there is a starting one.
+        db.execSQL("UPDATE `accounts` SET `starter` = `name` WHERE `kind` IN ('EXPENSE', 'INCOME')")
+    }
+}
+
+/**
+ * Version 4 is round 8: budgets and goals by payday, bills that stop by themselves, and names of the
+ * owner's own for what the app adds. A goal keeps the amount it had planned, now for each payday from
+ * tomorrow on, and its one date goes. The table of splits is no longer read. It is left where it is, as
+ * nothing the owner typed is thrown away.
+ */
+internal val ADD_ROUND_8 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `settings` ADD COLUMN `feesName` TEXT")
+        db.execSQL("ALTER TABLE `settings` ADD COLUMN `interestName` TEXT")
+        db.execSQL("ALTER TABLE `settings` ADD COLUMN `untrackedName` TEXT")
+        db.execSQL("ALTER TABLE `settings` ADD COLUMN `setupStep` INTEGER")
+        db.execSQL("ALTER TABLE `planned` ADD COLUMN `payments` INTEGER")
+        db.execSQL("ALTER TABLE `budgets` ADD COLUMN `eachPayday` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `goal_paydays` (`goalId` INTEGER NOT NULL, " +
+                "`scheduled` INTEGER NOT NULL, `moveId` INTEGER, `transactionId` INTEGER, " +
+                "PRIMARY KEY(`goalId`, `scheduled`))",
+        )
+        // A payday was noted "Salary" besides having that category. Without the note it is called what its
+        // category is, so that one new name shows on all of them.
+        db.execSQL(
+            "UPDATE `transactions` SET `note` = NULL WHERE `type` = 'income' AND `note` = 'Salary' " +
+                "AND `id` IN (SELECT `transactionId` FROM `paydays`) " +
+                "AND `otherId` IN (SELECT `id` FROM `accounts` WHERE `name` = 'Salary')",
+        )
+        // SQLite on older phones cannot rename or drop a column, so the goals move to a new table.
+        db.execSQL(
+            "CREATE TABLE `goals_new` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`name` TEXT NOT NULL, `target` INTEGER NOT NULL, `perPayday` INTEGER, " +
+                "`wantedBy` INTEGER, `since` INTEGER NOT NULL, `finishedOn` INTEGER)",
+        )
+        db.execSQL(
+            "INSERT INTO `goals_new` (`id`, `name`, `target`, `perPayday`, `wantedBy`, `since`, `finishedOn`) " +
+                "SELECT `id`, `name`, `target`, `plannedAmount`, NULL, " +
+                "CAST(strftime('%s', 'now') AS INTEGER) / 86400 + 1, `finishedOn` FROM `goals`",
+        )
+        // The highest id ever given out goes along, so that none is given out twice.
+        db.execSQL("DELETE FROM sqlite_sequence WHERE name = 'goals_new'")
+        db.execSQL(
+            "INSERT INTO sqlite_sequence (name, seq) SELECT 'goals_new', seq FROM sqlite_sequence " +
+                "WHERE name = 'goals'",
+        )
+        db.execSQL("DROP TABLE `goals`")
+        db.execSQL("ALTER TABLE `goals_new` RENAME TO `goals`")
+    }
+}

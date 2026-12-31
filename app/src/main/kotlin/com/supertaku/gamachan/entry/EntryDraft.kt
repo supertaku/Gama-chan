@@ -8,8 +8,11 @@ import com.supertaku.gamachan.data.Change
 import com.supertaku.gamachan.data.Entry
 import com.supertaku.gamachan.data.Spot
 import com.supertaku.gamachan.data.Store
+import com.supertaku.gamachan.data.count
 import com.supertaku.gamachan.data.demand
 import com.supertaku.gamachan.data.demandNotNull
+import com.supertaku.gamachan.data.person
+import com.supertaku.gamachan.data.tieToGoal
 import com.supertaku.gamachan.engine.AMOUNT_IS_ZERO
 import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.AccountKind

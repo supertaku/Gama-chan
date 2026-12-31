@@ -1,5 +1,8 @@
 package com.supertaku.gamachan.mascot
 
+import com.supertaku.gamachan.data.confirmPayday
+import com.supertaku.gamachan.data.person
+import com.supertaku.gamachan.data.updateMascot
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.engine.PaySchedule

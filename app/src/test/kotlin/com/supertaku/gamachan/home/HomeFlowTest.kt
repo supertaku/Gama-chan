@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performTextReplacement
 import com.supertaku.gamachan.MainActivity
 import com.supertaku.gamachan.TestApp
 import com.supertaku.gamachan.data.OwnName
+import com.supertaku.gamachan.data.person
 import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event

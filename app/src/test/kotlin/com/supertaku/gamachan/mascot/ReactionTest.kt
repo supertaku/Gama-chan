@@ -3,6 +3,14 @@ package com.supertaku.gamachan.mascot
 import com.supertaku.gamachan.data.Change
 import com.supertaku.gamachan.data.GoalRow
 import com.supertaku.gamachan.data.Undoable
+import com.supertaku.gamachan.data.changeCategory
+import com.supertaku.gamachan.data.confirmPayday
+import com.supertaku.gamachan.data.confirmPlanned
+import com.supertaku.gamachan.data.person
+import com.supertaku.gamachan.data.saveGoal
+import com.supertaku.gamachan.data.setAside
+import com.supertaku.gamachan.data.setBudget
+import com.supertaku.gamachan.data.takeFromGoal
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.mascot.MascotBook.Companion.PAYDAY

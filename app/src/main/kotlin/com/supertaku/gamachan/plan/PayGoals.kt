@@ -10,6 +10,7 @@ import com.supertaku.gamachan.data.GoalPaydayRow
 import com.supertaku.gamachan.data.PaydayRow
 import com.supertaku.gamachan.data.Plans
 import com.supertaku.gamachan.data.Store
+import com.supertaku.gamachan.data.confirmPayday
 import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event

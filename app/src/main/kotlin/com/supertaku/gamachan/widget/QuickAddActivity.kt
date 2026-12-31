@@ -51,6 +51,7 @@ import com.supertaku.gamachan.Snack
 import com.supertaku.gamachan.SnackFor
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Change
+import com.supertaku.gamachan.data.hideAmounts
 import com.supertaku.gamachan.entry.newEntry
 import com.supertaku.gamachan.lock.blankPreview
 import com.supertaku.gamachan.log.ConfirmScreen

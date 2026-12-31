@@ -5,6 +5,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import com.supertaku.gamachan.Form
 import com.supertaku.gamachan.TestApp
+import com.supertaku.gamachan.data.setAppLock
 import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.lock.FakePhoneLock
 import org.junit.After

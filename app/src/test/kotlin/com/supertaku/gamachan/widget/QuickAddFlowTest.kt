@@ -6,6 +6,7 @@ import androidx.compose.ui.test.performTextInput
 import com.supertaku.gamachan.Form
 import com.supertaku.gamachan.MainActivity
 import com.supertaku.gamachan.TestApp
+import com.supertaku.gamachan.data.savePlanned
 import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.entry.EntryDraft

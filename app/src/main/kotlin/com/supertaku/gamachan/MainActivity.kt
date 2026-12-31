@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.drawable.toDrawable
 import androidx.lifecycle.ViewModelProvider
+import com.supertaku.gamachan.data.hideAmounts
 import com.supertaku.gamachan.files.FileKind
 import com.supertaku.gamachan.files.FilesPage
 import com.supertaku.gamachan.files.FilesScreen

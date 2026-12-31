@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.NewAccount
+import com.supertaku.gamachan.data.finishSetup
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.PaySchedule
 import java.time.LocalDate

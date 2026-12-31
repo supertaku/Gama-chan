@@ -1,7 +1,11 @@
 package com.supertaku.gamachan.ui
 
-import com.supertaku.gamachan.data.Undoable
 import com.supertaku.gamachan.data.GoalRow
+import com.supertaku.gamachan.data.Undoable
+import com.supertaku.gamachan.data.confirmPlanned
+import com.supertaku.gamachan.data.person
+import com.supertaku.gamachan.data.saveGoal
+import com.supertaku.gamachan.data.setAside
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.mascot.MascotBook

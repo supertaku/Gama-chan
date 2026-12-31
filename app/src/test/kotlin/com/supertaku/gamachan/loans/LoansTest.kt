@@ -8,6 +8,12 @@ import com.supertaku.gamachan.data.GamachanDatabase
 import com.supertaku.gamachan.data.NewAccount
 import com.supertaku.gamachan.data.PlannedRow
 import com.supertaku.gamachan.data.Store
+import com.supertaku.gamachan.data.confirmPlanned
+import com.supertaku.gamachan.data.finishSetup
+import com.supertaku.gamachan.data.openAccount
+import com.supertaku.gamachan.data.person
+import com.supertaku.gamachan.data.savePlanned
+import com.supertaku.gamachan.data.skipPlanned
 import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event

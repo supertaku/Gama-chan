@@ -4,6 +4,10 @@ import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.CategoryUse
 import com.supertaku.gamachan.data.Store
+import com.supertaku.gamachan.data.addCategory
+import com.supertaku.gamachan.data.changeCategory
+import com.supertaku.gamachan.data.changeCushion
+import com.supertaku.gamachan.data.changeSchedule
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.PaySchedule
 import com.supertaku.gamachan.history.named

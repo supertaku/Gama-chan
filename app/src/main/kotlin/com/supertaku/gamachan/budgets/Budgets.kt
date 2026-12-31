@@ -6,6 +6,7 @@ import com.supertaku.gamachan.data.Spot
 import com.supertaku.gamachan.data.Store
 import com.supertaku.gamachan.data.Undoable
 import com.supertaku.gamachan.data.demandNotNull
+import com.supertaku.gamachan.data.setBudget
 import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.PaySchedule

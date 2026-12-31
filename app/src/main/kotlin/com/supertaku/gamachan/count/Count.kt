@@ -3,6 +3,7 @@ package com.supertaku.gamachan.count
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Store
 import com.supertaku.gamachan.data.Undoable
+import com.supertaku.gamachan.data.count
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.plan.latePaydays
 import com.supertaku.gamachan.plan.openDues

@@ -8,6 +8,7 @@ import com.supertaku.gamachan.data.ColumnType
 import com.supertaku.gamachan.data.Contents
 import com.supertaku.gamachan.data.GamachanDatabase
 import com.supertaku.gamachan.data.Store
+import com.supertaku.gamachan.data.replaceAll
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit

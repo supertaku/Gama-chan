@@ -8,6 +8,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.supertaku.gamachan.GamachanApplication
 import com.supertaku.gamachan.R
+import com.supertaku.gamachan.data.backedUp
+import com.supertaku.gamachan.data.contents
+import com.supertaku.gamachan.data.replaceAll
 import com.supertaku.gamachan.remind.Reminders
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter

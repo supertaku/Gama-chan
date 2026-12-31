@@ -3,7 +3,9 @@ package com.supertaku.gamachan.accounts
 import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Spot
 import com.supertaku.gamachan.data.Store
+import com.supertaku.gamachan.data.changeAccount
 import com.supertaku.gamachan.data.demandNotNull
+import com.supertaku.gamachan.data.openAccount
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.setup.parseCentavos
 import java.io.Serializable

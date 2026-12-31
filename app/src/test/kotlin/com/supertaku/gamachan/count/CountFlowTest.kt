@@ -7,6 +7,7 @@ import androidx.compose.ui.test.performTextInput
 import com.supertaku.gamachan.MainActivity
 import com.supertaku.gamachan.TestApp
 import com.supertaku.gamachan.data.NewAccount
+import com.supertaku.gamachan.data.finishSetup
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.PaySchedule
 import java.time.LocalDate

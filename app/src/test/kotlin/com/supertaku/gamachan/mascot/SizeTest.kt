@@ -1,5 +1,7 @@
 package com.supertaku.gamachan.mascot
 
+import com.supertaku.gamachan.data.muteJokes
+import com.supertaku.gamachan.data.updateMascot
 import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.engine.PaySchedule
 import com.supertaku.gamachan.mascot.MascotBook.Companion.PAYDAY

@@ -47,6 +47,7 @@ import com.supertaku.gamachan.count.FixBalanceSheet
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Change
 import com.supertaku.gamachan.data.Entry
+import com.supertaku.gamachan.data.person
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryScreen
 import com.supertaku.gamachan.entry.EntryType

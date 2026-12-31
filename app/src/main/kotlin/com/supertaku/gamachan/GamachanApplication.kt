@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.supertaku.gamachan.data.GamachanDatabase
 import com.supertaku.gamachan.data.Store
+import com.supertaku.gamachan.data.setAppLock
 import com.supertaku.gamachan.files.FilesController
 import com.supertaku.gamachan.lock.AppLock
 import com.supertaku.gamachan.receipt.ReceiptController

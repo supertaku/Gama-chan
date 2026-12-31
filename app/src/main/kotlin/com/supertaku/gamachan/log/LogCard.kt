@@ -1,20 +1,22 @@
 package com.supertaku.gamachan.log
 
-import com.supertaku.gamachan.plan.typed
-import com.supertaku.gamachan.plan.takesGoals
-import com.supertaku.gamachan.plan.goalShares
-import com.supertaku.gamachan.plan.centavos
-import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.AccountRow
+import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Change
 import com.supertaku.gamachan.data.Entry
 import com.supertaku.gamachan.data.Store
+import com.supertaku.gamachan.data.confirmPayday
+import com.supertaku.gamachan.data.confirmPlanned
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryType
 import com.supertaku.gamachan.entry.countedAlready
 import com.supertaku.gamachan.loans.leftOn
 import com.supertaku.gamachan.plan.Confirms
+import com.supertaku.gamachan.plan.centavos
+import com.supertaku.gamachan.plan.goalShares
+import com.supertaku.gamachan.plan.takesGoals
+import com.supertaku.gamachan.plan.typed
 import com.supertaku.gamachan.receipt.PhotoRead
 import com.supertaku.gamachan.receipt.afterChange
 import com.supertaku.gamachan.ui.plainAmount
