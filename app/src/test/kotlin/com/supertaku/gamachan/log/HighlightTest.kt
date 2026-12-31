@@ -96,7 +96,7 @@ class HighlightTest {
     fun aPlainNumberIsKeptInTheNote() {
         val card = card("2 coffee 160", "2")
 
-        assertEquals("160.00", card.draft.amount)
+        assertEquals("160", card.draft.amount)
         assertEquals("2 coffee", card.draft.note)
         assertEquals(emptyList<AmountChoice>(), card.amounts)
         // The only number made plain leaves the amount to be typed.

@@ -27,7 +27,8 @@ data class AccountDraft(
 
 /** Everything typed in first-run setup. Nothing is saved from it until the owner finishes. */
 data class SetupDraft(
-    val accounts: List<AccountDraft> = listOf(AccountDraft(key = 1)),
+    /** The first is the one the salary goes into, typed with the payday. A salary mostly goes into a bank. */
+    val accounts: List<AccountDraft> = listOf(AccountDraft(key = 1, kind = AccountKind.BANK)),
     val pay: PayChoice = PayChoice.MONTHLY,
     /** For pay on days of the month. 31 is the last day of any month. */
     val monthDays: Set<Int> = PaySchedule.DEFAULT.days,
@@ -35,7 +36,7 @@ data class SetupDraft(
     val weekday: DayOfWeek = DayOfWeek.FRIDAY,
     /** What a payday usually brings. Empty when it is not said. */
     val usualPay: String = "",
-    /** The account pay goes into: its key while the accounts are only typed, and its id once they are saved. */
+    /** The saved account pay goes into. Only for the settings: in the first run it is the first of [accounts]. */
     val payInto: Long? = null,
 ) : Serializable {
 
@@ -53,21 +54,15 @@ data class SetupDraft(
             names == NameProblem.BLANK -> R.string.problem_name
             names == NameProblem.REPEATED -> R.string.problem_same_name
             accounts.any { parseCentavos(it.balance) == null } -> R.string.problem_amount
-            payAccounts().isNotEmpty() && payAccount() == null -> R.string.problem_pay_account
             else -> payProblem()
         }
     }
 
-    /** The typed accounts pay can go into. */
-    fun payAccounts(): List<AccountDraft> = accounts.filter { it.kind.isMoney }
-
-    /** The key of the one it goes into. With only one there is nothing to ask. */
-    fun payAccount(): Int? = payAccounts().let { all -> all.singleOrNull() ?: all.find { it.key.toLong() == payInto } }?.key
-
-    /** What to fix about the payday alone, or null. */
+    /** What to fix about the payday and its account, or null. */
     @StringRes
     fun payProblem(): Int? = when {
         pay == PayChoice.MONTHLY && monthDays.isEmpty() -> R.string.problem_month_day
+        accounts.first().name.isBlank() -> R.string.problem_pay_account
         parseCentavos(usualPay) == null -> R.string.problem_amount
         else -> null
     }
@@ -80,7 +75,7 @@ data class SetupDraft(
             kind = it.kind,
             balance = requireNotNull(parseCentavos(it.balance)),
             forSpending = it.forSpending && it.kind.isMoney,
-            forPay = it.key == payAccount(),
+            forPay = it == accounts.first(),
         )
     }
 

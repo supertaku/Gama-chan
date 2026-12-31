@@ -36,7 +36,7 @@ class ReceiptCardTest {
         val card = card(Receipt(listOf(125_00L), listOf(TODAY.minusDays(1)), "Acme Grocery"))
 
         assertEquals(EntryType.EXPENSE, card.draft.type)
-        assertEquals("125.00", card.draft.amount)
+        assertEquals("125", card.draft.amount)
         assertEquals("Acme Grocery", card.draft.note)
         assertEquals(TODAY.minusDays(1).toEpochDay(), card.draft.date)
         assertEquals(FOOD.id, card.draft.categoryId)
@@ -53,7 +53,7 @@ class ReceiptCardTest {
 
         assertEquals("", card.draft.amount)
         assertEquals(
-            listOf(AmountChoice("100.00", "Acme Grocery"), AmountChoice("112.00", "Acme Grocery")),
+            listOf(AmountChoice("100", "Acme Grocery"), AmountChoice("112", "Acme Grocery")),
             card.amounts,
         )
         assertTrue(Missing.AMOUNT in card.missing(ACCOUNTS))
@@ -94,22 +94,22 @@ class ReceiptCardTest {
     @Test
     fun aFeeGetsItsOwnBoxForATransferAndGoesBackIntoTheAmount() {
         val card = card(Receipt(listOf(515_00L), listOf(TODAY), fee = 15_00L, wallet = "gcash"))
-        assertEquals("515.00", card.draft.amount)
+        assertEquals("515", card.draft.amount)
 
         val transfer = card
             .changed(card.draft.withType(EntryType.TRANSFER, ACCOUNTS), ACCOUNTS, emptyList())
             .choosing(accountId = GCASH.id)
             .choosing(toId = BDO.id)
-        assertEquals("500.00", transfer.draft.amount)
-        assertEquals("15.00", transfer.draft.fee)
+        assertEquals("500", transfer.draft.amount)
+        assertEquals("15", transfer.draft.fee)
 
         // A card payment has no fee box, so what left the account is one amount again.
         val payment = transfer.choosing(toId = VISA.id)
-        assertEquals("515.00", payment.draft.amount)
+        assertEquals("515", payment.draft.amount)
         assertEquals("", payment.draft.fee)
 
         val cash = payment.choosing(toId = CASH.id)
-        assertEquals("500.00", cash.draft.amount)
-        assertEquals("15.00", cash.draft.fee)
+        assertEquals("500", cash.draft.amount)
+        assertEquals("15", cash.draft.fee)
     }
 }

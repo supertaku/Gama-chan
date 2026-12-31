@@ -20,7 +20,7 @@ import com.supertaku.gamachan.data.person
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.ui.FormScreen
 import com.supertaku.gamachan.ui.TextButton
-import java.time.LocalDate
+import com.supertaku.gamachan.ui.currentDay
 
 /**
  * Someone on a loan being changed: the name, which every entry with them shows, and what is done to a loan only once in
@@ -37,7 +37,7 @@ fun PersonScreen(
     onGiveUp: (left: Long) -> Unit,
     onClose: () -> Unit,
 ) {
-    val loans = book.loans(LocalDate.now())
+    val loans = book.loans(currentDay())
     val row = (loans.iOwe + loans.owedToMe).find { it.person.id == form.id }
     FormScreen(
         title = stringResource(R.string.person_edit, form.start),

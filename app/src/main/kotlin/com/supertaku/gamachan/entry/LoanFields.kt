@@ -29,6 +29,7 @@ import com.supertaku.gamachan.ui.ItemRow
 import com.supertaku.gamachan.ui.PersonTile
 import com.supertaku.gamachan.ui.SwitchRow
 import com.supertaku.gamachan.ui.WideButton
+import com.supertaku.gamachan.ui.currentDay
 import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.spot
 import com.supertaku.gamachan.ui.troubled
@@ -55,7 +56,7 @@ internal fun LoanChoice(draft: EntryDraft, accounts: List<AccountRow>, onChange:
 /** The people there are loans with, to open one, or someone new. */
 @Composable
 internal fun LoanPeople(book: Book, onPerson: (AccountRow) -> Unit, onNew: () -> Unit) {
-    val today = LocalDate.now()
+    val today = currentDay()
     val loans = remember(book, today) { book.loans(today) }
     if (loans.isEmpty) {
         Text(

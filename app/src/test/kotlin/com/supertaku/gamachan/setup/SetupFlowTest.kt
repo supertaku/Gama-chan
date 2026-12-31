@@ -54,6 +54,7 @@ class SetupFlowTest {
     /** Payday comes first, and is as good as it is. */
     private fun toAccounts() {
         begin()
+        test.field("pay_into").performTextInput("Cash")
         test.click("pay_next")
         pastDemo("screen_Setup")
     }
@@ -65,7 +66,6 @@ class SetupFlowTest {
 
     private fun saveCash() {
         toAccounts()
-        test.field("name_1").performTextInput("Cash")
         test.field("balance_1").performTextInput("1,250.50")
         test.click("finish")
         pastDemo("start_BILLS")
@@ -77,13 +77,13 @@ class SetupFlowTest {
         test.field("pay_WEEKLY").performClick()
         test.field("weekday_MONDAY").performClick()
         test.field("usual_pay").performTextInput("18000")
+        test.field("pay_into").performTextInput("Cash")
         test.click("pay_next")
         pastDemo("screen_Setup")
-        test.field("name_1").performTextInput("Cash")
         test.field("balance_1").performTextInput("1,250.50")
         test.field("add_account").performClick()
         test.field("name_2").performTextInput("BPI card")
-        test.field("type_CREDIT_CARD_2").performClick()
+        test.field("type_2_CREDIT_CARD").performClick()
         test.field("balance_2").performTextInput("300")
         assertEquals(emptyList<Any>(), test.book().accounts)
 
@@ -186,6 +186,10 @@ class SetupFlowTest {
         assertFalse(test.shown("start_back"))
         pastDemo("screen_FirstPay")
         test.field("usual_pay").performTextInput("18000")
+        // Pay has to go somewhere.
+        test.click("pay_next")
+        compose.onNodeWithText("Type the account your salary goes into.").assertIsDisplayed()
+        test.field("pay_into").performTextInput("Cash")
         test.click("pay_next")
         pastDemo("screen_Setup")
         // Nothing is saved yet, and what was typed is still there.
@@ -194,7 +198,6 @@ class SetupFlowTest {
         test.field("usual_pay").assertTextContains("18000")
         test.click("pay_next")
         pastDemo("screen_Setup")
-        test.field("name_1").performTextInput("Cash")
         test.click("finish")
         pastDemo("start_BILLS")
 
@@ -268,10 +271,10 @@ class SetupFlowTest {
         compose.activityRule.scenario.recreate()
         test.field("pay_day_25").assertIsOn()
         test.field("pay_day_15").assertIsOff()
+        test.field("pay_into").performTextInput("GCash")
+        test.field("pay_type_EWALLET").performClick()
         test.click("pay_next")
         pastDemo("screen_Setup")
-        test.field("name_1").performTextInput("GCash")
-        test.field("type_EWALLET_1").performClick()
         test.field("balance_1").performTextInput("80")
         test.field("spending_1").performClick()
         test.field("add_account").performClick()
@@ -281,11 +284,10 @@ class SetupFlowTest {
 
         test.waitFor("screen_Setup")
         test.field("name_1").assertTextContains("GCash")
-        test.field("type_EWALLET_1").assertIsSelected()
+        test.field("type_1_EWALLET").assertIsSelected()
         test.field("balance_1").assertTextContains("80")
         test.field("name_2").assertTextContains("Cash")
         assertEquals(emptyList<Any>(), test.book().accounts)
-        test.field("pay_account_1").performClick()
         test.click("finish")
 
         pastDemo("start_BILLS")
@@ -302,6 +304,7 @@ class SetupFlowTest {
         // One account is the only thing that cannot be left for later.
         assertTrue(!test.shown("start_later") && !test.shown("start_skip"))
 
+        test.field("add_account").performClick()
         test.click("finish")
 
         compose.onNodeWithText("Give every account a name.").assertIsDisplayed()
@@ -311,16 +314,11 @@ class SetupFlowTest {
     @Test
     fun aSavingsGoalNeedsAnAccountBeforeGoingOn() {
         toAccounts()
-        test.field("name_1").performTextInput("Cash")
         test.field("add_account").performClick()
         test.field("name_2").performTextInput("BDO")
-        // So does the salary.
-        test.click("finish")
-        compose.onNodeWithText("Choose the account your salary goes into.").assertIsDisplayed()
-        test.field("pay_account_2").performClick()
         test.click("finish")
         pastDemo("start_BILLS")
-        assertEquals(test.id("BDO"), test.book().settings.payAccountId)
+        assertEquals(test.id("Cash"), test.book().settings.payAccountId)
         // It could be either of them, so the owner says which.
         test.click("start_next")
         test.waitFor("start_pick_account")
@@ -339,11 +337,14 @@ class SetupFlowTest {
     @Test
     fun aCardAsksForWhatIsOwedAndIsNeverForSpending() {
         toAccounts()
-        test.field("spending_1").assertIsEnabled()
+        // A salary cannot go into a card.
+        assertFalse(test.shown("type_1_CREDIT_CARD"))
+        test.field("add_account").performClick()
+        test.field("spending_2").assertIsEnabled()
 
-        test.field("type_CREDIT_CARD_1").performClick()
+        test.field("type_2_CREDIT_CARD").performClick()
 
-        assertFalse(test.shown("spending_1"))
+        assertFalse(test.shown("spending_2"))
         compose.onNodeWithText("Leave out running installments. You can add them later.", substring = true)
             .assertExists()
     }

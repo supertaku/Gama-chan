@@ -151,7 +151,7 @@ class GoalsTest {
 
         val shares = book.goalShares(today, date(1, 15))
         // One without a plan is offered empty.
-        assertEquals(mapOf(planned to "1,000.00", free to ""), shares.typed())
+        assertEquals(mapOf(planned to "1,000", free to ""), shares.typed())
         assertEquals(mapOf(planned to 1_000_00L, free to 0L), shares.typed().centavos())
 
         val pay = book.payDraft(today).copy(amount = "15000", accountId = cash.id)
@@ -382,7 +382,7 @@ class GoalsTest {
         val draft = GoalDraft(name = "Trip", target = "5,000", accountId = bank.id)
         assertEquals(GoalRow(name = "Trip", target = 5_000_00, accountId = bank.id), draft.toRow())
         assertEquals("Choose the account it is kept in.", refused { draft.copy(accountId = null).toRow() })
-        assertEquals(draft.copy(id = 1, target = "5,000.00"), GoalRow(1, "Trip", 5_000_00, accountId = bank.id).toDraft())
+        assertEquals(draft.copy(id = 1, target = "5,000"), GoalRow(1, "Trip", 5_000_00, accountId = bank.id).toDraft())
         assertEquals(500_00L, draft.copy(perPayday = "500").toRow().perPayday)
         // A date is what counts when there is one.
         val dated = draft.copy(perPayday = "500", wantedBy = date(3, 1).toEpochDay()).toRow()
@@ -401,7 +401,7 @@ class GoalsTest {
     @Test
     fun theMoneyFormStartsFromTheNextShareOrWhatIsThere() {
         val id = goal(each = 800_00)
-        assertEquals("800.00", store.snapshot().goalMoneyDraft(state(id), GoalWay.SET_ASIDE, today).amount)
+        assertEquals("800", store.snapshot().goalMoneyDraft(state(id), GoalWay.SET_ASIDE, today).amount)
         // Two accounts could hold it, so none is picked.
         assertNull(store.snapshot().goalMoneyDraft(state(id), GoalWay.SET_ASIDE, today).accountId)
 
@@ -409,7 +409,7 @@ class GoalsTest {
         // Now there is one it was set aside in before.
         assertEquals(cash.id, store.snapshot().goalMoneyDraft(state(id), GoalWay.SET_ASIDE, today).accountId)
         val back = store.snapshot().goalMoneyDraft(state(id), GoalWay.TAKE_BACK, today)
-        assertEquals("300.00" to cash.id, back.amount to back.accountId)
+        assertEquals("300" to cash.id, back.amount to back.accountId)
 
         back.save(store, today)
         assertEquals(0L, state(id).saved)

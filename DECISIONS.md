@@ -183,7 +183,7 @@ The goal of the round, in the owner's words: enter the fixed costs, enter the in
 36. **A loan** takes only the payment due before payday off safe to spend. What is borrowed adds to the account it goes into.
 37. **Transfer fees stay out of the payday sheet.** The owner adds them to the transfer by hand, and checks the real balances each payday.
 38. **Home lists only what has to be paid.** Goals are not among the dues there, as many rows are too much at once. From the day before payday one row and one notification say that the salary is to be split, without naming what for.
-39. **The salary has its own account,** set with the payday and changed in My paydays. The payday sheet says it and no longer asks. The first run asks for it right after the accounts, as there are none yet when the payday is typed. Someone from before this is asked once, on the next payday.
+39. **The salary has its own account,** set with the payday and changed in My paydays. The payday sheet says it and no longer asks. The first run asks for it together with the payday, and it becomes the first of the accounts, never asked for while adding accounts. Someone from before this is asked once, on the next payday.
 
 ## Working style
 

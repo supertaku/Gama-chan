@@ -111,6 +111,7 @@ import com.supertaku.gamachan.ui.LocalProblem
 import com.supertaku.gamachan.ui.LocalSheetBefore
 import com.supertaku.gamachan.ui.LocalSounds
 import com.supertaku.gamachan.ui.Sound
+import com.supertaku.gamachan.ui.currentDay
 import com.supertaku.gamachan.ui.plainAmount
 import com.supertaku.gamachan.ui.theme.LocalMotion
 import com.supertaku.gamachan.widget.Asked
@@ -178,7 +179,7 @@ fun GamachanApp(
         if (saved != null) Reminders.schedule(context, saved)
     }
     // Gama-chan follows the money whichever tab is open, so that no day of it is missed.
-    val today = LocalDate.now()
+    val today = currentDay()
     LaunchedEffect(book, today) {
         val saved = book
         if (saved != null) model.noticeMascot(saved, today)
@@ -704,7 +705,7 @@ private fun AccountPage(
 ) {
     if (book == null) return
     val account = book.accounts.find { it.id == form.id } ?: return Gone(model)
-    val today = LocalDate.now().toEpochDay()
+    val today = currentDay().toEpochDay()
     AccountPage(
         account,
         book,
@@ -741,7 +742,7 @@ private fun AccountPage(
 /** A goal, a person or an installment at a glance. One that is gone since closes by itself. */
 @Composable
 private fun RecordSheet(form: Form.Record, book: Book, model: AppViewModel) {
-    val today = LocalDate.now()
+    val today = currentDay()
     when (form.of) {
         Form.Record.Of.GOAL -> {
             val goal = book.goals().find { it.goal.id == form.id } ?: return Gone(model)
@@ -764,6 +765,7 @@ private fun RecordSheet(form: Form.Record, book: Book, model: AppViewModel) {
                 model.message,
                 onMoney = { model.openLoanMoney(row.person, it) },
                 onPay = { row.next?.let(model::openDue) },
+                onPlan = { model.openRepayment(row.person.id) },
                 onEdit = { model.open(Form.Person(row.person.id, row.person.name)) },
                 onStart = { start -> start.toDraft()?.let { model.open(Form.Entry(it)) } },
                 onClose = model::close,

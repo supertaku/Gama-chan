@@ -296,7 +296,7 @@ private fun SnackLine(snack: Snack, onUndo: () -> Unit, onDismiss: () -> Unit, m
     Row(
         modifier
             .swipedAway(onDismiss)
-            .padding(horizontal = 14.dp)
+            .padding(horizontal = 16.dp)
             .fillMaxWidth()
             .popIn()
             .floatingBar(RoundedCornerShape(26.dp), MaterialTheme.colorScheme.inverseSurface)

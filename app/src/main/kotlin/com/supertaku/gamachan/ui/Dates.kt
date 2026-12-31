@@ -1,18 +1,25 @@
 package com.supertaku.gamachan.ui
 
 import android.content.res.Resources
-import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.compositionLocalOf
 import com.supertaku.gamachan.R
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+/** The day that is on screen, kept by the activity. None where a screen is open only for a moment, as in the widget. */
+val LocalDay = compositionLocalOf<LocalDate?> { null }
+
 /**
- * The day that is on screen. The screens ask the clock themselves. This one is static, so that when it changes
- * everything under it is drawn again, and so asks again. What was typed stays.
+ * Today, for a screen. One that is left open is drawn again when the day changes, which it is not when it only asks the
+ * clock. What was typed stays.
  */
-val LocalDay = staticCompositionLocalOf<LocalDate> { LocalDate.now() }
+@Composable
+@ReadOnlyComposable
+fun currentDay(): LocalDate = LocalDay.current ?: LocalDate.now()
 
 /** What was typed as "coffee" is shown as "Coffee". */
 fun String.capitalized(): String = replaceFirstChar { it.uppercaseChar() }

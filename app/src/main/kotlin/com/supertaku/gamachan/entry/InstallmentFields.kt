@@ -29,6 +29,7 @@ import com.supertaku.gamachan.ui.CategoryChoice
 import com.supertaku.gamachan.ui.Choice
 import com.supertaku.gamachan.ui.SwitchRow
 import com.supertaku.gamachan.ui.TextButton
+import com.supertaku.gamachan.ui.currentDay
 import com.supertaku.gamachan.ui.formatTypedPesos
 import com.supertaku.gamachan.ui.monthName
 import com.supertaku.gamachan.ui.shortDay
@@ -250,7 +251,7 @@ fun EndedFields(draft: EntryDraft, onChange: (EntryDraft) -> Unit) {
             )
         } else {
             Text(
-                stringResource(R.string.ended_line, shortDay(LocalDate.ofEpochDay(ended), LocalDate.now())),
+                stringResource(R.string.ended_line, shortDay(LocalDate.ofEpochDay(ended), currentDay())),
                 modifier = Modifier.testTag("ended_line"),
             )
             val clear = { onChange(draft.copy(endedOn = null)) }

@@ -54,7 +54,7 @@ val Silver = Color(0xFFC9D3D0)
 val Gold = Color(0xFFE2BE6A)
 val OnGold = Color(0xFF4A360B)
 
-/** The colour and icon of a category, found by its name. One the owner made gets [OTHER]. */
+/** The colour and icon of a category, found by its name, or of a record without one. A category the owner made gets [OTHER]. */
 enum class CategoryLook(val color: Color, @DrawableRes val icon: Int) {
     FOOD(Color(0xFFE08A2E), R.drawable.ic_category_food),
     TRANSPORT(Color(0xFF3B82C4), R.drawable.ic_category_transport),
@@ -64,13 +64,18 @@ enum class CategoryLook(val color: Color, @DrawableRes val icon: Int) {
     HEALTH(Color(0xFF2AA198), R.drawable.ic_category_health),
     SHOPPING(Color(0xFFC2569E), R.drawable.ic_category_shopping),
     FUN(Color(0xFFC99A12), R.drawable.ic_category_fun),
+    SALARY(Color(0xFFB98A1E), R.drawable.ic_category_salary),
+    MOVED(Color(0xFF2B7A8C), R.drawable.ic_category_moved),
+    LOAN(Color(0xFFB4657F), R.drawable.ic_category_loan),
+    BALANCE(Color(0xFF5B6F8F), R.drawable.ic_category_balance),
     OTHER(Color(0xFF6B7A73), R.drawable.ic_category_other),
     ;
 
     companion object {
-        /** [category] is null for an entry that has none, such as a transfer. */
+        private val categories = entries - setOf(MOVED, LOAN, BALANCE)
+
         fun of(category: String?): CategoryLook =
-            entries.find { it.name.equals(category?.trim(), ignoreCase = true) } ?: OTHER
+            categories.find { it.name.equals(category?.trim(), ignoreCase = true) } ?: OTHER
     }
 }
 

@@ -48,6 +48,7 @@ import com.supertaku.gamachan.ui.SideAction
 import com.supertaku.gamachan.ui.StartedWith
 import com.supertaku.gamachan.ui.TextButton
 import com.supertaku.gamachan.ui.WideButton
+import com.supertaku.gamachan.ui.currentDay
 import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.looks
 import com.supertaku.gamachan.ui.purseLook
@@ -78,7 +79,7 @@ class AccountActions(
 /** One account: what is in it now and what was recorded with it today. The rest of its history is in Transactions. */
 @Composable
 fun AccountPage(account: AccountRow, book: Book, snack: Snack?, actions: AccountActions, modifier: Modifier = Modifier) {
-    val today = LocalDate.now()
+    val today = currentDay()
     val resources = LocalResources.current
     val names = remember(book, resources) { accountNames(resources, book.accounts, book.settings.names) }
     val looks = remember(book) { book.looks() }

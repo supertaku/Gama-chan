@@ -18,6 +18,7 @@ import com.supertaku.gamachan.ui.FloatingCard
 import com.supertaku.gamachan.ui.HeadingAdd
 import com.supertaku.gamachan.ui.ItemRow
 import com.supertaku.gamachan.ui.WideButton
+import com.supertaku.gamachan.ui.currentDay
 import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.look
 import com.supertaku.gamachan.ui.onTile
@@ -36,7 +37,7 @@ private const val MOST_DONE = 5
  */
 @Composable
 fun BillsList(book: Book, onAdd: () -> Unit, onDue: (Due) -> Unit, onChange: (Long) -> Unit) {
-    val today = LocalDate.now()
+    val today = currentDay()
     val bills = remember(book, today) { book.bills(today) }
     val payday = remember(book, today) { book.paydays().next(book.ledger, today)?.date }
     val (open, done) = bills.partition { it.next != null }

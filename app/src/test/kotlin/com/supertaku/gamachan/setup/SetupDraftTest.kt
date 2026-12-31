@@ -49,23 +49,25 @@ class SetupDraftTest {
         assertEquals(R.string.problem_amount, ready.change(cash.copy(balance = "lots")).problem())
         val twice = ready.addAccount().let { it.change(it.accounts.last().copy(name = " cash ")) }
         assertEquals(R.string.problem_same_name, twice.problem())
-        val two = ready.addAccount().let { it.change(it.accounts.last().copy(name = "BDO", kind = AccountKind.BANK)) }
-        assertEquals(R.string.problem_pay_account, two.problem())
-        assertEquals(listOf(false, true), two.copy(payInto = 2).newAccounts().map { it.forPay })
-        assertNull(two.copy(payInto = 2).problem())
-        // The one that was picked is gone.
-        val three = two.addAccount().let { it.change(it.accounts.last().copy(name = "Maya")) }.copy(payInto = 2)
-        assertEquals(R.string.problem_pay_account, three.remove(three.accounts[1]).problem())
+        assertEquals(R.string.problem_pay_account, SetupDraft().payProblem())
         assertEquals(R.string.problem_month_day, ready.copy(monthDays = emptySet()).problem())
     }
 
     @Test
+    fun theSalaryGoesIntoTheFirstAccount() {
+        val two = ready.addAccount().let { it.change(it.accounts.last().copy(name = "BDO")) }
+        assertEquals(listOf(true, false), two.newAccounts().map { it.forPay })
+    }
+
+    @Test
     fun aCardIsNeverForSpending() {
-        val card = ready.change(cash.copy(kind = AccountKind.CREDIT_CARD, balance = "100"))
+        val card = ready.addAccount().let {
+            it.change(it.accounts.last().copy(name = "BPI", kind = AccountKind.CREDIT_CARD, balance = "100"))
+        }
 
         assertEquals(
-            listOf(NewAccount("Cash", AccountKind.CREDIT_CARD, 100_00, forSpending = false)),
-            card.newAccounts(),
+            NewAccount("BPI", AccountKind.CREDIT_CARD, 100_00, forSpending = false),
+            card.newAccounts().last(),
         )
     }
 

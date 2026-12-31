@@ -1,6 +1,10 @@
 package com.supertaku.gamachan.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import com.supertaku.gamachan.engine.Account
+import com.supertaku.gamachan.engine.AccountKind
+import com.supertaku.gamachan.engine.Event
+import com.supertaku.gamachan.history.look
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -14,6 +18,21 @@ class LookTest {
         // Each has an icon and a colour of its own.
         assertEquals(CategoryLook.entries.size, CategoryLook.entries.map { it.color }.distinct().size)
         assertEquals(CategoryLook.entries.size, CategoryLook.entries.map { it.icon }.distinct().size)
+    }
+
+    @Test
+    fun aRecordWithoutACategoryShowsWhatHappened() {
+        val bank = Account(10, AccountKind.BANK)
+        val wallet = Account(11, AccountKind.EWALLET)
+        val ana = Account(12, AccountKind.I_OWE)
+        val salary = Account(9, AccountKind.INCOME)
+        val looks = mapOf(9L to CategoryLook.SALARY)
+        assertEquals(CategoryLook.MOVED, Event.Transfer(bank, wallet, 100).look(looks))
+        assertEquals(CategoryLook.LOAN, Event.Borrow(bank, ana, 100).look(looks))
+        assertEquals(CategoryLook.BALANCE, Event.OpeningBalance(bank, 100).look(looks))
+        assertEquals(CategoryLook.SALARY, Event.Income(bank, salary, 100).look(looks))
+        // They are not categories, so one that is called the same does not take them.
+        assertEquals(CategoryLook.OTHER, CategoryLook.of("Loan"))
     }
 
     @Test

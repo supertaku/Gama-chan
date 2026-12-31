@@ -52,6 +52,7 @@ import com.supertaku.gamachan.ui.SideAction
 import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.TapText
 import com.supertaku.gamachan.ui.TextButton
+import com.supertaku.gamachan.ui.currentDay
 import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.plainAmount
 import com.supertaku.gamachan.ui.shortDay
@@ -78,7 +79,7 @@ fun GoalScreen(
     onClose: () -> Unit,
 ) {
     val draft = form.draft
-    val today = LocalDate.now()
+    val today = currentDay()
     val saved = book.goals().find { it.goal.id == draft.id }
     var finishing by rememberSaveable { mutableStateOf(false) }
     fun change(next: GoalDraft) = onChange(form.copy(draft = next))
@@ -233,7 +234,7 @@ fun GoalSheet(
     onEdit: () -> Unit,
     onClose: () -> Unit,
 ) {
-    val today = LocalDate.now()
+    val today = currentDay()
     val look = goalLook(goal.goal.name)
     val full = goal.toGo == 0L
     var finishing by rememberSaveable { mutableStateOf(false) }
@@ -324,7 +325,7 @@ fun GoalMoneySheet(
     onClose: () -> Unit,
 ) {
     val draft = form.draft
-    val today = LocalDate.now()
+    val today = currentDay()
     val goal = book.goals().find { it.goal.id == draft.goalId } ?: return
     val accounts = draft.accountChoices(book)
     val account = accounts.find { it.id == draft.accountId }

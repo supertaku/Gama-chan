@@ -301,7 +301,7 @@ class CardsTest {
         val draft = book.cardDraft(book.upcoming(today).before.single(), today)
 
         assertEquals(EntryType.TRANSFER, draft.type)
-        assertEquals("5,000.00", draft.amount)
+        assertEquals("5,000", draft.amount)
         assertEquals(row("Cash").id, draft.accountId)
         assertEquals(row("Visa").id, draft.toId)
         draft.save(store, today)

@@ -98,7 +98,7 @@ class QuickAddBarTest {
 
         gone()
         val asked = test.app.asked as Asked.Open
-        assertEquals("80.00", (asked.form as Form.Confirm).cards.single().draft.amount)
+        assertEquals("80", (asked.form as Form.Confirm).cards.single().draft.amount)
         assertEquals(3, test.book().entries.size)
     }
 

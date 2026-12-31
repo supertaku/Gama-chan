@@ -137,12 +137,12 @@ class UnusedTest {
     @Test
     fun itNeverLeavesTheNewPayShort() {
         fun filled(pay: String) = store.snapshot().unusedFor(form(pay, "").draft, payday, emptyMap(), payday)
-        assertEquals("4,000.00", filled("20,000"))
+        assertEquals("4,000", filled("20,000"))
         // 4,000 and 1,000 of pay, with 3,500 due before the next payday.
         bill(payday.plusDays(3), 3_500_00)
-        assertEquals("1,500.00", filled("1,000"))
+        assertEquals("1,500", filled("1,000"))
         // With the amount still to be typed it is all there is.
-        assertEquals("4,000.00", filled(""))
+        assertEquals("4,000", filled(""))
         // Pay for no payday ends nothing.
         assertNull(store.snapshot().unusedFor(form("1,000", "").draft, null, emptyMap(), payday))
     }

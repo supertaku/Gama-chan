@@ -190,7 +190,7 @@ class BillMoneyTest {
         val rent = bill(date(1, 20))
         val book = store.snapshot()
         val draft = book.billMoneyDraft(book.openDues(date(1, 25)).single())
-        assertEquals(BillMoneyDraft(rent, "8,000.00", row("Cash").id), draft)
+        assertEquals(BillMoneyDraft(rent, "8,000", row("Cash").id), draft)
 
         val before = book.safeAfter(draft, today)
         draft.save(store, today)
@@ -256,8 +256,8 @@ class BillMoneyTest {
         // A bill after the payday that follows can wait for that one.
         bill(date(1, 30), amount = 1_000_00)
         assertEquals(listOf(rent), store.snapshot().billShares(date(1, 15), today).map { it.due.bill })
-        assertEquals(mapOf(rent to "8,000.00"), book.payShares(null, date(1, 15), today).bills)
-        assertEquals(mapOf(rent to "3,000.00"), book.payShares(3_000_00, date(1, 15), today).bills)
+        assertEquals(mapOf(rent to "8,000"), book.payShares(null, date(1, 15), today).bills)
+        assertEquals(mapOf(rent to "3,000"), book.payShares(3_000_00, date(1, 15), today).bills)
 
         val income = Event.Income(account("Cash"), account("Salary"), 15_000_00)
         val pay = checkNotNull(store.confirmPayday(date(1, 15), today, income, "", today, bills = mapOf(rent to 8_000_00L)))
@@ -326,7 +326,7 @@ class BillMoneyTest {
         // Only the one of this payday, not that of the next.
         val share = store.snapshot().billShares(payday, payday).single()
         assertEquals(Triple("Phone", payday, 1_500_00L), Triple(share.due.item.name, share.due.date, share.missing))
-        assertEquals(listOf("1,500.00"), store.snapshot().payShares(20_000_00, payday, payday).bills.values.toList())
+        assertEquals(listOf("1,500"), store.snapshot().payShares(20_000_00, payday, payday).bills.values.toList())
     }
 
     @Test

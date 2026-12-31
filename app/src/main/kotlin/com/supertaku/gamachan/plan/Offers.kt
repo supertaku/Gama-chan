@@ -17,6 +17,7 @@ import com.supertaku.gamachan.entry.toDraft
 import com.supertaku.gamachan.log.itemWords
 import com.supertaku.gamachan.ui.FieldLabel
 import com.supertaku.gamachan.ui.PillChip
+import com.supertaku.gamachan.ui.currentDay
 import com.supertaku.gamachan.ui.plainAmount
 import com.supertaku.gamachan.ui.shortDay
 import java.io.Serializable
@@ -126,7 +127,7 @@ fun BillOffers(
     titled: Boolean = true,
     onPick: (Confirms?) -> Unit,
 ) {
-    val today = LocalDate.now()
+    val today = currentDay()
     val offers = book.offers(draft, today)
     if (offers.isEmpty()) return
     if (titled) FieldLabel(stringResource(R.string.offer_title))

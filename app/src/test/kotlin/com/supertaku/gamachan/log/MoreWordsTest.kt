@@ -31,7 +31,7 @@ class MoreWordsTest {
         assertEquals(EntryType.REFUND, draft.type)
         assertEquals("shopee", draft.note)
         assertEquals(SHOPPING.id, draft.categoryId)
-        assertEquals("500.00", draft.amount)
+        assertEquals("500", draft.amount)
 
         assertEquals(EntryType.REFUND, card("received refund 500 to GCash").draft.type)
         assertEquals(GCASH.id, card("received refund 500 to GCash").draft.accountId)
@@ -159,9 +159,9 @@ class MoreWordsTest {
     fun pesoLettersAfterTheNumberAreTheAmount() {
         val draft = card("250php lunch").draft
 
-        assertEquals("250.00", draft.amount)
+        assertEquals("250", draft.amount)
         assertEquals("lunch", draft.note)
-        assertEquals("1,250.00", card("1,250PHP rent").draft.amount)
+        assertEquals("1,250", card("1,250PHP rent").draft.amount)
     }
 
     @Test

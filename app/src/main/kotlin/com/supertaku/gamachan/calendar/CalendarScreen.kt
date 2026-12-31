@@ -32,6 +32,7 @@ import com.supertaku.gamachan.statistics.firstMonth
 import com.supertaku.gamachan.ui.LiveIcons
 import com.supertaku.gamachan.ui.SectionSwitch
 import com.supertaku.gamachan.ui.Sound
+import com.supertaku.gamachan.ui.currentDay
 import com.supertaku.gamachan.ui.rise
 import java.time.LocalDate
 import java.time.YearMonth
@@ -70,7 +71,7 @@ fun CalendarScreen(
     bottom: Dp,
     modifier: Modifier = Modifier,
 ) {
-    val today = LocalDate.now()
+    val today = currentDay()
     val month = view.shownMonth(today)
     val shown = remember(book, month, today) { book.calendarMonth(month, today) }
     val first = remember(book, today) { book.firstMonth(today) }

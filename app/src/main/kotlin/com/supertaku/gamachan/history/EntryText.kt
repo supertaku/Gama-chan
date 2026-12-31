@@ -17,6 +17,7 @@ import com.supertaku.gamachan.ui.MINUS
 import com.supertaku.gamachan.ui.capitalized
 import com.supertaku.gamachan.ui.formatDay
 import com.supertaku.gamachan.ui.formatPesos
+import com.supertaku.gamachan.ui.theme.CategoryLook
 import java.time.LocalDate
 
 /** Whether money came in, went out, or only moved. The sign and the colour both come from this. */
@@ -87,6 +88,14 @@ fun Event.named(): List<Account> = when (this) {
 
 /** What an entry was for or came from, or null when money only moved between accounts. */
 fun Event.category(): Account? = named().find { it.kind == AccountKind.EXPENSE || it.kind == AccountKind.INCOME }
+
+/** What stands before a record: its category, or what happened when there is none. [looks] comes from `Book.looks`. */
+internal fun Event.look(looks: Map<Long, CategoryLook>): CategoryLook = when (this) {
+    is Event.Transfer, is Event.CardPayment -> CategoryLook.MOVED
+    is Event.Borrow, is Event.Repay, is Event.Lend, is Event.Collect, is Event.CardPurchaseForSomeone -> CategoryLook.LOAN
+    is Event.BalanceCorrection, is Event.OpeningBalance -> CategoryLook.BALANCE
+    else -> category()?.let { looks[it.id] } ?: CategoryLook.OTHER
+}
 
 /** What a day adds up to: money that came in, and what was spent. Both zero or more. */
 data class DayMoney(val cameIn: Long, val spent: Long)

@@ -89,6 +89,7 @@ import com.supertaku.gamachan.ui.PESO
 import com.supertaku.gamachan.ui.PillChip
 import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.capitalized
+import com.supertaku.gamachan.ui.currentDay
 import com.supertaku.gamachan.ui.floating
 import com.supertaku.gamachan.ui.floatingBar
 import com.supertaku.gamachan.ui.formatPesos
@@ -96,7 +97,6 @@ import com.supertaku.gamachan.ui.heard
 import com.supertaku.gamachan.ui.playedByPress
 import com.supertaku.gamachan.ui.playedWhen
 import com.supertaku.gamachan.ui.popIn
-import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 
 private val ButtonShape = RoundedCornerShape(16.dp)
@@ -164,7 +164,7 @@ fun LogBar(
         keyboardWasUp = keyboardUp
     }
 
-    val today = LocalDate.now()
+    val today = currentDay()
     val marks = remember(typed, book, today) {
         highlights(typed.text, typed.plain, book?.accounts.orEmpty(), today, book?.plans?.budgets.orEmpty())
     }

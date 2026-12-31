@@ -53,7 +53,8 @@ fun CategoryLook.tile(): Color = color.copy(alpha = 0.17f).compositeOver(Materia
 fun CategoryLook.onTile(): Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f).compositeOver(color)
 
 /** By which starting category it is, so that it keeps its icon and colour under another name. */
-val AccountRow.look: CategoryLook get() = CategoryLook.of(starter ?: name)
+val AccountRow.look: CategoryLook
+    get() = CategoryLook.of(starter ?: name).let { if (it == CategoryLook.OTHER && kind == AccountKind.INCOME) CategoryLook.SALARY else it }
 
 /** The look of every category, by id. */
 fun Book.looks(): Map<Long, CategoryLook> =

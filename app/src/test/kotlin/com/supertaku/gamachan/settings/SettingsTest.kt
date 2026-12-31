@@ -306,7 +306,7 @@ class SettingsTest {
 
         save("20,000")
         assertEquals(20_000_00L, store.settings().usualPay)
-        assertEquals("20,000.00", store.snapshot().toPayDraft().usualPay)
+        assertEquals("20,000", store.snapshot().toPayDraft().usualPay)
         assertEquals("Type the amount like 1,250.50, or leave it empty.", refused { save("abc") })
         save("")
         assertNull(store.settings().usualPay)

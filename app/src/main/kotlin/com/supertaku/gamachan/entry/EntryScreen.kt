@@ -53,6 +53,7 @@ import com.supertaku.gamachan.ui.SectionSwitch
 import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.SwitchRow
 import com.supertaku.gamachan.ui.TextButton
+import com.supertaku.gamachan.ui.currentDay
 import com.supertaku.gamachan.ui.formatDay
 import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.spot
@@ -80,7 +81,7 @@ fun EntryScreen(
 ) {
     val draft = form.draft
     val id = draft.id
-    val today = LocalDate.now()
+    val today = currentDay()
     val installment = draft.type == EntryType.RUNNING || draft.installment && draft.onCard(book.accounts)
     // Loan is only a way to someone's own sheet, or to the form for a new one.
     val picking = id == null && form.door == Door.ENTRY && draft.type == EntryType.LOAN
@@ -407,7 +408,7 @@ internal fun AccountChoice(
 @Composable
 internal fun DateField(date: LocalDate, @StringRes label: Int = R.string.field_date, onPick: (LocalDate) -> Unit) {
     var picking by rememberSaveable { mutableStateOf(false) }
-    val today = LocalDate.now()
+    val today = currentDay()
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         FieldLabel(stringResource(label))
@@ -423,7 +424,7 @@ internal fun DateField(date: LocalDate, @StringRes label: Int = R.string.field_d
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun EntryDatePicker(initial: LocalDate?, first: LocalDate?, onPick: (LocalDate) -> Unit, onClose: () -> Unit) {
-    val today = LocalDate.now()
+    val today = currentDay()
     // The picker counts in UTC, so days are turned into milliseconds without any time zone.
     val from = first?.let { it.toEpochDay() * DAY_MILLIS } ?: Long.MIN_VALUE
     val last = today.toEpochDay() * DAY_MILLIS

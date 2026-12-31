@@ -48,6 +48,7 @@ import com.supertaku.gamachan.ui.Sheet
 import com.supertaku.gamachan.ui.SheetHead
 import com.supertaku.gamachan.ui.SwitchRow
 import com.supertaku.gamachan.ui.TapText
+import com.supertaku.gamachan.ui.currentDay
 import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.formatTypedPesos
 import com.supertaku.gamachan.ui.shortDay
@@ -73,7 +74,7 @@ fun PaySheet(
     onClose: () -> Unit,
 ) {
     val draft = form.draft
-    val today = LocalDate.now()
+    val today = currentDay()
     val scheduled = LocalDate.ofEpochDay(form.scheduled)
     val date = remember(book, scheduled) { book.paydays().dateOf(scheduled) }
     val shares = remember(book, today) { book.goalShares(today, scheduled) }
@@ -210,7 +211,7 @@ private fun AmountRow(
             placeholder = { Text("0") },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
-            modifier = Modifier.width(136.dp).testTag(tag).semantics { contentDescription = spoken },
+            modifier = Modifier.width(136.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.25f)).testTag(tag).semantics { contentDescription = spoken },
         )
     }
 }

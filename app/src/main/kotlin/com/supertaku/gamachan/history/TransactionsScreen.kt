@@ -69,6 +69,7 @@ import com.supertaku.gamachan.ui.LocalSounds
 import com.supertaku.gamachan.ui.PillChip
 import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.TextButton
+import com.supertaku.gamachan.ui.currentDay
 import com.supertaku.gamachan.ui.fresh
 import com.supertaku.gamachan.ui.headingDay
 import com.supertaku.gamachan.ui.looks
@@ -77,7 +78,6 @@ import com.supertaku.gamachan.ui.rise
 import com.supertaku.gamachan.ui.theme.CategoryLook
 import com.supertaku.gamachan.ui.theme.LocalMotion
 import com.supertaku.gamachan.ui.theme.SettleEasing
-import java.time.LocalDate
 import java.time.YearMonth
 
 /** The colour that goes with a sign. */
@@ -105,7 +105,7 @@ fun TransactionsScreen(
     modifier: Modifier = Modifier,
 ) {
     val resources = LocalResources.current
-    val today = LocalDate.now()
+    val today = currentDay()
     val names = remember(book, resources) { accountNames(resources, book.accounts, book.settings.names) }
     val looks = remember(book) { book.looks() }
     val shown = remember(book, filter, names) { history(book.done, filter, names) }
@@ -262,7 +262,7 @@ internal fun EntryRow(
         onClick = onClick,
         modifier = Modifier.fresh(entry.transaction.id).testTag(tag),
         amountColor = words.way.color(),
-    ) { CategoryTile(entry.transaction.event.category()?.let { looks[it.id] } ?: CategoryLook.OTHER) }
+    ) { CategoryTile(entry.transaction.event.look(looks)) }
 }
 
 @Composable

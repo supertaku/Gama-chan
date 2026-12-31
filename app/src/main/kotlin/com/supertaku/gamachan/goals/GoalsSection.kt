@@ -18,6 +18,7 @@ import com.supertaku.gamachan.ui.GrowBar
 import com.supertaku.gamachan.ui.HeadingAdd
 import com.supertaku.gamachan.ui.ItemRow
 import com.supertaku.gamachan.ui.WideButton
+import com.supertaku.gamachan.ui.currentDay
 import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.rise
 import com.supertaku.gamachan.ui.shortDay
@@ -35,7 +36,7 @@ fun GoalsList(
     onOpen: (GoalState) -> Unit,
     onChange: (GoalState) -> Unit,
 ) {
-    val today = LocalDate.now()
+    val today = currentDay()
     val goals = remember(book) { book.goals() }
     val (open, finished) = goals.partition { it.open }
     val dues = remember(book, today) { book.goalDues(today, today.plusDays(FAR_DAYS)).groupBy { it.goal.goal.id } }

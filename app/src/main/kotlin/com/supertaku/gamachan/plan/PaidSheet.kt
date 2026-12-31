@@ -17,6 +17,7 @@ import com.supertaku.gamachan.ui.Sheet
 import com.supertaku.gamachan.ui.SheetAmount
 import com.supertaku.gamachan.ui.SheetHead
 import com.supertaku.gamachan.ui.SideAction
+import com.supertaku.gamachan.ui.currentDay
 import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.look
 import com.supertaku.gamachan.ui.shortDay
@@ -24,7 +25,6 @@ import com.supertaku.gamachan.ui.softer
 import com.supertaku.gamachan.ui.theme.CategoryLook
 import com.supertaku.gamachan.ui.theme.Gold
 import com.supertaku.gamachan.ui.theme.OnGold
-import java.time.LocalDate
 
 /** A bill that was paid, or pay that arrived: what was recorded for it, and a way to say that it did not happen. */
 @Composable
@@ -37,7 +37,7 @@ fun PaidSheet(
     onEdit: () -> Unit,
     onClose: () -> Unit,
 ) {
-    val today = LocalDate.now()
+    val today = currentDay()
     val pay = settled is Settled.Pay
     val name = when (settled) {
         is Settled.Pay -> stringResource(R.string.sweldo)

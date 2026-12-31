@@ -224,7 +224,7 @@ class LogCardTest {
         val card = card("sweldo 15k", past)
 
         assertEquals(EntryType.INCOME, card.draft.type)
-        assertEquals("15,000.00", card.draft.amount)
+        assertEquals("15,000", card.draft.amount)
         assertEquals(SALARY.id, card.draft.categoryId)
         assertEquals(BDO.id, card.draft.accountId)
         assertTrue(card.accountSuggested)
@@ -319,7 +319,7 @@ class LogCardTest {
         assertEquals("", card.draft.amount)
 
         val picked = card.pick(card.amounts[1])
-        assertEquals("160.00", picked.draft.amount)
+        assertEquals("160", picked.draft.amount)
         assertEquals("2 coffee", picked.draft.note)
 
         // Changing the mind gives the other note.

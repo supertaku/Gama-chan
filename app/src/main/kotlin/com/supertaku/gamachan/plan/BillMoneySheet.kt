@@ -21,9 +21,11 @@ import com.supertaku.gamachan.ui.BigAmount
 import com.supertaku.gamachan.ui.CategoryTile
 import com.supertaku.gamachan.ui.Choice
 import com.supertaku.gamachan.ui.LiveIcons
+import com.supertaku.gamachan.ui.PersonTile
 import com.supertaku.gamachan.ui.Sheet
 import com.supertaku.gamachan.ui.SheetHead
 import com.supertaku.gamachan.ui.SideAction
+import com.supertaku.gamachan.ui.currentDay
 import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.look
 import com.supertaku.gamachan.ui.softer
@@ -43,14 +45,15 @@ fun BillMoneySheet(
     onClose: () -> Unit,
 ) {
     val draft = form.draft
-    val today = LocalDate.now()
+    val today = currentDay()
     val item = book.plans.planned.find { it.id == draft.bill.plannedId }?.on(draft.bill.due) ?: return
     val aside = remember(book, draft.bill) { book.setAsideFor(draft.bill).aside(item.amount) }
     val accounts = book.accounts.filter { it.kind.isMoney && !it.hidden }
     val others = accounts.filter { it.id != draft.accountId }
     fun change(next: BillMoneyDraft) = onChange(form.copy(draft = next))
 
-    val title = stringResource(R.string.bill_ready_for, item.name)
+    val person = book.accounts.find { it.id == item.lenderId }
+    val title = stringResource(R.string.bill_ready_for, person?.name ?: item.name)
     val cents = parseCentavos(draft.amount)
     val problem = remember(book, draft) { book.problemOf(draft) }
     Sheet(
@@ -75,7 +78,13 @@ fun BillMoneySheet(
                 dueWords(due, today),
                 asideText(book, item, aside).takeIf { aside.amount > 0 },
             ).joinToString(" · "),
-        ) { CategoryTile(book.accounts.find { it.id == item.categoryId }?.look ?: CategoryLook.BILLS) }
+        ) {
+            if (person != null) {
+                PersonTile(person)
+            } else {
+                CategoryTile(book.accounts.find { it.id == item.categoryId }?.look ?: CategoryLook.BILLS)
+            }
+        }
         BigAmount(draft.amount, { change(draft.copy(amount = it)) }, "bill_amount")
         AccountChoice(
             label = R.string.bill_keep_in,

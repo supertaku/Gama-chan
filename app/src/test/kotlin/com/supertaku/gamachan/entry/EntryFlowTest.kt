@@ -87,7 +87,7 @@ class EntryFlowTest {
         test.node("entry_${saved.transaction.id}").assertTextContains("−₱80")
 
         test.press("entry_${saved.transaction.id}")
-        test.field("amount").assertTextContains("80.00")
+        test.field("amount").assertTextContains("80")
         test.field("amount").performTextReplacement("95.50")
         test.click("save")
         test.waitForGone("screen_Entry")

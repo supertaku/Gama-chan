@@ -21,6 +21,7 @@ import com.supertaku.gamachan.entry.AccountChoice
 import com.supertaku.gamachan.setup.parseCentavos
 import com.supertaku.gamachan.ui.CategoryChoice
 import com.supertaku.gamachan.ui.Choice
+import com.supertaku.gamachan.ui.currentDay
 import com.supertaku.gamachan.ui.formatTypedPesos
 import com.supertaku.gamachan.ui.spot
 import com.supertaku.gamachan.ui.troubled
@@ -43,7 +44,7 @@ internal fun InstallmentWay(onCard: Boolean, onOther: () -> Unit) {
 @Composable
 internal fun DirectInstallmentFields(draft: PlannedDraft, book: Book, onChange: (PlannedDraft) -> Unit) {
     val accounts = book.accounts
-    val today = LocalDate.now()
+    val today = currentDay()
     OutlinedTextField(
         value = draft.name,
         onValueChange = { onChange(draft.copy(name = it.take(60))) },

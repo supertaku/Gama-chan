@@ -43,6 +43,7 @@ import com.supertaku.gamachan.ui.FormScreen
 import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.SwitchRow
 import com.supertaku.gamachan.ui.TextButton
+import com.supertaku.gamachan.ui.currentDay
 import com.supertaku.gamachan.ui.formatDay
 import com.supertaku.gamachan.ui.shortDay
 import com.supertaku.gamachan.ui.spot
@@ -69,7 +70,7 @@ fun PlannedScreen(
 ) {
     val draft = form.draft
     val accounts = book.accounts
-    val today = LocalDate.now()
+    val today = currentDay()
     val resources = LocalResources.current
     fun change(next: PlannedDraft) = onChange(form.copy(draft = next))
 
@@ -235,7 +236,7 @@ fun PayDateScreen(
     onClose: () -> Unit,
 ) {
     val draft = form.draft
-    val today = LocalDate.now()
+    val today = currentDay()
     val paydays = book.paydays()
     val scheduled = draft.scheduled?.let(LocalDate::ofEpochDay)
 
@@ -323,7 +324,7 @@ internal fun DateButton(
                 if (date == null) {
                     stringResource(R.string.pick_date)
                 } else {
-                    formatDay(LocalResources.current, date, LocalDate.now())
+                    formatDay(LocalResources.current, date, currentDay())
                 },
             )
         }

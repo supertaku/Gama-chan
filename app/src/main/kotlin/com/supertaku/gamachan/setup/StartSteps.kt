@@ -92,6 +92,7 @@ import com.supertaku.gamachan.ui.SectionSwitch
 import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.SwitchRow
 import com.supertaku.gamachan.ui.WideButton
+import com.supertaku.gamachan.ui.currentDay
 import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.looks
 import com.supertaku.gamachan.ui.rise
@@ -118,7 +119,8 @@ internal fun isListening(context: Context): Boolean =
 internal fun There(step: SetupStep, book: Book, model: AppViewModel, onNext: () -> Unit) {
     // Nothing goes on without an account, or its share of the pay could not get to it.
     var asked by rememberSaveable { mutableStateOf(false) }
-    val loose = remember(book, step) { if (step == SetupStep.BILLS) book.unconnected(LocalDate.now()) else emptyList() }
+    val today = currentDay()
+    val loose = remember(book, step, today) { if (step == SetupStep.BILLS) book.unconnected(today) else emptyList() }
     Column(Modifier.fillMaxSize()) {
         StepPage(Modifier.weight(1f).testTag("start_${step.name}")) {
             when (step) {
@@ -179,7 +181,7 @@ private fun Accounts(book: Book, model: AppViewModel) {
 /** What pay is for: bills, installments and goals, each with the account it is paid from or kept in. */
 @Composable
 private fun Bills(book: Book, model: AppViewModel) {
-    val today = LocalDate.now()
+    val today = currentDay()
     val looks = remember(book) { book.looks() }
     fun place(id: Long?) = book.accounts.find { it.id == id }?.name
     FloatingCard(Modifier.rise(0)) {
@@ -244,7 +246,7 @@ private fun Nothing(@StringRes text: Int) =
 /** How the money works, on the owner's own amounts: what is in safe to spend, what is not, and what budgets are for. */
 @Composable
 private fun WhatIsSafe(book: Book, model: AppViewModel) {
-    val today = LocalDate.now()
+    val today = currentDay()
     val home = remember(book, today) { book.home(today) }
     SafeToSpendCard(home, today, { model.openPayDate() }, Modifier.rise(0), startOpen = true)
     FloatingCard(Modifier.rise(1)) {
@@ -281,7 +283,7 @@ internal fun FirstEntry(
     onNext: () -> Unit,
 ) {
     val sounds = LocalSounds.current
-    val today = LocalDate.now()
+    val today = currentDay()
     val resources = LocalResources.current
     val focus = LocalFocusManager.current
     var adding by rememberSaveable { mutableStateOf(false) }

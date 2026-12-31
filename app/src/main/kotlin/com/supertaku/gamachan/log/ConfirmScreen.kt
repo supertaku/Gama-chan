@@ -83,6 +83,7 @@ import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.TapText
 import com.supertaku.gamachan.ui.TextButton
 import com.supertaku.gamachan.ui.capitalized
+import com.supertaku.gamachan.ui.currentDay
 import com.supertaku.gamachan.ui.formatDay
 import com.supertaku.gamachan.ui.formatTypedPesos
 import com.supertaku.gamachan.ui.givesWay
@@ -274,7 +275,7 @@ private fun Glance(
     val draft = card.draft
     val accounts = book.accounts
     val tag = "card_${index}_"
-    val today = LocalDate.now()
+    val today = currentDay()
     fun name(id: Long?) = accounts.find { it.id == id }?.name
     fun pick(next: EntryDraft) = onChange(card.changed(next, accounts, book.entries))
 

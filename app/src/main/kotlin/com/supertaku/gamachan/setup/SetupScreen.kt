@@ -1,5 +1,6 @@
 package com.supertaku.gamachan.setup
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -46,7 +47,6 @@ import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.plan.MoneyField
 import com.supertaku.gamachan.settings.ordinal
 import com.supertaku.gamachan.ui.CardHeading
-import com.supertaku.gamachan.ui.Choice
 import com.supertaku.gamachan.ui.FloatingCard
 import com.supertaku.gamachan.ui.ForSpendingSwitch
 import com.supertaku.gamachan.ui.PillChip
@@ -67,7 +67,10 @@ internal val ACCOUNT_TYPES = listOf(
     AccountKind.PAY_LATER to R.string.type_pay_later,
 )
 
-/** Payday and the usual pay of the first run, typed in before anything is saved. */
+/** What a salary can go into. */
+private val MONEY_TYPES = ACCOUNT_TYPES.filter { (kind, _) -> kind.isMoney }
+
+/** Payday, the account it goes into and the usual pay of the first run, typed in before anything is saved. */
 @Composable
 internal fun FirstPay(draft: SetupDraft, onChange: (SetupDraft) -> Unit, onNext: () -> Unit) {
     var tried by rememberSaveable { mutableStateOf(false) }
@@ -75,7 +78,10 @@ internal fun FirstPay(draft: SetupDraft, onChange: (SetupDraft) -> Unit, onNext:
     Column(Modifier.fillMaxSize()) {
         StepPage(Modifier.weight(1f).testTag("screen_FirstPay")) {
             PayFields(draft, onChange)
-            FloatingCard(padding = PaddingValues(20.dp), spacing = 10.dp) {
+            FloatingCard(padding = PaddingValues(20.dp), spacing = 14.dp) {
+                val account = draft.accounts.first()
+                AccountName(account, R.string.pay_goes_into, R.string.pay_goes_into_hint, "pay_into") { onChange(draft.change(it)) }
+                AccountTypes(account, MONEY_TYPES, "pay_type_") { onChange(draft.change(it)) }
                 MoneyField(draft.usualPay, R.string.usual_pay, "usual_pay", Spot.USUAL_PAY) { onChange(draft.copy(usualPay = it)) }
                 Text(stringResource(R.string.usual_pay_note), style = MaterialTheme.typography.bodySmall, color = softer())
             }
@@ -105,8 +111,9 @@ internal fun FirstAccounts(draft: SetupDraft, onChange: (SetupDraft) -> Unit, on
                 key(account.key) {
                     AccountFields(
                         account = account,
+                        forPay = account == draft.accounts.first(),
                         onChange = { onChange(draft.change(it)) },
-                        onRemove = { onChange(draft.remove(account)) }.takeIf { draft.accounts.size > 1 },
+                        onRemove = { onChange(draft.remove(account)) },
                     )
                 }
             }
@@ -115,19 +122,6 @@ internal fun FirstAccounts(draft: SetupDraft, onChange: (SetupDraft) -> Unit, on
                 { onChange(draft.addAccount()) },
                 Modifier.testTag("add_account"),
             )
-            val payAccounts = draft.payAccounts().filter { it.name.isNotBlank() }
-            if (payAccounts.size > 1) {
-                FloatingCard(padding = PaddingValues(20.dp), spacing = 10.dp) {
-                    Choice(
-                        label = stringResource(R.string.pay_goes_into),
-                        options = payAccounts,
-                        selected = payAccounts.find { it.key == draft.payAccount() },
-                        name = { it.name.trim() },
-                        tag = { "pay_account_${it.key}" },
-                        onPick = { onChange(draft.copy(payInto = it.key.toLong())) },
-                    )
-                }
-            }
         }
         Foot {
             if (problem != null) {
@@ -146,34 +140,48 @@ internal fun FirstAccounts(draft: SetupDraft, onChange: (SetupDraft) -> Unit, on
     }
 }
 
-/** [onRemove] is null when this is the only account. */
 @Composable
-private fun AccountFields(account: AccountDraft, onChange: (AccountDraft) -> Unit, onRemove: (() -> Unit)?) {
+private fun AccountName(
+    account: AccountDraft,
+    @StringRes label: Int,
+    @StringRes hint: Int,
+    tag: String,
+    onChange: (AccountDraft) -> Unit,
+) = OutlinedTextField(
+    value = account.name,
+    onValueChange = { onChange(account.copy(name = it.take(40))) },
+    label = { Text(stringResource(label)) },
+    placeholder = { Text(stringResource(hint)) },
+    singleLine = true,
+    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
+    modifier = Modifier.fillMaxWidth().testTag(tag),
+)
+
+@Composable
+private fun AccountTypes(account: AccountDraft, types: List<Pair<AccountKind, Int>>, tag: String, onChange: (AccountDraft) -> Unit) =
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        types.forEach { (kind, label) ->
+            PillChip(
+                stringResource(label),
+                selected = account.kind == kind,
+                onClick = { onChange(account.copy(kind = kind)) },
+                modifier = Modifier.testTag(tag + kind.name),
+            )
+        }
+    }
+
+/** The one [forPay] was named with the payday. It holds money and stays, as the salary needs it. */
+@Composable
+private fun AccountFields(account: AccountDraft, forPay: Boolean, onChange: (AccountDraft) -> Unit, onRemove: () -> Unit) {
     val isCard = account.kind.isCard
 
     FloatingCard(padding = PaddingValues(20.dp), spacing = 14.dp) {
-        OutlinedTextField(
-            value = account.name,
-            onValueChange = { onChange(account.copy(name = it.take(40))) },
-            label = { Text(stringResource(R.string.account_name)) },
-            placeholder = { Text(stringResource(R.string.account_name_hint)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
-            modifier = Modifier.fillMaxWidth().testTag("name_${account.key}"),
-        )
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            ACCOUNT_TYPES.forEach { (kind, label) ->
-                PillChip(
-                    stringResource(label),
-                    selected = account.kind == kind,
-                    onClick = { onChange(account.copy(kind = kind)) },
-                    modifier = Modifier.testTag("type_${kind.name}_${account.key}"),
-                )
-            }
-        }
+        AccountName(account, R.string.account_name, R.string.account_name_hint, "name_${account.key}", onChange)
+        if (forPay) Text(stringResource(R.string.pay_goes_here), style = MaterialTheme.typography.bodySmall, color = softer())
+        AccountTypes(account, if (forPay) MONEY_TYPES else ACCOUNT_TYPES, "type_${account.key}_", onChange)
         OutlinedTextField(
             value = account.balance,
             onValueChange = { onChange(account.copy(balance = it.take(20))) },
@@ -197,7 +205,7 @@ private fun AccountFields(account: AccountDraft, onChange: (AccountDraft) -> Uni
                 modifier = Modifier.testTag("spending_${account.key}"),
             )
         }
-        if (onRemove != null) {
+        if (!forPay) {
             TextButton(onClick = onRemove, modifier = Modifier.testTag("remove_${account.key}")) {
                 Text(stringResource(R.string.account_remove))
             }

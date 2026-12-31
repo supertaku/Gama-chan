@@ -44,6 +44,7 @@ import com.supertaku.gamachan.ui.FloatingCard
 import com.supertaku.gamachan.ui.FormScreen
 import com.supertaku.gamachan.ui.ItemRow
 import com.supertaku.gamachan.ui.aboutPesos
+import com.supertaku.gamachan.ui.currentDay
 import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.shortDay
 import com.supertaku.gamachan.ui.softer
@@ -53,7 +54,7 @@ import java.time.temporal.ChronoUnit
 /** A line of the money for spending up to the day before the payday after next. Always called a guess. */
 @Composable
 fun AheadScreen(book: Book, onClose: () -> Unit) {
-    val today = LocalDate.now()
+    val today = currentDay()
     val ahead = remember(book, today) { book.ahead(today) }
 
     FormScreen(

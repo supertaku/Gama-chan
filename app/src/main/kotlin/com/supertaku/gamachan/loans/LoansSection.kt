@@ -30,6 +30,7 @@ import com.supertaku.gamachan.ui.ItemRow
 import com.supertaku.gamachan.ui.PersonTile
 import com.supertaku.gamachan.ui.WideButton
 import com.supertaku.gamachan.ui.capitalized
+import com.supertaku.gamachan.ui.currentDay
 import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.look
 import com.supertaku.gamachan.ui.rise
@@ -52,7 +53,7 @@ fun LoansList(
     onNewLoan: (Boolean?) -> Unit,
     onNewInstallment: () -> Unit,
 ) {
-    val today = LocalDate.now()
+    val today = currentDay()
     val loans = remember(book, today) { book.loans(today) }
     val installments = remember(book, today) { book.allInstallments(today) }
     val newLoan = stringResource(R.string.loan_new)

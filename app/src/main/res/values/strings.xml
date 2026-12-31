@@ -32,8 +32,10 @@
     <string name="problem_same_name">Give each account a different name.</string>
     <string name="problem_amount">Type each amount like 1,250.50.</string>
     <string name="pay_goes_into">Your salary goes into</string>
+    <string name="pay_goes_into_hint">BDO, BPI, GCash…</string>
+    <string name="pay_goes_here">Your salary goes here.</string>
     <string name="pay_account_asked">Asked only once. You can change it in My paydays.</string>
-    <string name="problem_pay_account">Choose the account your salary goes into.</string>
+    <string name="problem_pay_account">Type the account your salary goes into.</string>
     <string name="problem_month_day">Tap at least one payday.</string>
 
     <string name="today">Today</string>
@@ -45,7 +47,7 @@
     <string name="delete">Delete</string>
 
     <string name="net_worth">Net worth</string>
-    <string name="net_worth_note">Counts all debt in full, installments too.</string>
+    <string name="net_worth_note">Counts all debt in full, card installments too.</string>
     <string name="card_owed">Owed %1$s</string>
     <string name="card_paid_ahead">Paid ahead %1$s</string>
     <string name="savings">Savings</string>
@@ -253,7 +255,7 @@
     <string name="add_borrowed">I borrowed</string>
     <string name="add_lent">I lent</string>
     <string name="person_borrow">Borrow more</string>
-    <string name="person_plan">Plan a repayment</string>
+    <string name="person_plan">Plan payments</string>
     <string name="person_change_plan">Change the planned repayment</string>
     <string name="person_lend">Lend more</string>
     <string name="person_give_up">Give up on it</string>
@@ -358,8 +360,8 @@
     <string name="sweldo">Salary</string>
     <string name="pay_counts">Counts once you confirm it</string>
     <string name="pay_expected_only">Expected</string>
-    <string name="usual_pay">Usual pay each payday (optional)</string>
-    <string name="usual_pay_note">Shown as expected in the calendar. It counts once you confirm that it arrived.</string>
+    <string name="usual_pay">Usual pay (optional)</string>
+    <string name="usual_pay_note">What each payday brings. It counts once you confirm that it arrived.</string>
     <string name="pay_late">Late. Confirm it when it arrives</string>
     <string name="pay_due_today">Due today. When it arrives, confirm it and split it</string>
     <string name="pay_tomorrow">Tomorrow. Get ready to split it</string>
@@ -375,12 +377,12 @@
     <string name="bill_move_from">Move it from</string>
     <string name="bill_there_already">It is there already</string>
     <string name="bill_keep_note">This does not pay it. Mark it as paid when you pay it.</string>
-    <string name="safe_stays_taken">Safe to spend stays the same: this bill is taken off already.</string>
+    <string name="safe_stays_taken">Safe to spend stays the same: it is taken off already.</string>
     <string name="safe_stays_elsewhere">Safe to spend stays the same: this account is not counted in it.</string>
     <string name="bill_amounts_title">Get these ready</string>
     <string name="bill_ready">Mark as ready</string>
     <string name="bill_unready">Not ready</string>
-    <string name="bill_ready_for">Get %1$s ready</string>
+    <string name="bill_ready_for">Money for %1$s</string>
     <!-- When it is due, and the account it is paid from. -->
     <string name="share_due">%1$s · %2$s</string>
     <string name="moves_title">Transfers to make</string>
@@ -584,7 +586,7 @@
     <string name="settings_sounds_icons">Icons only</string>
     <string name="settings_sounds_buttons">Buttons only</string>
     <string name="settings_sounds_none">Off</string>
-    <string name="settings_reminders">Bills, paydays and goals</string>
+    <string name="settings_reminders">Bills and paydays</string>
     <string name="settings_reminders_on">On</string>
     <string name="settings_reminders_off">Off. Tap to turn them on.</string>
     <string name="settings_icon_sounds">Icon sounds</string>
@@ -790,9 +792,10 @@
     <string name="guide_account_balance">Type how much is in it today</string>
     <string name="guide_account_save">Save. It then goes up and down with what you record</string>
     <string name="guide_pay_days">Tap the days you get paid</string>
-    <string name="guide_pay_usual">Type what you usually get, if you want</string>
+    <string name="guide_pay_usual">Say where it goes, and what you usually get if you want</string>
     <string name="guide_pay_arrived">On payday, say that it arrived. It is split over your bills and goals, and the rest is yours to spend</string>
-    <string name="guide_usual_pay">Usual pay each payday</string>
+    <string name="guide_pay_into">Goes into</string>
+    <string name="guide_usual_pay">Usual pay</string>
     <string name="guide_not_yet">Not yet</string>
     <string name="guide_savings">Savings</string>
     <string name="guide_rent">Rent</string>
@@ -896,7 +899,7 @@
     <string name="goal_when">When you want it (optional)</string>
     <string name="goal_no_date">No date</string>
     <string name="goal_each_payday">Set aside each payday (optional)</string>
-    <string name="goal_each_note">With an amount, each payday reminds you of it.</string>
+    <string name="goal_each_note">With an amount, it gets this each time your pay is split.</string>
     <string name="goal_plan_now">%1$s to set aside now</string>
     <string name="goal_plan_each">%1$s each payday</string>
     <string name="goal_plan_from">%1$s each payday, from %2$s</string>
@@ -1000,7 +1003,7 @@
     <string name="start_accounts">Your accounts</string>
     <string name="start_accounts_said">Every place your money is in, even if it is empty for now. Add what you owe on cards too.</string>
     <string name="start_payday">Your payday</string>
-    <string name="start_payday_said">Everything starts with your pay. Tell me when it comes and what you usually get.</string>
+    <string name="start_payday_said">Everything starts with your pay. Tell me when it comes and where it goes.</string>
     <string name="start_bills">What your pay is for</string>
     <string name="start_bills_said">Bills, installments and goals. On payday each gets its share, in the account you pick for it. Only the rest is for spending.</string>
     <string name="start_safe">What you can spend</string>

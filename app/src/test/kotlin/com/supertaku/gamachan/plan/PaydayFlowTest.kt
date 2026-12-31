@@ -57,7 +57,7 @@ class PaydayFlowTest {
         }
         test.press(row)
         test.waitFor("screen_Sweldo")
-        test.node("amount").assertTextContains("14,000.00", substring = true)
+        test.node("amount").assertTextContains("14,000", substring = true)
         test.node("amount").performTextReplacement("15000")
         test.click("save")
         test.waitForGone("screen_Sweldo")

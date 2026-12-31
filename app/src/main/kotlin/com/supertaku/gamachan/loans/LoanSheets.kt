@@ -36,6 +36,7 @@ import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.StartedWith
 import com.supertaku.gamachan.ui.TextButton
 import com.supertaku.gamachan.ui.capitalized
+import com.supertaku.gamachan.ui.currentDay
 import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.look
 import com.supertaku.gamachan.ui.shortDay
@@ -43,7 +44,6 @@ import com.supertaku.gamachan.ui.softer
 import com.supertaku.gamachan.ui.theme.CategoryLook
 import com.supertaku.gamachan.ui.theme.IOweLook
 import com.supertaku.gamachan.ui.theme.OwedToMeLook
-import java.time.LocalDate
 import kotlin.math.abs
 
 /**
@@ -57,12 +57,14 @@ fun PersonSheet(
     message: String?,
     onMoney: (EntryType) -> Unit,
     onPay: () -> Unit,
+    /** Opens the form for when and how much of it is paid back. */
+    onPlan: () -> Unit,
     onEdit: () -> Unit,
     /** Opens the entry a loan from before the app started with. */
     onStart: (Entry) -> Unit,
     onClose: () -> Unit,
 ) {
-    val today = LocalDate.now()
+    val today = currentDay()
     val person = row.person
     val owed = person.kind == AccountKind.I_OWE
     val look = if (owed) IOweLook else OwedToMeLook
@@ -97,6 +99,10 @@ fun PersonSheet(
                 SideAction(LiveIcons.More, stringResource(if (owed) R.string.person_borrow else R.string.person_lend), "person_more") {
                     onMoney(if (owed) EntryType.BORROW else EntryType.LEND)
                 }
+            }
+            // Without it nothing of the loan is taken off safe to spend, so it is not kept under Edit.
+            if (open && owed && row.plan == null) {
+                SideAction(LiveIcons.Calendar, stringResource(R.string.person_plan), "person_plan_payments", onPlan)
             }
             SideAction(LiveIcons.Edit, stringResource(R.string.edit), "sheet_edit", onEdit)
         },
@@ -159,7 +165,7 @@ fun InstallmentSheet(
     onEdit: () -> Unit,
     onClose: () -> Unit,
 ) {
-    val today = LocalDate.now()
+    val today = currentDay()
     val category = row.category(book)
     val look = category?.look ?: CategoryLook.OTHER
     val name = row.title(category)

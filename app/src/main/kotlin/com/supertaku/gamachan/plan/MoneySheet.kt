@@ -47,6 +47,7 @@ import com.supertaku.gamachan.ui.SideAction
 import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.TapText
 import com.supertaku.gamachan.ui.TextButton
+import com.supertaku.gamachan.ui.currentDay
 import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.formatTypedPesos
 import com.supertaku.gamachan.ui.look
@@ -78,7 +79,7 @@ fun MoneySheet(
     onClose: () -> Unit,
 ) {
     val draft = form.draft
-    val today = LocalDate.now()
+    val today = currentDay()
     val accounts = book.accounts
     val saved = book.plans.planned.find { it.id == form.bill?.plannedId }
     val item = form.bill?.let { saved?.on(it.due) }
@@ -234,7 +235,7 @@ internal fun WhereAndWhen(
     onChange: (EntryDraft) -> Unit,
 ) {
     val accounts = book.accounts
-    val today = LocalDate.now()
+    val today = currentDay()
     val account = accounts.find { it.id == draft.accountId }
     var open by rememberSaveable { mutableStateOf(account == null) }
     val into = draft.type == EntryType.INCOME || draft.type == EntryType.COLLECT || draft.type == EntryType.BORROW

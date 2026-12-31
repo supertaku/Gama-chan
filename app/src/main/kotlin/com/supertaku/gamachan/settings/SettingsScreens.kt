@@ -315,7 +315,7 @@ fun PaySettingScreen(
         carded = false,
     ) {
         PayFields(form.draft) { onChange(form.copy(draft = it)) }
-        FloatingCard(padding = PaddingValues(20.dp), spacing = 10.dp) {
+        FloatingCard(padding = PaddingValues(20.dp), spacing = 14.dp) {
             AccountChoice(R.string.pay_goes_into, book.keptChoices(), form.draft.payInto, "pay_account") {
                 onChange(form.copy(draft = form.draft.copy(payInto = it)))
             }

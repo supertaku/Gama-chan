@@ -330,7 +330,7 @@ class LogFlowTest {
         compose.activityRule.scenario.recreate()
 
         test.waitFor("screen_Confirm")
-        test.field("amount").assertTextContains("80.00")
+        test.field("amount").assertTextContains("80")
         test.field("done_0").performClick()
         picked("account", "Cash")
         assertEquals(emptyList<Any>(), added())

@@ -10,9 +10,9 @@ import com.supertaku.gamachan.data.Entry
 import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.setup.parseCentavos
 import com.supertaku.gamachan.ui.SwitchRow
+import com.supertaku.gamachan.ui.currentDay
 import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.shortDay
-import java.time.LocalDate
 
 // An expense typed in after its account was counted would be taken off twice: once by the correction that
 // count made, and again by the entry itself.
@@ -48,7 +48,7 @@ fun EntryDraft.countedAlready(book: Book): Pair<Long, Long>? {
 fun CorrectionOffer(draft: EntryDraft, book: Book, onChange: (EntryDraft) -> Unit, tag: String = "lower_correction") {
     val correction = book.correctionAfter(draft) ?: return
     val event = correction.transaction.event as Event.BalanceCorrection
-    val day = shortDay(correction.transaction.date, LocalDate.now())
+    val day = shortDay(correction.transaction.date, currentDay())
     val after = event.change + (parseCentavos(draft.amount) ?: return)
 
     @Composable

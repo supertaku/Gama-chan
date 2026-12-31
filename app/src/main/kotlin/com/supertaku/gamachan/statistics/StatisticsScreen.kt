@@ -22,12 +22,12 @@ import com.supertaku.gamachan.ui.FormScreen
 import com.supertaku.gamachan.ui.GrowBar
 import com.supertaku.gamachan.ui.ItemRow
 import com.supertaku.gamachan.ui.MonthSwitch
+import com.supertaku.gamachan.ui.currentDay
 import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.looks
 import com.supertaku.gamachan.ui.monthName
 import com.supertaku.gamachan.ui.softer
 import com.supertaku.gamachan.ui.theme.CategoryLook
-import java.time.LocalDate
 import java.time.YearMonth
 
 /** One month's spending by category, money in and out, and the last few months side by side. */
@@ -39,7 +39,7 @@ fun StatisticsScreen(
     onClose: () -> Unit,
 ) {
     val resources = LocalResources.current
-    val today = LocalDate.now()
+    val today = currentDay()
     val asked = YearMonth.parse(form.month)
     val statistics = remember(book, asked, today) { book.statistics(asked, today) }
     val names = remember(book, resources) { accountNames(resources, book.accounts, book.settings.names) }

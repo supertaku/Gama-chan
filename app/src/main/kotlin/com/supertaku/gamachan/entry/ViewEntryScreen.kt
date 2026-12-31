@@ -11,8 +11,8 @@ import com.supertaku.gamachan.history.accountNames
 import com.supertaku.gamachan.history.color
 import com.supertaku.gamachan.history.describe
 import com.supertaku.gamachan.ui.FormScreen
+import com.supertaku.gamachan.ui.currentDay
 import com.supertaku.gamachan.ui.formatDay
-import java.time.LocalDate
 
 /** An entry the form cannot change yet. */
 @Composable
@@ -33,7 +33,7 @@ fun ViewEntryScreen(
         // Gone for a moment after it is deleted.
         val entry = book.entries.find { it.transaction.id == id } ?: return@FormScreen
         val resources = LocalResources.current
-        val today = LocalDate.now()
+        val today = currentDay()
         val words = describe(resources, entry, accountNames(resources, book.accounts, book.settings.names), today)
 
         Text(words.title, style = MaterialTheme.typography.titleLarge)

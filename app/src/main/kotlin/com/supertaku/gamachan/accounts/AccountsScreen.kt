@@ -57,6 +57,7 @@ import com.supertaku.gamachan.ui.PersonTile
 import com.supertaku.gamachan.ui.Purse
 import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.WideButton
+import com.supertaku.gamachan.ui.currentDay
 import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.largeLetters
 import com.supertaku.gamachan.ui.oneLine
@@ -89,7 +90,7 @@ fun AccountsScreen(
     bottom: Dp,
     modifier: Modifier = Modifier,
 ) {
-    val today = LocalDate.now()
+    val today = currentDay()
     val purses = book.accounts.filter { it.kind.isMoney && !it.hidden }.sortedBy { it.id }
     val cards = book.accounts.filter { it.kind.isCard && !it.hidden }
     val closed = book.accounts.filter { (it.kind.isMoney || it.kind.isCard) && it.hidden }

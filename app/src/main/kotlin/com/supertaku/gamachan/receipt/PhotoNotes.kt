@@ -15,6 +15,7 @@ import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.log.LogCard
 import com.supertaku.gamachan.ui.FieldLabel
 import com.supertaku.gamachan.ui.PillChip
+import com.supertaku.gamachan.ui.currentDay
 import com.supertaku.gamachan.ui.formatDay
 import com.supertaku.gamachan.ui.formatTypedPesos
 import java.time.LocalDate
@@ -26,7 +27,7 @@ import java.time.LocalDate
 @Composable
 internal fun PhotoNotes(card: LogCard, accounts: List<AccountRow>, onDate: (Long) -> Unit) {
     val read = card.photo ?: return
-    val today = LocalDate.now()
+    val today = currentDay()
 
     PhotoNote(stringResource(R.string.receipt_read_note), "photo_note")
     if (read.noDate && card.draft.date == today.toEpochDay()) {

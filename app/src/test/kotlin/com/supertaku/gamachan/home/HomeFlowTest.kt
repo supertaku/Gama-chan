@@ -247,7 +247,7 @@ class HomeFlowTest {
         test.waitFor("screen_PersonSheet")
         test.click("save")
         test.waitFor("screen_Money")
-        test.node("amount").assertTextContains("500.00", substring = true)
+        test.node("amount").assertTextContains("500", substring = true)
         test.node("amount").performTextReplacement("200")
         test.click("save")
         test.waitForGone("screen_Money")

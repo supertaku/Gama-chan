@@ -72,6 +72,7 @@ import com.supertaku.gamachan.ui.LocalSounds
 import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.TextButton
 import com.supertaku.gamachan.ui.amountsHidden
+import com.supertaku.gamachan.ui.currentDay
 import com.supertaku.gamachan.ui.longDay
 import com.supertaku.gamachan.ui.looks
 import com.supertaku.gamachan.ui.playedByPress
@@ -116,7 +117,7 @@ fun HomeScreen(
     bottom: Dp,
     modifier: Modifier = Modifier,
 ) {
-    val today = LocalDate.now()
+    val today = currentDay()
     val scroll = rememberScrollState()
     LaunchedEffect(coming) { if (coming) scroll.scrollTo(0) }
     Column(

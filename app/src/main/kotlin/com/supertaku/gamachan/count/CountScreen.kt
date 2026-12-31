@@ -27,8 +27,8 @@ import com.supertaku.gamachan.ui.CardHeading
 import com.supertaku.gamachan.ui.FloatingCard
 import com.supertaku.gamachan.ui.FormScreen
 import com.supertaku.gamachan.ui.TextButton
+import com.supertaku.gamachan.ui.currentDay
 import com.supertaku.gamachan.ui.formatPesos
-import java.time.LocalDate
 
 @Composable
 fun CountScreen(
@@ -48,7 +48,7 @@ fun CountScreen(
         unsaved = form.draft != form.start,
     ) {
         Text(stringResource(if (form.draft.afterGap) R.string.gap_note else R.string.count_note))
-        val today = LocalDate.now()
+        val today = currentDay()
         if (form.draft.afterGap && remember(book, today) { book.somethingUnconfirmed(today) }) {
             Text(
                 stringResource(R.string.gap_unconfirmed),

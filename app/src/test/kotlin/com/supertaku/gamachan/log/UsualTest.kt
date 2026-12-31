@@ -40,7 +40,7 @@ class UsualTest {
         assertNull(draft.id)
         assertEquals(TODAY.toEpochDay(), draft.date)
         assertEquals(EntryType.EXPENSE, draft.type)
-        assertEquals("80.00", draft.amount)
+        assertEquals("80", draft.amount)
         assertEquals(CASH.id, draft.accountId)
         assertEquals(FOOD.id, draft.categoryId)
         assertEquals("coffee", draft.note)

@@ -38,10 +38,10 @@ import com.supertaku.gamachan.ui.ForSpendingSwitch
 import com.supertaku.gamachan.ui.FormScreen
 import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.TextButton
+import com.supertaku.gamachan.ui.currentDay
 import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.spot
 import com.supertaku.gamachan.ui.troubled
-import java.time.LocalDate
 
 internal val KINDS = mapOf(
     AccountKind.CASH to R.string.type_cash,
@@ -153,7 +153,7 @@ fun AccountScreen(
 /** Asks where what is left in the account goes, before it is closed. */
 @Composable
 private fun CloseAccount(account: AccountRow, book: Book, onClose: (Long?) -> Unit) {
-    val today = LocalDate.now()
+    val today = currentDay()
     var asking by rememberSaveable { mutableStateOf(false) }
     var target by rememberSaveable { mutableStateOf<Long?>(null) }
     val owed = if (account.kind.isCard) maxOf(0L, -book.balance(account)) else 0L

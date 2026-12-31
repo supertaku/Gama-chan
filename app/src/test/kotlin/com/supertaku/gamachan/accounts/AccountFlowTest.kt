@@ -54,7 +54,7 @@ class AccountFlowTest {
     @Test
     fun showsNetWorthAndWhatACardOwes() {
         test.field("net_worth").assertTextEquals("₱5,700")
-        compose.onNodeWithText("Counts all debt in full, installments too.").assertExists()
+        compose.onNodeWithText("Counts all debt in full, card installments too.").assertExists()
         waitForText("Owed ₱300")
     }
 

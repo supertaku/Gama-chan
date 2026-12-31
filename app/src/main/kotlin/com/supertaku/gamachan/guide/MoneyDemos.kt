@@ -133,7 +133,10 @@ internal fun PaydayDemo(playing: Boolean) {
                         }
                     }
                 }
-                TypedField(clock, stringResource(R.string.guide_usual_pay), formatTypedPesos(PAY), 2.9f, 4.1f, Modifier.fillMaxWidth())
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TypedField(clock, stringResource(R.string.guide_pay_into), "BDO", 2.8f, 3.1f, Modifier.weight(1f))
+                    TypedField(clock, stringResource(R.string.guide_usual_pay), formatTypedPesos(PAY), 3.5f, 4.5f, Modifier.weight(1f))
+                }
                 TappedButton(clock, stringResource(R.string.save), 5.2f, Modifier.fillMaxWidth())
             }
             val came by remember { derivedStateOf { clock.floatValue >= 8.3f } }

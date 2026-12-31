@@ -38,6 +38,7 @@ import com.supertaku.gamachan.ui.SectionSwitch
 import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.TextButton
 import com.supertaku.gamachan.ui.WideButton
+import com.supertaku.gamachan.ui.currentDay
 import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.formatTypedPesos
 import com.supertaku.gamachan.ui.fullMonth
@@ -58,7 +59,7 @@ internal fun leftText(left: Long): String =
 /** The Budgets part of the Plan tab: what is left of each, this month and until the next payday. */
 @Composable
 fun BudgetsList(book: Book, onAdd: () -> Unit, onChange: (BudgetState) -> Unit) {
-    val today = LocalDate.now()
+    val today = currentDay()
     val budgets = remember(book, today) { book.budgets(today) }
     val add = HeadingAdd(stringResource(R.string.budget_add), "add_budget", onAdd)
 
@@ -133,7 +134,7 @@ private fun BudgetCard(
             ItemRow(
                 name = budget.name,
                 note = listOfNotNull(
-                    budget.budget.days(LocalDate.now()),
+                    budget.budget.days(currentDay()),
                     spent,
                     budget.category.name.takeIf { it != budget.name },
                 ).joinToString(" · "),
@@ -177,7 +178,7 @@ fun BudgetScreen(
     onClose: () -> Unit,
 ) {
     val draft = form.draft
-    val today = LocalDate.now()
+    val today = currentDay()
     // With irregular pay and no date typed yet, there is no payday to count from.
     val period = remember(book, today) { book.payPeriod(today) }
     val time = draft.time

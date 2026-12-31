@@ -19,10 +19,10 @@ var amountsHidden by mutableStateOf(false)
 
 private const val COVERED = "•••"
 
-/** Centavos as "1,250.50", without a sign. Only for what an amount field starts with: it is never covered. */
+/** Centavos as "1,250.50", or "1,250" when there are none, without a sign. Only for what an amount field starts with: it is never covered. */
 fun plainAmount(centavos: Long): String {
     val value = abs(centavos)
-    return String.format(Locale.US, "%,d.%02d", value / 100, value % 100)
+    return if (value % 100 == 0L) String.format(Locale.US, "%,d", value / 100) else String.format(Locale.US, "%,d.%02d", value / 100, value % 100)
 }
 
 /**
