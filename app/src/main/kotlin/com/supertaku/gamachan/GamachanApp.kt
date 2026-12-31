@@ -38,9 +38,13 @@ import com.supertaku.gamachan.accounts.AccountScreen
 import com.supertaku.gamachan.accounts.AccountsScreen
 import com.supertaku.gamachan.accounts.toDetails
 import com.supertaku.gamachan.ahead.AheadScreen
-import com.supertaku.gamachan.budgets.BudgetDraft
 import com.supertaku.gamachan.budgets.BudgetScreen
+import com.supertaku.gamachan.budgets.newBudget
 import com.supertaku.gamachan.budgets.toDraft
+import com.supertaku.gamachan.calendar.CalendarActions
+import com.supertaku.gamachan.calendar.CalendarPart
+import com.supertaku.gamachan.calendar.CalendarScreen
+import com.supertaku.gamachan.calendar.CalendarView
 import com.supertaku.gamachan.cards.allInstallments
 import com.supertaku.gamachan.count.CountScreen
 import com.supertaku.gamachan.count.FixBalanceSheet
@@ -48,6 +52,7 @@ import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Change
 import com.supertaku.gamachan.data.Entry
 import com.supertaku.gamachan.data.person
+import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryScreen
 import com.supertaku.gamachan.entry.EntryType
@@ -62,8 +67,7 @@ import com.supertaku.gamachan.goals.GoalSheet
 import com.supertaku.gamachan.goals.goals
 import com.supertaku.gamachan.goals.toDraft
 import com.supertaku.gamachan.history.HistoryFilter
-import com.supertaku.gamachan.history.HistoryScreen
-import com.supertaku.gamachan.history.HistoryView
+import com.supertaku.gamachan.history.TransactionsScreen
 import com.supertaku.gamachan.home.HomeScreen
 import com.supertaku.gamachan.loans.InstallmentSheet
 import com.supertaku.gamachan.loans.PersonScreen
@@ -71,12 +75,17 @@ import com.supertaku.gamachan.loans.PersonSheet
 import com.supertaku.gamachan.loans.loans
 import com.supertaku.gamachan.log.ConfirmScreen
 import com.supertaku.gamachan.log.LogBar
+import com.supertaku.gamachan.plan.BillMoneySheet
 import com.supertaku.gamachan.plan.MoneySheet
+import com.supertaku.gamachan.plan.PaidSheet
 import com.supertaku.gamachan.plan.PayDateScreen
 import com.supertaku.gamachan.plan.PaySheet
 import com.supertaku.gamachan.plan.PlanScreen
 import com.supertaku.gamachan.plan.PlanSection
 import com.supertaku.gamachan.plan.PlannedScreen
+import com.supertaku.gamachan.plan.like
+import com.supertaku.gamachan.plan.newInstallment
+import com.supertaku.gamachan.plan.settled
 import com.supertaku.gamachan.plan.unasked
 import com.supertaku.gamachan.receipt.ReceiptDialogs
 import com.supertaku.gamachan.remind.Reminders
@@ -87,7 +96,7 @@ import com.supertaku.gamachan.settings.OwnNameScreen
 import com.supertaku.gamachan.settings.PaySettingScreen
 import com.supertaku.gamachan.settings.SettingsScreen
 import com.supertaku.gamachan.settings.SoundsScreen
-import com.supertaku.gamachan.settings.toSetupDraft
+import com.supertaku.gamachan.settings.toPayDraft
 import com.supertaku.gamachan.setup.Setup
 import com.supertaku.gamachan.setup.SetupStep
 import com.supertaku.gamachan.statistics.StatisticsScreen
@@ -112,9 +121,9 @@ private const val SNACK_MILLIS = 6_000L
 
 enum class Tab(@StringRes val label: Int, val icon: LiveIcon, val sound: Sound) {
     Home(R.string.tab_home, LiveIcons.Home, Sound.HOME),
-    Accounts(R.string.tab_accounts, LiveIcons.Accounts, Sound.ACCOUNTS),
+    Calendar(R.string.tab_calendar, LiveIcons.Calendar, Sound.CALENDAR),
     Plan(R.string.tab_plan, LiveIcons.Plan, Sound.PLAN),
-    History(R.string.tab_history, LiveIcons.History, Sound.HISTORY),
+    Accounts(R.string.tab_accounts, LiveIcons.Accounts, Sound.ACCOUNTS),
 }
 
 @Composable
@@ -136,12 +145,16 @@ fun GamachanApp(
     // Kept up here so they are still there after a form is closed.
     var selected by rememberSaveable { mutableStateOf(Tab.Home) }
     var filter by rememberSaveable { mutableStateOf(HistoryFilter()) }
-    var historyView by rememberSaveable { mutableStateOf(HistoryView()) }
-    var section by rememberSaveable { mutableStateOf(PlanSection.UPCOMING) }
+    var calendar by rememberSaveable { mutableStateOf(CalendarView()) }
+    var section by rememberSaveable { mutableStateOf(PlanSection.BILLS) }
     val historyScroll = rememberLazyListState()
 
     // A tab makes its entrance when it is opened, not when it is seen again after a form is closed.
-    val view = if (selected == Tab.Plan) "${selected.name} ${section.name}" else selected.name
+    val view = when (selected) {
+        Tab.Plan -> "${selected.name} ${section.name}"
+        Tab.Calendar -> "${selected.name} ${calendar.part.name}"
+        else -> selected.name
+    }
     var risen by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(view, book != null) {
         if (book != null) {
@@ -279,19 +292,40 @@ fun GamachanApp(
                             bottom = bottom,
                             modifier = modifier,
                         )
-                        selected == Tab.History && saved != null -> HistoryScreen(
+                        selected == Tab.Calendar && saved != null && calendar.part == CalendarPart.TRANSACTIONS ->
+                            TransactionsScreen(
+                                book = saved,
+                                filter = filter,
+                                onFilter = { filter = it },
+                                scroll = historyScroll,
+                                onCalendar = { calendar = calendar.copy(part = CalendarPart.CALENDAR) },
+                                onOpen = ::open,
+                                onStatistics = { model.open(Form.Statistics(YearMonth.now().toString())) },
+                                top = top,
+                                bottom = bottom,
+                                modifier = modifier,
+                            )
+                        selected == Tab.Calendar && saved != null -> CalendarScreen(
                             book = saved,
-                            filter = filter,
-                            onFilter = { filter = it },
-                            scroll = historyScroll,
-                            view = historyView,
-                            onView = { historyView = it },
-                            onOpen = ::open,
-                            onStatistics = {
-                                // The month being looked at in the calendar, or the current one.
-                                val month = historyView.month.takeIf { historyView.calendar }
-                                model.open(Form.Statistics(month ?: YearMonth.now().toString()))
-                            },
+                            view = calendar,
+                            onView = { calendar = it },
+                            actions = CalendarActions(
+                                onDue = model::openDue,
+                                onGoalDue = model::openGoalDue,
+                                onPayday = model::openPayday,
+                                onOpen = ::open,
+                                onSettled = { model.open(Form.Paid(it.transaction.id)) },
+                                onAddBill = { model.openPlanned(due = it) },
+                                onAddPayDate = { model.openPayDate() },
+                                onChangePayday = { model.openPayDate(it.scheduled, it.date) },
+                                onPaydays = { model.open(Form.PaySetting(saved.settings.toPayDraft(), fromPlan = true)) },
+                                onAhead = { model.open(Form.Ahead) },
+                                onStatistics = {
+                                    // The month being looked at, or the current one when that is still to come.
+                                    val month = minOf(calendar.shownMonth(today), YearMonth.from(today))
+                                    model.open(Form.Statistics(month.toString()))
+                                },
+                            ),
                             top = top,
                             bottom = bottom,
                             modifier = modifier,
@@ -301,17 +335,8 @@ fun GamachanApp(
                             section = section,
                             onSection = { section = it },
                             onDue = model::openDue,
-                            onGoalDue = model::openGoalDue,
-                            onPayday = model::openPayday,
-                            onAddBill = { model.openPlanned(due = it) },
-                            onAddPayDate = { model.openPayDate() },
-                            onChangePayday = { model.openPayDate(it.scheduled, it.date) },
-                            onPaydays = {
-                                saved?.let {
-                                    model.open(Form.PaySetting(it.settings.paySchedule.toSetupDraft(), fromPlan = true))
-                                }
-                            },
-                            onAhead = { model.open(Form.Ahead) },
+                            onAddBill = { model.openPlanned() },
+                            onChangeBill = { model.openPlanned(it) },
                             onPerson = { model.open(Form.Record(Form.Record.Of.PERSON, it.id)) },
                             onInstallment = { model.open(Form.Record(Form.Record.Of.INSTALLMENT, it)) },
                             onNewLoan = { borrowed ->
@@ -323,11 +348,8 @@ fun GamachanApp(
                                 val draft = EntryDraft(date = LocalDate.now().toEpochDay(), type = type)
                                 model.open(Form.Entry(draft, door = Door.LOAN))
                             },
-                            onNewInstallment = {
-                                val draft = EntryDraft(date = LocalDate.now().toEpochDay(), installment = true)
-                                model.open(Form.Entry(draft, door = Door.INSTALLMENT))
-                            },
-                            onAddBudget = { model.open(Form.Budget(BudgetDraft(eachPayday = it))) },
+                            onNewInstallment = model::openInstallment,
+                            onAddBudget = { saved?.let { book -> model.open(Form.Budget(book.newBudget(LocalDate.now()))) } },
                             onChangeBudget = { model.open(Form.Budget(it.toDraft())) },
                             onAddGoal = { model.open(Form.Goal(GoalDraft())) },
                             onGoal = { model.open(Form.Record(Form.Record.Of.GOAL, it.goal.id)) },
@@ -440,6 +462,10 @@ private fun FormOf(
                 onDelete = model::delete,
                 onPerson = { person -> model.open(Form.Record(Form.Record.Of.PERSON, person.id)) },
                 onClose = model::close,
+                onDirect = { model.open(Form.Planned(it.newInstallment(LocalDate.now()).like(form.draft))) },
+                onAddAccount = {
+                    model.open(Form.Account(AccountDetails(kind = AccountKind.PAY_LATER), under = form))
+                },
             )
         }
         is Form.Confirm -> book?.let {
@@ -475,6 +501,8 @@ private fun FormOf(
                 onChange = model::change,
                 onSave = model::save,
                 onSkip = model::skip,
+                onSetAside = model::openBillMoney,
+                onFree = model::freeBillMoney,
                 onEdit = {
                     // What pays a card is not a bill of its own: it is the card that can be changed.
                     val card = it.accounts.find { row -> row.id == form.draft.toId && row.kind.isCard }
@@ -486,6 +514,32 @@ private fun FormOf(
         is Form.Sweldo -> book?.let {
             PaySheet(form, it, model.message, model::change, onSave = model::save, onClose = model::close)
         }
+        is Form.BillMoney -> book?.let {
+            BillMoneySheet(
+                form,
+                it,
+                model.message,
+                model::change,
+                onSave = model::save,
+                onFree = model::freeBillMoney,
+                onClose = model::close,
+            )
+        }
+        is Form.Paid -> book?.let {
+            // Taken back a moment ago, so there is nothing left to show.
+            val settled = remember(it) { it.settled()[form.entryId] } ?: return@let Gone(model)
+            PaidSheet(
+                settled,
+                it,
+                model.message,
+                onNotPaid = model::notPaid,
+                onEdit = {
+                    val draft = settled.entry.toDraft()
+                    model.open(if (draft == null) Form.View(form.entryId) else Form.Entry(draft))
+                },
+                onClose = model::close,
+            )
+        }
         is Form.Record -> book?.let { RecordSheet(form, it, model) }
         is Form.Planned -> book?.let {
             PlannedScreen(
@@ -496,6 +550,10 @@ private fun FormOf(
                 onSave = model::save,
                 onDelete = model::deletePlanned,
                 onClose = model::close,
+                onCard = {
+                    val card = newInstallment(LocalDate.now())
+                    model.open(card.copy(draft = card.draft.like(form.draft)))
+                },
             )
         }
         is Form.PayDate -> book?.let {

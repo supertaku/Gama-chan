@@ -26,7 +26,7 @@ class CalendarFlowTest {
     private val test by lazy { TestApp(compose) }
 
     @Test
-    fun theCalendarShowsTodaysEntriesAndKeepsTheSearch() {
+    fun aDayShowsItsEntriesAndTransactionsFindThem() {
         test.setUp()
         val cash = test.book().accounts.first { it.name == "Cash" }
         val food = test.book().accounts.first { it.name == "Food" }
@@ -34,20 +34,25 @@ class CalendarFlowTest {
             val event = Event.Expense(Account(cash.id, cash.kind), Account(food.id, food.kind), 80_00)
             test.app.store.add(LocalDate.now(), event, "coffee")
         }
-        compose.onNodeWithText("History").performClick()
-        test.waitFor("month_chart")
-
-        test.press("history_calendar")
+        val day = LocalDate.now().toEpochDay()
+        compose.onNodeWithText("Calendar").performClick()
+        test.press("day_$day")
 
         test.waitFor("picked_day")
         test.waitFor("entry_${coffee.id}")
-        test.node("day_${LocalDate.now().toEpochDay()}").assertExists()
         // What the accounts started with is on their own pages.
         test.node("entry_1").assertDoesNotExist()
+
+        test.click("calendar_TRANSACTIONS")
+        test.waitFor("month_chart")
         test.click("search_open")
         test.waitFor("search")
         test.node("search").performTextInput("coff")
         test.node("month_spent").assertTextContains("₱80")
         test.node("entry_${coffee.id}").assertExists()
+
+        // The day is still picked on the way back.
+        test.click("calendar_CALENDAR")
+        test.waitFor("picked_day")
     }
 }

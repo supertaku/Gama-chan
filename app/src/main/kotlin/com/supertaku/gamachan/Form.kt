@@ -3,11 +3,13 @@ package com.supertaku.gamachan
 import com.supertaku.gamachan.accounts.AccountDetails
 import com.supertaku.gamachan.budgets.BudgetDraft
 import com.supertaku.gamachan.count.CountDraft
+import com.supertaku.gamachan.data.BillDue
 import com.supertaku.gamachan.data.OwnName
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.goals.GoalDraft
 import com.supertaku.gamachan.goals.GoalMoneyDraft
 import com.supertaku.gamachan.log.LogCard
+import com.supertaku.gamachan.plan.BillMoneyDraft
 import com.supertaku.gamachan.plan.Confirms
 import com.supertaku.gamachan.plan.PayDateDraft
 import com.supertaku.gamachan.plan.PlannedDraft
@@ -57,7 +59,12 @@ sealed interface Form : Serializable {
     /** An entry the form cannot change yet: it can be looked at and deleted. */
     data class View(val id: Long) : Form
 
-    data class Account(val details: AccountDetails, val start: AccountDetails = details) : Form
+    /** With [under] it was opened from a form that needs the account, which then has it picked. */
+    data class Account(
+        val details: AccountDetails,
+        val start: AccountDetails = details,
+        override val under: Entry? = null,
+    ) : Form
 
     /** One account with everything recorded with it. What is opened from it goes back to it. */
     data class AccountPage(val id: Long) : Form
@@ -76,17 +83,29 @@ sealed interface Form : Serializable {
     }
 
     /**
-     * Recording that the money of the payday on [scheduled] arrived, with what goes to each goal in [goals], by goal
-     * id and as typed, and what of it moves on for spending.
+     * Recording that the money of the payday on [scheduled] arrived, with what of it is set aside for each goal in
+     * [goals], by goal id, and for each bill in [bills], as typed, and what moves on for spending.
      */
     data class Sweldo(
         val scheduled: Long,
         val draft: EntryDraft,
         val goals: Map<Long, String> = emptyMap(),
+        val bills: Map<BillDue, String> = emptyMap(),
         val move: SpendingMove = SpendingMove(),
         val start: EntryDraft = draft,
         val startGoals: Map<Long, String> = goals,
+        val startBills: Map<BillDue, String> = bills,
     ) : Form {
+        override val sheet: Boolean get() = true
+    }
+
+    /** Money being set aside for a bill that is not paid yet. */
+    data class BillMoney(val draft: BillMoneyDraft, val start: BillMoneyDraft = draft) : Form {
+        override val sheet: Boolean get() = true
+    }
+
+    /** A bill that was paid or a payday that arrived, by its entry: it can be said that it did not. */
+    data class Paid(val entryId: Long) : Form {
         override val sheet: Boolean get() = true
     }
 
@@ -130,7 +149,7 @@ sealed interface Form : Serializable {
 
     data object Settings : Form
 
-    /** When pay is expected. It opens from the settings, or with [fromPlan] from the payday in Upcoming. */
+    /** When pay is expected. It opens from the settings, or with [fromPlan] from the payday in the calendar. */
     data class PaySetting(
         val draft: SetupDraft,
         val fromPlan: Boolean = false,

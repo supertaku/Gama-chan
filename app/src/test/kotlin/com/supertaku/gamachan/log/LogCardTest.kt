@@ -71,7 +71,12 @@ class LogCardTest {
     @Test
     fun twoDifferentStarterCategoriesAsk() {
         assertNull(card("grab jollibee 300").draft.categoryId)
-        assertNull(card("food transport 300").draft.categoryId)
+    }
+
+    @Test
+    fun theLastCategoryNamedIsTheOneMeant() {
+        assertEquals(TRANSPORT.id, card("food transport 300").draft.categoryId)
+        assertEquals(FOOD.id, card("jollibee transport food 300").draft.categoryId)
     }
 
     @Test

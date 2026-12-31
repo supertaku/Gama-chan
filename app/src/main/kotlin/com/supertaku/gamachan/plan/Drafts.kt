@@ -48,6 +48,10 @@ data class PlannedDraft(
     /** It stops after [payments] of them. */
     val limited: Boolean = false,
     val payments: String = "",
+    /** Something paid off bit by bit, straight to who sold it. [payments] are then all of them, paid ones too. */
+    val installment: Boolean = false,
+    /** For an installment: how many are paid already. */
+    val paid: String = "",
 ) : Serializable {
 
     val kind: PlannedKind
@@ -59,7 +63,7 @@ data class PlannedDraft(
 
     /** Where it can be paid from. A card can pay a bill, but not another card or a loan. */
     fun accountChoices(accounts: List<AccountRow>): List<AccountRow> = accounts
-        .filter { it.kind.isMoney || !card && !repayment && it.kind.isCard }
+        .filter { it.kind.isMoney || !card && !repayment && !installment && it.kind.isCard }
         .filter { !it.hidden || it.id == accountId }
         .sortedBy { it.kind }
 
@@ -85,11 +89,13 @@ data class PlannedDraft(
         // starts over from the date shown, or dates long past would turn up as overdue.
         val untouched = due == shownDue && repeat == savedRepeat
         val first = if (savedFirst != null && untouched) savedFirst else due
-        val count = if (limited && repeat != Repeat.ONCE) {
+        val before = if (installment) paidAlready() else 0
+        val count = if (installment || limited && repeat != Repeat.ONCE) {
             demandNotNull(payments.trim().toIntOrNull()?.takeIf { it > 0 }, Spot.PAYMENTS) { "Type how many payments there are." }
         } else {
             null
         }
+        demand(count == null || before < count, Spot.PAID) { "All of them are paid already, so there is nothing left to add." }
         if (repayment) {
             val extra = demandNotNull(parseCentavos(interest), Spot.INTEREST) { "Type the interest like 15.00." }
             demand(extra <= cents, Spot.INTEREST) { "The interest cannot be more than the amount." }
@@ -114,8 +120,16 @@ data class PlannedDraft(
             accountId = from,
             categoryId = if (card) null else demandNotNull(categoryId, Spot.CATEGORY) { "Choose a category." },
             cardId = if (card) demandNotNull(cardId, Spot.CARD) { "Choose the card." } else null,
-            payments = count,
+            payments = count?.minus(before),
+            installment = installment,
+            paidBefore = before,
         )
+    }
+
+    private fun paidAlready(): Int = if (paid.isBlank()) {
+        0
+    } else {
+        demandNotNull(paid.trim().toIntOrNull()?.takeIf { it >= 0 }, Spot.PAID) { "Type how many are paid already." }
     }
 }
 
@@ -132,6 +146,31 @@ fun newPlanned(accounts: List<AccountRow>, due: LocalDate) = PlannedDraft(
     due = due.toEpochDay(),
     categoryId = accounts.find { it.kind == AccountKind.EXPENSE && !it.hidden && it.isStarter("Bills") }?.id,
     accountId = accounts.singleOrNull { it.kind.isMoney && !it.hidden }?.id,
+)
+
+/** A new installment paid straight to a store or a person, a month from now as the first payment often is. */
+fun Book.newInstallment(today: LocalDate): PlannedDraft = newPlanned(today.plusMonths(1)).copy(
+    installment = true,
+    categoryId = null,
+).let { draft ->
+    draft.copy(accountId = draft.accountId?.takeIf { id -> draft.accountChoices(accounts).any { it.id == id } })
+}
+
+/** With what was typed already on the form for an installment on a card. */
+fun PlannedDraft.like(typed: EntryDraft): PlannedDraft = copy(
+    name = typed.note,
+    amount = typed.monthly,
+    payments = typed.months.takeIf { typed.installment }.orEmpty(),
+    paid = typed.paid,
+    categoryId = typed.categoryId,
+)
+
+/** The same the other way round. */
+fun EntryDraft.like(typed: PlannedDraft): EntryDraft = copy(
+    note = typed.name,
+    monthly = typed.amount,
+    months = typed.payments,
+    categoryId = typed.categoryId,
 )
 
 /** The form for changing a saved item. [next] is its next date still to pay, if there is one. */
@@ -154,8 +193,17 @@ fun PlannedRow.toPlannedDraft(next: LocalDate?): PlannedDraft {
         shownDue = shown,
         savedRepeat = Repeat.of(repeats),
         limited = payments != null,
-        payments = payments?.toString().orEmpty(),
+        payments = payments?.plus(paidBefore)?.toString().orEmpty(),
+        installment = installment,
+        paid = paidBefore.takeIf { it > 0 }?.toString().orEmpty(),
     )
+}
+
+/** The entry that paying [due] would make, from the account its money is set aside in. */
+fun Book.payingDraft(due: Due, today: LocalDate): EntryDraft {
+    val draft = payingDraft(due.item, today)
+    val kept = setAsideFor(due.bill).aside(due.item.amount).places.maxByOrNull { it.value }?.key
+    return if (kept == null) draft else draft.copy(accountId = kept)
 }
 
 /** The entry that paying [item] would make, dated [today]. The owner checks it before it is saved. */
@@ -203,7 +251,7 @@ fun Book.cardPayment(cardId: Long, amount: Long, today: LocalDate): EntryDraft {
 }
 
 /**
- * The income to record when pay arrives, with the amount of the last pay to start with. The account is the one
+ * The income to record when pay arrives, with the usual amount or that of the last pay to start with. The account is the one
  * salaries usually go into, or the only one.
  */
 fun Book.payDraft(today: LocalDate): EntryDraft {
@@ -211,7 +259,7 @@ fun Book.payDraft(today: LocalDate): EntryDraft {
     val draft = EntryDraft(
         date = today.toEpochDay(),
         type = EntryType.INCOME,
-        amount = lastPay()?.let(::plainAmount).orEmpty(),
+        amount = expectedPay()?.let(::plainAmount).orEmpty(),
         categoryId = salary?.id,
     )
     val choices = draft.accountChoices(accounts)

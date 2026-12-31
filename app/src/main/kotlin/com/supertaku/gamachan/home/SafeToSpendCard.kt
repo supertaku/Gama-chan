@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.supertaku.gamachan.R
+import com.supertaku.gamachan.budgets.Slices
 import com.supertaku.gamachan.engine.SafeToSpend
 import com.supertaku.gamachan.engine.SafeToSpendParts
 import com.supertaku.gamachan.ui.CoinInk
@@ -77,6 +78,7 @@ import com.supertaku.gamachan.ui.LocalSounds
 import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.TextButton
 import com.supertaku.gamachan.ui.formatPesos
+import com.supertaku.gamachan.ui.look
 import com.supertaku.gamachan.ui.oneLine
 import com.supertaku.gamachan.ui.popIn
 import com.supertaku.gamachan.ui.rimmed
@@ -154,7 +156,7 @@ internal fun SafeToSpendCard(home: Home, today: LocalDate, onAddPayDate: () -> U
                         } else {
                             ExitTransition.None
                         },
-                    ) { Sum(parts, today) }
+                    ) { Sum(parts, home.slices, today) }
                 }
             }
         }
@@ -313,7 +315,7 @@ private fun DayTrack(days: Long, modifier: Modifier = Modifier) {
 
 /** How the amount was worked out: one bar, then a line for each part. */
 @Composable
-private fun Sum(parts: SafeToSpendParts, today: LocalDate) {
+private fun Sum(parts: SafeToSpendParts, slices: Slices?, today: LocalDate) {
     val lines = parts.lines()
     val payday = shortDay(parts.payday, today)
     Column(
@@ -337,6 +339,33 @@ private fun Sum(parts: SafeToSpendParts, today: LocalDate) {
             "sum_left",
             lines.size + 1,
             strong = true,
+        )
+        if (slices != null) Divided(slices, lines.size + 2)
+    }
+}
+
+/** What is left in each budget, and what is in none. Money in no budget is as safe to spend as the rest. */
+@Composable
+private fun Divided(slices: Slices, turn: Int) {
+    Spacer(Modifier.height(12.dp))
+    Text(
+        stringResource(R.string.slices_title),
+        Modifier.popIn(turn).padding(bottom = 2.dp),
+        style = MaterialTheme.typography.bodySmall,
+        fontWeight = FontWeight.SemiBold,
+        color = PaleMint,
+    )
+    slices.budgets.forEachIndexed { index, budget ->
+        SumLine(budget.category.look.color, budget.name, formatPesos(budget.left), "slice_${budget.budget.id}", turn + 1 + index)
+    }
+    if (slices.rest >= 0) {
+        SumLine(null, stringResource(R.string.slices_rest), formatPesos(slices.rest), "slice_rest", turn + 1 + slices.budgets.size)
+    } else {
+        Text(
+            stringResource(R.string.slices_over, formatPesos(-slices.rest)),
+            Modifier.popIn(turn + 1 + slices.budgets.size).padding(top = 6.dp).testTag("slices_over"),
+            style = MaterialTheme.typography.bodySmall,
+            color = PaleMint,
         )
     }
 }

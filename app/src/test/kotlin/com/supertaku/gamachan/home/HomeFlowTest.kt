@@ -157,9 +157,9 @@ class HomeFlowTest {
         test.field("budget_amount").performTextInput("1000")
         test.click("save")
 
-        test.waitFor("budget_$food")
-        test.node("budget_$food").assertTextContains("₱1,000 left")
-        test.node("budget_$food").assertTextContains("₱0 of ₱1,000")
+        test.waitFor("budget_1")
+        test.node("budget_1").assertTextContains("₱1,000 left")
+        test.node("budget_1").assertTextContains("₱0 spent of ₱1,000")
 
         test.click("undo")
         test.waitFor("budgets_empty")

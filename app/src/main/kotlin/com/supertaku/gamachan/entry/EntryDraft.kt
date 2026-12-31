@@ -2,6 +2,8 @@ package com.supertaku.gamachan.entry
 
 import androidx.annotation.StringRes
 import com.supertaku.gamachan.R
+import com.supertaku.gamachan.budgets.saidFor
+import com.supertaku.gamachan.budgets.unclearFor
 import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Change
@@ -136,6 +138,8 @@ data class EntryDraft(
     val goalId: Long? = null,
     /** For a new expense: the balance correction to lower by it, once the owner turns that on. */
     val lowerCorrectionId: Long? = null,
+    /** The budget it counts in, or NO_BUDGET. Null until the owner says so, which is only asked when it is unclear. */
+    val budgetId: Long? = null,
 ) : Serializable {
 
     /** The name of the person on a loan, typed or picked. Empty until there is one. */
@@ -198,6 +202,9 @@ data class EntryDraft(
             lowerOpening = lowerOpening && id == accountId,
         )
     }
+
+    /** Another category. The budget picked was one of the category before. */
+    fun withCategory(id: Long?): EntryDraft = copy(categoryId = id, budgetId = budgetId.takeIf { id == categoryId })
 
     /** Another type, keeping only the choices that still fit it. */
     fun withType(type: EntryType, accounts: List<AccountRow>): EntryDraft {
@@ -397,7 +404,8 @@ data class EntryDraft(
         val end = (event as? Event.Installment)?.endedOn
         require(end == null || end <= today) { "The end date cannot be in the future" }
         if (id == null) {
-            val added = Change(store.add(day, event, note, today).id)
+            demand(!store.plans().budgets.unclearFor(this), Spot.BUDGET) { "Choose which budget it counts in." }
+            val added = Change(store.add(day, event, note, today, store.plans().budgets.saidFor(this)).id)
             // Only a goal the form still offered, which it does not once another account is picked.
             if (goalId != null && event is Event.Transfer) {
                 val offered = store.snapshot().goalsIn(event.from.id).any { it.goal.id == goalId }
@@ -412,7 +420,7 @@ data class EntryDraft(
         } else {
             // Read and changed in one step, so that what is kept for Undo is what was replaced.
             val before = store.entry(id)
-            store.edit(id, day, event, note, today)
+            store.edit(id, day, event, note, today, store.plans().budgets.saidFor(this))
             listOf(Change(id, before))
         }
     }
@@ -420,7 +428,7 @@ data class EntryDraft(
 
 /** The form filled in to change this entry, or null if it can only be looked at and deleted. */
 fun Entry.toDraft(): EntryDraft? {
-    val base = EntryDraft(date = transaction.date.toEpochDay(), id = transaction.id, note = note)
+    val base = EntryDraft(date = transaction.date.toEpochDay(), id = transaction.id, note = note, budgetId = budgetId)
 
     fun filled(type: EntryType, amount: Long, account: Account, category: Account? = null) =
         base.copy(type = type, amount = plainAmount(amount), accountId = account.id, categoryId = category?.id)

@@ -3,8 +3,6 @@ package com.supertaku.gamachan.statistics
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import com.supertaku.gamachan.MainActivity
 import com.supertaku.gamachan.TestApp
 import org.junit.Rule
@@ -23,9 +21,9 @@ class StatisticsFlowTest {
     private val test by lazy { TestApp(compose) }
 
     @Test
-    fun statisticsOpensFromHistoryAndClosesBackToIt() {
+    fun statisticsOpensFromTransactionsAndClosesBackToThem() {
         test.setUp()
-        compose.onNodeWithText("History").performClick()
+        test.openTransactions()
         test.press("statistics")
 
         test.waitFor("screen_Statistics")
@@ -36,6 +34,6 @@ class StatisticsFlowTest {
         test.node("month_next").assertIsNotEnabled()
 
         test.click("close")
-        test.waitFor("screen_History")
+        test.waitFor("screen_Transactions")
     }
 }

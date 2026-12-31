@@ -78,7 +78,7 @@ fun Store.categoryUse(id: Long): CategoryUse = database.runInTransaction<Categor
     CategoryUse(
         entries = dao.transactions().count { it.otherId == id || it.extraCategoryId == id },
         bills = dao.planned().count { it.categoryId == id },
-        budget = budget(id) != null,
+        budget = dao.budgets().any { it.categoryId == id },
     )
 }
 
@@ -104,7 +104,7 @@ fun Store.deleteCategory(id: Long, to: MoveTo?) {
         require(dao.accounts().any { it.kind == old.kind && !it.hidden && it.id != id }) {
             "Keep at least one category showing."
         }
-        dao.deleteBudget(id)
+        dao.deleteBudgetsOf(id)
         dao.deleteAccount(id)
         // Everything has to load as before, or nothing is deleted.
         load()

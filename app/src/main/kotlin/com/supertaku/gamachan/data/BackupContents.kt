@@ -35,7 +35,7 @@ internal val BACKUP_TABLES = listOf(
         listOf(
             number("id"), number("date"), text("type"), number("accountId"), numberOrNone("otherId"),
             number("amount"), numberOrNone("extra"), numberOrNone("extraCategoryId"), numberOrNone("months"),
-            textOrNone("firstMonth"), numberOrNone("endedOn"), textOrNone("note"),
+            textOrNone("firstMonth"), numberOrNone("endedOn"), textOrNone("note"), numberOrNone("budgetId"),
         ),
     ),
     Table(
@@ -47,7 +47,7 @@ internal val BACKUP_TABLES = listOf(
             number("jokesMuted"), numberOrNone("coinsAskedOn"), numberOrNone("gapAnsweredOn"),
             numberOrNone("lastBackupOn"), number("appLock"), number("hideAmounts"),
             textOrNone("feesName"), textOrNone("interestName"), textOrNone("untrackedName"),
-            numberOrNone("setupStep"),
+            numberOrNone("setupStep"), numberOrNone("usualPay"),
         ),
     ),
     Table(
@@ -55,12 +55,22 @@ internal val BACKUP_TABLES = listOf(
         listOf(
             number("id"), text("name"), number("amount"), number("firstDue"), text("repeats"), number("accountId"),
             numberOrNone("categoryId"), numberOrNone("cardId"), numberOrNone("lenderId"), numberOrNone("interest"),
-            numberOrNone("payments"),
+            numberOrNone("payments"), number("installment"), number("paidBefore"),
         ),
     ),
     Table("settled", listOf(number("plannedId"), number("due"), numberOrNone("transactionId"))),
+    Table(
+        "bill_money",
+        listOf(
+            number("id"), number("plannedId"), number("due"), number("accountId"), number("amount"), number("date"),
+            numberOrNone("transactionId"),
+        ),
+    ),
     Table("paydays", listOf(number("scheduled"), numberOrNone("changedTo"), numberOrNone("transactionId"))),
-    Table("budgets", listOf(number("categoryId"), number("amount"), number("eachPayday"))),
+    Table(
+        "budgets",
+        listOf(number("id"), number("categoryId"), text("name"), number("amount"), number("eachPayday")),
+    ),
     Table(
         "goals",
         listOf(
@@ -85,7 +95,7 @@ internal val BACKUP_TABLES = listOf(
  * The tables that never give out an id twice. How far each has counted is backed up too, or a new row could
  * take the id of a removed one, and with it what still points there.
  */
-internal val COUNTED_TABLES = listOf("accounts", "planned", "goals", "goal_moves")
+internal val COUNTED_TABLES = listOf("accounts", "planned", "bill_money", "budgets", "goals", "goal_moves")
 
 /** Every row of every table, and the counters. A value is a Long, a String or null. */
 data class Contents(

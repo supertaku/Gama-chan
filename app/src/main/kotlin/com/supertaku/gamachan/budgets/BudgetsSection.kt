@@ -1,18 +1,23 @@
 package com.supertaku.gamachan.budgets
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.Form
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.Book
+import com.supertaku.gamachan.data.Spot
 import com.supertaku.gamachan.mascot.Clip
 import com.supertaku.gamachan.mascot.EmptyNote
 import com.supertaku.gamachan.plan.MoneyField
@@ -35,11 +40,10 @@ import com.supertaku.gamachan.ui.fullMonth
 import com.supertaku.gamachan.ui.look
 import com.supertaku.gamachan.ui.rise
 import com.supertaku.gamachan.ui.shortDay
+import com.supertaku.gamachan.ui.spot
+import com.supertaku.gamachan.ui.troubled
 import java.time.LocalDate
 import kotlin.math.abs
-
-/** The bar of a budget that is used up. */
-private val OverBar = Color(0xFFC4503B)
 
 /** "₱250 left", or "₱250 over": the word says it as well as the colour. */
 @Composable
@@ -48,34 +52,31 @@ private fun leftText(left: Long): String =
 
 /** The Budgets part of the Plan tab: what is left of each, this month and until the next payday. */
 @Composable
-fun BudgetsList(book: Book, onAdd: (Boolean) -> Unit, onChange: (BudgetState) -> Unit) {
+fun BudgetsList(book: Book, onAdd: () -> Unit, onChange: (BudgetState) -> Unit) {
     val today = LocalDate.now()
     val budgets = remember(book, today) { book.budgets(today) }
-    val canAdd = remember(book) { book.unbudgeted().isNotEmpty() }
-    val adds = stringResource(R.string.budget_add)
+    val add = HeadingAdd(stringResource(R.string.budget_add), "add_budget", onAdd)
 
     if (budgets.rows.isEmpty()) {
         EmptyNote(book, stringResource(R.string.budgets_empty), Clip.COIN_COUNT, "budgets_empty")
     } else {
         val period = budgets.period
-        if (budgets.monthly.isNotEmpty()) {
-            val add = HeadingAdd(adds, "add_budget") { onAdd(false) }.takeIf { canAdd }
-            BudgetCard(fullMonth(budgets.month), budgets.monthly, "budgets_left", add, onChange, Modifier.rise(0))
-        }
+        // One + is enough: the form asks which of the two it is for.
         if (budgets.eachPayday.isNotEmpty()) {
-            val add = HeadingAdd(adds, "add_budget_payday") { onAdd(true) }.takeIf { canAdd }
             val to = period?.to
             val title = when {
                 period == null -> stringResource(R.string.budget_payday)
                 to == null -> stringResource(R.string.budget_since, shortDay(period.from, today))
                 else -> stringResource(R.string.budget_period, shortDay(period.from, today), shortDay(to, today))
             }
-            BudgetCard(title, budgets.eachPayday, "budgets_left_payday", add, onChange, Modifier.rise(1))
+            BudgetCard(title, budgets.eachPayday, "budgets_left_payday", add, onChange, Modifier.rise(0))
+        }
+        if (budgets.monthly.isNotEmpty()) {
+            val first = add.takeIf { budgets.eachPayday.isEmpty() }
+            BudgetCard(fullMonth(budgets.month), budgets.monthly, "budgets_left", first, onChange, Modifier.rise(1))
         }
     }
-    if (canAdd && budgets.rows.isEmpty()) {
-        WideButton(adds, { onAdd(false) }, Modifier.rise(2).testTag("add_budget"))
-    }
+    if (budgets.rows.isEmpty()) WideButton(add.name, onAdd, Modifier.rise(2).testTag("add_budget"))
 }
 
 /** The budgets of one stretch of time, with what is left of them together. */
@@ -93,18 +94,16 @@ private fun BudgetCard(
         rows.forEach { budget ->
             val look = budget.category.look
             val bad = MaterialTheme.colorScheme.error
+            val spent = stringResource(R.string.budget_spent, formatPesos(budget.spent), formatPesos(budget.amount))
             ItemRow(
-                name = budget.category.name,
-                note = stringResource(R.string.budget_spent, formatPesos(budget.spent), formatPesos(budget.amount)),
+                name = budget.name,
+                note = if (budget.name == budget.category.name) spent else "$spent · ${budget.category.name}",
                 amount = leftText(budget.left),
                 onClick = { onChange(budget) },
-                modifier = Modifier.testTag("budget_${budget.category.id}"),
+                modifier = Modifier.testTag("budget_${budget.budget.id}"),
                 amountColor = if (budget.over) bad else MaterialTheme.colorScheme.onSurface,
-                // A sliver as soon as anything is spent.
-                bar = {
-                    val used = if (budget.spent > 0) maxOf(0.02f, budget.used) else 0f
-                    GrowBar(used, if (budget.over) OverBar else look.color)
-                },
+                // Full to start with, and shorter with everything spent. The words say when it is over.
+                bar = { GrowBar(budget.full, look.color) },
             ) { CategoryTile(look) }
         }
     }
@@ -126,6 +125,9 @@ fun BudgetScreen(
     // With irregular pay and no date typed yet, there is no payday to count from.
     val period = remember(book, today) { book.payPeriod(today) }
     val stuck = draft.eachPayday && period == null
+    val category = book.accounts.find { it.id == draft.categoryId }
+    val spent = remember(book, draft.copy(amount = ""), today) { book.spentSoFar(draft, today) }
+    fun change(next: BudgetDraft) = onChange(form.copy(draft = next))
     FormScreen(
         title = stringResource(if (draft.saved) R.string.budget_edit else R.string.budget_new),
         tag = "screen_Budget",
@@ -136,24 +138,31 @@ fun BudgetScreen(
         canSave = !stuck,
     ) {
         if (draft.saved) {
-            val name = book.accounts.find { it.id == draft.categoryId }?.name.orEmpty()
-            Text(name, style = MaterialTheme.typography.titleMedium)
+            Text(category?.name.orEmpty(), style = MaterialTheme.typography.titleMedium)
         } else {
-            CategoryChoice(stringResource(R.string.field_category), book.unbudgeted(), draft.categoryId) {
-                onChange(form.copy(draft = draft.copy(categoryId = it)))
+            CategoryChoice(stringResource(R.string.field_category), book.budgetCategories(), draft.categoryId) {
+                change(draft.copy(categoryId = it))
             }
         }
+        OutlinedTextField(
+            value = draft.name,
+            onValueChange = { change(draft.copy(name = it.take(30))) },
+            label = { Text(stringResource(R.string.budget_name)) },
+            placeholder = { Text(stringResource(R.string.budget_name_hint)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
+            isError = troubled(Spot.NAME),
+            modifier = Modifier.spot(Spot.NAME).fillMaxWidth().testTag("budget_name"),
+        )
+        MoneyField(draft.amount, R.string.budget_limit, "budget_amount") { change(draft.copy(amount = it)) }
         SectionSwitch(
-            options = listOf(false, true),
+            options = listOf(true, false),
             selected = draft.eachPayday,
             name = { stringResource(if (it) R.string.budget_payday else R.string.budget_month) },
             tag = { if (it) "budget_each_payday" else "budget_each_month" },
-            onPick = { onChange(form.copy(draft = draft.copy(eachPayday = it))) },
+            onPick = { change(draft.copy(eachPayday = it)) },
             inset = true,
         )
-        MoneyField(draft.amount, R.string.field_amount, "budget_amount") {
-            onChange(form.copy(draft = draft.copy(amount = it)))
-        }
         // Said while it is typed, as rent and food are thought of by the month.
         val each = parseCentavos(draft.amount)?.takeIf { it > 0 && draft.eachPayday }
         val monthly = each?.let { book.settings.paySchedule.inAMonth(it) }
@@ -161,6 +170,15 @@ fun BudgetScreen(
             Text(
                 stringResource(R.string.budget_a_month, formatTypedPesos(monthly)),
                 Modifier.testTag("budget_a_month"),
+                style = MaterialTheme.typography.titleSmall,
+            )
+        }
+        // What the budget starts with is not a surprise after Save.
+        if (spent != null && spent > 0 && !stuck) {
+            val since = if (draft.eachPayday) R.string.budget_already_payday else R.string.budget_already_month
+            Text(
+                stringResource(since, formatPesos(spent)),
+                Modifier.testTag("budget_already"),
                 style = MaterialTheme.typography.titleSmall,
             )
         }

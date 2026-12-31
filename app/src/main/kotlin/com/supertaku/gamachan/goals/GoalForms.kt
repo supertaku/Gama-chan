@@ -17,6 +17,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -47,7 +48,6 @@ import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.TapText
 import com.supertaku.gamachan.ui.TextButton
 import com.supertaku.gamachan.ui.formatPesos
-import com.supertaku.gamachan.ui.monthName
 import com.supertaku.gamachan.ui.plainAmount
 import com.supertaku.gamachan.ui.shortDay
 import com.supertaku.gamachan.ui.softer
@@ -55,7 +55,6 @@ import com.supertaku.gamachan.ui.spot
 import com.supertaku.gamachan.ui.theme.goalLook
 import com.supertaku.gamachan.ui.troubled
 import java.time.LocalDate
-import java.time.YearMonth
 
 /**
  * A goal, new or being changed, finished or removed. What it is for, how much is needed, and when it is wanted. With a
@@ -80,7 +79,6 @@ fun GoalScreen(
     fun change(next: GoalDraft) = onChange(form.copy(draft = next))
 
     val target = parseCentavos(draft.target)?.takeIf { it > 0 }
-    val needed = target?.let { maxOf(0L, it - (saved?.saved ?: 0L)) } ?: 0L
     val wanted = draft.wantedBy?.let(LocalDate::ofEpochDay)
 
     FormScreen(
@@ -127,25 +125,21 @@ fun GoalScreen(
             }
         }
         // Worked out while there is a date. Typing over it lets go of the date.
-        val each = if (wanted == null) null else book.eachPayday(needed, wanted, today)
+        val outlook = remember(book, draft, today) { book.outlook(draft, today) }
+        val each = outlook?.each?.takeIf { wanted != null }
         MoneyField(
             if (each == null) draft.perPayday else plainAmount(each),
             R.string.goal_each_payday,
             "goal_each",
             Spot.EACH_PAYDAY,
         ) { change(draft.copy(perPayday = it, wantedBy = null)) }
-        val typed = parseCentavos(draft.perPayday) ?: 0L
-        val reached = if (each == null && needed > 0) book.reachedOn(needed, typed, today) else null
         Text(
-            when {
-                each != null -> stringResource(R.string.goal_worked_out, shortDay(checkNotNull(wanted), today))
-                reached != null -> stringResource(R.string.goal_reached_by, monthName(YearMonth.from(reached)))
-                else -> stringResource(R.string.goal_each_note)
-            },
+            outlook?.let { outlookText(it, wanted != null, today) } ?: stringResource(R.string.goal_each_note),
             Modifier.testTag("goal_plan_note"),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = if (outlook == null) MaterialTheme.typography.bodySmall else MaterialTheme.typography.titleSmall,
+            color = if (outlook == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
         )
+        if (wanted != null || (parseCentavos(draft.perPayday) ?: 0L) > 0) StartField(draft, book, today, ::change)
         if (saved != null) {
             TextButton(
                 { if (saved.open) finishing = true else onFinish(false) },
@@ -158,6 +152,38 @@ fun GoalScreen(
     }
 
     if (finishing) FinishDialog(saved?.saved ?: 0L, { finishing = false }) { onFinish(true) }
+}
+
+/** The first payday it is asked for on. Any day picked stands for the payday on it or after it. */
+@Composable
+private fun StartField(draft: GoalDraft, book: Book, today: LocalDate, onChange: (GoalDraft) -> Unit) {
+    // Of a goal that has begun, only the paydays still to come can be put off.
+    val since = maxOf(draft.starts ?: 0L, book.plans.planStart(today))
+    val first = remember(book, since) { book.firstPayday(since) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        DateButton(
+            label = R.string.goal_starts,
+            date = first ?: LocalDate.ofEpochDay(since),
+            first = today,
+            last = today.plusYears(2),
+            tag = "goal_starts",
+            onPick = { onChange(draft.copy(starts = it.toEpochDay())) },
+        )
+        Text(
+            stringResource(R.string.goal_starts_note),
+            Modifier.spot(Spot.STARTS),
+            style = MaterialTheme.typography.bodySmall,
+            color = if (troubled(Spot.STARTS)) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** "19 paydays left, until about Aug 15, 2027". */
+@Composable
+internal fun outlookText(outlook: Outlook, dated: Boolean, today: LocalDate): String {
+    val left = pluralStringResource(R.plurals.paydays_left, outlook.paydays.toInt(), outlook.paydays.toInt())
+    val on = outlook.reachedOn?.let { shortDay(it, today) } ?: return left
+    return stringResource(if (dated) R.string.goal_outlook_by else R.string.goal_outlook_about, left, on)
 }
 
 @Composable
@@ -221,7 +247,7 @@ fun GoalSheet(
             SideAction(LiveIcons.Edit, stringResource(R.string.edit), "sheet_edit", onEdit)
         },
     ) {
-        SheetHead(goal.goal.name, goalPlan(goal, due, today)) { CategoryTile(look) }
+        SheetHead(goal.goal.name, goalPlan(goal, due, remember(book, goal, today) { book.outlook(goal.goal, today) }, today)) { CategoryTile(look) }
         val target = formatPesos(goal.goal.target)
         val toGo = goal.toGo
         SheetAmount(
@@ -252,17 +278,19 @@ fun GoalSheet(
     if (finishing) FinishDialog(goal.saved, { finishing = false }, onFinish)
 }
 
-/** What was planned for a goal and when the next of it is, in a few words. Empty without a plan. */
+/** What was planned for a goal, from when and until when, in a few words. Empty without a plan. */
 @Composable
-internal fun goalPlan(goal: GoalState, due: GoalDue?, today: LocalDate): String {
+internal fun goalPlan(goal: GoalState, due: GoalDue?, outlook: Outlook?, today: LocalDate): String {
     if (due == null) return ""
     val amount = formatPesos(due.amount)
-    val wanted = goal.wantedBy
-    return when {
-        due.ready || due.date <= today -> stringResource(R.string.goal_plan_now, amount)
-        wanted != null -> stringResource(R.string.goal_plan_by, amount, shortDay(wanted, today))
-        else -> stringResource(R.string.goal_plan_each, amount)
+    if (due.ready || due.date <= today) return stringResource(R.string.goal_plan_now, amount)
+    // One that waits for a later payday says so, as nothing is asked for until then.
+    val each = if (goal.goal.since > today.toEpochDay() && goal.saved == 0L) {
+        stringResource(R.string.goal_plan_from, amount, shortDay(due.date, today))
+    } else {
+        stringResource(R.string.goal_plan_each, amount)
     }
+    return if (outlook == null) each else each + "\n" + outlookText(outlook, goal.wantedBy != null, today)
 }
 
 /** Setting money aside for a goal, or taking it back: the amount, and which account it is in. */

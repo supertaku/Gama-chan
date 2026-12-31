@@ -156,7 +156,9 @@ fun LogBar(
     }
 
     val today = LocalDate.now()
-    val marks = remember(typed, book, today) { highlights(typed.text, typed.plain, book?.accounts.orEmpty(), today) }
+    val marks = remember(typed, book, today) {
+        highlights(typed.text, typed.plain, book?.accounts.orEmpty(), today, book?.plans?.budgets.orEmpty())
+    }
     val usual = remember(book, today) {
         // One with a hidden category is not offered: that is what hiding it means.
         val hidden = book?.accounts.orEmpty().filter { it.hidden }.map { it.id }.toSet()

@@ -1,0 +1,118 @@
+package com.supertaku.gamachan.plan
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.supertaku.gamachan.Form
+import com.supertaku.gamachan.R
+import com.supertaku.gamachan.data.Book
+import com.supertaku.gamachan.engine.SafeToSpend
+import com.supertaku.gamachan.engine.safeToSpend
+import com.supertaku.gamachan.entry.AccountChoice
+import com.supertaku.gamachan.setup.parseCentavos
+import com.supertaku.gamachan.ui.BigAmount
+import com.supertaku.gamachan.ui.CategoryTile
+import com.supertaku.gamachan.ui.Choice
+import com.supertaku.gamachan.ui.LiveIcons
+import com.supertaku.gamachan.ui.Sheet
+import com.supertaku.gamachan.ui.SheetHead
+import com.supertaku.gamachan.ui.SideAction
+import com.supertaku.gamachan.ui.formatPesos
+import com.supertaku.gamachan.ui.look
+import com.supertaku.gamachan.ui.softer
+import com.supertaku.gamachan.ui.theme.CategoryLook
+import java.time.LocalDate
+
+/** Setting money aside for a bill: how much, where it is kept, and whether it has to be moved there first. */
+@Composable
+fun BillMoneySheet(
+    form: Form.BillMoney,
+    book: Book,
+    message: String?,
+    onChange: (Form.BillMoney) -> Unit,
+    onSave: () -> Unit,
+    /** Frees what was set aside for it before. */
+    onFree: () -> Unit,
+    onClose: () -> Unit,
+) {
+    val draft = form.draft
+    val today = LocalDate.now()
+    val item = book.plans.planned.find { it.id == draft.bill.plannedId } ?: return
+    val aside = remember(book, draft.bill) { book.setAsideFor(draft.bill).aside(item.amount) }
+    val accounts = book.accounts.filter { it.kind.isMoney && !it.hidden }
+    val others = accounts.filter { it.id != draft.accountId }
+    fun change(next: BillMoneyDraft) = onChange(form.copy(draft = next))
+
+    val title = stringResource(R.string.goal_set_aside_for, item.name)
+    val cents = parseCentavos(draft.amount)
+    Sheet(
+        title = title,
+        tag = "screen_BillMoney",
+        message = message,
+        action = stringResource(R.string.goal_set_aside),
+        onClose = onClose,
+        onSave = onSave,
+        unsaved = draft != form.start,
+        canSave = cents != null && cents > 0 && draft.accountId != null,
+        foot = if (aside.amount > 0) {
+            { SideAction(LiveIcons.TakeBack, stringResource(R.string.goal_take_back), "bill_free", onFree) }
+        } else {
+            null
+        },
+    ) {
+        val due = LocalDate.ofEpochDay(draft.bill.due)
+        SheetHead(
+            title,
+            listOfNotNull(
+                dueWords(due, today),
+                asideText(book, item, aside).takeIf { aside.amount > 0 },
+            ).joinToString(" · "),
+        ) { CategoryTile(book.accounts.find { it.id == item.categoryId }?.look ?: CategoryLook.BILLS) }
+        BigAmount(draft.amount, { change(draft.copy(amount = it)) }, "bill_amount")
+        AccountChoice(
+            label = R.string.bill_keep_in,
+            options = accounts,
+            selected = draft.accountId,
+            tag = "account",
+            onPick = { change(draft.copy(accountId = it, from = draft.from.takeIf { from -> from != it })) },
+        )
+        if (draft.accountId != null && others.isNotEmpty()) {
+            val there = stringResource(R.string.bill_there_already)
+            Choice(
+                label = stringResource(R.string.bill_move_from),
+                options = listOf(null) + others,
+                selected = others.find { it.id == draft.from },
+                name = { it?.name ?: there },
+                tag = { "from_${it?.id ?: "none"}" },
+                onPick = { change(draft.copy(from = it?.id)) },
+            )
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            safeChange(book, draft, today)?.let {
+                Text(it, Modifier.testTag("bill_safe_after"), style = MaterialTheme.typography.titleSmall)
+            }
+            Text(stringResource(R.string.bill_keep_note), style = MaterialTheme.typography.bodySmall, color = softer())
+        }
+    }
+}
+
+/** What it does to safe to spend, and why when that is nothing. */
+@Composable
+private fun safeChange(book: Book, draft: BillMoneyDraft, today: LocalDate): String? {
+    val before = remember(book, today) { book.ledger.safeToSpend(book.budget(today), today) }
+    val after = remember(book, draft, today) { book.safeAfter(draft, today) }
+    val counted = book.accounts.find { it.id == draft.accountId }?.forSpending == true
+    return when (after) {
+        null, SafeToSpend.NoPayday -> null
+        before -> stringResource(if (counted) R.string.safe_stays_taken else R.string.safe_stays_elsewhere)
+        is SafeToSpend.Enough -> stringResource(R.string.safe_after, formatPesos(after.amount))
+        is SafeToSpend.Short -> stringResource(R.string.short_after, formatPesos(after.amount))
+    }
+}

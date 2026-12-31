@@ -163,7 +163,7 @@ class MigrationTest {
             assertEquals(repayment.copy(id = planned), store.plans().planned.last())
 
             store.setBudget(food.id, 1_000_00)
-            assertEquals(listOf(BudgetRow(food.id, 1_000_00)), store.plans().budgets)
+            assertEquals(listOf(food.id to 1_000_00L), store.plans().budgets.map { it.categoryId to it.amount })
             val wanted = GoalRow(
                 name = "Trip",
                 target = 5_000_00,
@@ -223,7 +223,7 @@ class MigrationTest {
             val book = store.book.first()
 
             assertEquals(listOf("Fun"), book.accounts.filter { it.hidden }.map { it.name })
-            assertEquals(listOf(BudgetRow(2, 3_000_00, eachPayday = false)), book.plans.budgets)
+            assertEquals(listOf(BudgetRow(1, categoryId = 2, amount = 3_000_00, eachPayday = false)), book.plans.budgets)
             val market = book.plans.planned.single()
             assertEquals("weekly" to null, market.repeats to market.payments)
             // The one that was skipped stays skipped, and the next is a week later.
@@ -240,6 +240,51 @@ class MigrationTest {
             assertEquals(true, book.settings.appLock)
             assertEquals(emptyMap<OwnName, String>(), book.settings.names)
             assertEquals(null, book.settings.setupStep)
+        }
+        database.close()
+    }
+
+    /** What the owner's phone holds before the update to round 9. */
+    @Test
+    fun version4KeepsItsBudgetsBillsAndEntries() {
+        makeVersion(4) {
+            it.execSQL("INSERT INTO accounts VALUES (1, 'CASH', 'Cash', 1, NULL, 0, 0, NULL)")
+            it.execSQL("INSERT INTO accounts VALUES (2, 'EXPENSE', 'Food', 0, NULL, 0, 0, 'Food')")
+            it.execSQL("INSERT INTO accounts VALUES (3, 'EXPENSE', 'Fun', 0, NULL, 0, 0, 'Fun')")
+            it.execSQL(
+                "INSERT INTO transactions (id, date, type, accountId, otherId, amount, note) " +
+                    "VALUES (4, ${day.toEpochDay()}, 'expense', 1, 2, 8000, 'lunch')",
+            )
+            it.execSQL(
+                "INSERT INTO settings (id, paySchedule, cushion, recordsSince, setupFinished, lastTransactionId, " +
+                    "jokesMuted, appLock, hideAmounts) " +
+                    "VALUES (1, 'monthly:15,31', 50000, ${day.toEpochDay() - 60}, 1, 4, 0, 0, 0)",
+            )
+            it.execSQL(
+                "INSERT INTO planned (id, name, amount, firstDue, repeats, accountId, categoryId) " +
+                    "VALUES (1, 'Rent', 800000, ${day.toEpochDay()}, 'monthly', 1, 2)",
+            )
+            it.execSQL("INSERT INTO budgets (categoryId, amount, eachPayday) VALUES (3, 100000, 1)")
+            it.execSQL("INSERT INTO budgets (categoryId, amount, eachPayday) VALUES (2, 300000, 0)")
+        }
+
+        val database = GamachanDatabase.open(context)
+        runBlocking(Dispatchers.IO) {
+            val store = Store(database)
+            val book = store.book.first()
+            val kept = book.plans.budgets.map { Triple(it.categoryId, it.amount, it.eachPayday) }.toSet()
+            assertEquals(setOf(Triple(2L, 3_000_00L, false), Triple(3L, 1_000_00L, true)), kept)
+            assertEquals(listOf("", ""), book.plans.budgets.map { it.name })
+            // What was spent before still counts in the budget of its category.
+            val entry = book.entries.single()
+            assertEquals("lunch" to null, entry.note to entry.budgetId)
+            val rent = book.plans.planned.single()
+            assertEquals(false to 0, rent.installment to rent.paidBefore)
+            assertEquals(emptyList<Any>(), book.plans.billMoney)
+            assertEquals(null, book.settings.usualPay)
+            // And a second budget fits beside the first now.
+            store.setBudget(3, 500_00, name = "Games")
+            assertEquals(3, store.plans().budgets.size)
         }
         database.close()
     }

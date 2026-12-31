@@ -30,6 +30,8 @@ data class Settings(
     val names: Map<OwnName, String> = emptyMap(),
     /** The step of setting up the owner stopped at, or null when there is nothing left to finish. */
     val setupStep: Int? = null,
+    /** What a payday normally brings, or null when the owner has not said. */
+    val usualPay: Long? = null,
 ) {
     /**
      * Paydays are asked about only after this day. Those before it are in the opening balances, or belong to

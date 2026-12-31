@@ -20,8 +20,8 @@ data class BalanceAhead(
     val money: Long,
     /** Card debt held back from today: all of the normal purchases, and the shares due before [payday]. */
     val cards: Long,
-    /** Money already set aside for goals in those accounts. */
-    val goals: Long,
+    /** Money already set aside in those accounts, for goals and for payments still to make. */
+    val setAside: Long,
     /** Usual spending a day, or zero when there is none. */
     val usual: Long,
     val payday: LocalDate,
@@ -71,11 +71,12 @@ fun Ledger.balanceAhead(budget: Budget, today: LocalDate, end: LocalDate, payday
     val owed = HashMap<Account, Long>()
     budget.commitments
         .filter { !recorded(it.confirmedAs, today) }
-        .map { it.item }
-        .sortedBy { it.date.toEpochDay() }
-        .forEach { item ->
+        .sortedBy { it.item.date.toEpochDay() }
+        .forEach { commitment ->
+            val item = commitment.item
             val event = item.event
-            var amount = event.moneyNeeded()
+            // What is set aside for it is held back from the start.
+            var amount = commitment.takenFrom(budget.spendingAccounts) - commitment.heldIn(budget.spendingAccounts)
             if (event is Event.Repay && item.date <= end) {
                 val left = owed.getOrPut(event.lender) {
                     -soFar.flatMap { it.postings }.filter { it.account == event.lender }.map { it.amount }.total()
@@ -88,14 +89,17 @@ fun Ledger.balanceAhead(budget: Budget, today: LocalDate, end: LocalDate, payday
         }
     budget.goalPlans.forEach { leave(it.date, it.amount, unnamed) }
 
-    val goals = budget.setAside.filter { it.account in budget.spendingAccounts }.map { it.amount }.total()
+    val setAside = listOf(
+        budget.setAside.filter { it.account in budget.spendingAccounts }.map { it.amount }.total(),
+        budget.commitments.filter { !recorded(it.confirmedAs, today) }.map { it.heldIn(budget.spendingAccounts) }.total(),
+    ).total()
     val usual = usualDailySpending(budget, today) ?: 0L
     // What was already spent today is in the money above.
     val paidBills = budget.commitments.mapNotNull { it.confirmedAs }.toSet()
     val spentToday = soFar.filter { it.date == today && it.id !in paidBills }
         .map { it.flexibleSpending(budget.fixedCategories) }.total()
 
-    var left = money - heldNow - goals
+    var left = money - heldNow - setAside
     val days = generateSequence(today) { it.plusDays(1) }
         .takeWhile { it <= end }
         .map { date ->
@@ -108,5 +112,5 @@ fun Ledger.balanceAhead(budget: Budget, today: LocalDate, end: LocalDate, payday
         }
         .toList()
 
-    return BalanceAhead(money, heldNow, goals, usual, payday, days)
+    return BalanceAhead(money, heldNow, setAside, usual, payday, days)
 }

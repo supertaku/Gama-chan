@@ -23,6 +23,7 @@ import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Spot
+import com.supertaku.gamachan.plan.InstallmentWay
 import com.supertaku.gamachan.setup.parseCentavos
 import com.supertaku.gamachan.ui.CategoryChoice
 import com.supertaku.gamachan.ui.Choice
@@ -60,9 +61,18 @@ fun PaymentsFields(draft: EntryDraft, accounts: List<AccountRow>, onChange: (Ent
  * app was used.
  */
 @Composable
-internal fun InstallmentForm(draft: EntryDraft, book: Book, onChange: (EntryDraft) -> Unit) {
+internal fun InstallmentForm(
+    draft: EntryDraft,
+    book: Book,
+    onChange: (EntryDraft) -> Unit,
+    /** It is paid straight to who sold it after all. */
+    onDirect: () -> Unit,
+    /** Adds a card or pay later account and comes back with it picked. */
+    onAddAccount: () -> Unit,
+) {
     val accounts = book.accounts
     val running = draft.type == EntryType.RUNNING
+    if (draft.id == null) InstallmentWay(onCard = true) { onDirect() }
     NoteField(draft, onChange, R.string.field_what, R.string.field_what_hint)
     val cards = accounts.filter { it.kind.isCard && (!it.hidden || it.id == draft.accountId) }.sortedBy { it.kind }
     AccountChoice(
@@ -73,6 +83,11 @@ internal fun InstallmentForm(draft: EntryDraft, book: Book, onChange: (EntryDraf
         none = R.string.no_cards,
         onPick = { onChange(draft.withAccount(it, accounts)) },
     )
+    if (draft.id == null) {
+        TextButton(onAddAccount, Modifier.heightIn(min = 48.dp).testTag("add_card")) {
+            Text(stringResource(R.string.installment_add_card))
+        }
+    }
     if (draft.id == null) {
         SwitchRow(
             title = stringResource(R.string.before_app),
@@ -108,7 +123,7 @@ internal fun InstallmentForm(draft: EntryDraft, book: Book, onChange: (EntryDraf
     }
     PaymentSums(draft)
     CategoryChoice(stringResource(R.string.field_category), draft.categoryChoices(accounts), draft.categoryId) {
-        onChange(draft.copy(categoryId = it))
+        onChange(draft.withCategory(it))
     }
     if (!running) {
         DateField(LocalDate.ofEpochDay(draft.date), R.string.field_bought_on) {

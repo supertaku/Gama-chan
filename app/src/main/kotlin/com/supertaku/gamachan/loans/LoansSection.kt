@@ -16,6 +16,11 @@ import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.mascot.Clip
 import com.supertaku.gamachan.mascot.EmptyNote
+import com.supertaku.gamachan.plan.Due
+import com.supertaku.gamachan.plan.aside
+import com.supertaku.gamachan.plan.asideText
+import com.supertaku.gamachan.plan.bill
+import com.supertaku.gamachan.plan.setAsideFor
 import com.supertaku.gamachan.ui.CardHeading
 import com.supertaku.gamachan.ui.CategoryTile
 import com.supertaku.gamachan.ui.FloatingCard
@@ -42,6 +47,8 @@ fun LoansList(
     book: Book,
     onPerson: (AccountRow) -> Unit,
     onInstallment: (Long) -> Unit,
+    /** Opens the next payment of an installment without a card. */
+    onDue: (Due) -> Unit,
     onNewLoan: (Boolean?) -> Unit,
     onNewInstallment: () -> Unit,
 ) {
@@ -50,18 +57,20 @@ fun LoansList(
     val installments = remember(book, today) { book.allInstallments(today) }
     val newLoan = stringResource(R.string.loan_new)
     val newInstallment = stringResource(R.string.installment_new)
-    // Only something bought with a card or pay later can be paid in installments.
-    val hasCard = book.accounts.any { it.kind.isCard && !it.hidden }
+    val direct = remember(book, today) { book.directInstallments(today) }
+    val noInstallment = installments.isEmpty() && direct.isEmpty()
 
-    if (loans.isEmpty && installments.isEmpty()) {
+    if (loans.isEmpty && noInstallment) {
         EmptyNote(book, stringResource(R.string.loans_empty), Clip.COMFORTABLE, "loans_empty")
     }
-    if (installments.isNotEmpty()) {
+    if (!noInstallment) {
         FloatingCard(Modifier.rise(0)) {
-            val total = stringResource(R.string.a_month, formatPesos(installments.sumOf { it.share }))
-            val addInstallment = HeadingAdd(newInstallment, "add_installment", onNewInstallment).takeIf { hasCard }
+            val monthly = installments.sumOf { it.share } + direct.sumOf { book.monthly(it.item) }
+            val total = stringResource(R.string.a_month, formatPesos(monthly))
+            val addInstallment = HeadingAdd(newInstallment, "add_installment", onNewInstallment)
             CardHeading(stringResource(R.string.installments_header), total, "total_installments", addInstallment)
             installments.forEach { row -> InstallmentRow(row, book, today) { onInstallment(row.entry.transaction.id) } }
+            direct.forEach { row -> DirectRow(row, book, today) { onDue(row.next) } }
         }
     }
     if (loans.iOwe.isNotEmpty()) {
@@ -78,13 +87,33 @@ fun LoansList(
     }
     // With nothing to stand beside yet, each has a button of its own.
     if (loans.isEmpty) WideButton(newLoan, { onNewLoan(null) }, Modifier.rise(3).testTag("add_loan"))
-    if (hasCard && installments.isEmpty()) {
+    if (noInstallment) {
         WideButton(
             newInstallment,
             onNewInstallment,
             Modifier.rise(3).testTag("add_installment"),
         )
     }
+}
+
+/** An installment paid from the owner's own money, with whether the next payment is set aside. */
+@Composable
+private fun DirectRow(row: DirectInstallment, book: Book, today: LocalDate, onClick: () -> Unit) {
+    val look = book.accounts.find { it.id == row.item.categoryId }?.look ?: CategoryLook.OTHER
+    val aside = remember(book, row) { book.setAsideFor(row.next.bill).aside(row.item.amount) }
+    ItemRow(
+        name = row.item.name,
+        note = listOfNotNull(
+            pluralStringResource(R.plurals.paid_of, row.count, row.paid, row.count),
+            stringResource(R.string.next_on, shortDay(row.next.date, today)),
+            asideText(book, row.item, aside),
+        ).joinToString(" · "),
+        amount = formatPesos(row.item.amount),
+        onClick = onClick,
+        modifier = Modifier.testTag("direct_${row.item.id}"),
+        noteColor = if (row.next.date < today) MaterialTheme.colorScheme.error else softer(),
+        bar = { GrowBar(row.paid.toFloat() / row.count, look.color) },
+    ) { CategoryTile(look) }
 }
 
 /** What an installment is for: what the owner wrote, or else its category. */

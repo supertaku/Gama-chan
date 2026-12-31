@@ -1,6 +1,7 @@
 package com.supertaku.gamachan.loans
 
 import com.supertaku.gamachan.accounts.startOf
+import com.supertaku.gamachan.budgets.inAMonth
 import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Entry
@@ -13,7 +14,9 @@ import com.supertaku.gamachan.entry.EntryType
 import com.supertaku.gamachan.log.guessAccount
 import com.supertaku.gamachan.plan.Due
 import com.supertaku.gamachan.plan.FAR_DAYS
+import com.supertaku.gamachan.plan.Repeat
 import com.supertaku.gamachan.plan.openDues
+import com.supertaku.gamachan.plan.paymentsMade
 import com.supertaku.gamachan.plan.unsettledDues
 import com.supertaku.gamachan.ui.plainAmount
 import java.time.LocalDate
@@ -111,6 +114,24 @@ fun Book.loanStory(person: AccountRow, most: Int = 3): LoanStory {
     val since = moves.filter { it.entry.transaction.event !is Event.OpeningBalance }
     return LoanStory(lent, paid, since.takeLast(most).asReversed(), startOf(person.id))
 }
+
+/** An installment paid straight to who sold it, and how far along it is. */
+data class DirectInstallment(val item: PlannedRow, val next: Due, val paid: Int, val count: Int) {
+    val left: Long get() = item.amount * (count - paid)
+}
+
+/** Every one with a payment still to make, the one due next first. */
+fun Book.directInstallments(today: LocalDate): List<DirectInstallment> {
+    val dues = openDues(today.plusDays(FAR_DAYS)).filter { it.item.installment }.distinctBy { it.item.id }
+    return dues.map { due ->
+        val item = due.item
+        DirectInstallment(item, due, paymentsMade(item) + item.paidBefore, (item.payments ?: 0) + item.paidBefore)
+    }
+}
+
+/** What an installment comes to in a month. One paid on every payday is paid more than once in it. */
+fun Book.monthly(item: PlannedRow): Long =
+    if (item.repeats == Repeat.PAYDAY.code) settings.paySchedule.inAMonth(item.amount) ?: item.amount else item.amount
 
 /** One row of the Loans section. */
 data class PersonLoan(

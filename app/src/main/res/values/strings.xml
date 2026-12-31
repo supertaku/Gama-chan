@@ -4,7 +4,8 @@
     <string name="tab_home">Home</string>
     <string name="tab_accounts">Accounts</string>
     <string name="tab_plan">Plan</string>
-    <string name="tab_history">History</string>
+    <string name="tab_calendar">Calendar</string>
+    <string name="calendar_transactions">Transactions</string>
 
     <string name="setup_add_account">Add another account</string>
     <string name="account_name">Account name</string>
@@ -104,11 +105,21 @@
     <string name="total_no_fees">%1$s in all, no fees</string>
     <string name="total_less">%1$s in all, less than the price</string>
     <string name="installment_new">New installment</string>
+    <string name="installment_edit">Change installment</string>
+    <string name="installment_way">How do you pay it?</string>
+    <string name="installment_by_card">Credit card or pay later</string>
+    <string name="installment_direct">Straight to the store or person</string>
+    <string name="installment_add_card">Add a credit card or pay later</string>
+    <string name="installment_each_payment">Each payment</string>
+    <string name="installment_all_payments">How many payments in all</string>
+    <string name="installment_next">Next payment</string>
+    <string name="installment_direct_note">Each payment is taken off safe to spend before payday, like a bill.</string>
+    <string name="delete_installment_title">Delete this installment?</string>
     <string name="field_what">What it is</string>
     <string name="field_what_hint">phone</string>
     <string name="field_bought_with">Bought with</string>
     <string name="field_bought_on">Bought on</string>
-    <string name="no_cards">Add a credit card or pay later first, on the Accounts tab.</string>
+    <string name="no_cards">Add the credit card or pay later you bought it with.</string>
     <string name="before_app">From before I used the app</string>
     <string name="before_app_installment">Only what is left counts, and nothing is new spending.</string>
     <string name="before_app_loan">No money leaves or enters an account now.</string>
@@ -154,8 +165,6 @@
     <string name="history_empty">No entries yet.</string>
     <string name="history_no_match">Nothing matches.</string>
 
-    <string name="history_by_day">By day</string>
-    <string name="history_calendar">Calendar</string>
     <string name="spent_in">Spent in %1$s</string>
     <string name="spent_by_day_note">Counted on the day bought, so an installment shows in full. Statistics counts its monthly share.</string>
     <string name="spent_filtered">Only what your search and filters show.</string>
@@ -164,16 +173,29 @@
     <string name="spent_on">%1$s: %2$s</string>
     <!-- Read out for the chart. -->
     <string name="chart_days">Spending by day. %1$s</string>
-    <string name="calendar_pick">Tap a day to see its entries.</string>
+    <plurals name="entries">
+        <item quantity="one">%1$d entry</item>
+        <item quantity="other">%1$d entries</item>
+    </plurals>
     <string name="calendar_empty_day">Nothing recorded this day.</string>
+    <string name="calendar_paid">Paid</string>
+    <string name="calendar_arrived">Arrived</string>
+    <string name="calendar_arrived_on">Arrived %1$s</string>
+    <string name="calendar_pay_expected">Expected payday</string>
+    <string name="calendar_done">Paid and received</string>
+    <string name="calendar_open">Not paid</string>
+    <string name="month_pay">Expected pay</string>
+    <string name="month_to_pay">Bills, installments and loans</string>
+    <string name="month_to_save">For goals</string>
+    <string name="month_left">About %1$s left to spend</string>
+    <string name="month_short">About %1$s short</string>
+    <string name="month_note">If all goes as planned. It is not in safe to spend.</string>
+    <string name="month_no_pay">Add your usual pay to see what this month should leave you.</string>
+    <string name="month_all">In this month</string>
     <string name="calendar_spent">Spent %1$s</string>
     <string name="calendar_back">%1$s more came back than was spent</string>
     <string name="calendar_nothing_spent">Nothing spent</string>
     <string name="calendar_nothing">Nothing recorded</string>
-    <plurals name="calendar_entries">
-        <item quantity="one">%1$d entry</item>
-        <item quantity="other">%1$d entries</item>
-    </plurals>
 
     <string name="statistics">Statistics</string>
     <string name="month_previous">Previous month</string>
@@ -259,6 +281,11 @@
     <string name="log_send">Check this entry</string>
     <string name="log_form">Open the full form</string>
     <string name="saved">Saved.</string>
+    <string name="removed">Deleted.</string>
+    <string name="skipped">Skipped.</string>
+    <string name="taken_back">Taken back.</string>
+    <string name="marked_not_paid">Marked as not paid.</string>
+    <string name="pay_taken_out">Pay taken out again.</string>
     <string name="add_entry">Add an entry</string>
     <string name="undo">Undo</string>
     <!-- A highlighted word under the log bar, and what it was read as. -->
@@ -289,6 +316,7 @@
     <string name="needed_payments">how many payments</string>
     <string name="needed_destination">where it goes</string>
     <string name="needed_category">category</string>
+    <string name="needed_budget">which budget</string>
     <string name="fee">Fee</string>
     <string name="choose">Choose</string>
     <string name="amount_type">Type the amount</string>
@@ -303,7 +331,7 @@
     <string name="keep">Keep</string>
 
     <string name="plan_budgets">Budgets</string>
-    <string name="plan_upcoming">Upcoming</string>
+    <string name="plan_bills">Bills</string>
     <string name="plan_goals">Goals</string>
     <string name="plan_utang">Loans</string>
     <string name="before_payday">Before payday</string>
@@ -318,9 +346,32 @@
     <string name="due_tomorrow">Tomorrow</string>
     <string name="sweldo">Salary</string>
     <string name="pay_counts">Counts once you confirm it</string>
+    <string name="pay_expected_only">Expected</string>
+    <string name="usual_pay">Usual pay each payday (optional)</string>
+    <string name="usual_pay_note">Shown as expected in the calendar. It counts once you confirm that it arrived.</string>
     <string name="pay_late">Late. Confirm it when it arrives</string>
     <string name="pay_due_today">Due today. Confirm it when it arrives</string>
     <string name="add_bill">Add a bill</string>
+    <string name="bills_empty">No bills yet. Add rent, electricity and the like, and their money is taken off safe to spend first.</string>
+    <string name="bills_done">Finished</string>
+    <string name="bill_kept">Set aside in %1$s</string>
+    <string name="bill_partly_kept">%1$s set aside in %2$s</string>
+    <string name="bill_not_kept">Not set aside yet</string>
+    <string name="bill_by_card">Paid with %1$s</string>
+    <string name="bill_keep_in">Keep it in</string>
+    <string name="bill_move_from">Move it from</string>
+    <string name="bill_there_already">It is there already</string>
+    <string name="bill_keep_note">This does not pay the bill. Mark it as paid when you pay it.</string>
+    <string name="safe_stays_taken">Safe to spend stays the same: this bill is taken off already.</string>
+    <string name="safe_stays_elsewhere">Safe to spend stays the same: this account is not counted in it.</string>
+    <string name="bill_amounts_title">Set aside for bills</string>
+    <string name="bill_amounts_note">These are not paid yet. Mark each one as paid when you pay it.</string>
+    <string name="bill_not_paid">Not paid yet</string>
+    <string name="bill_paid_on">Paid %1$s from %2$s</string>
+    <string name="bill_not_paid_note">Tapping Not paid yet puts the money back in %1$s, and the bill is due again.</string>
+    <string name="pay_not_arrived">Pay didn\'t arrive</string>
+    <string name="pay_arrived_on">Arrived %1$s in %2$s</string>
+    <string name="pay_not_arrived_note">It is taken out of %1$s again, with what you set aside from it for bills and goals.</string>
     <string name="add_pay_date">Add a pay date</string>
 
     <string name="planned_new">New bill</string>
@@ -336,7 +387,7 @@
     <string name="repeat_monthly">Every month</string>
     <string name="repeat_yearly">Every year</string>
     <string name="delete_planned_title">Delete this bill?</string>
-    <string name="delete_planned_text">It will no longer be counted. Past payments stay in History.</string>
+    <string name="delete_planned_text">It will no longer be counted. Past payments stay in Transactions.</string>
 
     <string name="bill_paid_title">Mark as paid</string>
     <string name="skip_title">Skip this payment?</string>
@@ -376,8 +427,12 @@
     <string name="reminder_tomorrow">%1$s is due tomorrow.</string>
     <string name="reminder_today">%1$s is due today.</string>
     <string name="reminder_overdue">%1$s was due yesterday.</string>
+    <!-- Where the money for a bill is. -->
+    <string name="reminder_kept">The money is in %1$s.</string>
+    <string name="reminder_partly_kept">Part of the money is in %1$s.</string>
+    <string name="reminder_not_kept">You haven\'t set aside money for it yet.</string>
     <string name="reminder_pay_today">Payday today. Confirm it when the money arrives.</string>
-    <!-- The goals that payday sets something aside for. -->
+    <!-- The bills and goals that payday sets something aside for. -->
     <string name="reminder_pay_goals">Payday today. Confirm it when the money arrives, and set aside for %1$s.</string>
     <string name="reminder_pay_late">Did your pay arrive? Confirm it in the app.</string>
 
@@ -430,19 +485,30 @@
     <string name="sum_cards">Card spending to pay</string>
     <string name="sum_installments">Installments before %1$s</string>
     <string name="sum_goals">Set aside for goals</string>
+    <string name="sum_later_bills">Set aside for later bills</string>
     <string name="sum_cushion">Cushion</string>
     <string name="sum_short">Short</string>
+    <string name="slices_title">What it is for</string>
+    <string name="slices_rest">Not in a budget</string>
+    <string name="slices_over">Your budgets come to %1$s more than this.</string>
 
-    <string name="budgets_empty">No budgets yet. Set how much to spend on a category, for each month or each payday.</string>
-    <string name="budgets_note">Each month starts fresh. An installment counts only that month\'s share.</string>
+    <string name="budgets_empty">No budgets yet. A budget is how much of your safe to spend can go to one thing, such as food.</string>
+    <string name="budgets_note">Full again each month. Bills and installments are not counted here, as they are taken off first.</string>
     <string name="budget_add">Add a budget</string>
     <string name="budget_new">New budget</string>
     <string name="budget_edit">Change budget</string>
+    <string name="budget_name">What is it for? (optional)</string>
+    <string name="budget_name_hint">Dates, Movies…</string>
+    <string name="budget_limit">Limit</string>
+    <string name="budget_which">Which budget?</string>
+    <string name="budget_none">No budget</string>
+    <string name="budget_already_payday">Already spent %1$s since your last payday</string>
+    <string name="budget_already_month">Already spent %1$s this month</string>
     <string name="budget_remove">Remove this budget</string>
     <string name="budget_left">%1$s left</string>
     <string name="budget_over">%1$s over</string>
     <!-- What was spent, of the budget. -->
-    <string name="budget_spent">%1$s of %2$s</string>
+    <string name="budget_spent">%1$s spent of %2$s</string>
 
     <string name="goals_empty">No goals yet. Add something to save for.</string>
     <string name="goals_set_aside">%1$s set aside</string>
@@ -531,7 +597,7 @@
     </plurals>
     <string name="category_move_to">Where should they go?</string>
     <string name="category_random">Random</string>
-    <string name="category_move_note">Nothing is deleted from History. What moves shows only its new category, so this cannot be taken apart again.</string>
+    <string name="category_move_note">Nothing is deleted from Transactions. What moves shows only its new category, so this cannot be taken apart again.</string>
     <string name="category_move_budget">Its budget is removed.</string>
     <string name="category_move_delete">Move and delete</string>
     <string name="categories_own">Added by the app</string>
@@ -546,12 +612,13 @@
     <string name="ahead_payday_mark">Payday, %1$s</string>
     <string name="ahead_chart">A guess from %1$s to %2$s. It starts at %3$s, is lowest at %4$s on %5$s, and ends at %6$s.</string>
     <string name="ahead_counted">What is counted</string>
-    <string name="ahead_held">Held back from the start: card debt %1$s and goal money %2$s. Your cushion of %3$s is still in the line.</string>
+    <string name="ahead_held">Held back from the start: card debt %1$s and money set aside %2$s. Your cushion of %3$s is still in the line.</string>
     <string name="ahead_pay_counted">Pay on %1$s is guessed to be %2$s, like your last one.</string>
+    <string name="ahead_pay_usual">Pay on %1$s is guessed to be %2$s, your usual pay.</string>
     <string name="ahead_pay_unknown">Pay on %1$s is not counted: no pay has been confirmed yet.</string>
     <string name="ahead_pay_irregular">Pay on %1$s is not counted: irregular pay has no amount to expect.</string>
     <string name="ahead_pay_elsewhere">Pay on %1$s is not counted: your last one went into an account that is not for spending.</string>
-    <string name="ahead_late">Pay that is due and not confirmed is not counted. Confirm it in Upcoming.</string>
+    <string name="ahead_late">Pay that is due and not confirmed is not counted. Confirm it in Calendar.</string>
     <string name="ahead_until_next">No payday after the next one is known, so the guess stops the day before it.</string>
     <string name="ahead_changes">What changes it</string>
     <string name="ahead_no_changes">Nothing is planned in these days.</string>
@@ -563,7 +630,7 @@
     <string name="count_card_note">Has your cash drifted from the app? Count it when you have a minute.</string>
     <string name="count_now">Count</string>
     <string name="count_not_now">Not now</string>
-    <string name="count_note">Type what is really there now, and what you owe on a card. Leave a box empty to skip it. A difference is saved as a balance correction, which you can see in History.</string>
+    <string name="count_note">Type what is really there now, and what you owe on a card. Leave a box empty to skip it. A difference is saved as a balance correction, which you can see in Transactions.</string>
     <string name="count_recorded">Recorded: %1$s</string>
     <string name="count_less">%1$s less than recorded</string>
     <string name="count_more">%1$s more than recorded</string>
@@ -571,7 +638,7 @@
     <string name="gap_title">Fix balances</string>
     <string name="gap_card_note">It has been a few days. Type what your accounts hold now and carry on. Nothing to fill in for the days between.</string>
     <string name="gap_skip">Skip</string>
-    <string name="gap_note">Type what each account holds now, and all you owe on each card, installments included. Leave a box empty to leave it as it is. What is missing is saved as untracked spending, which you can see in History.</string>
+    <string name="gap_note">Type what each account holds now, and all you owe on each card, installments included. Leave a box empty to leave it as it is. What is missing is saved as untracked spending, which you can see in Transactions.</string>
     <string name="gap_unconfirmed">Some pay or payments are not confirmed yet. If they already happened, confirm them first, or they will be counted twice.</string>
 
     <string name="correction_offer">Already counted on %1$s?</string>
@@ -697,11 +764,12 @@
     <string name="guide_widget_add">Add the widget now</string>
     <string name="guide_widget_by_hand">Your home screen only takes it by hand, in the steps above.</string>
 
-    <!-- Upcoming, and the sheets that open from Plan. -->
+    <!-- What is due, and the sheets that open from Calendar and Plan. -->
     <string name="edit">Edit</string>
     <string name="pick_date">Pick a date</string>
     <string name="mark_bill">Bill</string>
     <string name="mark_card">Card</string>
+    <string name="mark_installment">Installment</string>
     <string name="mark_repayment">Loan</string>
     <string name="mark_goal">Goal</string>
     <string name="my_paydays">My paydays</string>
@@ -749,19 +817,26 @@
     <string name="budget_a_month">About %1$s each month</string>
     <string name="budget_period">%1$s to %2$s</string>
     <string name="budget_since">Since %1$s</string>
-    <string name="budget_needs_date">Add your next pay date in Plan, Upcoming first.</string>
-    <string name="budgets_note_payday">Starts fresh on every payday. An installment counts in the month of its share.</string>
+    <string name="budget_needs_date">Add your next pay date in Calendar first.</string>
+    <string name="budgets_note_payday">Full again every payday. Bills and installments are not counted here, as they are taken off first.</string>
 
     <!-- A goal: its form, and its sheet. -->
     <string name="goal_when">When you want it (optional)</string>
     <string name="goal_no_date">No date</string>
     <string name="goal_each_payday">Set aside each payday (optional)</string>
     <string name="goal_each_note">With an amount, each payday reminds you of it.</string>
-    <string name="goal_worked_out">What each payday needs, to have it by %1$s.</string>
-    <string name="goal_reached_by">You will have it around %1$s.</string>
     <string name="goal_plan_now">%1$s to set aside now</string>
-    <string name="goal_plan_by">%1$s each payday, by %2$s</string>
     <string name="goal_plan_each">%1$s each payday</string>
+    <string name="goal_plan_from">%1$s each payday, from %2$s</string>
+    <plurals name="paydays_left">
+        <item quantity="one">%1$d payday left</item>
+        <item quantity="other">%1$d paydays left</item>
+    </plurals>
+    <!-- How many paydays are left, and the day. -->
+    <string name="goal_outlook_by">%1$s, to have it by %2$s</string>
+    <string name="goal_outlook_about">%1$s, done about %2$s</string>
+    <string name="goal_starts">Starts on payday</string>
+    <string name="goal_starts_note">Nothing is asked for or taken off before this payday.</string>
     <string name="goal_set_aside_so_far">set aside so far</string>
     <string name="goal_moved_in">Set aside in %1$s, %2$s</string>
     <string name="goal_moved_out">Taken back from %1$s, %2$s</string>
@@ -818,7 +893,7 @@
     <string name="account_delete_text">Nothing was recorded with it, so nothing else changes.</string>
     <string name="account_close">Close this account</string>
     <string name="account_close_title">Close %1$s?</string>
-    <string name="account_close_text">It is no longer offered or listed. Its entries stay in History with its name, and you can open it again from the bottom of Accounts.</string>
+    <string name="account_close_text">It is no longer offered or listed. Its entries stay in Transactions with its name, and you can open it again from the bottom of Accounts.</string>
     <string name="account_close_owed">You still owe %1$s on it. Pay that first.</string>
     <string name="account_close_left">%1$s left in it</string>
     <string name="account_close_bills">Pays for: %1$s</string>

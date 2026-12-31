@@ -3,11 +3,15 @@ package com.supertaku.gamachan.settings
 import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.CategoryUse
+import com.supertaku.gamachan.data.Settings
+import com.supertaku.gamachan.data.Spot
 import com.supertaku.gamachan.data.Store
 import com.supertaku.gamachan.data.addCategory
 import com.supertaku.gamachan.data.changeCategory
 import com.supertaku.gamachan.data.changeCushion
 import com.supertaku.gamachan.data.changeSchedule
+import com.supertaku.gamachan.data.changeUsualPay
+import com.supertaku.gamachan.data.demandNotNull
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.PaySchedule
 import com.supertaku.gamachan.history.named
@@ -21,16 +25,20 @@ import java.time.LocalDate
 // What the settings have typed into them. Nothing is saved from any of these until Save.
 
 /** The payday fields of first-run setup, filled in from what is saved. */
-fun PaySchedule.toSetupDraft(): SetupDraft = when (this) {
+fun Settings.toPayDraft(): SetupDraft = when (val schedule = paySchedule) {
     is PaySchedule.Irregular -> SetupDraft(pay = PayChoice.IRREGULAR)
-    is PaySchedule.Weekly -> SetupDraft(pay = PayChoice.WEEKLY, weekday = day)
-    is PaySchedule.Monthly -> SetupDraft(pay = PayChoice.MONTHLY, monthDays = days)
-}
+    is PaySchedule.Weekly -> SetupDraft(pay = PayChoice.WEEKLY, weekday = schedule.day)
+    is PaySchedule.Monthly -> SetupDraft(pay = PayChoice.MONTHLY, monthDays = schedule.days)
+}.copy(usualPay = usualPay?.let(::plainAmount).orEmpty())
 
 /** Throws [IllegalArgumentException] with a message to show. */
 fun SetupDraft.savePayday(store: Store, today: LocalDate = LocalDate.now()) {
     require(payProblem() == null) { "Tap at least one payday." }
-    store.changeSchedule(paySchedule(), today)
+    val usual = demandNotNull(parseCentavos(usualPay), Spot.USUAL_PAY) { "Type the amount like 1,250.50, or leave it empty." }
+    store.together {
+        store.changeSchedule(paySchedule(), today)
+        store.changeUsualPay(usual.takeIf { it > 0 })
+    }
 }
 
 /** Throws [IllegalArgumentException] with a message to show. A blank cushion is none. */

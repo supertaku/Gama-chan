@@ -40,4 +40,15 @@ class RemindingTest {
         assertEquals(day.plusDays(9), nextReminderDay(items, day.plusDays(1), shown = day.plusDays(1)))
         assertNull(nextReminderDay(items, day.plusDays(12), shown = null))
     }
+
+    @Test
+    fun aBillSaysWhereItsMoneyIs() {
+        fun said(kept: Kept) = Reminding("Rent", day, kept = kept, places = "BDO").whereabouts(day)
+
+        assertEquals(R.string.reminder_kept, said(Kept.ALL))
+        assertEquals(R.string.reminder_partly_kept, said(Kept.SOME))
+        assertEquals(R.string.reminder_not_kept, said(Kept.NONE))
+        assertNull(said(Kept.NOT_ASKED))
+        assertNull(Reminding("Rent", day, kept = Kept.NONE).whereabouts(day.plusDays(1)))
+    }
 }

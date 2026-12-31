@@ -89,6 +89,8 @@ fun MonthDay(
     faint: Boolean = false,
     fill: Color? = null,
     onFill: Color? = null,
+    /** Has room for an amount with dots under it, so that every week is as high as the next. */
+    tall: Boolean = false,
     under: @Composable (ink: Color) -> Unit,
 ) {
     val shape = RoundedCornerShape(12.dp)
@@ -105,7 +107,7 @@ fun MonthDay(
     Column(
         modifier
             .padding(1.dp)
-            .heightIn(min = 52.dp)
+            .heightIn(min = if (tall) 60.dp else 52.dp)
             .clip(shape)
             .background(background)
             .then(ring)

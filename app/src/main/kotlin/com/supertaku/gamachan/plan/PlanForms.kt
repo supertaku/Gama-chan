@@ -52,8 +52,8 @@ import java.time.LocalDate
 private const val DAY_MILLIS = 86_400_000L
 
 /**
- * A bill or a planned repayment, new or being changed. Which of them it is was said by where it was opened from, so
- * the form does not ask.
+ * A bill, a planned repayment or an installment without a card, new or being changed. Which of them it is was said by
+ * where it was opened from, so the form does not ask.
  */
 @Composable
 fun PlannedScreen(
@@ -64,6 +64,8 @@ fun PlannedScreen(
     onSave: () -> Unit,
     onDelete: (Long) -> Unit,
     onClose: () -> Unit,
+    /** For a new installment: it is on a card or pay later account after all. */
+    onCard: () -> Unit = {},
 ) {
     val draft = form.draft
     val accounts = book.accounts
@@ -75,6 +77,7 @@ fun PlannedScreen(
     FormScreen(
         title = stringResource(
             when {
+                draft.installment -> if (new) R.string.installment_new else R.string.installment_edit
                 draft.repayment && new -> R.string.planned_repayment_new
                 draft.repayment -> R.string.planned_repayment_edit
                 new -> R.string.planned_new
@@ -87,6 +90,12 @@ fun PlannedScreen(
         onSave = onSave,
         unsaved = draft != form.start,
     ) {
+        if (draft.installment) {
+            if (new) InstallmentWay(onCard = false) { onCard() }
+            DirectInstallmentFields(draft, book, ::change)
+            if (!new) DeleteButton(R.string.delete_installment_title, R.string.delete_planned_text) { onDelete(draft.id) }
+            return@FormScreen
+        }
         val cards = draft.cardChoices(accounts)
         if (draft.repayment) {
             // Only someone already owed: with no loan there is nothing to take off safe to spend.
@@ -291,13 +300,14 @@ internal fun DateButton(
     date: LocalDate?,
     first: LocalDate,
     last: LocalDate,
+    tag: String = "date",
     onPick: (LocalDate) -> Unit,
 ) {
     var picking by rememberSaveable { mutableStateOf(false) }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         FieldLabel(stringResource(label))
-        FilledTonalButton({ picking = true }, Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("date")) {
+        FilledTonalButton({ picking = true }, Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(tag)) {
             Text(
                 if (date == null) {
                     stringResource(R.string.pick_date)

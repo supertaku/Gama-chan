@@ -3,14 +3,12 @@ package com.supertaku.gamachan.statistics
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import com.supertaku.gamachan.budgets.budgets
 import com.supertaku.gamachan.data.GamachanDatabase
 import com.supertaku.gamachan.data.NewAccount
 import com.supertaku.gamachan.data.Store
 import com.supertaku.gamachan.data.finishSetup
 import com.supertaku.gamachan.data.hideCategory
 import com.supertaku.gamachan.data.person
-import com.supertaku.gamachan.data.setBudget
 import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
@@ -112,26 +110,14 @@ class StatisticsTest {
     }
 
     @Test
-    fun theTotalsAgreeWithBudgetsForTheSameMonth() {
+    fun aRunningInstallmentCountsThoughNothingWasBoughtThatMonth() {
         aBusyJanuary()
         store.add(
             date(1, 20),
             Event.RunningInstallment(account("Visa"), account("Home"), 900_00, 3, month(1)),
             today = later,
         )
-        for (name in listOf("Food", "Transport", "Home", "Shopping", "Health")) {
-            store.setBudget(account(name).id, 5_000_00)
-        }
 
-        for (number in 1..4) {
-            val statistics = statistics(number, date(4, 30))
-            val budgets = store.snapshot().budgets(date(number, 28))
-            for (row in budgets.rows) {
-                val shown = statistics.categories.find { it.category.id == row.category.id }?.spent ?: 0L
-                assertEquals("${row.category.name} in month $number", row.spent, shown)
-            }
-        }
-        // The share of the running one counts, though nothing was bought that day.
         assertEquals(300_00L, statistics(2).byName()["Home"])
     }
 

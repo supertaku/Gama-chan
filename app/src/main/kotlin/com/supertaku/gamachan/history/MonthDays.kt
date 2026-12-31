@@ -4,31 +4,11 @@ import com.supertaku.gamachan.data.Entry
 import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.SystemAccounts
-import java.io.Serializable
 import java.time.LocalDate
 import java.time.YearMonth
 
-// Plain rules for the month calendar and its chart. Spending here is by the day it was bought, as the entries
-// of that day show it: an installment counts in full then. Statistics and Budgets count its monthly share.
-
-/** How History is shown, kept while the app is open. */
-data class HistoryView(
-    val calendar: Boolean = false,
-    /** The month the calendar shows, such as "2027-01". Null for the current one. */
-    val month: String? = null,
-    /** The day picked in it, as days since 1970-01-01. Null for none, or today in the current month. */
-    val day: Long? = null,
-) : Serializable {
-
-    fun shownMonth(today: LocalDate): YearMonth = month?.let(YearMonth::parse) ?: YearMonth.from(today)
-
-    /** The day whose entries are listed under the calendar, or null before one is picked. */
-    fun shownDay(today: LocalDate): LocalDate? {
-        val shown = shownMonth(today)
-        val picked = day?.let(LocalDate::ofEpochDay)?.takeIf { YearMonth.from(it) == shown }
-        return picked ?: today.takeIf { YearMonth.from(it) == shown }
-    }
-}
+// Plain rules for the days of a month and their charts. Spending here is by the day it was bought, as the entries of
+// that day show it: an installment counts in full then. Statistics counts its monthly share.
 
 /**
  * What these entries spent: everything put on an expense category, fees and interest too, with refunds taken

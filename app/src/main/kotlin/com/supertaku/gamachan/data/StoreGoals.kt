@@ -4,6 +4,8 @@ import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.engine.Transaction
 import com.supertaku.gamachan.goals.goalDues
 import com.supertaku.gamachan.goals.lowestHeld
+import com.supertaku.gamachan.goals.planStart
+import com.supertaku.gamachan.goals.planned
 import com.supertaku.gamachan.plan.FAR_DAYS
 import com.supertaku.gamachan.ui.formatPesos
 import java.time.LocalDate
@@ -11,8 +13,8 @@ import java.time.LocalDate
 // What the store saves: goals and the money set aside for them.
 
 /**
- * Adds a goal, or changes the one with the same id. A plan it did not have before counts from the next
- * payday whose pay is not in yet. Returns the goal's id.
+ * Adds a goal, or changes the one with the same id. It starts on the day in [GoalRow.since], or with zero there from
+ * the next payday whose pay is not in yet. Returns the goal's id.
  */
 fun Store.saveGoal(goal: GoalRow, today: LocalDate = LocalDate.now()): Long = database.runInTransaction<Long> {
     val row = goal.copy(name = goal.name.trim())
@@ -25,17 +27,22 @@ fun Store.saveGoal(goal: GoalRow, today: LocalDate = LocalDate.now()): Long = da
     require(row.wantedBy == null || row.wantedBy == saved?.wantedBy || row.wantedBy > today.toEpochDay()) {
         "Pick a date that is still to come."
     }
-    val old = saved ?: return@runInTransaction dao.insert(row.copy(since = planStart(today), finishedOn = null))
-    val planned = old.perPayday != null || old.wantedBy != null
-    dao.update(row.copy(since = if (planned) old.since else planStart(today), finishedOn = old.finishedOn))
+    val first = planStart(today)
+    val since = when {
+        // It was not touched, so the paydays it asked for already stay as they are.
+        saved?.planned == true && (row.since == 0L || row.since == saved.since) -> saved.since
+        else -> maxOf(row.since, first)
+    }
+    demand(row.wantedBy == null || row.wantedBy > since || saved?.since == since, Spot.STARTS) {
+        "It has to start before the day you want it."
+    }
+    if (saved == null) return@runInTransaction dao.insert(row.copy(since = since, finishedOn = null))
+    dao.update(row.copy(since = since, finishedOn = saved.finishedOn))
     row.id
 }
 
 // The first payday a new plan counts, as days since 1970-01-01: not one whose pay was confirmed before it.
-private fun Store.planStart(today: LocalDate): Long {
-    val paid = dao.paydays().filter { it.transactionId != null }.maxOfOrNull { it.scheduled }
-    return maxOf(today.toEpochDay(), paid?.plus(1) ?: 0L)
-}
+private fun Store.planStart(today: LocalDate): Long = plans().planStart(today)
 
 /**
  * Marks a goal finished on [on], or with null opens it again. What was set aside stays on record, but a
@@ -51,12 +58,17 @@ fun Store.finishGoal(id: Long, on: LocalDate?, today: LocalDate = LocalDate.now(
 }
 
 /** Forgets a goal and what was set aside for it. Every entry stays, transfers too. */
-fun Store.deleteGoal(id: Long) {
-    database.runInTransaction {
-        dao.deleteGoal(id)
-        dao.deleteMovesOfGoal(id)
-        dao.deletePaydaysOfGoal(id)
-    }
+fun Store.deleteGoal(id: Long): GoalRemoval = database.runInTransaction<GoalRemoval> {
+    val plans = plans()
+    val removal = GoalRemoval(
+        savedGoal(id),
+        plans.goalMoves.filter { it.goalId == id },
+        plans.goalPaydays.filter { it.goalId == id },
+    )
+    dao.deleteGoal(id)
+    dao.deleteMovesOfGoal(id)
+    dao.deletePaydaysOfGoal(id)
+    removal
 }
 
 /**
@@ -73,9 +85,12 @@ fun Store.setAside(goalId: Long, accountId: Long, amount: Long, today: LocalDate
     }
 
 /** Passes over a goal's share of the paydays that have come. */
-fun Store.skipGoal(goalId: Long, today: LocalDate = LocalDate.now()) {
-    database.runInTransaction { paydaysCome(goalId, today).forEach { dao.save(GoalPaydayRow(goalId, it)) } }
-}
+fun Store.skipGoal(goalId: Long, today: LocalDate = LocalDate.now()): GoalSkipped =
+    database.runInTransaction<GoalSkipped> {
+        val come = paydaysCome(goalId, today)
+        come.forEach { dao.save(GoalPaydayRow(goalId, it)) }
+        GoalSkipped(goalId, come)
+    }
 
 // The paydays that have come whose share of a goal is still waiting, by the schedule's own dates.
 internal fun Store.paydaysCome(goalId: Long, today: LocalDate): List<Long> = readBook()

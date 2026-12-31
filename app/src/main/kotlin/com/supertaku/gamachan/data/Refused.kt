@@ -3,7 +3,7 @@ package com.supertaku.gamachan.data
 /** A field of a form that a refusal can be about. */
 enum class Spot {
     AMOUNT, ACCOUNT, TO, CATEGORY, PERSON, NAME, CARD, PAYMENTS, MONTHLY, FIRST_PAYMENT, PAID, FEE, INTEREST, LOAN, DUE_DAY,
-    TARGET, EACH_PAYDAY,
+    TARGET, EACH_PAYDAY, STARTS, BUDGET, USUAL_PAY,
 }
 
 /** Nothing was saved, because of what is in the field at [spot]. The form goes there and marks it. */

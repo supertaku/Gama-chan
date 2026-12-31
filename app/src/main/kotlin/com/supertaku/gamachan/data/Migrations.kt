@@ -115,3 +115,34 @@ internal val ADD_ROUND_8 = object : Migration(3, 4) {
         db.execSQL("ALTER TABLE `goals_new` RENAME TO `goals`")
     }
 }
+
+/**
+ * Version 5 is round 9: budgets by name, so a category can have more than one, money set aside for a bill,
+ * installments paid straight to a store or a person, and the usual pay. Every budget there is goes on as the one
+ * of its category.
+ */
+internal val ADD_ROUND_9 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `transactions` ADD COLUMN `budgetId` INTEGER")
+        db.execSQL("ALTER TABLE `settings` ADD COLUMN `usualPay` INTEGER")
+        db.execSQL("ALTER TABLE `planned` ADD COLUMN `installment` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE `planned` ADD COLUMN `paidBefore` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `bill_money` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`plannedId` INTEGER NOT NULL, `due` INTEGER NOT NULL, `accountId` INTEGER NOT NULL, " +
+                "`amount` INTEGER NOT NULL, `date` INTEGER NOT NULL, `transactionId` INTEGER)",
+        )
+        // A budget used to go by its category. The key of a table cannot be changed, so they move to a new one.
+        db.execSQL(
+            "CREATE TABLE `budgets_new` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`categoryId` INTEGER NOT NULL, `name` TEXT NOT NULL, `amount` INTEGER NOT NULL, " +
+                "`eachPayday` INTEGER NOT NULL DEFAULT 0)",
+        )
+        db.execSQL(
+            "INSERT INTO `budgets_new` (`categoryId`, `name`, `amount`, `eachPayday`) " +
+                "SELECT `categoryId`, '', `amount`, `eachPayday` FROM `budgets` ORDER BY `categoryId`",
+        )
+        db.execSQL("DROP TABLE `budgets`")
+        db.execSQL("ALTER TABLE `budgets_new` RENAME TO `budgets`")
+    }
+}

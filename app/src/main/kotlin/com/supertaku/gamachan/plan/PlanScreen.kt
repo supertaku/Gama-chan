@@ -28,8 +28,6 @@ import com.supertaku.gamachan.budgets.BudgetState
 import com.supertaku.gamachan.budgets.BudgetsList
 import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
-import com.supertaku.gamachan.engine.Payday
-import com.supertaku.gamachan.goals.GoalDue
 import com.supertaku.gamachan.goals.GoalState
 import com.supertaku.gamachan.goals.GoalsList
 import com.supertaku.gamachan.loans.LoansList
@@ -39,12 +37,11 @@ import com.supertaku.gamachan.ui.FloatingCard
 import com.supertaku.gamachan.ui.SectionSwitch
 import com.supertaku.gamachan.ui.TextButton
 import com.supertaku.gamachan.ui.rise
-import java.time.LocalDate
 
 /** The four parts of the Plan tab, one shown at a time. */
 enum class PlanSection(@StringRes val label: Int) {
+    BILLS(R.string.plan_bills),
     BUDGETS(R.string.plan_budgets),
-    UPCOMING(R.string.plan_upcoming),
     GOALS(R.string.plan_goals),
     LOANS(R.string.plan_utang),
 }
@@ -56,22 +53,15 @@ fun PlanScreen(
     section: PlanSection,
     onSection: (PlanSection) -> Unit,
     onDue: (Due) -> Unit,
-    onGoalDue: (GoalDue) -> Unit,
-    onPayday: (Payday) -> Unit,
-    onAddBill: (LocalDate?) -> Unit,
-    onAddPayDate: () -> Unit,
-    onChangePayday: (Payday) -> Unit,
-    /** Opens the days pay is expected on. */
-    onPaydays: () -> Unit,
-    onAhead: () -> Unit,
+    onAddBill: () -> Unit,
+    onChangeBill: (Long) -> Unit,
     onPerson: (AccountRow) -> Unit,
     /** Opens the sheet of the installment recorded by this entry. */
     onInstallment: (Long) -> Unit,
     /** With whether it was borrowed, where that is known. */
     onNewLoan: (Boolean?) -> Unit,
     onNewInstallment: () -> Unit,
-    /** With whether it is for each payday. */
-    onAddBudget: (Boolean) -> Unit,
+    onAddBudget: () -> Unit,
     onChangeBudget: (BudgetState) -> Unit,
     onAddGoal: () -> Unit,
     onGoal: (GoalState) -> Unit,
@@ -110,21 +100,9 @@ fun PlanScreen(
         // Each section makes an entrance of its own.
         key(section) {
             when (section) {
-                PlanSection.UPCOMING -> if (book != null) {
-                    UpcomingList(
-                        book,
-                        onDue,
-                        onGoalDue,
-                        onPayday,
-                        onAddBill,
-                        onAddPayDate,
-                        onChangePayday,
-                        onPaydays,
-                        onAhead,
-                    )
-                }
+                PlanSection.BILLS -> if (book != null) BillsList(book, onAddBill, onDue, onChangeBill)
                 PlanSection.LOANS -> if (book != null) {
-                    LoansList(book, onPerson, onInstallment, onNewLoan, onNewInstallment)
+                    LoansList(book, onPerson, onInstallment, onDue, onNewLoan, onNewInstallment)
                 }
                 PlanSection.BUDGETS -> if (book != null) BudgetsList(book, onAddBudget, onChangeBudget)
                 PlanSection.GOALS -> if (book != null) GoalsList(book, onAddGoal, onGoal, onChangeGoal)

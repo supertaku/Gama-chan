@@ -22,7 +22,7 @@ interface GamachanDao {
     fun deleteAccount(id: Long)
 
     /** For a category about to be deleted. The entries stay as they are but for the category they show. */
-    @Query("UPDATE transactions SET otherId = :to WHERE otherId = :from")
+    @Query("UPDATE transactions SET otherId = :to, budgetId = NULL WHERE otherId = :from")
     fun moveCategory(from: Long, to: Long)
 
     @Query("UPDATE transactions SET extraCategoryId = :to WHERE extraCategoryId = :from")
@@ -101,14 +101,41 @@ interface GamachanDao {
     @Query("DELETE FROM paydays WHERE scheduled = :scheduled")
     fun deletePayday(scheduled: Long)
 
-    @Query("SELECT * FROM budgets ORDER BY categoryId")
+    @Query("SELECT * FROM bill_money ORDER BY id")
+    fun billMoney(): List<BillMoneyRow>
+
+    @Insert
+    fun insert(money: BillMoneyRow): Long
+
+    @Update
+    fun update(money: BillMoneyRow)
+
+    @Query("DELETE FROM bill_money WHERE id = :id")
+    fun deleteBillMoney(id: Long)
+
+    @Query("DELETE FROM bill_money WHERE plannedId = :plannedId")
+    fun deleteMoneyOfBill(plannedId: Long)
+
+    @Query("DELETE FROM bill_money WHERE transactionId = :transactionId")
+    fun deleteBillMoneyOfEntry(transactionId: Long)
+
+    @Query("DELETE FROM settled WHERE plannedId = :plannedId AND due = :due AND transactionId IS NULL")
+    fun deleteSkip(plannedId: Long, due: Long)
+
+    @Query("SELECT * FROM budgets ORDER BY id")
     fun budgets(): List<BudgetRow>
 
-    @Upsert
-    fun save(budget: BudgetRow)
+    @Insert
+    fun insert(budget: BudgetRow): Long
+
+    @Update
+    fun update(budget: BudgetRow)
+
+    @Query("DELETE FROM budgets WHERE id = :id")
+    fun deleteBudget(id: Long)
 
     @Query("DELETE FROM budgets WHERE categoryId = :categoryId")
-    fun deleteBudget(categoryId: Long)
+    fun deleteBudgetsOf(categoryId: Long)
 
     @Query("SELECT * FROM goals ORDER BY id")
     fun goals(): List<GoalRow>
@@ -148,6 +175,13 @@ interface GamachanDao {
 
     @Query("DELETE FROM goal_paydays WHERE goalId = :goalId")
     fun deletePaydaysOfGoal(goalId: Long)
+
+    /** Forgets that these paydays were passed over. What was set aside stays. */
+    @Query(
+        "DELETE FROM goal_paydays WHERE goalId = :goalId AND scheduled IN (:scheduled) " +
+            "AND moveId IS NULL AND transactionId IS NULL",
+    )
+    fun deleteGoalSkips(goalId: Long, scheduled: List<Long>)
 
     @Query("DELETE FROM goal_paydays WHERE moveId = :moveId")
     fun deletePaydaysOfMove(moveId: Long)

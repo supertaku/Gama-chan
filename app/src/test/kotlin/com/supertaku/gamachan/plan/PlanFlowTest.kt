@@ -1,5 +1,6 @@
 package com.supertaku.gamachan.plan
 
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -42,7 +43,7 @@ class PlanFlowTest {
     @Test
     fun aBillAddedOnThePlanTabIsPaidFromThere() {
         compose.onNodeWithText("Plan").performClick()
-        test.press("add_planned")
+        test.press("add_bill")
         test.waitFor("screen_Planned")
         test.field("planned_name").performTextInput("Internet")
         test.field("planned_amount").performTextInput("1699")
@@ -51,19 +52,21 @@ class PlanFlowTest {
         test.waitForGone("screen_Planned")
 
         val id = test.book().plans.planned.single().id
-        val row = "due_${id}_${LocalDate.now().toEpochDay()}"
+        val row = "bill_$id"
         test.press(row)
         test.waitFor("screen_Money")
         test.click("save")
         test.waitForGone("screen_Money")
 
         assertEquals(1_699_00L, (added().single().transaction.event as Event.Expense).amount)
-        test.waitForGone(row)
+        val today = LocalDate.now()
+        fun next() = test.book().bills(today).single().next?.date
+        assertEquals(today.plusMonths(1), next())
 
         // Undo takes back the entry and leaves the bill waiting.
         test.click("undo")
-        test.waitFor(row)
-        assertEquals(emptyList<Any>(), added())
+        compose.waitUntil(10_000) { added().isEmpty() }
+        assertEquals(today, next())
     }
 
     @Test
@@ -116,13 +119,77 @@ class PlanFlowTest {
                 ),
             )
         }
-        compose.onNodeWithText("Plan").performClick()
+        compose.onNodeWithText("Calendar").performClick()
         test.press("day_${today.toEpochDay()}")
-        test.waitFor("due_on_day")
+        test.waitFor("picked_day")
+        test.waitFor("due_1_${today.toEpochDay()}")
         test.waitForGone("total_before")
 
         test.press("day_${today.toEpochDay()}")
-        test.waitForGone("due_on_day")
+        test.waitForGone("picked_day")
         test.waitFor("total_before")
+    }
+
+    @Test
+    fun aBillIsSetAsideForPaidAndTakenBackFromTheCalendar() {
+        val today = LocalDate.now()
+        val cash = test.id("Cash")
+        val bills = test.id("Bills")
+        test.read {
+            val water = PlannedRow(
+                name = "Water",
+                amount = 500_00,
+                firstDue = today.toEpochDay(),
+                repeats = Repeat.ONCE.code,
+                accountId = cash,
+                categoryId = bills,
+            )
+            test.app.store.savePlanned(water)
+        }
+        compose.onNodeWithText("Calendar").performClick()
+        val row = "due_1_${today.toEpochDay()}"
+        test.press(row)
+        test.click("bill_set_aside")
+        test.waitFor("screen_BillMoney")
+        test.click("save")
+        test.waitForGone("screen_BillMoney")
+        assertEquals(500_00L, test.book().plans.billMoney.single().amount)
+
+        // Paid, it stays in the calendar, and a tap says that it was not.
+        test.press(row)
+        test.waitFor("screen_Money")
+        test.click("save")
+        test.waitForGone("screen_Money")
+        val paid = added().single().transaction.id
+        test.press("settled_$paid")
+        test.waitFor("screen_Paid")
+        test.click("save")
+        compose.waitUntil(10_000) { added().isEmpty() }
+        test.waitFor(row)
+
+        test.click("undo")
+        compose.waitUntil(10_000) { added().size == 1 }
+        test.waitFor("settled_$paid")
+    }
+
+    @Test
+    fun anInstallmentWithoutACardIsAddedInLoans() {
+        compose.onNodeWithText("Plan").performClick()
+        test.press("section_LOANS")
+        test.press("add_installment")
+        test.waitFor("screen_Entry")
+        test.field("way_direct").performClick()
+        test.waitFor("screen_Planned")
+        test.field("planned_name").performTextInput("Phone")
+        test.field("planned_amount").performTextInput("1500")
+        test.field("planned_payments").performTextInput("12")
+        test.field("planned_paid").performTextInput("4")
+        test.field("category_${test.id("Shopping")}").performClick()
+        test.field("account_${test.id("Cash")}").performClick()
+        test.click("save")
+        test.waitForGone("screen_Planned")
+
+        test.waitFor("direct_1")
+        test.node("direct_1").assertTextContains("4 of 12 paid", substring = true)
     }
 }

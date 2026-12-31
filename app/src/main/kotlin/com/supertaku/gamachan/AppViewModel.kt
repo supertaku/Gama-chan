@@ -1,6 +1,7 @@
 package com.supertaku.gamachan
 
 import android.app.Application
+import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -14,6 +15,7 @@ import com.supertaku.gamachan.count.balanceRetype
 import com.supertaku.gamachan.count.cashCount
 import com.supertaku.gamachan.count.save
 import com.supertaku.gamachan.data.AccountRow
+import com.supertaku.gamachan.data.BillDue
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Change
 import com.supertaku.gamachan.data.MoveTo
@@ -33,6 +35,7 @@ import com.supertaku.gamachan.data.deleteGoal
 import com.supertaku.gamachan.data.deletePlanned
 import com.supertaku.gamachan.data.finishGoal
 import com.supertaku.gamachan.data.finishSetup
+import com.supertaku.gamachan.data.freeBillMoney
 import com.supertaku.gamachan.data.hideAmounts
 import com.supertaku.gamachan.data.hideCategory
 import com.supertaku.gamachan.data.muteJokes
@@ -74,17 +77,23 @@ import com.supertaku.gamachan.mascot.remembered
 import com.supertaku.gamachan.plan.Confirms
 import com.supertaku.gamachan.plan.Due
 import com.supertaku.gamachan.plan.FAR_DAYS
+import com.supertaku.gamachan.plan.MOVED_DAYS
 import com.supertaku.gamachan.plan.PayDateDraft
 import com.supertaku.gamachan.plan.PlannedKind
+import com.supertaku.gamachan.plan.Settled
+import com.supertaku.gamachan.plan.billMoneyDraft
 import com.supertaku.gamachan.plan.cardDraft
 import com.supertaku.gamachan.plan.cardPayment
-import com.supertaku.gamachan.plan.goalShares
+import com.supertaku.gamachan.plan.expectedPay
+import com.supertaku.gamachan.plan.newInstallment
 import com.supertaku.gamachan.plan.newPlanned
 import com.supertaku.gamachan.plan.nextCardDue
 import com.supertaku.gamachan.plan.openDues
 import com.supertaku.gamachan.plan.payDraft
+import com.supertaku.gamachan.plan.payShares
 import com.supertaku.gamachan.plan.payingDraft
 import com.supertaku.gamachan.plan.savePay
+import com.supertaku.gamachan.plan.settled
 import com.supertaku.gamachan.plan.toPlannedDraft
 import com.supertaku.gamachan.plan.typed
 import com.supertaku.gamachan.receipt.ReadPicture
@@ -114,8 +123,12 @@ private const val LINE_LIMIT = 1_000
 sealed interface Snack {
     val number: Int
 
-    /** Something was saved, and Undo can take [changes] back. */
-    data class Saved(val changes: List<Undoable>, override val number: Int) : Snack
+    /** Something was saved, skipped or removed, which [said] says, and Undo can take [changes] back. */
+    data class Saved(
+        val changes: List<Undoable>,
+        override val number: Int,
+        @StringRes val said: Int = R.string.saved,
+    ) : Snack
 
     /** Undo was refused, so nothing was undone. */
     data class NotUndone(val why: String, override val number: Int) : Snack
@@ -123,6 +136,10 @@ sealed interface Snack {
 
 /** Something was saved, and [sound] says so. [number] tells one from the next. */
 data class Done(val sound: Sound, val number: Int)
+
+/** The form for something bought on a card or with pay later, in more than one payment. */
+fun newInstallment(today: LocalDate): Form.Entry =
+    Form.Entry(EntryDraft(date = today.toEpochDay(), installment = true), door = Door.INSTALLMENT)
 
 /** What Gama-chan has to say to the last save, on the day of it. [number] tells one from the next. */
 data class Answer(val reaction: Reaction, val day: LocalDate, val number: Int)
@@ -195,7 +212,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         when (form) {
             null -> Unit
             is Form.Settings, is Form.Statistics, is Form.Ahead, is Form.View, is Form.Categories, is Form.Record,
-            is Form.AccountPage, is Form.Sounds,
+            is Form.AccountPage, is Form.Sounds, is Form.Paid,
             -> leave()
             else -> return false
         }
@@ -244,7 +261,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     /** Turns the log bar into a confirm card. Nothing is saved yet. With [quiet] it brings up no goals and no fields. */
     fun read(today: LocalDate = LocalDate.now(), quiet: Boolean = false) {
         val book = book.value ?: return
-        val result = readLog(typed.text, book.accounts, book.entries, today, typed.plain)
+        val result = readLog(typed.text, book.accounts, book.entries, today, typed.plain, book.plans.budgets)
         if (result.cards.isEmpty()) return
         if (quiet) return show(Form.Confirm(result.cards))
         // The first card that needs more than a tap or two starts open.
@@ -313,8 +330,38 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         } else {
             // By its key, which is not the day itself for a payday that was moved.
             val bill = Confirms.Bill(due.item.id, due.key.toEpochDay())
-            show(Form.Money(payingDraft(due.item, today), bill, day))
+            val book = book.value ?: return
+            show(Form.Money(book.payingDraft(due, today), bill, day))
         }
+    }
+
+    /** The sheet for money set aside for the bill in the open sheet. */
+    fun openBillMoney() {
+        val due = openBill() ?: return
+        show(Form.BillMoney(checkNotNull(book.value).billMoneyDraft(due)))
+    }
+
+    /** Frees what is set aside for the bill in the open sheet. */
+    fun freeBillMoney() {
+        val bill = when (val open = form) {
+            is Form.Money -> open.bill?.let { BillDue(it.plannedId, it.due) }
+            is Form.BillMoney -> open.draft.bill
+            else -> null
+        } ?: return
+        remove(R.string.taken_back) { it.freeBillMoney(bill) }
+    }
+
+    private fun openBill(): Due? {
+        val bill = (form as? Form.Money)?.bill ?: return null
+        val last = LocalDate.ofEpochDay(bill.due).plusDays(MOVED_DAYS)
+        return book.value?.openDues(last)?.find { it.item.id == bill.plannedId && it.key.toEpochDay() == bill.due }
+    }
+
+    /** The bill in the open sheet was not paid after all, or the pay did not arrive. */
+    fun notPaid() {
+        val id = (form as? Form.Paid)?.entryId ?: return
+        val pay = book.value?.settled()?.get(id) is Settled.Pay
+        remove(if (pay) R.string.pay_taken_out else R.string.marked_not_paid) { it.delete(id) }
     }
 
     /** The sheet that pays all that is on this card or pay later account now. */
@@ -354,7 +401,9 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     fun openPayday(payday: Payday) {
         val book = book.value ?: return
         val today = LocalDate.now()
-        show(Form.Sweldo(payday.scheduled.toEpochDay(), book.payDraft(today), book.goalShares(today).typed()))
+        val draft = book.payDraft(today)
+        val shares = book.payShares(book.expectedPay(), payday.scheduled, today)
+        show(Form.Sweldo(payday.scheduled.toEpochDay(), draft, shares.goals, shares.bills))
     }
 
     /** Marks an installment as paid off today, which puts all that is left in the next bill, and opens that bill. */
@@ -385,6 +434,14 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             item.toPlannedDraft(next?.date)
         }
         show(Form.Planned(draft))
+    }
+
+    /** The form for a new installment: on a card or pay later account, or without one straight to who sold it. */
+    fun openInstallment() {
+        val book = book.value ?: return
+        val today = LocalDate.now()
+        val hasCard = book.accounts.any { it.kind.isCard && !it.hidden }
+        show(if (hasCard) newInstallment(today) else Form.Planned(book.newInstallment(today)))
     }
 
     /** The form for planning a repayment to this person. */
@@ -453,7 +510,10 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             is Form.Count -> write({ changes: List<Undoable> -> if (open.only) fixed(changes) else counted(changes) }) {
                 open.draft.save(it)
             }
-            is Form.Account -> write { open.details.save(it) }
+            // Added for a form that needed one, it is picked there.
+            is Form.Account -> write(
+                next = { id: Long -> open.under?.let { it.copy(draft = it.draft.withAccount(id, app.store.accounts())) } },
+            ) { open.details.save(it) }
             is Form.Confirm -> write(
                 { changes: List<Change> ->
                     if (open.fromLogBar()) keep(Typed())
@@ -492,6 +552,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             is Form.Budget -> write({ change: Undoable -> offerUndo(listOf(change)) }) { open.draft.save(it) }
             is Form.Goal -> write { it.saveGoal(open.draft.toRow()) }
             is Form.GoalMoney -> write({ change: Undoable -> offerUndo(listOf(change)) }) { open.draft.save(it) }
+            is Form.BillMoney -> write({ change: Undoable -> offerUndo(listOf(change)) }) { open.draft.save(it) }
             is Form.Person -> write { it.renamePerson(open.id, open.name) }
             is Form.PaySetting -> write(next = { _: Unit -> open.under }) { open.draft.savePayday(it) }
             is Form.Cushion -> write(next = { _: Unit -> open.under }) { saveCushion(open.amount, it) }
@@ -500,7 +561,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                 if (open.name != open.start) it.rename(open.own, open.name)
             }
             is Form.Record, is Form.View, is Form.Statistics, is Form.Ahead, is Form.Settings, is Form.Categories,
-            is Form.AccountPage, is Form.Sounds, null,
+            is Form.AccountPage, is Form.Sounds, is Form.Paid, null,
             -> {}
         }
     }
@@ -510,15 +571,15 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         when (val open = form) {
             is Form.Money -> {
                 val bill = open.bill ?: return
-                write(sound = null) { it.skipPlanned(bill.plannedId, LocalDate.ofEpochDay(bill.due)) }
+                remove(R.string.skipped) { it.skipPlanned(bill.plannedId, LocalDate.ofEpochDay(bill.due)) }
             }
-            is Form.GoalMoney -> write(sound = null) { it.skipGoal(open.draft.goalId) }
+            is Form.GoalMoney -> remove(R.string.skipped) { it.skipGoal(open.draft.goalId) }
             else -> Unit
         }
     }
 
     fun deletePlanned(id: Long) {
-        if (form != null) write(sound = null) { it.deletePlanned(id) }
+        if (form != null) remove { it.deletePlanned(id) }
     }
 
     /** Takes away the date of irregular pay in the open form. */
@@ -535,8 +596,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     /** Takes away the budget in the open form. */
     fun removeBudget() {
-        val category = (form as? Form.Budget)?.draft?.categoryId ?: return
-        write({ change: Undoable -> offerUndo(listOf(change)) }, sound = null) { it.removeBudget(category) }
+        val id = (form as? Form.Budget)?.draft?.id ?: return
+        remove { it.removeBudget(id) }
     }
 
     /** Marks the goal finished, or opens it again. */
@@ -547,7 +608,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     fun deleteGoal() {
         val id = (form as? Form.Goal)?.draft?.id ?: return
-        write(sound = null) { it.deleteGoal(id) }
+        remove { it.deleteGoal(id) }
     }
 
     /** Stops offering the category in the open form, or offers it again. */
@@ -579,7 +640,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     }
 
     fun delete(id: Long) {
-        if (form != null) write(sound = null) { it.delete(id) }
+        if (form != null) remove { it.delete(id) }
     }
 
     // With no difference there is nothing to take back, only something to answer.
@@ -592,9 +653,14 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         if (changes.any { it is Change }) offerUndo(changes)
     }
 
-    private fun offerUndo(changes: List<Undoable>) {
-        snack = Snack.Saved(changes, ++snacks)
+    private fun offerUndo(changes: List<Undoable>, @StringRes said: Int = R.string.saved) {
+        snack = Snack.Saved(changes, ++snacks, said)
         react(changes)
+    }
+
+    // Takes something away and offers to put it back. Null is when there was nothing to take.
+    private fun remove(@StringRes said: Int = R.string.removed, action: (Store) -> Undoable?) {
+        write({ gone: Undoable? -> if (gone != null) offerUndo(listOf(gone), said) }, sound = null, action = action)
     }
 
     // What was saved is saved by now, whatever he makes of it.

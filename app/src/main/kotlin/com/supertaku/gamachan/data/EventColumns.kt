@@ -17,13 +17,13 @@ private val systemAccounts = listOf(
     SystemAccounts.INTEREST,
 ).associateBy { it.id }
 
-internal fun Transaction.toRow(note: String? = null): TransactionRow {
+internal fun Transaction.toRow(note: String? = null, budgetId: Long? = null): TransactionRow {
     fun row(
         type: String,
         account: Account,
         other: Account?,
         amount: Long,
-    ) = TransactionRow(id, date.toEpochDay(), type, account.id, other?.id, amount, note = note)
+    ) = TransactionRow(id, date.toEpochDay(), type, account.id, other?.id, amount, note = note, budgetId = budgetId)
 
     return when (val event = event) {
         is Event.Income -> row("income", event.to, event.category, event.amount)

@@ -4,13 +4,16 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.supertaku.gamachan.data.GamachanDatabase
+import com.supertaku.gamachan.data.NO_BUDGET
 import com.supertaku.gamachan.data.NewAccount
+import com.supertaku.gamachan.data.PlannedRow
 import com.supertaku.gamachan.data.Store
-import com.supertaku.gamachan.data.changeAccount
 import com.supertaku.gamachan.data.changeSchedule
+import com.supertaku.gamachan.data.confirmPlanned
 import com.supertaku.gamachan.data.finishSetup
 import com.supertaku.gamachan.data.hideCategory
 import com.supertaku.gamachan.data.removeBudget
+import com.supertaku.gamachan.data.savePlanned
 import com.supertaku.gamachan.data.setBudget
 import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.AccountKind
@@ -22,7 +25,6 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -73,14 +75,14 @@ class BudgetsTest {
         spend(date(2, 28), 3_00)
         spend(date(3, 1), 500_00)
 
-        assertEquals(listOf("Food" to 100_00L), spent(date(1, 1)))
+        assertEquals(listOf("Food" to 0L), spent(date(1, 1)))
         assertEquals(listOf("Food" to 100_00L), spent(date(1, 31)))
-        assertEquals(listOf("Food" to 23_00L), spent(date(2, 1)))
+        assertEquals(listOf("Food" to 20_00L), spent(date(2, 1)))
         assertEquals(listOf("Food" to 23_00L), spent(date(2, 28)))
         assertEquals(listOf("Food" to 500_00L), spent(date(3, 1)))
         assertEquals(YearMonth.of(2027, 2), store.snapshot().budgets(date(2, 28)).month)
         // What was left in January is not added to February.
-        assertEquals(977_00L, store.snapshot().budgets(date(2, 1)).rows.left)
+        assertEquals(980_00L, store.snapshot().budgets(date(2, 1)).rows.left)
     }
 
     @Test
@@ -92,22 +94,99 @@ class BudgetsTest {
     }
 
     @Test
-    fun anInstallmentCountsItsMonthlyShare() {
+    fun billsAndInstallmentsCountInNoBudget() {
         store.setBudget(account("Shopping").id, 900_00)
-        // Bought on the last day of January, in three shares.
         store.add(
-            date(1, 31),
+            date(1, 5),
             Event.InstallmentPurchase(account("Visa"), account("Shopping"), 3_000_00, 3),
             today = later,
         )
+        val bill = store.savePlanned(
+            PlannedRow(
+                name = "Lay-away",
+                amount = 200_00,
+                firstDue = date(1, 6).toEpochDay(),
+                repeats = "monthly",
+                accountId = account("Cash").id,
+                categoryId = account("Shopping").id,
+            ),
+        )
+        val paid = Event.Expense(account("Cash"), account("Shopping"), 200_00)
+        store.confirmPlanned(bill, date(1, 6), date(1, 6), paid, "", today = later)
+        spend(date(1, 7), 50_00, "Shopping")
 
-        val january = store.snapshot().budgets(date(1, 31)).rows.single()
-        assertEquals(1_000_00L, january.spent)
-        assertEquals(-100_00L, january.left)
-        assertTrue(january.over)
-        assertEquals(1f, january.used, 0f)
-        assertEquals(listOf("Shopping" to 1_000_00L), spent(date(3, 31)))
-        assertEquals(listOf("Shopping" to 0L), spent(date(4, 1)))
+        val shopping = store.snapshot().budgets(date(1, 31)).rows.single()
+        assertEquals(50_00L, shopping.spent)
+        assertEquals(850_00L, shopping.left)
+        // The bar starts full and goes down.
+        assertEquals(850f / 900f, shopping.full, 0.001f)
+    }
+
+    @Test
+    fun aCategoryCanHaveSeveralBudgetsAndAnEntryCountsInTheOneSaid() {
+        val dates = store.setBudget(account("Fun").id, 2_000_00, name = "Dates")
+        val games = store.setBudget(account("Fun").id, 500_00, name = "Games")
+        fun play(budget: Long?, amount: Long) = store.add(
+            date(1, 5),
+            Event.Expense(account("Cash"), account("Fun"), amount),
+            today = later,
+            budgetId = budget,
+        )
+        play(dates, 300_00)
+        play(games, 100_00)
+        play(NO_BUDGET, 40_00)
+        // Never asked, as before there was a second one: it stays with the oldest.
+        play(null, 5_00)
+
+        val left = store.snapshot().budgets(date(1, 31)).rows.associate { it.name to it.left }
+        assertEquals(mapOf("Dates" to 1_695_00L, "Games" to 400_00L), left)
+
+        // What was said to be for dates is not put on games when dates are no longer budgeted. What never said so
+        // counts in the only budget there is.
+        store.removeBudget(dates)
+        assertEquals(395_00L, store.snapshot().budgets(date(1, 31)).rows.single().left)
+    }
+
+    @Test
+    fun twoBudgetsOfACategoryNeedNamesOfTheirOwn() {
+        val fun1 = account("Fun").id
+        store.setBudget(fun1, 100_00)
+        fun refused(name: String) =
+            assertThrows(IllegalArgumentException::class.java) { store.setBudget(fun1, 100_00, name = name) }.message
+
+        assertEquals("This category has a budget already. Give this one a name.", refused(""))
+        // The name of the category is the same as none.
+        assertEquals("This category has a budget already. Give this one a name.", refused(" fun "))
+        store.setBudget(fun1, 100_00, name = "Dates")
+        assertEquals("Another budget here has that name.", refused("dates"))
+    }
+
+    @Test
+    fun theFormSaysWhatWasSpentAlready() {
+        spend(date(1, 5), 100_00)
+        val book = store.snapshot()
+
+        assertEquals(null, book.spentSoFar(BudgetDraft(eachPayday = false), date(1, 31)))
+        val food = BudgetDraft(categoryId = account("Food").id, eachPayday = false)
+        assertEquals(100_00L, book.spentSoFar(food, date(1, 31)))
+        store.setBudget(account("Food").id, 1_000_00)
+        // It counts in the budget that is there, so a second one starts at nothing.
+        assertEquals(0L, store.snapshot().spentSoFar(food.copy(name = "Coffee"), date(1, 31)))
+    }
+
+    @Test
+    fun safeToSpendIsSlicedByWhatIsLeftInEachBudget() {
+        assertEquals(null, store.snapshot().budgets(date(1, 31)).slice(1_000_00))
+        store.setBudget(account("Food").id, 600_00)
+        store.setBudget(account("Fun").id, 100_00)
+        spend(date(1, 5), 150_00, "Fun")
+
+        val budgets = store.snapshot().budgets(date(1, 31))
+        val slices = checkNotNull(budgets.slice(1_000_00))
+        // One that is over has nothing left to keep apart.
+        assertEquals(listOf("Food" to 600_00L), slices.budgets.map { it.name to it.left })
+        assertEquals(400_00L, slices.rest)
+        assertEquals(-100_00L, checkNotNull(budgets.slice(500_00)).rest)
     }
 
     @Test
@@ -138,11 +217,12 @@ class BudgetsTest {
         val food = account("Food").id
         fun amount() = store.plans().budgets.singleOrNull()?.amount
 
-        val set = BudgetDraft(food, "1,000").save(store)
+        val set = BudgetDraft(categoryId = food, amount = "1,000").save(store)
         assertEquals(1_000_00L, amount())
-        val changed = BudgetDraft(food, "2,000", saved = true).save(store)
+        val id = store.plans().budgets.single().id
+        val changed = BudgetDraft(id, food, amount = "2,000").save(store)
         assertEquals(2_000_00L, amount())
-        val removed = store.removeBudget(food)
+        val removed = store.removeBudget(id)
         assertEquals(null, amount())
 
         store.takeBack(listOf(removed))
@@ -159,9 +239,9 @@ class BudgetsTest {
             assertThrows(IllegalArgumentException::class.java) { draft.save(store) }.message
 
         assertEquals("Choose a category.", refused(BudgetDraft(amount = "100")))
-        assertEquals("Type the amount like 1,250.50.", refused(BudgetDraft(account("Food").id, "abc")))
-        assertEquals("Type an amount more than zero.", refused(BudgetDraft(account("Food").id, "")))
-        assertEquals("Only spending has a budget.", refused(BudgetDraft(account("Salary").id, "100")))
+        assertEquals("Type the amount like 1,250.50.", refused(BudgetDraft(categoryId = account("Food").id, amount = "abc")))
+        assertEquals("Type an amount more than zero.", refused(BudgetDraft(categoryId = account("Food").id, amount = "")))
+        assertEquals("Only spending has a budget.", refused(BudgetDraft(categoryId = account("Salary").id, amount = "100")))
         assertEquals(emptyList<Any>(), store.plans().budgets)
     }
 
@@ -173,8 +253,9 @@ class BudgetsTest {
         store.hideCategory(account("Fun").id, hidden = true)
 
         assertEquals(listOf("Food" to 100_00L), spent(date(1, 31)))
-        val offered = store.snapshot().unbudgeted().map { it.name }
-        assertEquals(listOf("Transport", "Bills", "Home", "Family", "Health", "Shopping"), offered)
+        // Bills are paid before there is anything to budget.
+        val offered = store.snapshot().budgetCategories().map { it.name }
+        assertEquals(listOf("Transport", "Home", "Family", "Health", "Shopping"), offered)
     }
 
     @Test
@@ -186,28 +267,13 @@ class BudgetsTest {
         spend(date(1, 28), 3_00)
         spend(date(1, 29), 500_00)
 
-        assertEquals(listOf("Food" to 23_00L), spent(date(1, 15)))
+        assertEquals(listOf("Food" to 20_00L), spent(date(1, 15)))
         assertEquals(listOf("Food" to 23_00L), spent(date(1, 28)))
         assertEquals(listOf("Food" to 500_00L), spent(date(1, 29)))
         val budgets = store.snapshot().budgets(date(1, 20))
         assertEquals(PayPeriod(date(1, 15), date(1, 28)), budgets.period)
         assertEquals(listOf("Food"), budgets.eachPayday.map { it.category.name })
         assertEquals(emptyList<Any>(), budgets.monthly)
-    }
-
-    @Test
-    fun aPaydayBudgetCountsTheSharesDueInItsDays() {
-        store.setBudget(account("Shopping").id, 900_00, eachPayday = true)
-        store.changeAccount(account("Visa").id, "Visa", forSpending = false, dueDay = 20)
-        store.add(
-            date(1, 5),
-            Event.InstallmentPurchase(account("Visa"), account("Shopping"), 3_000_00, 3),
-            today = later,
-        )
-
-        assertEquals(listOf("Shopping" to 0L), spent(date(1, 14)))
-        assertEquals(listOf("Shopping" to 1_000_00L), spent(date(1, 15)))
-        assertEquals(listOf("Shopping" to 0L), spent(date(1, 29)))
     }
 
     @Test
@@ -223,6 +289,6 @@ class BudgetsTest {
         val refused = assertThrows(IllegalArgumentException::class.java) {
             store.setBudget(account("Food").id, 1_000_00, eachPayday = true)
         }
-        assertEquals("Add a pay date first, in Plan, Upcoming.", refused.message)
+        assertEquals("Add your next pay date first, in the calendar.", refused.message)
     }
 }

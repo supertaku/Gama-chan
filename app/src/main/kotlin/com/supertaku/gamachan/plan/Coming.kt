@@ -21,23 +21,21 @@ import java.time.YearMonth
 
 /** One line of what is ahead: something to pay, or something to set aside. */
 sealed interface Coming {
+    val name: String
     val date: LocalDate
     val amount: Long
     val mark: Mark
 
     data class Pay(val due: Due) : Coming {
+        override val name: String get() = due.item.name
         override val date: LocalDate get() = due.date
         override val amount: Long get() = due.item.amount
-        override val mark: Mark
-            get() = when {
-                due.item.cardId != null -> Mark.CARD
-                due.item.lenderId != null -> Mark.REPAYMENT
-                else -> Mark.BILL
-            }
+        override val mark: Mark get() = due.item.mark
     }
 
     /** It stays in the owner's account, so it is never written with a minus. */
     data class Save(val goal: GoalDue) : Coming {
+        override val name: String get() = goal.goal.goal.name
         override val date: LocalDate get() = goal.date
         override val amount: Long get() = goal.amount
         override val mark: Mark get() = Mark.GOAL
@@ -48,9 +46,18 @@ sealed interface Coming {
 enum class Mark(@StringRes val label: Int, val color: Color) {
     BILL(R.string.mark_bill, CategoryLook.BILLS.color),
     CARD(R.string.mark_card, CardLook.color),
+    INSTALLMENT(R.string.mark_installment, CategoryLook.SHOPPING.color),
     REPAYMENT(R.string.mark_repayment, IOweLook.color),
     GOAL(R.string.mark_goal, CategoryLook.HEALTH.color),
 }
+
+val PlannedRow.mark: Mark
+    get() = when {
+        cardId != null -> Mark.CARD
+        lenderId != null -> Mark.REPAYMENT
+        installment -> Mark.INSTALLMENT
+        else -> Mark.BILL
+    }
 
 /** Both kinds in one list, earliest first. On one day, what is to be paid comes before what is set aside. */
 fun coming(dues: List<Due>, goals: List<GoalDue>): List<Coming> =

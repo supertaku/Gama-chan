@@ -17,8 +17,8 @@ import java.time.LocalDate
 
 /** What the guess takes the next pay to be. */
 sealed interface PayGuess {
-    /** Like the last one that was confirmed. */
-    data class Counted(val amount: Long) : PayGuess
+    /** The [usual] pay as the owner typed it, or else like the last one that was confirmed. */
+    data class Counted(val amount: Long, val usual: Boolean = false) : PayGuess
 
     /** No pay has been confirmed yet. */
     data object NotKnown : PayGuess
@@ -60,9 +60,15 @@ private fun Book.lastPayEvent(): Event.Income? {
 }
 
 private fun Book.payGuess(spending: Set<Long>): PayGuess {
-    if (settings.paySchedule is PaySchedule.Irregular) return PayGuess.Irregular
-    val last = lastPayEvent() ?: return PayGuess.NotKnown
-    return if (last.to.id in spending) PayGuess.Counted(last.amount) else PayGuess.NotForSpending
+    val usual = settings.usualPay
+    if (usual == null && settings.paySchedule is PaySchedule.Irregular) return PayGuess.Irregular
+    val last = lastPayEvent()
+    return when {
+        last != null && last.to.id !in spending -> PayGuess.NotForSpending
+        usual != null -> PayGuess.Counted(usual, usual = true)
+        last == null -> PayGuess.NotKnown
+        else -> PayGuess.Counted(last.amount)
+    }
 }
 
 /**
@@ -94,7 +100,7 @@ fun Book.ahead(today: LocalDate): Ahead {
     )
 }
 
-/** Whether Upcoming offers to open it. */
+/** Whether the calendar offers to open it. */
 fun Book.canLookAhead(today: LocalDate): Boolean =
     learning(settings.recordsSince, today) == null && settings.recordsSince != null &&
         paydays().next(ledger, today) != null

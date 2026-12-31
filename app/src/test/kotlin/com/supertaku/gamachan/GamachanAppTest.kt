@@ -37,7 +37,9 @@ class GamachanAppTest {
         compose.runOnUiThread { compose.activity.setContent { GamachanTheme { GamachanApp() } } }
     }
 
-    private val isTab = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
+    // The two sides of the calendar are tabs of their own, with a tag.
+    private val isTab = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab) and
+        SemanticsMatcher.keyNotDefined(SemanticsProperties.TestTag)
 
     private fun tab(name: String) = compose.onNode(
         isTab and SemanticsMatcher("has text $name") { node ->
@@ -51,7 +53,7 @@ class GamachanAppTest {
             .sortedBy { it.positionInRoot.x }
             .map { it.config[SemanticsProperties.Text].single().text }
 
-        assertEquals(listOf("Home", "Accounts", "Plan", "History"), labels)
+        assertEquals(listOf("Home", "Calendar", "Plan", "Accounts"), labels)
     }
 
     @Test
@@ -62,7 +64,7 @@ class GamachanAppTest {
 
     @Test
     fun tappingEachTabShowsItsScreen() {
-        for (name in listOf("Accounts", "Plan", "History", "Home")) {
+        for (name in listOf("Accounts", "Plan", "Calendar", "Home")) {
             tab(name).performClick()
 
             tab(name).assertIsSelected()

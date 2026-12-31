@@ -233,7 +233,7 @@ class SettingsTest {
 
     @Test
     fun aPaydaySavedAsItWasChangesNothing() {
-        store.settings().paySchedule.toSetupDraft().savePayday(store, date(1, 20))
+        store.settings().toPayDraft().savePayday(store, date(1, 20))
 
         assertNull(store.settings().scheduleSince)
         assertEquals(listOf(date(1, 15)), store.snapshot().latePaydays(date(1, 20)).map { it.date })
@@ -249,17 +249,17 @@ class SettingsTest {
         open(PaySchedule.Irregular(emptySet()))
         store.addPayDate(date(1, 20))
 
-        store.settings().paySchedule.toSetupDraft().savePayday(store, today)
+        store.settings().toPayDraft().savePayday(store, today)
 
         assertEquals(PaySchedule.Irregular(setOf(date(1, 20))), store.settings().paySchedule)
     }
 
     @Test
     fun theFormShowsThePaydayThatIsSaved() {
-        assertEquals(setOf(15, 31), PaySchedule.DEFAULT.toSetupDraft().monthDays)
+        assertEquals(setOf(15, 31), store.settings().toPayDraft().monthDays)
         val weekly = PaySchedule.Weekly(DayOfWeek.FRIDAY)
         for (schedule in listOf(PaySchedule.DEFAULT, PaySchedule.Monthly(setOf(7)), weekly)) {
-            assertEquals(schedule, schedule.toSetupDraft().paySchedule())
+            assertEquals(schedule, store.settings().copy(paySchedule = schedule).toPayDraft().paySchedule())
         }
     }
 
@@ -298,5 +298,17 @@ class SettingsTest {
     fun onlyXiaomiPhonesGetTheAdviceAboutAutostart() {
         listOf("Xiaomi", "Redmi", "POCO").forEach { assertEquals(it, true, stopsReminders(it)) }
         listOf("Google", "samsung", "").forEach { assertEquals(it, false, stopsReminders(it)) }
+    }
+
+    @Test
+    fun theUsualPayIsSavedAndABlankOneIsNone() {
+        fun save(typed: String) = store.settings().toPayDraft().copy(usualPay = typed).savePayday(store, today)
+
+        save("20,000")
+        assertEquals(20_000_00L, store.settings().usualPay)
+        assertEquals("20,000.00", store.settings().toPayDraft().usualPay)
+        assertEquals("Type the amount like 1,250.50, or leave it empty.", refused { save("abc") })
+        save("")
+        assertNull(store.settings().usualPay)
     }
 }

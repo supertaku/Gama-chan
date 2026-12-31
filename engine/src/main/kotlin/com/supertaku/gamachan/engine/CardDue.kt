@@ -80,27 +80,6 @@ internal fun debtOnCard(
 
 private data class Debt(val date: LocalDate, val amount: Long, val isShare: Boolean)
 
-/**
- * Spending in [category] from [from] to [to], both included. Refunds lower it. An installment counts the
- * shares due in those days, by the due day of its card in [dueDays]. A card not listed is due on the 1st.
- */
-fun Ledger.spendingBetween(from: LocalDate, to: LocalDate, category: Account, dueDays: Map<Account, Int>): Long =
-    transactions.map { transaction ->
-        val event = transaction.event
-        if (event is Event.Installment) {
-            if (event.category != category) return@map 0L
-            event.shareDates(transaction.date, dueDays[event.card] ?: 1)
-                // Paid off early, the shares that were left all count on that day.
-                .map { (date, share) -> (event.endedOn?.let { minOf(date, it) } ?: date) to share }
-                .filter { (date, _) -> date in from..to }
-                .map { (_, share) -> share }.total()
-        } else if (transaction.date in from..to) {
-            transaction.postings.filter { it.account == category }.map { it.amount }.total()
-        } else {
-            0L
-        }
-    }.total()
-
 /** The shares of an installment whose due date has not passed. */
 data class SharesLeft(val months: Int, val amount: Long)
 

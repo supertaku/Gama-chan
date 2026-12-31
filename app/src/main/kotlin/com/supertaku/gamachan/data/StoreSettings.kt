@@ -72,6 +72,14 @@ fun Store.changeCushion(amount: Long) {
     }
 }
 
+/** What a payday normally brings, or null for not known. */
+fun Store.changeUsualPay(amount: Long?) {
+    database.runInTransaction {
+        demand(amount == null || amount > 0, Spot.USUAL_PAY) { "Type an amount more than zero, or leave it empty." }
+        dao.save(row().copy(usualPay = amount))
+    }
+}
+
 /** Whether Gama-chan leaves his jokes out. */
 fun Store.muteJokes(muted: Boolean) {
     database.runInTransaction { dao.save(row().copy(jokesMuted = muted)) }

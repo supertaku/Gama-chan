@@ -22,8 +22,8 @@ data class AccountDetails(
     val dueDay: String = "",
 ) : Serializable {
 
-    /** Saves this account. Throws [IllegalArgumentException] with a message to show. */
-    fun save(store: Store, today: LocalDate = LocalDate.now()) {
+    /** Saves this account and returns its id. Throws [IllegalArgumentException] with a message to show. */
+    fun save(store: Store, today: LocalDate = LocalDate.now()): Long {
         val spending = forSpending && kind.isMoney
         val due = if (kind.isCard && dueDay.isNotBlank()) {
             demandNotNull(dueDay.trim().toIntOrNull()?.takeIf { it in 1..31 }, Spot.DUE_DAY) {
@@ -34,10 +34,10 @@ data class AccountDetails(
         }
         if (id == null) {
             val amount = demandNotNull(parseCentavos(balance), Spot.AMOUNT) { "Type the amount like 1,250.50." }
-            store.openAccount(kind, name, amount, spending, due, today)
-        } else {
-            store.changeAccount(id, name, spending, due)
+            return store.openAccount(kind, name, amount, spending, due, today).id
         }
+        store.changeAccount(id, name, spending, due)
+        return id
     }
 }
 

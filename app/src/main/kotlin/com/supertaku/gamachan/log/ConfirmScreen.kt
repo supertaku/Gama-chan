@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.supertaku.gamachan.Form
 import com.supertaku.gamachan.R
+import com.supertaku.gamachan.budgets.BudgetChoice
 import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.entry.CorrectionOffer
@@ -59,6 +60,7 @@ import com.supertaku.gamachan.entry.EntryType
 import com.supertaku.gamachan.entry.PaymentsFields
 import com.supertaku.gamachan.entry.accountLabel
 import com.supertaku.gamachan.plan.BillOffers
+import com.supertaku.gamachan.plan.Confirms
 import com.supertaku.gamachan.plan.GoalAmounts
 import com.supertaku.gamachan.plan.confirming
 import com.supertaku.gamachan.plan.fits
@@ -105,7 +107,7 @@ fun ConfirmScreen(
     val resources = LocalResources.current
     val quiet = onFields != null
     val cards = form.cards
-    val missing = cards.map { it.missing(book.accounts) }
+    val missing = cards.map { it.missing(book.accounts, book.plans.budgets) }
     val needed = missing.flatten().distinct().sorted().joinToString {
         resources.getString(
             when (it) {
@@ -116,6 +118,7 @@ fun ConfirmScreen(
                 Missing.PAYMENTS -> R.string.needed_payments
                 Missing.DESTINATION -> R.string.needed_destination
                 Missing.CATEGORY -> R.string.needed_category
+                Missing.BUDGET -> R.string.needed_budget
                 Missing.DATE -> R.string.needed_date
             },
         )
@@ -222,6 +225,7 @@ private fun OpenCard(card: LogCard, book: Book, onChange: (LogCard) -> Unit) {
         accountHint = hint.takeIf { card.accountSuggested },
         categoryHint = hint.takeIf { card.categorySuggested },
         toHint = hint.takeIf { card.toSuggested },
+        paysBill = card.confirms is Confirms.Bill,
     )
 }
 
@@ -341,10 +345,11 @@ private fun Glance(
     if (categories.isNotEmpty()) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             CategoryChoice(stringResource(R.string.field_category), categories, draft.categoryId) {
-                pick(draft.copy(categoryId = it))
+                pick(draft.withCategory(it))
             }
             if (card.categorySuggested && draft.categoryId != null) Suggested("${tag}category_suggested")
         }
+        if (card.confirms !is Confirms.Bill) BudgetChoice(draft, book, tag) { pick(draft.copy(budgetId = it)) }
     }
     if (draft.type.hasAccount) {
         AccountPills(accountLabel(draft.type), draft.accountOptions(accounts), draft.accountId, "${tag}account") {

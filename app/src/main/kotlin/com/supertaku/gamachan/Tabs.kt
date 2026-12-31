@@ -285,7 +285,7 @@ private fun SnackLine(snack: Snack, onUndo: () -> Unit, modifier: Modifier) {
     ) {
         Text(
             when (snack) {
-                is Snack.Saved -> stringResource(R.string.saved)
+                is Snack.Saved -> stringResource(snack.said)
                 is Snack.NotUndone -> snack.why
             },
             style = MaterialTheme.typography.bodyLarge,

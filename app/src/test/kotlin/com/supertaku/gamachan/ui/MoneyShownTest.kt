@@ -41,6 +41,7 @@ class MoneyShownTest {
                 // Made up, for the demos.
                 "guide/Demos.kt" to 14,
                 "log/ConfirmScreen.kt" to 3,
+                "plan/InstallmentForm.kt" to 1,
                 "plan/MoneySheet.kt" to 1,
                 "plan/PaySheet.kt" to 1,
                 // The fee on a photo's card, which is part of the amount still being checked.
@@ -62,11 +63,12 @@ class MoneyShownTest {
                 "goals/Goals.kt" to 3,
                 "loans/Loans.kt" to 1,
                 "log/LogCard.kt" to 2,
+                "plan/BillMoney.kt" to 1,
                 "plan/Drafts.kt" to 6,
                 "plan/Offers.kt" to 1,
-                "plan/PayGoals.kt" to 1,
+                "plan/PayGoals.kt" to 2,
                 "receipt/ReceiptCard.kt" to 4,
-                "settings/SettingsDrafts.kt" to 1,
+                "settings/SettingsDrafts.kt" to 2,
                 "ui/Money.kt" to 2,
             ),
             uses("""\bplainAmount\b"""),

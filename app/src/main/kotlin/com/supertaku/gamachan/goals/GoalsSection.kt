@@ -38,6 +38,7 @@ fun GoalsList(
     val goals = remember(book) { book.goals() }
     val (open, finished) = goals.partition { it.open }
     val dues = remember(book, today) { book.goalDues(today, today.plusDays(FAR_DAYS)).groupBy { it.goal.goal.id } }
+    val outlooks = remember(book, today) { open.associate { it.goal.id to book.outlook(it.goal, today) } }
 
     if (goals.isEmpty()) {
         EmptyNote(book, stringResource(R.string.goals_empty), Clip.LOOK_AROUND, "goals_empty")
@@ -46,20 +47,20 @@ fun GoalsList(
         FloatingCard(Modifier.rise(0)) {
             val total = stringResource(R.string.goals_set_aside, formatPesos(open.sumOf { it.saved }))
             CardHeading(stringResource(R.string.plan_goals), total, "goals_total", HeadingAdd(stringResource(R.string.goal_add), "add_goal", onAdd))
-            open.forEach { goal -> GoalLine(goal, dues[goal.goal.id]?.first(), today) { onOpen(goal) } }
+            open.forEach { goal -> GoalLine(goal, dues[goal.goal.id]?.first(), outlooks[goal.goal.id], today) { onOpen(goal) } }
         }
     }
     if (finished.isNotEmpty()) {
         FloatingCard(Modifier.rise(1)) {
             CardHeading(stringResource(R.string.goals_finished))
-            finished.forEach { goal -> GoalLine(goal, null, today) { onChange(goal) } }
+            finished.forEach { goal -> GoalLine(goal, null, null, today) { onChange(goal) } }
         }
     }
     if (open.isEmpty()) WideButton(stringResource(R.string.goal_add), onAdd, Modifier.rise(2).testTag("add_goal"))
 }
 
 @Composable
-private fun GoalLine(goal: GoalState, due: GoalDue?, today: LocalDate, onClick: () -> Unit) {
+private fun GoalLine(goal: GoalState, due: GoalDue?, outlook: Outlook?, today: LocalDate, onClick: () -> Unit) {
     val look = goalLook(goal.goal.name)
     val target = formatPesos(goal.goal.target)
     val finishedOn = goal.goal.finishedOn?.let(LocalDate::ofEpochDay)
@@ -72,7 +73,7 @@ private fun GoalLine(goal: GoalState, due: GoalDue?, today: LocalDate, onClick: 
     }
     ItemRow(
         name = goal.goal.name,
-        note = listOf(note, goalPlan(goal, due, today)).filter { it.isNotEmpty() }.joinToString("\n"),
+        note = listOf(note, goalPlan(goal, due, outlook, today)).filter { it.isNotEmpty() }.joinToString("\n"),
         amount = formatPesos(goal.saved),
         onClick = onClick,
         modifier = Modifier.testTag("goal_${goal.goal.id}"),

@@ -75,7 +75,7 @@ class RemindersTest {
         val (title, text) = remindOf("Electricity" to today.plusDays(1)).words()
 
         assertEquals("Electricity is due tomorrow.", title)
-        assertEquals("Let's get ready for tomorrow.", text)
+        assertEquals("You haven't set aside money for it yet.", text)
     }
 
     @Test
@@ -83,7 +83,7 @@ class RemindersTest {
         val (title, text) = remindOf("Rent" to today, "Water" to today.minusDays(1)).words()
 
         assertEquals("2 reminders", title)
-        assertEquals(setOf("Rent is due today.", "Water was due yesterday."), text.lines().toSet())
+        assertEquals(setOf("Rent is due today. You haven't set aside money for it yet.", "Water was due yesterday."), text.lines().toSet())
         assertFalse("1,234" in title + text)
     }
 }

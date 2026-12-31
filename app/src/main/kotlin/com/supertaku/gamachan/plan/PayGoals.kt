@@ -2,19 +2,18 @@ package com.supertaku.gamachan.plan
 
 import com.supertaku.gamachan.Form
 import com.supertaku.gamachan.data.AccountRow
+import com.supertaku.gamachan.data.BillDue
+import com.supertaku.gamachan.data.BillMoneyRow
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Change
-import com.supertaku.gamachan.data.Entry
 import com.supertaku.gamachan.data.GoalMoveRow
 import com.supertaku.gamachan.data.GoalPaydayRow
 import com.supertaku.gamachan.data.PaydayRow
-import com.supertaku.gamachan.data.Plans
 import com.supertaku.gamachan.data.Store
 import com.supertaku.gamachan.data.confirmPayday
 import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
-import com.supertaku.gamachan.engine.Ledger
 import com.supertaku.gamachan.engine.PaySchedule
 import com.supertaku.gamachan.engine.SafeToSpend
 import com.supertaku.gamachan.engine.Transaction
@@ -22,9 +21,9 @@ import com.supertaku.gamachan.engine.safeToSpend
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryType
 import com.supertaku.gamachan.goals.GoalState
-import com.supertaku.gamachan.goals.eachPayday
 import com.supertaku.gamachan.goals.goalDues
 import com.supertaku.gamachan.goals.goals
+import com.supertaku.gamachan.goals.outlook
 import com.supertaku.gamachan.setup.parseCentavos
 import com.supertaku.gamachan.ui.plainAmount
 import java.io.Serializable
@@ -35,15 +34,13 @@ import java.time.LocalDate
 /** A goal offered with pay, and what was planned for it. Zero when nothing was. */
 data class GoalShare(val goal: GoalState, val amount: Long)
 
-/** Every open goal that still needs money, with the share of the closest payday. */
-fun Book.goalShares(today: LocalDate): List<GoalShare> {
+/** Every open goal that has started and still needs money, with its share of the payday on [scheduled]. */
+fun Book.goalShares(today: LocalDate, scheduled: LocalDate? = null): List<GoalShare> {
     val dues = goalDues(today, today.plusDays(FAR_DAYS)).groupBy { it.goal.goal.id }
-    return goals().filter { it.open && it.toGo != 0L }.map { goal ->
+    val payday = (scheduled?.takeIf { it > today } ?: today).toEpochDay()
+    return goals().filter { it.open && it.toGo != 0L && !(it.planned && it.goal.since > payday) }.map { goal ->
         // With irregular pay and no date ahead, the plan is still what the owner meant to set aside.
-        val planned = dues[goal.goal.id]?.first()?.amount
-            ?: goal.goal.perPayday
-            ?: goal.wantedBy?.let { by -> goal.toGo?.let { eachPayday(it, by, today) } }
-            ?: 0L
+        val planned = dues[goal.goal.id]?.first()?.amount ?: outlook(goal.goal, today)?.each ?: goal.goal.perPayday ?: 0L
         GoalShare(goal, minOf(planned, goal.toGo ?: planned))
     }
 }
@@ -52,9 +49,28 @@ fun Book.goalShares(today: LocalDate): List<GoalShare> {
 fun List<GoalShare>.typed(): Map<Long, String> =
     associate { it.goal.goal.id to if (it.amount > 0) plainAmount(it.amount) else "" }
 
-/** What was typed for each goal. Throws [IllegalArgumentException] with a message to show. */
-fun Map<Long, String>.centavos(): Map<Long, Long> =
-    mapValues { requireNotNull(parseCentavos(it.value)) { "Type the amount for each goal like 1,250.50." } }
+/** What is filled in for each bill and each goal when pay comes in, as it would be typed. */
+data class PayShares(val bills: Map<BillDue, String>, val goals: Map<Long, String>)
+
+/**
+ * The shares to start from. Never more than the [pay] together: what is due first gets its money first, and the goals
+ * what is left. With no pay known yet they are filled in whole.
+ */
+fun Book.payShares(pay: Long?, scheduled: LocalDate, today: LocalDate): PayShares {
+    var left = pay ?: Long.MAX_VALUE
+    fun share(wanted: Long): String {
+        val amount = minOf(wanted, left)
+        left -= amount
+        return if (amount > 0) plainAmount(amount) else ""
+    }
+    val bills = billShares(paydays().dateOf(scheduled), today).associate { it.due.bill to share(it.missing) }
+    val goals = goalShares(today, scheduled).associate { it.goal.goal.id to share(it.amount) }
+    return PayShares(bills, goals)
+}
+
+/** What was typed for each of them. Throws [IllegalArgumentException] with a message to show. */
+fun <K> Map<K, String>.centavos(): Map<K, Long> =
+    mapValues { requireNotNull(parseCentavos(it.value)) { "Type each amount like 1,250.50." } }
 
 /**
  * Whether goals are offered with this entry: with a payday it confirms, and with irregular pay with every salary,
@@ -107,6 +123,7 @@ fun Book.safeAfterPay(
     goals: Map<Long, Long>,
     today: LocalDate,
     move: SpendingMove = SpendingMove(),
+    bills: Map<BillDue, Long> = emptyMap(),
 ): SafeToSpend? {
     val event = try {
         draft.toEvent(accounts) as? Event.Income
@@ -118,7 +135,7 @@ fun Book.safeAfterPay(
     } catch (_: IllegalArgumentException) {
         return null
     }
-    val id = (ledger.transactions.maxOfOrNull { it.id } ?: 0L) + 1
+    val id = nextId
     val pay = Transaction(id, LocalDate.ofEpochDay(draft.date), event)
     val new = listOfNotNull(pay, on?.let { Transaction(id + 1, pay.date, it) })
     val rows = if (scheduled == null) {
@@ -129,18 +146,31 @@ fun Book.safeAfterPay(
         plans.paydays.filter { it.scheduled != key } + old.copy(transactionId = id)
     }
 
-    fun with(plans: Plans) =
-        Book(accounts, entries + new.map { Entry(it) }, Ledger.load(ledger.transactions + new, new.last().id), settings, plans)
-
-    val paid = with(plans.copy(paydays = rows))
+    val paid = trying(plans.copy(paydays = rows), new)
     val dealt = paid.goalDues(today, today.plusDays(FAR_DAYS))
         .filter { it.goal.goal.id in goals && (it.ready || it.date <= today) }
         .flatMap { due -> due.covers.map { GoalPaydayRow(due.goal.goal.id, it.toEpochDay(), transactionId = id) } }
     val moves = goals.filterValues { it > 0 }.map { (goalId, amount) ->
         GoalMoveRow(goalId = goalId, date = draft.date, amount = amount, toId = event.to.id, transactionId = id)
     }
-    val after = with(
-        plans.copy(paydays = rows, goalMoves = plans.goalMoves + moves, goalPaydays = plans.goalPaydays + dealt),
+    val kept = bills.filterValues { it > 0 }.map { (bill, amount) ->
+        BillMoneyRow(
+            plannedId = bill.plannedId,
+            due = bill.due,
+            accountId = event.to.id,
+            amount = amount,
+            date = draft.date,
+            transactionId = id,
+        )
+    }
+    val after = trying(
+        plans.copy(
+            paydays = rows,
+            goalMoves = plans.goalMoves + moves,
+            goalPaydays = plans.goalPaydays + dealt,
+            billMoney = plans.billMoney + kept,
+        ),
+        new,
     )
     return after.ledger.safeToSpend(after.budget(today), today)
 }
@@ -156,6 +186,7 @@ internal fun savePay(store: Store, form: Form.Sweldo, today: LocalDate = LocalDa
         form.draft.note,
         today,
         goals = form.goals.centavos(),
+        bills = form.bills.centavos(),
     ) ?: return emptyList()
     val on = (pay as? Event.Income)?.let { store.snapshot().moveAfterPay(it, form.move) }
     return listOfNotNull(change, on?.let { Change(store.add(date, it, today = today).id) })

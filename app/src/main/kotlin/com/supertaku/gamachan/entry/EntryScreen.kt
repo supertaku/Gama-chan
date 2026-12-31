@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.Door
 import com.supertaku.gamachan.Form
 import com.supertaku.gamachan.R
+import com.supertaku.gamachan.budgets.BudgetChoice
 import com.supertaku.gamachan.cards.openingOf
 import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
@@ -72,6 +73,10 @@ fun EntryScreen(
     /** Someone there is a loan with was picked. */
     onPerson: (AccountRow) -> Unit,
     onClose: () -> Unit,
+    /** For a new installment: it is not on a card or pay later account. */
+    onDirect: () -> Unit = {},
+    /** For a new installment: the account it is on is not there yet. */
+    onAddAccount: () -> Unit = {},
 ) {
     val draft = form.draft
     val id = draft.id
@@ -107,7 +112,7 @@ fun EntryScreen(
         when {
             form.door == Door.LOAN -> LoanForm(draft, book, ::change)
             // A saved one is changed in the form it was made in.
-            form.door == Door.INSTALLMENT || id != null && installment -> InstallmentForm(draft, book, ::change)
+            form.door == Door.INSTALLMENT || id != null && installment -> InstallmentForm(draft, book, ::change, onDirect, onAddAccount)
             picking -> {
                 TypeRow(draft, book.accounts, ::change)
                 LoanPeople(book, onPerson) {
@@ -183,6 +188,8 @@ fun EntryFields(
     categoryHint: String? = null,
     toHint: String? = null,
     fixedType: Boolean = false,
+    /** It pays a bill, which counts in no budget. */
+    paysBill: Boolean = false,
 ) {
     val accounts = book.accounts
     val opening = draft.type == EntryType.OPENING
@@ -257,9 +264,10 @@ fun EntryFields(
     val categories = draft.categoryChoices(accounts)
     if (categories.isNotEmpty()) {
         CategoryChoice(stringResource(R.string.field_category), categories, draft.categoryId) {
-            onChange(draft.copy(categoryId = it))
+            onChange(draft.withCategory(it))
         }
         if (categoryHint != null) Hint(categoryHint, "category_hint")
+        if (!paysBill) BudgetChoice(draft, book) { onChange(draft.copy(budgetId = it)) }
     }
 
     DateField(LocalDate.ofEpochDay(draft.date)) { onChange(draft.copy(date = it.toEpochDay())) }

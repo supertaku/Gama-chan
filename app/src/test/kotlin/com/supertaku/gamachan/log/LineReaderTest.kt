@@ -227,7 +227,7 @@ class LineReaderTest {
     fun aCategoryNameCountsAndStaysInTheNote() {
         val line = read("food 250")
 
-        assertEquals(listOf("Food"), line.categories.map { it.name })
+        assertEquals(listOf("Food"), line.categories.map { it.category.name })
         assertEquals("food", line.note)
     }
 

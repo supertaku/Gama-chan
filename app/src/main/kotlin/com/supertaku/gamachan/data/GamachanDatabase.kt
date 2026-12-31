@@ -13,6 +13,7 @@ import androidx.room.RoomDatabase
         SettingsRow::class,
         PlannedRow::class,
         SettledRow::class,
+        BillMoneyRow::class,
         PaydayRow::class,
         BudgetRow::class,
         GoalRow::class,
@@ -26,11 +27,11 @@ abstract class GamachanDatabase : RoomDatabase() {
 
     companion object {
         const val FILE = "gamachan.db"
-        const val VERSION = 4
+        const val VERSION = 5
 
         fun open(context: Context): GamachanDatabase =
             Room.databaseBuilder(context, GamachanDatabase::class.java, FILE)
-                .addMigrations(ADD_NOTE, ADD_PLANS, ADD_ROUND_8)
+                .addMigrations(ADD_NOTE, ADD_PLANS, ADD_ROUND_8, ADD_ROUND_9)
                 .build()
     }
 }

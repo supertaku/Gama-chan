@@ -40,7 +40,13 @@ private fun Store.requireSensible(contents: Contents) {
     book.plans.planned.forEach {
         require(it.repeats in REPEAT_CODES) { "A plan repeats in an unknown way" }
         require(it.payments == null || it.payments > 0) { "A plan without a payment" }
+        require(it.paidBefore >= 0) { "Fewer than no payments made" }
         it.event(accounts)
+    }
+    val bills = book.plans.planned.map { it.id }.toSet()
+    book.plans.billMoney.forEach { money ->
+        require(money.plannedId in bills && money.amount > 0) { "Money set aside for no bill" }
+        require(accounts[money.accountId]?.kind?.isMoney == true) { "Bill money in no account" }
     }
     val goals = book.plans.goals.map { it.id }.toSet()
     book.plans.goalMoves.forEach { move ->

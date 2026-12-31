@@ -4,6 +4,7 @@ import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.GoalMoveRow
 import com.supertaku.gamachan.data.GoalRow
+import com.supertaku.gamachan.data.Plans
 import com.supertaku.gamachan.data.Spot
 import com.supertaku.gamachan.data.Store
 import com.supertaku.gamachan.data.Undoable
@@ -13,6 +14,7 @@ import com.supertaku.gamachan.data.takeFromGoal
 import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.GoalPlan
 import com.supertaku.gamachan.engine.PaySchedule
+import com.supertaku.gamachan.engine.Payday
 import com.supertaku.gamachan.engine.Paydays
 import com.supertaku.gamachan.engine.SetAside
 import com.supertaku.gamachan.plan.FAR_DAYS
@@ -42,9 +44,12 @@ data class GoalState(
     /** How much of it is there, from 0 to 1. Null for savings without an end. */
     val reached: Float?
         get() = if (goal.target == 0L) null else (saved.toDouble() / goal.target).coerceIn(0.0, 1.0).toFloat()
-    val planned: Boolean get() = goal.perPayday != null || goal.wantedBy != null
+    val planned: Boolean get() = goal.planned
     val wantedBy: LocalDate? get() = goal.wantedBy?.let(LocalDate::ofEpochDay)
 }
+
+/** Whether something is set aside for it on paydays. */
+val GoalRow.planned: Boolean get() = perPayday != null || wantedBy != null
 
 /** The share of a goal on one payday, not yet set aside or passed over. */
 data class GoalDue(
@@ -76,24 +81,33 @@ fun Book.goalDues(today: LocalDate, last: LocalDate): List<GoalDue> {
         .sortedBy { it.date.toEpochDay() }
 }
 
-private fun Book.shares(goal: GoalState, paydays: Paydays, today: LocalDate, last: LocalDate): List<GoalDue> {
-    val since = LocalDate.ofEpochDay(goal.goal.since)
-    val settled = plans.goalPaydays.filter { it.goalId == goal.goal.id }.map { it.scheduled }.toSet()
-    val wanted = goal.wantedBy
+/** The paydays a goal is paid from, each with those it stands for. The first may be more than one, missed or come. */
+private class Turns(val come: List<Payday>, ahead: List<Payday>) {
+    val all: List<List<Payday>> = listOf(come).filter { it.isNotEmpty() } + ahead.map { listOf(it) }
+}
+
+// Every payday from the start of the goal up to [last] that is not dealt with yet.
+private fun Book.turns(goal: GoalRow, paydays: Paydays, today: LocalDate, last: LocalDate): Turns {
+    val settled = plans.goalPaydays.filter { it.goalId == goal.id }.map { it.scheduled }.toSet()
+    val since = LocalDate.ofEpochDay(goal.since)
     // Looked for from earlier on, as a payday may have been moved.
-    val waiting = paydays.between(since.minusDays(MOVED_DAYS), maxOf(last, wanted ?: last))
+    val waiting = paydays.between(since.minusDays(MOVED_DAYS), last)
         .filter { it.scheduled >= since && it.scheduled.toEpochDay() !in settled }
     val (come, ahead) = waiting.partition { it.date <= today || isReceived(paydays, it.scheduled, today) }
-    val turns = listOf(come).filter { it.isNotEmpty() } + ahead.map { listOf(it) }
+    return Turns(come, ahead)
+}
 
+private fun Book.shares(goal: GoalState, paydays: Paydays, today: LocalDate, last: LocalDate): List<GoalDue> {
+    val wanted = goal.wantedBy
+    val turns = turns(goal.goal, paydays, today, maxOf(last, wanted ?: last))
     var left = goal.toGo ?: Long.MAX_VALUE
     val share = goal.goal.perPayday ?: checkNotNull(wanted).let { by ->
-        shareOf(left, turns.count { it.last().date <= by }, today, by)
+        shareOf(left, turns.all.count { it.last().date <= by }, today, by)
     }
-    return turns.map { turn ->
+    return turns.all.map { turn ->
         val amount = minOf(share, left)
         left -= amount
-        val ready = turn === come && turn.any { isReceived(paydays, it.scheduled, today) }
+        val ready = turn === turns.come && turn.any { isReceived(paydays, it.scheduled, today) }
         GoalDue(goal, turn.last().date, amount, turn.map { it.scheduled }, ready)
     }.filter { it.amount > 0 && it.date <= last }
 }
@@ -101,25 +115,65 @@ private fun Book.shares(goal: GoalState, paydays: Paydays, today: LocalDate, las
 // [left] over the paydays known until it is [wanted], in whole pesos. Irregular pay is known only as far as the
 // owner typed its dates, so then a month counts for one at least.
 private fun Book.shareOf(left: Long, known: Int, today: LocalDate, wanted: LocalDate): Long {
-    val months = if (settings.paySchedule is PaySchedule.Irregular) ChronoUnit.MONTHS.between(today, wanted) else 0L
-    val count = maxOf(known.toLong(), months, 1L)
+    val count = paydaysUntil(known, today, wanted)
     return (left + count * PESO - 1) / (count * PESO) * PESO
+}
+
+private fun Book.paydaysUntil(known: Int, today: LocalDate, wanted: LocalDate): Long {
+    val months = if (settings.paySchedule is PaySchedule.Irregular) ChronoUnit.MONTHS.between(today, wanted) else 0L
+    return maxOf(known.toLong(), months, 1L)
 }
 
 private const val PESO = 100L
 
-/** What to set aside each payday to have [needed] by [wanted]. */
-fun Book.eachPayday(needed: Long, wanted: LocalDate, today: LocalDate): Long =
-    shareOf(needed, paydays().between(today.plusDays(1), wanted).size, today, wanted)
+/** How a goal gets to what it needs: [each] on [paydays] paydays, the last on [reachedOn] when that can be said. */
+data class Outlook(val each: Long, val paydays: Long, val reachedOn: LocalDate?)
 
-/** The payday [needed] is reached on with [each] set aside every time, or null when that cannot be said. */
-fun Book.reachedOn(needed: Long, each: Long, today: LocalDate): LocalDate? {
-    if (each <= 0 || needed <= 0 || settings.paySchedule is PaySchedule.Irregular) return null
-    val times = (needed + each - 1) / each
+/**
+ * How [goal] goes on from here, for one that is saved as well as for one being typed. Null when it is there already,
+ * has no plan, or would take longer than makes sense to say.
+ */
+fun Book.outlook(goal: GoalRow, today: LocalDate): Outlook? {
+    val left = GoalState(goal, held(goal.id)).toGo?.takeIf { it > 0 } ?: return null
+    val paydays = paydays()
+    val wanted = goal.wantedBy?.let(LocalDate::ofEpochDay)
+    if (wanted != null) {
+        val known = turns(goal, paydays, today, wanted).all.count { it.last().date <= wanted }
+        val each = shareOf(left, known, today, wanted)
+        return Outlook(each, minOf(paydaysUntil(known, today, wanted), timesFor(left, each)), wanted)
+    }
+    val each = goal.perPayday?.takeIf { it > 0 } ?: return null
+    val times = timesFor(left, each)
     if (times > MOST_PAYDAYS) return null
-    // No two paydays are further apart than two months.
-    return paydays().between(today.plusDays(1), today.plusMonths(2 * times)).getOrNull(times.toInt() - 1)?.date
+    val months = settings.paySchedule.monthsFor(times) ?: return Outlook(each, times, null)
+    val start = maxOf(today, LocalDate.ofEpochDay(goal.since))
+    val on = turns(goal, paydays, today, start.plusMonths(months)).all.getOrNull(times.toInt() - 1)?.last()?.date
+    return Outlook(each, times, on)
 }
+
+private fun timesFor(left: Long, each: Long): Long = (left + each - 1) / each
+
+// Enough months to have that many paydays in them, or null when pay comes on no fixed days.
+private fun PaySchedule.monthsFor(times: Long): Long? = when (this) {
+    is PaySchedule.Monthly -> times / days.size + 2
+    is PaySchedule.Weekly -> times / 4 + 2
+    is PaySchedule.Irregular -> null
+}
+
+/** The first payday a goal with this [since] is asked for on, or null when none is known. */
+fun Book.firstPayday(since: Long): LocalDate? {
+    val from = LocalDate.ofEpochDay(since)
+    return paydays().between(from.minusDays(MOVED_DAYS), from.plusDays(FAR_DAYS)).firstOrNull { it.scheduled >= from }?.date
+}
+
+/** The first day a new plan counts from, as days since 1970-01-01: not a payday whose pay was confirmed before it. */
+fun Plans.planStart(today: LocalDate): Long {
+    val paid = paydays.filter { it.transactionId != null }.maxOfOrNull { it.scheduled }
+    return maxOf(today.toEpochDay(), paid?.plus(1) ?: 0L)
+}
+
+private fun Book.held(goalId: Long): Map<Long, Long> =
+    balances(plans.goalMoves.filter { it.goalId == goalId }).filterValues { it > 0 }
 
 /** Beyond this many paydays a date says nothing. */
 private const val MOST_PAYDAYS = 600L
@@ -167,6 +221,8 @@ data class GoalDraft(
     val perPayday: String = "",
     /** When it is wanted, as days since 1970-01-01. Picking a date drops the amount, and the other way round. */
     val wantedBy: Long? = null,
+    /** The day it starts, as days since 1970-01-01, or null for the next payday. */
+    val starts: Long? = null,
 ) : Serializable {
 
     /** What to save. Throws [IllegalArgumentException] with a message to show. */
@@ -181,8 +237,22 @@ data class GoalDraft(
             null
         },
         wantedBy = wantedBy,
+        since = starts ?: 0,
     )
 }
+
+/** How the goal being typed would go on, before it is saved. */
+fun Book.outlook(draft: GoalDraft, today: LocalDate): Outlook? = outlook(
+    GoalRow(
+        id = draft.id,
+        name = draft.name,
+        target = parseCentavos(draft.target) ?: 0L,
+        perPayday = parseCentavos(draft.perPayday)?.takeIf { draft.wantedBy == null },
+        wantedBy = draft.wantedBy,
+        since = draft.starts ?: plans.planStart(today),
+    ),
+    today,
+)
 
 fun GoalRow.toDraft() = GoalDraft(
     id = id,
@@ -190,6 +260,7 @@ fun GoalRow.toDraft() = GoalDraft(
     target = if (target == 0L) "" else plainAmount(target),
     perPayday = perPayday?.let(::plainAmount).orEmpty(),
     wantedBy = wantedBy,
+    starts = since.takeIf { planned },
 )
 
 /** What is being done with the money of a goal. */

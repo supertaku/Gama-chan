@@ -62,7 +62,7 @@ class BalanceAheadTest {
 
         assertEquals(13_500_00L, guess.money)
         assertEquals(1_500_00L, guess.cards)
-        assertEquals(1_000_00L, guess.goals)
+        assertEquals(1_000_00L, guess.setAside)
         assertEquals(80_00L, guess.usual)
         assertEquals(24, guess.days.size)
         // More than a usual day was spent today already, so nothing more is taken today.

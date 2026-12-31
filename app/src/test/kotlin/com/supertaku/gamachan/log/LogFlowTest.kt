@@ -68,7 +68,7 @@ class LogFlowTest {
 
     @Test
     fun theButtonOpensTheBarOnEveryTabWithTheFullFormOneTapAway() {
-        for (name in listOf("Accounts", "Plan", "History", "Home")) {
+        for (name in listOf("Accounts", "Plan", "Calendar", "Home")) {
             compose.onNodeWithText(name).performClick()
             test.node("log_bar").assertDoesNotExist()
             test.click("add_entry")
@@ -396,7 +396,7 @@ class LogFlowTest {
         test.click("undo")
 
         compose.waitUntil(10_000) {
-            compose.onAllNodesWithText("No transaction 4").fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithText("That entry is not saved").fetchSemanticsNodes().isNotEmpty()
         }
         test.node("undo").assertDoesNotExist()
     }
@@ -415,7 +415,7 @@ class LogFlowTest {
     @Test
     fun undoPutsAnEditedEntryBack() {
         save("coffee 80 Cash")
-        compose.onNodeWithText("History").performClick()
+        test.openTransactions()
         // After the three opening balances of setup.
         test.press("entry_4")
         test.waitFor("screen_Entry")
@@ -431,9 +431,9 @@ class LogFlowTest {
     }
 
     @Test
-    fun deletingAsksFirstAndHasNoUndo() {
+    fun deletingAsksFirstAndCanBeUndone() {
         save("coffee 80 Cash")
-        compose.onNodeWithText("History").performClick()
+        test.openTransactions()
         // After the three opening balances of setup.
         test.press("entry_4")
         test.waitFor("screen_Entry")
@@ -442,8 +442,9 @@ class LogFlowTest {
         test.click("confirm_delete")
         test.waitForGone("screen_Entry")
 
-        test.node("snack").assertDoesNotExist()
-        assertEquals(emptyList<Any>(), added())
+        compose.waitUntil(10_000) { added().isEmpty() }
+        test.click("undo")
+        compose.waitUntil(10_000) { added().singleOrNull()?.note == "coffee" }
     }
 
     @Test

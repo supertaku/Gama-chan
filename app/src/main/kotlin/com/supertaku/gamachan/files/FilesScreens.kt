@@ -207,7 +207,7 @@ private fun RestoreScreen(files: FilesController, onChooseOpen: () -> Unit) {
                     stringResource(
                         R.string.restore_confirm_text,
                         backupTime(found.backup.made),
-                        pluralStringResource(R.plurals.calendar_entries, entries, entries),
+                        pluralStringResource(R.plurals.entries, entries, entries),
                     ),
                 )
             },

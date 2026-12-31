@@ -64,7 +64,15 @@ data class TransactionRow(
     val endedOn: Long? = null,
     /** What it was, such as "coffee". Kept by the app only; the engine does not see it. */
     val note: String? = null,
+    /**
+     * The [BudgetRow] the owner said it counts in, or [NO_BUDGET]. Null when that was never asked. Kept by the app
+     * only, as the note is. `budgetOf` in Budgets.kt says what it comes to.
+     */
+    val budgetId: Long? = null,
 )
+
+/** Spending the owner keeps out of every budget. No budget has this id. */
+const val NO_BUDGET = 0L
 
 /** The one row of settings. */
 @Entity(tableName = "settings")
@@ -104,6 +112,8 @@ data class SettingsRow(
     val untrackedName: String? = null,
     /** The step of setting up the owner stopped at. Null once it is done, and for anyone from before it. */
     val setupStep: Int? = null,
+    /** What a payday normally brings. Null until the owner says so. It is only ever an expectation. */
+    val usualPay: Long? = null,
 )
 
 /**
@@ -130,8 +140,30 @@ data class PlannedRow(
     val lenderId: Long? = null,
     /** How much of [amount] is interest, for a loan repayment. */
     val interest: Long? = null,
-    /** How many payments there are in all, for one that stops by itself. Null when it goes on. */
+    /** How many payments are to be made from [firstDue] on, for one that stops by itself. Null when it goes on. */
     val payments: Int? = null,
+    /** Something bought and paid off bit by bit, straight to the store or person that sold it. */
+    @ColumnInfo(defaultValue = "0") val installment: Boolean = false,
+    /** How many payments of an [installment] were made before it was put in the app. */
+    @ColumnInfo(defaultValue = "0") val paidBefore: Int = 0,
+)
+
+/**
+ * Money set aside in [accountId] for one due date of a bill, before it is paid. It only says which money is
+ * spoken for: what really moved is always an ordinary entry. Once that date is paid or skipped it holds nothing.
+ */
+@Entity(tableName = "bill_money")
+data class BillMoneyRow(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val plannedId: Long,
+    /** The date it is settled by, as in [SettledRow.due]. */
+    val due: Long,
+    val accountId: Long,
+    val amount: Long,
+    /** The day it was set aside, as days since 1970-01-01. */
+    val date: Long,
+    /** The pay it came from, or the transfer that moved it. Removing that entry removes this too. */
+    val transactionId: Long? = null,
 )
 
 /**
@@ -158,10 +190,14 @@ data class PaydayRow(
     val transactionId: Long? = null,
 )
 
-/** How much the owner means to spend on a category each month, or each payday. */
+/** How much the owner means to spend on something in a category each month, or each payday. */
 @Entity(tableName = "budgets")
 data class BudgetRow(
-    @PrimaryKey val categoryId: Long,
+    /** SQLite hands out 1 and up and never reuses one, so an entry cannot end up in a newer budget. */
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val categoryId: Long,
+    /** What it is for, such as "Dates" in Fun. Empty for the category itself. */
+    val name: String = "",
     val amount: Long,
     /** From one payday to the day before the next, instead of a month. */
     @ColumnInfo(defaultValue = "0") val eachPayday: Boolean = false,
@@ -178,7 +214,10 @@ data class GoalRow(
     val perPayday: Long? = null,
     /** When it is wanted, as days since 1970-01-01. The amount for each payday is worked out from it. */
     val wantedBy: Long? = null,
-    /** Paydays the schedule puts on this day or later count for the plan, as days since 1970-01-01. */
+    /**
+     * The day it starts, as days since 1970-01-01. Paydays the schedule puts on this day or later count for the
+     * plan, and before it nothing is asked for.
+     */
     val since: Long = 0,
     /** The day the owner finished it, as days since 1970-01-01. From then on it holds no money back. */
     val finishedOn: Long? = null,

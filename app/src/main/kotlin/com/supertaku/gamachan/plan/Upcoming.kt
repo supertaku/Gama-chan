@@ -58,7 +58,10 @@ fun Book.lastPay(): Long? {
     return (event as? Event.Income)?.amount
 }
 
-/** The Upcoming section of the Plan tab. */
+/** What a payday is expected to bring: what the owner said it does, or else what the last one did. */
+fun Book.expectedPay(): Long? = settings.usualPay ?: lastPay()
+
+/** What is ahead, by the paydays it falls between. */
 data class Upcoming(
     /** The next payday, or null when pay is irregular and no date is ahead. */
     val payday: Payday?,
@@ -140,7 +143,17 @@ fun Book.budget(today: LocalDate, until: LocalDate? = null): Budget {
         val transaction = made[id] ?: return@mapNotNull null
         Commitment(PlannedItem(LocalDate.ofEpochDay(row.due), transaction.event), confirmedAs = id)
     }
-    val open = openDues(last).map { Commitment(PlannedItem(it.date, it.item.event(byId))) }
+    // Further ahead only what has money set aside matters, as that is held back from now on.
+    val money = billMoney()
+    val far = money.keys.maxOfOrNull { LocalDate.ofEpochDay(it.due) }?.plusDays(MOVED_DAYS)
+    val open = openDues(maxOf(last, far ?: last))
+        .filter { it.date <= last || it.bill in money }
+        .map { due ->
+            Commitment(
+                PlannedItem(due.date, due.item.event(byId)),
+                setAside = money[due.bill].orEmpty().toSetAside(byId),
+            )
+        }
 
     fun account(id: Long, kind: AccountKind) = Account(id, kind)
     return Budget(

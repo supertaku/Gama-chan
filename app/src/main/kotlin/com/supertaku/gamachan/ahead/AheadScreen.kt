@@ -113,7 +113,7 @@ private fun Guess(guess: Ahead.Guess, cushion: Long, today: LocalDate) {
             stringResource(
                 R.string.ahead_held,
                 formatPesos(ahead.cards),
-                formatPesos(ahead.goals),
+                formatPesos(ahead.setAside),
                 formatPesos(cushion),
             ),
             payNote(guess, today),
@@ -186,7 +186,7 @@ private fun payNote(guess: Ahead.Guess, today: LocalDate): String? {
     if (guess.stopsEarly) return null
     val day = shortDay(guess.ahead.payday, today)
     return when (val pay = guess.pay) {
-        is PayGuess.Counted -> stringResource(R.string.ahead_pay_counted, day, formatPesos(pay.amount))
+        is PayGuess.Counted -> stringResource(if (pay.usual) R.string.ahead_pay_usual else R.string.ahead_pay_counted, day, formatPesos(pay.amount))
         PayGuess.NotKnown -> stringResource(R.string.ahead_pay_unknown, day)
         PayGuess.Irregular -> stringResource(R.string.ahead_pay_irregular, day)
         PayGuess.NotForSpending -> stringResource(R.string.ahead_pay_elsewhere, day)

@@ -75,7 +75,7 @@ import com.supertaku.gamachan.OpenReceipts
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.Tab
 import com.supertaku.gamachan.TabBar
-import com.supertaku.gamachan.budgets.BudgetDraft
+import com.supertaku.gamachan.budgets.newBudget
 import com.supertaku.gamachan.guide.AccountsDemo
 import com.supertaku.gamachan.guide.AddDemo
 import com.supertaku.gamachan.guide.BudgetDemo
@@ -85,7 +85,7 @@ import com.supertaku.gamachan.mascot.Clip
 import com.supertaku.gamachan.mascot.MascotPlayer
 import com.supertaku.gamachan.mascot.MascotSays
 import com.supertaku.gamachan.mascot.MascotSize
-import com.supertaku.gamachan.settings.toSetupDraft
+import com.supertaku.gamachan.settings.toPayDraft
 import com.supertaku.gamachan.ui.Button
 import com.supertaku.gamachan.ui.CloseButton
 import com.supertaku.gamachan.ui.LocalSounds
@@ -231,9 +231,9 @@ fun StartScreen(
             return@LaunchedEffect
         }
         when (step) {
-            SetupStep.PAYDAY -> model.open(Form.PaySetting(saved.settings.paySchedule.toSetupDraft(), fromPlan = true))
+            SetupStep.PAYDAY -> model.open(Form.PaySetting(saved.settings.toPayDraft(), fromPlan = true))
             SetupStep.BILLS -> if (!has(step)) model.openPlanned()
-            SetupStep.BUDGET -> if (!has(step)) model.open(Form.Budget(BudgetDraft()))
+            SetupStep.BUDGET -> if (!has(step)) model.open(Form.Budget(saved.newBudget(LocalDate.now())))
             else -> Unit
         }
         formOpened = true

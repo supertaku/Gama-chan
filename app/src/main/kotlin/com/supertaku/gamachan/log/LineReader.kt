@@ -1,6 +1,8 @@
 package com.supertaku.gamachan.log
 
 import com.supertaku.gamachan.data.AccountRow
+import com.supertaku.gamachan.data.BudgetRow
+import com.supertaku.gamachan.data.isCategory
 import com.supertaku.gamachan.data.person
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.setup.parseCentavos
@@ -32,6 +34,9 @@ data class Span(val start: Int, val end: Int) : Serializable
 /** What some words were understood as. */
 enum class Meaning { AMOUNT, DATE, ACTION, ACCOUNT, CATEGORY, PERSON }
 
+/** A category that was named, by itself or through one of its budgets. */
+data class NamedCategory(val category: AccountRow, val budget: BudgetRow? = null)
+
 /** Words that were understood, to be highlighted where they were typed. [category] is the one named. */
 data class Mark(val span: Span, val meaning: Meaning, val category: AccountRow? = null)
 
@@ -44,8 +49,8 @@ data class ReadLine(
     val amounts: List<Amount>,
     /** Cash, bank, e-wallet and cards named, in the order written. */
     val accounts: List<NamedAccount>,
-    /** Expense and income categories named. Their words stay in the note. */
-    val categories: List<AccountRow>,
+    /** Expense and income categories named, and budgets, in the order written. Their words stay in the note. */
+    val categories: List<NamedCategory>,
     val note: String,
     /** The line said salary or sweldo, and is income. */
     val salary: Boolean,
@@ -65,7 +70,8 @@ fun readLines(
     accounts: List<AccountRow>,
     today: LocalDate,
     plain: List<Span> = emptyList(),
-): List<ReadLine> = segments(text).map { (start, line) -> readLine(line, accounts, today, plain, start) }
+    budgets: List<BudgetRow> = emptyList(),
+): List<ReadLine> = segments(text).map { (start, line) -> readLine(line, accounts, today, plain, start, budgets) }
 
 private val PARTS = Regex("[^\n;]+")
 
@@ -223,6 +229,7 @@ fun readLine(
     today: LocalDate,
     plain: List<Span> = emptyList(),
     start: Int = 0,
+    budgets: List<BudgetRow> = emptyList(),
 ): ReadLine {
     val words = placedWords(text).map { (place, raw) ->
         val span = Span(start + place.start, start + place.end)
@@ -235,13 +242,10 @@ fun readLine(
     val cashOut = !cashIn && takeCash(words, accounts, marks, way = "out")
     // Names before amounts, so that a number in one is never an amount.
     val named = takeAccounts(words, accounts, marks)
-    val categories = accounts
-        .filter { (it.kind == AccountKind.EXPENSE || it.kind == AccountKind.INCOME) && !it.hidden }
-        .map { it to places(words, it.name) }
-        .filter { it.second.isNotEmpty() }
+    val categories = findCategories(words, accounts, budgets)
     val date = takeDate(words, today, marks)
     val card = named.any { it.account.kind.isCard }
-    val signed = takeSign(words, card, categories.map { it.first }, marks)
+    val signed = takeSign(words, card, categories.map { it.first.category }, marks)
     val (said, salary) = takeAction(words, card, cashIn, cashOut, marks)
     // Words such as "paid" or "salary" say more than a sign does.
     val action = said ?: signed
@@ -249,11 +253,10 @@ fun readLine(
     val (amounts, note) = takeAmounts(words, marks, loan = who.action in LOAN_ACTIONS)
 
     // Last, so that a word which is also the action, such as "salary", is marked once.
-    categories.forEach { (category, places) ->
-        places.forEach { place ->
-            val found = mark(words, place, Meaning.CATEGORY, category)
-            if (marks.none { it.span.start < found.span.end && found.span.start < it.span.end }) marks += found
-        }
+    // The longest first, so that a budget called "Food delivery" is not marked as Food.
+    categories.sortedByDescending { it.second.count() }.forEach { (named, place) ->
+        val found = mark(words, place, Meaning.CATEGORY, named.category)
+        if (marks.none { it.span.start < found.span.end && found.span.start < it.span.end }) marks += found
     }
 
     return ReadLine(
@@ -270,6 +273,23 @@ fun readLine(
         person = who.person,
         theyActed = who.theyActed,
     )
+}
+
+/**
+ * Every place a category or a budget is named, the one that ends last at the end. Of two that end together the longer
+ * one is last, as "Food delivery" says more than "delivery", and a category before a budget of the same name.
+ */
+private fun findCategories(
+    words: List<Word>,
+    accounts: List<AccountRow>,
+    budgets: List<BudgetRow>,
+): List<Pair<NamedCategory, IntRange>> {
+    val categories = accounts.filter { it.kind.isCategory && !it.hidden }
+    val named = budgets.filter { it.name.isNotEmpty() }.mapNotNull { budget ->
+        categories.find { it.id == budget.categoryId }?.let { NamedCategory(it, budget) to budget.name }
+    } + categories.map { NamedCategory(it) to it.name }
+    return named.flatMap { (what, name) -> places(words, name).map { what to it } }
+        .sortedWith(compareBy({ it.second.last }, { it.second.count() }))
 }
 
 /**

@@ -56,7 +56,7 @@ import com.supertaku.gamachan.plan.Confirms
 import com.supertaku.gamachan.plan.Due
 import com.supertaku.gamachan.plan.PayRow
 import com.supertaku.gamachan.plan.Unasked
-import com.supertaku.gamachan.plan.lastPay
+import com.supertaku.gamachan.plan.expectedPay
 import com.supertaku.gamachan.plan.latePaydays
 import com.supertaku.gamachan.setup.SetupStep
 import com.supertaku.gamachan.ui.Button
@@ -221,8 +221,8 @@ private fun Contents(
         CardHeading(stringResource(R.string.next_due))
         // Pay that has come, or should have, is confirmed first.
         remember(book, today) { book.latePaydays(today) }.forEach { late ->
-            val note = if (late.date == today) R.string.pay_due_today else R.string.pay_late
-            PayRow(late, note, book.lastPay(), today, "home_payday_${late.scheduled.toEpochDay()}") { onPayday(late) }
+            val note = stringResource(if (late.date == today) R.string.pay_due_today else R.string.pay_late)
+            PayRow(late, note, book.expectedPay(), today, "home_payday_${late.scheduled.toEpochDay()}") { onPayday(late) }
         }
         ComingRows(home.dues, looks, today, onDue, onGoalDue, inDays = true)
     }

@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.Form
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.AccountRow
+import com.supertaku.gamachan.data.BillDue
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.engine.SafeToSpend
 import com.supertaku.gamachan.entry.AccountChoice
@@ -48,6 +49,7 @@ import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.formatTypedPesos
 import com.supertaku.gamachan.ui.shortDay
 import com.supertaku.gamachan.ui.softer
+import com.supertaku.gamachan.ui.theme.CategoryLook
 import com.supertaku.gamachan.ui.theme.Gold
 import com.supertaku.gamachan.ui.theme.OnGold
 import com.supertaku.gamachan.ui.theme.goalLook
@@ -57,7 +59,7 @@ import kotlinx.coroutines.delay
 /** The amount is let alone this long before the purse fills, so that it does not on every figure typed. */
 private const val TYPED_MILLIS = 700L
 
-/** Pay arriving: how much, into which account, and what of it goes to each goal. One Save does all of it. */
+/** Pay arriving: how much, into which account, and what of it is set aside for bills and goals. One Save does all of it. */
 @Composable
 fun PaySheet(
     form: Form.Sweldo,
@@ -71,20 +73,21 @@ fun PaySheet(
     val today = LocalDate.now()
     val scheduled = LocalDate.ofEpochDay(form.scheduled)
     val date = remember(book, scheduled) { book.paydays().dateOf(scheduled) }
-    val shares = remember(book, today) { book.goalShares(today) }
+    val shares = remember(book, today) { book.goalShares(today, scheduled) }
+    val bills = remember(book, today) { book.billShares(date, today) }
     val pay = parseCentavos(draft.amount)?.takeIf { it > 0 }
-    val aside = form.goals.values.map(::parseCentavos).let { all -> if (null in all) null else all.sumOf { it ?: 0L } }
+    val aside = (form.goals.values + form.bills.values).map(::parseCentavos).let { all -> if (null in all) null else all.sumOf { it ?: 0L } }
     // With pay kept in an account for savings, safe to spend only grows by what is moved on.
     val saving = book.accounts.find { it.id == draft.accountId }?.takeIf { !it.forSpending }
     val spending = remember(book, draft.accountId) { book.spendingAfter(draft.accountId) }
     val moved = if (spending.isEmpty()) 0L else parseCentavos(form.move.amount)
     val gone = if (aside == null || moved == null) null else aside + moved
     val over = pay != null && gone != null && gone > pay
-    val after = remember(book, draft, form.goals, form.move, today) {
+    val after = remember(book, draft, form.goals, form.bills, form.move, today) {
         if (pay == null || gone == null || over) {
             null
         } else {
-            book.safeAfterPay(draft, scheduled, form.goals.centavos(), today, form.move)
+            book.safeAfterPay(draft, scheduled, form.goals.centavos(), today, form.move, form.bills.centavos())
         }
     }
 
@@ -99,7 +102,7 @@ fun PaySheet(
         action = stringResource(R.string.save),
         onClose = onClose,
         onSave = onSave,
-        unsaved = draft != form.start || form.goals != form.startGoals || form.move.amount.isNotBlank(),
+        unsaved = draft != form.start || form.goals != form.startGoals || form.bills != form.startBills || form.move.amount.isNotBlank(),
         canSave = pay != null && gone != null && !over && draft.accountId != null,
     ) {
         SheetHead(
@@ -112,6 +115,7 @@ fun PaySheet(
             val usual = remember(book, saving) { book.usualSpending(saving.id) }
             MoveOn(saving, spending, form.move.toId ?: usual?.id, form.move) { onChange(form.copy(move = it)) }
         }
+        BillAmounts(bills, form.bills, today) { onChange(form.copy(bills = it)) }
         GoalAmounts(shares, form.goals) { onChange(form.copy(goals = it)) }
         SafeAfter(after)
     }
@@ -182,6 +186,34 @@ private fun AmountRow(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
             modifier = Modifier.width(136.dp).testTag(tag).semantics { contentDescription = spoken },
         )
+    }
+}
+
+/** An amount for each bill that has to be paid from this pay, to be typed over. They are only set aside, not paid. */
+@Composable
+private fun BillAmounts(
+    shares: List<BillShare>,
+    typed: Map<BillDue, String>,
+    today: LocalDate,
+    onChange: (Map<BillDue, String>) -> Unit,
+) {
+    if (shares.isEmpty()) return
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(stringResource(R.string.bill_amounts_title), style = MaterialTheme.typography.titleSmall)
+        shares.forEach { share ->
+            val item = share.due.item
+            AmountRow(
+                tile = { CategoryTile(CategoryLook.BILLS) },
+                value = typed[share.due.bill].orEmpty(),
+                spoken = stringResource(R.string.goal_amount_for, item.name),
+                tag = "bill_share_${item.id}_${share.due.date.toEpochDay()}",
+                onChange = { onChange(typed + (share.due.bill to it)) },
+            ) {
+                Text(item.name, fontWeight = FontWeight.SemiBold)
+                Text(dueWords(share.due.date, today), style = MaterialTheme.typography.bodySmall, color = softer())
+            }
+        }
+        Text(stringResource(R.string.bill_amounts_note), style = MaterialTheme.typography.bodySmall, color = softer())
     }
 }
 

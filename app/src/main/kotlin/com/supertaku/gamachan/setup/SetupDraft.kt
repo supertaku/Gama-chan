@@ -33,6 +33,8 @@ data class SetupDraft(
     val monthDays: Set<Int> = PaySchedule.DEFAULT.days,
     /** For weekly pay. */
     val weekday: DayOfWeek = DayOfWeek.FRIDAY,
+    /** What a payday usually brings. Empty when it is not said. */
+    val usualPay: String = "",
 ) : Serializable {
 
     fun addAccount() = copy(accounts = accounts + AccountDraft(key = accounts.maxOf { it.key } + 1))

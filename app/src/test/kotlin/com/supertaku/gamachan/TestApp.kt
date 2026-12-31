@@ -8,6 +8,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
@@ -78,6 +79,13 @@ class TestApp(private val compose: ComposeTestRule) {
     fun click(tag: String) {
         waitFor(tag)
         node(tag).performClick()
+    }
+
+    /** Every entry, on the other side of the calendar. */
+    fun openTransactions() {
+        compose.onNodeWithText("Calendar").performClick()
+        click("calendar_TRANSACTIONS")
+        waitFor("screen_Transactions")
     }
 
     /** Opens the log bar with the +, if it is not open yet. */

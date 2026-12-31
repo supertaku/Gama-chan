@@ -161,6 +161,7 @@ fun Store.closeAccount(id: Long, toId: Long?, today: LocalDate = LocalDate.now()
                     )
                 }
             }
+            dao.billMoney().filter { it.accountId == id }.forEach { dao.update(it.copy(accountId = target.id)) }
             dao.planned().filter { it.accountId == id }.forEach { dao.update(it.copy(accountId = target.id)) }
         }
         // A payment planned to a card that is closed is for nothing.
@@ -188,7 +189,7 @@ private fun Store.requireAnotherOpen(row: AccountRow) =
 
 internal fun Store.moneyAccount(id: Long): Account {
     val row = requireNotNull(dao.accounts().find { it.id == id }) { "Choose an account." }
-    require(row.kind.isMoney) { "Goal money can only be in cash, a bank or an e-wallet." }
+    require(row.kind.isMoney) { "Money can only be set aside in cash, a bank or an e-wallet." }
     return Account(row.id, row.kind)
 }
 

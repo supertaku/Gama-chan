@@ -5,29 +5,50 @@ import com.supertaku.gamachan.engine.PaySchedule
 
 // What the store saves: budgets.
 
-/** Sets the budget of a category, or changes it: for each month, or with [eachPayday] for each payday. */
-fun Store.setBudget(categoryId: Long, amount: Long, eachPayday: Boolean = false): BudgetChange =
-    database.runInTransaction<BudgetChange> {
-        require(category(categoryId).kind == AccountKind.EXPENSE) { "Only spending has a budget." }
-        demand(amount > 0, Spot.AMOUNT) { "Type an amount more than zero." }
-        val schedule = settings().paySchedule
-        require(!eachPayday || schedule !is PaySchedule.Irregular || schedule.dates.isNotEmpty()) {
-            "Add a pay date first, in Plan, Upcoming."
-        }
-        val before = budget(categoryId)
-        putBudget(categoryId, BudgetRow(categoryId, amount, eachPayday))
-        BudgetChange(categoryId, before)
+/**
+ * Adds a budget, or changes the one with the same id: for each month, or for each payday. A category can have more
+ * than one, each with a name of its own.
+ */
+fun Store.saveBudget(budget: BudgetRow): BudgetChange = database.runInTransaction<BudgetChange> {
+    require(category(budget.categoryId).kind == AccountKind.EXPENSE) { "Only spending has a budget." }
+    demand(budget.amount > 0, Spot.AMOUNT) { "Type an amount more than zero." }
+    val schedule = settings().paySchedule
+    require(!budget.eachPayday || schedule !is PaySchedule.Irregular || schedule.dates.isNotEmpty()) {
+        "Add your next pay date first, in the calendar."
     }
-
-/** The category and its entries stay. */
-fun Store.removeBudget(categoryId: Long): BudgetChange = database.runInTransaction<BudgetChange> {
-    val before = budget(categoryId)
-    putBudget(categoryId, null)
-    BudgetChange(categoryId, before)
+    val all = dao.budgets()
+    val before = all.find { it.id == budget.id }
+    require(budget.id == 0L || before != null) { "That budget is not saved" }
+    val row = budget.copy(name = usedName(budget))
+    demand(all.none { it.id != row.id && it.categoryId == row.categoryId && it.name.equals(row.name, ignoreCase = true) }, Spot.NAME) {
+        if (row.name.isEmpty()) "This category has a budget already. Give this one a name." else "Another budget here has that name."
+    }
+    if (before == null) {
+        BudgetChange(dao.insert(row), null)
+    } else {
+        dao.update(row)
+        BudgetChange(row.id, before)
+    }
 }
 
-internal fun Store.budget(categoryId: Long): BudgetRow? = dao.budgets().find { it.categoryId == categoryId }
+// The category's own name is the same as none.
+private fun Store.usedName(budget: BudgetRow): String {
+    val typed = budget.name.trim()
+    return if (typed.equals(category(budget.categoryId).name.trim(), ignoreCase = true)) "" else typed
+}
 
-internal fun Store.putBudget(categoryId: Long, budget: BudgetRow?) {
-    if (budget == null) dao.deleteBudget(categoryId) else dao.save(budget)
+/** The category and its entries stay. */
+fun Store.removeBudget(id: Long): BudgetChange = database.runInTransaction<BudgetChange> {
+    val before = requireNotNull(dao.budgets().find { it.id == id }) { "That budget is not saved" }
+    dao.deleteBudget(id)
+    BudgetChange(id, before)
+}
+
+/** The budget with this id as it was [before], or gone if there was none. */
+internal fun Store.putBudget(id: Long, before: BudgetRow?) {
+    when {
+        before == null -> dao.deleteBudget(id)
+        dao.budgets().any { it.id == id } -> dao.update(before)
+        else -> dao.insert(before)
+    }
 }

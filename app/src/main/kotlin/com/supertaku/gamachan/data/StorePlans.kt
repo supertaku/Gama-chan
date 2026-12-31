@@ -28,11 +28,18 @@ fun Store.savePlanned(item: PlannedRow): Long = database.runInTransaction<Long> 
 }
 
 /** Payments already made stay, so they are still known to have been for a bill. */
-fun Store.deletePlanned(id: Long) {
-    database.runInTransaction {
-        dao.deletePlanned(id)
-        dao.deleteSkips(id, Long.MIN_VALUE)
-    }
+fun Store.deletePlanned(id: Long): PlannedRemoval = database.runInTransaction<PlannedRemoval> {
+    val item = requireNotNull(dao.plannedItem(id)) { "That bill is not saved" }
+    val plans = plans()
+    val removal = PlannedRemoval(
+        item,
+        plans.settled.filter { it.plannedId == id && it.transactionId == null },
+        plans.billMoney.filter { it.plannedId == id },
+    )
+    dao.deletePlanned(id)
+    dao.deleteSkips(id, Long.MIN_VALUE)
+    dao.deleteMoneyOfBill(id)
+    removal
 }
 
 /**
@@ -75,12 +82,11 @@ fun Store.confirmPaydayWith(entryId: Long, scheduled: LocalDate): Tied = databas
     Tied(entryId)
 }
 
-/** Passes over one due date without recording any spending. */
-fun Store.skipPlanned(plannedId: Long, due: LocalDate) {
-    database.runInTransaction {
-        if (dao.plannedItem(plannedId) == null || isSettled(plannedId, due)) return@runInTransaction
-        dao.save(SettledRow(plannedId, due.toEpochDay()))
-    }
+/** Passes over one due date without recording any spending. Null when it was dealt with already. */
+fun Store.skipPlanned(plannedId: Long, due: LocalDate): PlannedSkipped? = database.runInTransaction<PlannedSkipped?> {
+    if (dao.plannedItem(plannedId) == null || isSettled(plannedId, due)) return@runInTransaction null
+    dao.save(SettledRow(plannedId, due.toEpochDay()))
+    PlannedSkipped(plannedId, due.toEpochDay())
 }
 
 /** Moves the payday the schedule puts on [scheduled]. A null [to] puts it back on its usual date. */
@@ -110,8 +116,8 @@ fun Store.removePayDate(date: LocalDate) {
 
 /**
  * Records pay: saves the income, links it to the payday on [scheduled] if it is one, and sets aside the
- * amount in [goals], by goal id, in the account the pay went into. All of it or nothing. A goal with zero is
- * passed over this one time. Removing the entry takes all of it back. Returns null, saving nothing, if that
+ * amounts in [goals], by goal id, and in [bills], in the account the pay went into. All of it or nothing. A goal
+ * with zero is passed over this one time. Removing the entry takes all of it back. Returns null, saving nothing, if that
  * payday was already confirmed.
  */
 fun Store.confirmPayday(
@@ -121,11 +127,13 @@ fun Store.confirmPayday(
     note: String,
     today: LocalDate = LocalDate.now(),
     goals: Map<Long, Long> = emptyMap(),
+    bills: Map<BillDue, Long> = emptyMap(),
 ): Change? = database.runInTransaction<Change?> {
     require(event is Event.Income) { "A payday is confirmed with money received" }
-    require(goals.values.all { it >= 0 }) { "An amount cannot be below zero." }
-    val aside = goals.values.sum()
-    require(aside <= event.amount) { "The goals come to ${formatPesos(aside - event.amount)} more than the pay." }
+    val amounts = goals.values + bills.values
+    require(amounts.all { it >= 0 }) { "An amount cannot be below zero." }
+    val aside = amounts.sum()
+    require(aside <= event.amount) { "What you set aside is ${formatPesos(aside - event.amount)} more than the pay." }
     val old = scheduled?.let { dao.payday(it.toEpochDay()) }
     val confirmedBy = old?.transactionId
     if (confirmedBy != null && dao.transaction(confirmedBy) != null) return@runInTransaction null
@@ -148,6 +156,9 @@ fun Store.confirmPayday(
         }
         come.forEach { dao.save(GoalPaydayRow(goalId, it, transactionId = transaction.id)) }
     }
+    bills.filterValues { it > 0 }.forEach { (bill, amount) ->
+        saveBillMoney(bill, event.to.id, amount, date, transaction.id)
+    }
     Change(transaction.id)
 }
 
@@ -165,7 +176,7 @@ fun Store.changeSchedule(schedule: PaySchedule, today: LocalDate = LocalDate.now
 }
 
 // Skipped, or paid by an entry that is still there.
-private fun Store.isSettled(plannedId: Long, due: LocalDate): Boolean {
+internal fun Store.isSettled(plannedId: Long, due: LocalDate): Boolean {
     val row = dao.settledItem(plannedId, due.toEpochDay()) ?: return false
     val paidBy = row.transactionId ?: return true
     return dao.transaction(paidBy) != null
@@ -176,6 +187,7 @@ private fun Store.requireUsable(item: PlannedRow) {
     demand(item.name.isNotEmpty(), Spot.NAME) { "Give it a name." }
     require(item.repeats in REPEAT_CODES) { "Choose how often it repeats." }
     require(item.payments == null || item.payments in 1..MOST_PAYMENTS) { "Type how many payments there are." }
+    if (item.installment) requireInstallment(item)
     val event = item.event(savedAccounts())
     // With nothing owed there would be nothing to take off safe to spend.
     if (event is Event.Repay) {
@@ -206,4 +218,11 @@ private fun Store.changePayDates(change: (Set<LocalDate>) -> Set<LocalDate>) {
         val next = PaySchedule.Irregular(change(schedule.dates))
         dao.save(settings.copy(paySchedule = PayScheduleText.write(next)))
     }
+}
+
+// One with a card is an entry of its own, whose shares the engine works out.
+private fun Store.requireInstallment(item: PlannedRow) {
+    require(item.cardId == null && item.lenderId == null && item.payments != null) { "That is not an installment." }
+    require(item.paidBefore in 0..MOST_PAYMENTS) { "Type how many are paid already." }
+    moneyAccount(item.accountId)
 }

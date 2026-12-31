@@ -153,7 +153,7 @@ class ClosingTest {
         assertEquals(215_00L, store.ledger().balance(account("Food")))
         assertEquals(row("Food").id, store.plans().planned.single().categoryId)
         // Its budget is gone and the other one is as it was.
-        assertEquals(listOf(BudgetRow(row("Food").id, 2_000_00)), store.plans().budgets)
+        assertEquals(listOf(row("Food").id to 2_000_00L), store.plans().budgets.map { it.categoryId to it.amount })
         // "Sine" and other words for Fun now find Food.
         assertEquals(listOf(true, true), listOf("Fun", "Food").map { row("Food").isStarter(it) })
     }

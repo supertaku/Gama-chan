@@ -63,10 +63,15 @@ object Reminders {
 
     private fun show(context: Context, due: List<Reminding>, today: LocalDate) {
         val lines = due.map { context.getString(it.message(today), it.name) }
+        val places = due.map { item -> item.whereabouts(today)?.let { context.getString(it, item.places) } }
         // One thing is its own title, with a word from Gama-chan under it. Several are counted and listed.
         val title = lines.singleOrNull()
             ?: context.resources.getQuantityString(R.plurals.reminder_count, lines.size, lines.size)
-        val text = due.singleOrNull()?.let { context.getString(it.said(today)) } ?: lines.joinToString("\n")
+        val text = if (due.size == 1) {
+            places.single() ?: context.getString(due.single().said(today))
+        } else {
+            lines.zip(places) { line, place -> listOfNotNull(line, place).joinToString(" ") }.joinToString("\n")
+        }
         val pay = due.all { it.pay }
         val notifications = context.getSystemService(NotificationManager::class.java)
         notifications.createNotificationChannel(

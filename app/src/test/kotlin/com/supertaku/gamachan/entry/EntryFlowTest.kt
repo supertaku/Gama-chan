@@ -55,14 +55,13 @@ class EntryFlowTest {
         test.field("note").performTextInput("coffee")
     }
 
-    private fun openHistory() {
-        compose.onNodeWithText("History").performClick()
-        test.waitFor("screen_History")
+    private fun openTransactions() {
+        test.openTransactions()
     }
 
     @Test
     fun theAddButtonIsOnEveryTab() {
-        for (name in listOf("Accounts", "Plan", "History", "Home")) {
+        for (name in listOf("Accounts", "Plan", "Calendar", "Home")) {
             compose.onNodeWithText(name).performClick()
             test.node("add_entry").assertIsDisplayed()
         }
@@ -79,7 +78,7 @@ class EntryFlowTest {
         assertEquals(LocalDate.now(), saved.transaction.date)
         assertEquals(80_00L, (saved.transaction.event as Event.Expense).amount)
 
-        openHistory()
+        openTransactions()
         test.click("search_open")
         test.waitFor("search")
         test.node("search").performTextInput("coff")
@@ -93,7 +92,7 @@ class EntryFlowTest {
         test.click("save")
         test.waitForGone("screen_Entry")
 
-        // Back on History, still searching, with the list already up to date.
+        // Back on Transactions, still searching, with the list already up to date.
         test.node("search").assertTextContains("coff")
         compose.waitUntil(10_000) { countOf("−₱95.50") > 0 }
         assertEquals("coffee", added().single().note)
@@ -184,7 +183,7 @@ class EntryFlowTest {
             store.add(LocalDate.now(), Event.Repay(money, ben, 100_00))
             borrowed
         }
-        openHistory()
+        openTransactions()
 
         test.press("entry_${borrowed.id}")
         test.waitFor("screen_Entry")
@@ -248,7 +247,7 @@ class EntryFlowTest {
 
     @Test
     fun filtersNarrowTheList() {
-        // What the accounts started with is on their own pages, not in History.
+        // What the accounts started with is on their own pages, not in Transactions.
         val (cash, bdo) = listOf("Cash", "BDO").map { name ->
             val account = test.book().accounts.first { it.name == name }
             val food = test.book().accounts.first { it.name == "Food" }
@@ -257,7 +256,7 @@ class EntryFlowTest {
                 test.app.store.add(LocalDate.now(), event, "").id
             }
         }
-        openHistory()
+        openTransactions()
 
         test.click("search_open")
         test.click("filter_account")

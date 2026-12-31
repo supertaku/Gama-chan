@@ -3,6 +3,9 @@ package com.supertaku.gamachan.home
 import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.Color
 import com.supertaku.gamachan.R
+import com.supertaku.gamachan.budgets.Slices
+import com.supertaku.gamachan.budgets.budgets
+import com.supertaku.gamachan.budgets.slice
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Entry
 import com.supertaku.gamachan.engine.SafeToSpend
@@ -48,6 +51,8 @@ data class Home(
     val entries: List<Entry>,
     /** What those come to, or null when money only moved. */
     val total: DayMoney?,
+    /** How safe to spend is divided over the budgets. Null when there are none or there is nothing to divide. */
+    val slices: Slices? = null,
 )
 
 fun Book.home(today: LocalDate): Home {
@@ -66,6 +71,7 @@ fun Book.home(today: LocalDate): Home {
         dues = coming(upcoming.before + upcoming.after + upcoming.later, upcoming.goalsNow + upcoming.goalsAfter).take(DUES),
         entries = entries,
         total = dayMoney(entries),
+        slices = (safe as? SafeToSpend.Enough)?.let { budgets(today).slice(it.amount) },
     )
 }
 
@@ -83,6 +89,7 @@ enum class SumPart(@StringRes val label: Int, val color: Color, val amount: (Saf
     CARDS(R.string.sum_cards, Color(0xFF8FC1EE), { it.cardDebt }),
     INSTALLMENTS(R.string.sum_installments, Color(0xFF86D3DB), { it.installments }),
     GOALS(R.string.sum_goals, Color(0xFFF0CF7A), { it.goals }),
+    LATER_BILLS(R.string.sum_later_bills, Color(0xFFD9C2A6), { it.laterBills }),
     CUSHION(R.string.sum_cushion, Color(0xFFC9D3D0), { it.cushion }),
     ;
 

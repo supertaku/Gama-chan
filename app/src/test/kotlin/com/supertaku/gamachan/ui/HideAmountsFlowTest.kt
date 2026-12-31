@@ -53,7 +53,7 @@ class HideAmountsFlowTest {
         test.press("hide_amounts")
         compose.waitUntil(10_000) { test.read { test.app.store.settings().hideAmounts } }
         noneShown()
-        listOf("Accounts", "Plan", "History", "Home").forEach { tab ->
+        listOf("Accounts", "Plan", "Calendar", "Home").forEach { tab ->
             compose.onNode(hasText(tab) and hasClickAction()).performClick()
             noneShown()
         }

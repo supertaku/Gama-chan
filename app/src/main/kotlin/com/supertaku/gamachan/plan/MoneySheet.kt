@@ -8,6 +8,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -17,11 +18,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.Form
 import com.supertaku.gamachan.R
+import com.supertaku.gamachan.data.BillDue
 import com.supertaku.gamachan.data.Book
-import com.supertaku.gamachan.data.Entry
 import com.supertaku.gamachan.data.PlannedRow
 import com.supertaku.gamachan.data.Spot
-import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.entry.AccountChoice
 import com.supertaku.gamachan.entry.AmountField
 import com.supertaku.gamachan.entry.CorrectionOffer
@@ -66,6 +66,10 @@ fun MoneySheet(
     onChange: (Form.Money) -> Unit,
     onSave: () -> Unit,
     onSkip: () -> Unit,
+    /** Sets money aside for the bill instead of paying it. */
+    onSetAside: () -> Unit,
+    /** Frees the money set aside for it. */
+    onFree: () -> Unit,
     onEdit: () -> Unit,
     onClose: () -> Unit,
 ) {
@@ -89,8 +93,13 @@ fun MoneySheet(
         else -> card?.name ?: item?.name.orEmpty()
     }
     val left = person?.let { book.left(it) }
+    val aside = remember(book, form.bill, item) {
+        val bill = form.bill ?: return@remember null
+        item?.let { book.setAsideFor(BillDue(bill.plannedId, bill.due)).aside(it.amount) }
+    }
     val notes = listOfNotNull(
         due?.let { dueWords(it, today) },
+        if (item != null && aside != null) asideText(book, item, aside) else null,
         item?.let { paidOf(book, it) },
         left?.takeIf { it > 0 && due == null }?.let { stringResource(R.string.amount_left, formatPesos(it)) },
     )
@@ -109,6 +118,11 @@ fun MoneySheet(
             // A card's payment comes from the card itself, so there is nothing to pass over.
             card != null -> ({ SideAction(LiveIcons.Edit, stringResource(R.string.edit), "sheet_edit", onEdit) })
             item != null -> ({
+                if (aside?.full == true) {
+                    SideAction(LiveIcons.TakeBack, stringResource(R.string.goal_take_back), "bill_free", onFree)
+                } else if (book.takesMoney(item)) {
+                    SideAction(LiveIcons.Accounts, stringResource(R.string.goal_set_aside), "bill_set_aside", onSetAside)
+                }
                 SideAction(LiveIcons.Skip, stringResource(R.string.skip), "sheet_skip") { skipping = true }
                 SideAction(LiveIcons.Edit, stringResource(R.string.edit), "sheet_edit", onEdit)
             })
@@ -170,19 +184,11 @@ fun MoneySheet(
     }
 }
 
-/** What a payment came to, whatever kind it was. */
-private fun Entry.paid(): Long = when (val event = transaction.event) {
-    is Event.Expense -> event.amount
-    is Event.CardPurchase -> event.amount
-    is Event.CardPayment -> event.amount
-    is Event.Repay -> event.principal + event.interest
-    else -> 0L
-}
-
 /** "3 of 12 paid", or null for one that has no last payment. */
 @Composable
 internal fun paidOf(book: Book, item: PlannedRow): String? = item.payments?.let {
-    pluralStringResource(R.plurals.paid_of, it, book.paymentsMade(item), it)
+    val all = it + item.paidBefore
+    pluralStringResource(R.plurals.paid_of, all, book.paymentsMade(item) + item.paidBefore, all)
 }
 
 /** "Due today", "Overdue since Jan 8", "Due Jan 8". */

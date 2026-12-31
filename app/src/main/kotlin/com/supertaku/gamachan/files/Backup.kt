@@ -63,6 +63,7 @@ fun readBackupBytes(bytes: ByteArray): Backup {
 
         val tables = json.getJSONObject("tables")
         if (database < 4) tables.toVersion4(LocalDate.now())
+        if (database < 5) tables.toVersion5()
         require(tables.keyNames() == BACKUP_TABLES.map { it.name }.toSet())
         val read = BACKUP_TABLES.associate { table ->
             val rows = tables.getJSONArray(table.name)
@@ -87,6 +88,8 @@ fun readBackupBytes(bytes: ByteArray): Backup {
             }
         }
         val counted = json.getJSONObject("counters")
+        // Tables that began to count in version 5 start from the rows there are.
+        if (database < 5) listOf("bill_money", "budgets").forEach { counted.put(it, tables.getJSONArray(it).length()) }
         require(counted.keyNames() == COUNTED_TABLES.toSet())
         val contents = Contents(read, COUNTED_TABLES.associateWith { counted.getLong(it) })
         require(json.getInt("entries") == contents.entries)
@@ -101,8 +104,6 @@ fun readBackupBytes(bytes: ByteArray): Backup {
 
 // The same as the migration of the database from version 3 to 4 does.
 private fun JSONObject.toVersion4(today: LocalDate) {
-    fun rows(table: String): List<JSONObject> = getJSONArray(table).let { rows -> List(rows.length(), rows::getJSONObject) }
-
     remove("splits")
     rows("settings").forEach { row ->
         listOf("feesName", "interestName", "untrackedName", "setupStep")
@@ -124,6 +125,18 @@ private fun JSONObject.toVersion4(today: LocalDate) {
     }
     put("goal_paydays", JSONArray())
 }
+
+// The same as the migration of the database from version 4 to 5 does.
+private fun JSONObject.toVersion5() {
+    rows("transactions").forEach { it.put("budgetId", JSONObject.NULL) }
+    rows("settings").forEach { it.put("usualPay", JSONObject.NULL) }
+    rows("planned").forEach { it.put("installment", 0).put("paidBefore", 0) }
+    put("bill_money", JSONArray())
+    rows("budgets").sortedBy { it.getLong("categoryId") }.forEachIndexed { index, row -> row.put("id", index + 1).put("name", "") }
+}
+
+private fun JSONObject.rows(table: String): List<JSONObject> =
+    getJSONArray(table).let { rows -> List(rows.length(), rows::getJSONObject) }
 
 // Not "names": JSONObject has one of its own, which would be called instead.
 private fun JSONObject.keyNames(): Set<String> = keys().asSequence().toSet()

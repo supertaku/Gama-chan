@@ -43,6 +43,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -236,13 +237,15 @@ class GoalsTest {
     @Test
     fun theFormSaysTheAmountForADateAndTheDateForAnAmount() {
         val book = store.snapshot()
+        fun by(day: LocalDate) = book.outlook(GoalDraft(target = "10,000", wantedBy = day.toEpochDay()), today)
+        fun each(amount: String, target: String = "10,000") = book.outlook(GoalDraft(target = target, perPayday = amount), today)
 
-        assertEquals(2_500_00L, book.eachPayday(10_000_00, date(3, 1), today))
-        assertEquals(date(2, 26), book.reachedOn(10_000_00, 2_500_00, today))
+        assertEquals(Outlook(2_500_00, 4, date(3, 1)), by(date(3, 1)))
+        assertEquals(Outlook(2_500_00, 4, date(2, 26)), each("2,500"))
         // With odd centavos it is rounded up to a whole peso, or the last payday would fall short.
-        assertEquals(3_334_00L, book.eachPayday(10_000_00, date(2, 16), today))
-        assertNull(book.reachedOn(10_000_00, 0, today))
-        assertNull(book.reachedOn(10_000_000_00, 1, today))
+        assertEquals(3_334_00L, by(date(2, 16))?.each)
+        assertNull(each("0"))
+        assertNull(each("0.01", target = "10,000,000"))
     }
 
     @Test
@@ -448,7 +451,7 @@ class GoalsTest {
     fun goalsCannotTakeMoreThanThePay() {
         val id = goal()
 
-        assertEquals("The goals come to ₱1 more than the pay.", refused { payday(mapOf(id to 15_001_00L)) })
+        assertEquals("What you set aside is ₱1 more than the pay.", refused { payday(mapOf(id to 15_001_00L)) })
         assertEquals(3, store.ledger().transactions.size)
     }
 
@@ -476,5 +479,26 @@ class GoalsTest {
         store.takeFromGoal(id, bank.id, 500_00, today)
         refused { store.delete(pay.id) }
         assertEquals(1_500_00L, state(id).saved)
+    }
+
+    @Test
+    fun aGoalSaysTheSameBeforeAndAfterItIsSaved() {
+        val draft = GoalDraft(name = "MacBook", target = "250,000", wantedBy = date(12, 1).toEpochDay())
+        val typed = store.snapshot().outlook(draft, today)
+        store.saveGoal(draft.toRow(), today)
+
+        val book = store.snapshot()
+        assertEquals(typed, book.outlook(book.plans.goals.single(), today))
+        assertEquals(typed?.each, dues(today, date(1, 31)).first().second)
+    }
+
+    @Test
+    fun nothingIsAskedBeforeAGoalStarts() {
+        val trip = GoalDraft(name = "Trip", target = "10,000", perPayday = "1,000", starts = date(2, 1).toEpochDay())
+        store.saveGoal(trip.toRow(), today)
+
+        assertEquals(emptyList<Any>(), dues(today, date(1, 31)))
+        assertEquals(1_000_00L, dues(today, date(2, 28)).first().second)
+        assertTrue(dues(today, date(2, 28)).first().first >= date(2, 1))
     }
 }

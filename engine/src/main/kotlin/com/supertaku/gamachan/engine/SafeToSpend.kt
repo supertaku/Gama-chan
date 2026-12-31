@@ -6,11 +6,15 @@ import java.time.temporal.ChronoUnit
 /**
  * A planned bill, family support or debt repayment. Keep it listed after it is
  * paid, with [confirmedAs] set to the transaction that paid it in full or charged it to a card. That stops
- * it being counted twice, and keeps it out of usual spending.
+ * it being counted twice, and keeps it out of usual spending. [setAside] is the money put aside for it so far.
  */
-data class Commitment(val item: PlannedItem, val confirmedAs: Long? = null)
+data class Commitment(
+    val item: PlannedItem,
+    val confirmedAs: Long? = null,
+    val setAside: List<SetAside> = emptyList(),
+)
 
-/** Money already set aside for a goal, and the account it sits in. */
+/** Money already set aside for a goal or a planned payment, and the account it sits in. */
 data class SetAside(val account: Account, val amount: Long) {
     init {
         require(amount >= 0) { "Money set aside cannot be negative" }
@@ -82,10 +86,12 @@ data class SafeToSpendParts(
     /** Set aside for goals in the accounts for spending, and still planned for them before [payday]. */
     val goals: Long,
     val cushion: Long,
+    /** Set aside in the accounts for spending for payments due on [payday] or after it. */
+    val laterBills: Long = 0,
 ) {
     /** What is safe to spend. Below zero when short. */
     val left: Long =
-        listOf(money, -bills, -family, -loans, -cardDebt, -installments, -goals, -cushion).total()
+        listOf(money, -bills, -family, -loans, -cardDebt, -installments, -goals, -cushion, -laterBills).total()
 }
 
 fun Ledger.safeToSpend(budget: Budget, today: LocalDate): SafeToSpend {
@@ -105,11 +111,11 @@ fun Ledger.safeToSpendParts(budget: Budget, today: LocalDate): SafeToSpendParts?
         .filter { it.account in budget.spendingAccounts }
         .map { it.amount }.total()
     // "Before payday" leaves out what is due on payday, and takes in everything overdue.
-    val due = budget.commitments
-        .filter { it.item.date < payday && !recorded(it.confirmedAs, today) }
-        .map { it.item.event }
-    val (repayments, planned) = due.partition { it is Event.Repay }
-    val (family, bills) = planned.partition { it.plannedCategory() in budget.familyCategories }
+    val (due, later) = budget.commitments
+        .filter { !recorded(it.confirmedAs, today) }
+        .partition { it.item.date < payday }
+    val (repayments, planned) = due.partition { it.item.event is Event.Repay }
+    val (family, bills) = planned.partition { it.item.event.plannedCategory() in budget.familyCategories }
     val cards = cardsDue(soFar, budget.cardDueDays, today, payday)
     // Goal money held outside the spending accounts is not in the total, so it is not taken off again.
     val setAside = budget.setAside.filter { it.account in budget.spendingAccounts }.map { it.amount }.total()
@@ -118,14 +124,32 @@ fun Ledger.safeToSpendParts(budget: Budget, today: LocalDate): SafeToSpendParts?
     return SafeToSpendParts(
         payday = payday,
         money = money,
-        bills = bills.map { it.moneyNeeded() }.total(),
-        family = family.map { it.moneyNeeded() }.total(),
-        loans = listOf(repayments.map { it.moneyNeeded() }.total(), principalDue(due, soFar)).total(),
+        bills = bills.map { it.takenFrom(budget.spendingAccounts) }.total(),
+        family = family.map { it.takenFrom(budget.spendingAccounts) }.total(),
+        loans = listOf(
+            repayments.map { it.item.event.moneyNeeded() }.total(),
+            principalDue(due.map { it.item.event }, soFar),
+        ).total(),
         cardDebt = cards.map { it.purchases }.total(),
         installments = cards.map { it.shares }.total(),
         goals = listOf(setAside, goalPlans).total(),
         cushion = budget.cushion,
+        laterBills = later.map { it.heldIn(budget.spendingAccounts) }.total(),
     )
+}
+
+/** What is set aside for this payment in the accounts for spending. */
+internal fun Commitment.heldIn(spending: Set<Account>): Long =
+    setAside.filter { it.account in spending }.map { it.amount }.total()
+
+/**
+ * What paying this takes from the accounts for spending. Money set aside for it elsewhere is not in their total,
+ * so it is left out, and all that is set aside in them is taken, even if that is more than the payment.
+ */
+internal fun Commitment.takenFrom(spending: Set<Account>): Long {
+    val here = heldIn(spending)
+    val elsewhere = setAside.map { it.amount }.total() - here
+    return maxOf(here, item.event.moneyNeeded() - elsewhere)
 }
 
 private fun Event.plannedCategory(): Account? = when (this) {

@@ -107,7 +107,7 @@ fun SettingsScreen(
         FloatingCard {
             CardHeading(stringResource(R.string.settings_money))
             SettingRow(R.string.pay_title, scheduleText(book.settings.paySchedule), "settings_payday") {
-                onOpen(Form.PaySetting(book.settings.paySchedule.toSetupDraft()))
+                onOpen(Form.PaySetting(book.settings.toPayDraft()))
             }
             SettingRow(R.string.sum_cushion, formatPesos(book.settings.cushion), "settings_cushion") {
                 onOpen(Form.Cushion(cushionText(book.settings.cushion)))
@@ -311,6 +311,14 @@ fun PaySettingScreen(
         carded = false,
     ) {
         PayFields(form.draft) { onChange(form.copy(draft = it)) }
+        MoneyField(form.draft.usualPay, R.string.usual_pay, "usual_pay", Spot.USUAL_PAY) {
+            onChange(form.copy(draft = form.draft.copy(usualPay = it)))
+        }
+        Text(
+            stringResource(R.string.usual_pay_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Text(
             stringResource(R.string.settings_pay_note),
             style = MaterialTheme.typography.bodySmall,

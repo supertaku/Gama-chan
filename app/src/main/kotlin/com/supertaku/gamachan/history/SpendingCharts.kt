@@ -7,9 +7,6 @@ import androidx.compose.animation.core.Animatable
 import com.supertaku.gamachan.ui.theme.SettleEasing
 import com.supertaku.gamachan.ui.theme.LocalMotion
 import com.supertaku.gamachan.ui.LocalEntrance
-import android.content.res.Resources
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -20,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,9 +26,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -43,83 +36,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.ui.FloatingCard
-import com.supertaku.gamachan.ui.MonthDay
-import com.supertaku.gamachan.ui.MonthGrid
-import com.supertaku.gamachan.ui.compactPesos
-import com.supertaku.gamachan.ui.formatDay
 import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.fullMonth
-import com.supertaku.gamachan.ui.largeLetters
 import com.supertaku.gamachan.ui.monthName
 import com.supertaku.gamachan.ui.shortDay
 import com.supertaku.gamachan.ui.softer
 import java.time.LocalDate
-import java.time.YearMonth
-
-/** Below this many dp a day's amount does not fit in its square, so a dot stands for it. */
-private const val NARROW_DP = 360
 
 /** What was spent: "₱80.00", or "+₱80.00" when more came back than was spent. */
 internal fun spentText(amount: Long): String = if (amount < 0) "+" + formatPesos(-amount) else formatPesos(amount)
-
-/** The month as a calendar. Each day shows what was spent on it, and a tap picks it. */
-@Composable
-fun MonthCalendar(
-    days: MonthDays,
-    first: YearMonth,
-    last: YearMonth,
-    today: LocalDate,
-    picked: LocalDate?,
-    onMonth: (YearMonth) -> Unit,
-    onDay: (LocalDate) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val width = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
-    val dots = largeLetters() || width < NARROW_DP.dp
-
-    MonthGrid(days.month, first, last, onMonth, modifier) { date, room ->
-        val spent = days.spent(date)
-        val entries = days.entries[date]?.size ?: 0
-        val ahead = date > today
-        MonthDay(
-            date,
-            today,
-            picked = date == picked,
-            spoken = dayWords(LocalResources.current, date, spent, entries, today),
-            onClick = { onDay(date) },
-            modifier = room,
-            enabled = !ahead,
-            faint = ahead,
-        ) { ink ->
-            when {
-                spent != 0L && !dots -> Text(
-                    (if (spent < 0) "+" else "") + compactPesos(spent),
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
-                    color = ink,
-                    maxLines = 1,
-                    softWrap = false,
-                    modifier = Modifier.clearAndSetSemantics {},
-                )
-                // A full dot for spending, a ring for entries that spent nothing.
-                spent != 0L -> Spacer(Modifier.size(7.dp).background(ink, CircleShape))
-                entries > 0 -> Spacer(Modifier.size(7.dp).border(1.dp, ink, CircleShape))
-                else -> Spacer(Modifier.size(7.dp))
-            }
-        }
-    }
-}
-
-/** A day in words, for a screen reader. */
-private fun dayWords(resources: Resources, date: LocalDate, spent: Long, entries: Int, today: LocalDate): String {
-    val what = when {
-        entries == 0 -> resources.getString(R.string.calendar_nothing)
-        spent > 0 -> resources.getString(R.string.calendar_spent, formatPesos(spent))
-        spent < 0 -> resources.getString(R.string.calendar_back, formatPesos(-spent))
-        else -> resources.getString(R.string.calendar_nothing_spent)
-    }
-    val count = if (entries == 0) null else resources.getQuantityString(R.plurals.calendar_entries, entries, entries)
-    return listOfNotNull(formatDay(resources, date, today), what, count).joinToString(", ")
-}
 
 /** The days in the short chart. */
 private const val WEEK = 7L

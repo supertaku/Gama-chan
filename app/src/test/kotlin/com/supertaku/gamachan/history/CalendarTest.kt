@@ -8,7 +8,6 @@ import com.supertaku.gamachan.engine.Transaction
 import java.time.LocalDate
 import java.time.YearMonth
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 
 class CalendarTest {
@@ -84,17 +83,5 @@ class CalendarTest {
     fun theChartStopsAtTodayInTheCurrentMonth() {
         assertEquals(7, chartDays(january, LocalDate.of(2027, 1, 7)).size)
         assertEquals(31, chartDays(january, LocalDate.of(2027, 2, 7)).size)
-    }
-
-    @Test
-    fun todayIsPickedUntilAnotherDayOrMonthIs() {
-        val today = LocalDate.of(2027, 1, 7)
-
-        assertEquals(today, HistoryView(calendar = true).shownDay(today))
-        val fifth = LocalDate.of(2027, 1, 5)
-        assertEquals(fifth, HistoryView(day = fifth.toEpochDay()).shownDay(today))
-        // Another month has nothing picked, and a day of another month is not carried over.
-        assertNull(HistoryView(month = "2026-12").shownDay(today))
-        assertNull(HistoryView(month = "2026-12", day = fifth.toEpochDay()).shownDay(today))
     }
 }

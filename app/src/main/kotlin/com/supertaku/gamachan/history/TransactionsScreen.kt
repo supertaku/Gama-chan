@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -41,26 +40,24 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.R
+import com.supertaku.gamachan.calendar.CalendarHeader
+import com.supertaku.gamachan.calendar.CalendarPart
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Entry
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.loans.knownPeople
 import com.supertaku.gamachan.mascot.Clip
 import com.supertaku.gamachan.mascot.EmptyNote
-import com.supertaku.gamachan.statistics.firstMonth
 import com.supertaku.gamachan.ui.CardHeading
 import com.supertaku.gamachan.ui.CategoryTile
 import com.supertaku.gamachan.ui.DropdownMenuItem
@@ -91,14 +88,15 @@ fun Way.color(): Color = when (this) {
     Way.OUT, Way.NONE -> MaterialTheme.colorScheme.onSurface
 }
 
+/** Every entry, the newest first, to search and to filter. It is the other side of the calendar. */
 @Composable
-fun HistoryScreen(
+fun TransactionsScreen(
     book: Book,
     filter: HistoryFilter,
     onFilter: (HistoryFilter) -> Unit,
     scroll: LazyListState,
-    view: HistoryView,
-    onView: (HistoryView) -> Unit,
+    /** Goes over to the calendar. */
+    onCalendar: () -> Unit,
     onOpen: (Entry) -> Unit,
     onStatistics: () -> Unit,
     /** Left free before the first row and after the last, for the phone's bar and the tabs. */
@@ -113,7 +111,7 @@ fun HistoryScreen(
     val shown = remember(book, filter, names) { history(book.done, filter, names) }
     val days = remember(shown) { shown.groupBy { it.transaction.date } }
 
-    val month = if (view.calendar) view.shownMonth(today) else YearMonth.from(today)
+    val month = YearMonth.from(today)
     val inMonth = remember(shown, month) { monthDays(shown, month) }
     // A chart with nothing in it says nothing, so it is left out until something is spent.
     val charted = remember(inMonth) { inMonth.entries.keys.any { inMonth.spent(it) != 0L } }
@@ -124,7 +122,7 @@ fun HistoryScreen(
     // Search and the filters scroll with the list, so a phone on its side still has room for entries.
     LazyColumn(
         state = scroll,
-        modifier = modifier.fillMaxSize().testTag("screen_History"),
+        modifier = modifier.fillMaxSize().testTag("screen_Transactions"),
         contentPadding = PaddingValues(start = 20.dp, top = top + 12.dp, end = 20.dp, bottom = bottom),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -136,12 +134,7 @@ fun HistoryScreen(
                     layout(whole.width, whole.height - 2.dp.roundToPx()) { whole.place(0, 0) }
                 },
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        stringResource(R.string.tab_history),
-                        style = MaterialTheme.typography.headlineMedium,
-                        modifier = Modifier.weight(1f).semantics { heading() },
-                    )
+                CalendarHeader(CalendarPart.TRANSACTIONS, { if (it == CalendarPart.CALENDAR) onCalendar() }) {
                     HeaderButton(
                         LiveIcons.Search,
                         stringResource(if (searching) R.string.search_close else R.string.search),
@@ -152,13 +145,6 @@ fun HistoryScreen(
                         if (searching) onFilter(HistoryFilter())
                         asked = !searching
                     }
-                    HeaderButton(
-                        LiveIcons.Calendar,
-                        stringResource(if (view.calendar) R.string.history_by_day else R.string.history_calendar),
-                        if (view.calendar) "history_by_day" else "history_calendar",
-                        Sound.CALENDAR,
-                        on = view.calendar,
-                    ) { onView(view.copy(calendar = !view.calendar)) }
                     HeaderButton(
                         LiveIcons.Statistics,
                         stringResource(R.string.statistics),
@@ -192,48 +178,6 @@ fun HistoryScreen(
                 }
             }
         }
-        if (view.calendar) {
-            item(key = "calendar") {
-                val last = YearMonth.from(today)
-                val first = remember(book, today) { book.firstMonth(today) }
-                val picked = view.shownDay(today)
-                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    MonthCalendar(
-                        days = inMonth,
-                        first = first,
-                        last = last,
-                        today = today,
-                        picked = picked,
-                        onMonth = { onView(view.copy(month = it.toString(), day = null)) },
-                        onDay = { onView(view.copy(day = it.toEpochDay())) },
-                        modifier = Modifier.rise(0),
-                    )
-                    FloatingCard(Modifier.rise(1).testTag("picked_day")) {
-                        if (picked == null) {
-                            Text(stringResource(R.string.calendar_pick), Modifier.padding(bottom = 8.dp))
-                        } else {
-                            val entries = inMonth.entries[picked].orEmpty()
-                            CardHeading(
-                                headingDay(resources, picked, today),
-                                remember(entries) { dayMoney(entries) }?.signed(),
-                                "picked_spent",
-                            )
-                            if (entries.isEmpty()) {
-                                val none = if (filter.isEmpty) R.string.calendar_empty_day else R.string.history_no_match
-                                Text(stringResource(none), Modifier.padding(bottom = 8.dp))
-                            }
-                            entries.forEach { entry ->
-                                key(entry.transaction.id) {
-                                    EntryRow(entry, describe(resources, entry, names, today), looks) { onOpen(entry) }
-                                }
-                            }
-                        }
-                    }
-                    if (charted) SpendingChart(inMonth, today, picked, !filter.isEmpty, Modifier.rise(2))
-                }
-            }
-            return@LazyColumn
-        }
         if (charted) {
             item(key = "chart") {
                 WeekChart(inMonth, today, !filter.isEmpty, Modifier.rise(0))
@@ -263,7 +207,7 @@ fun HistoryScreen(
 
 /** An icon beside the title. One that is [on] is tinted, and says so to a screen reader by its name. */
 @Composable
-private fun HeaderButton(
+internal fun HeaderButton(
     icon: LiveIcon,
     description: String,
     tag: String,

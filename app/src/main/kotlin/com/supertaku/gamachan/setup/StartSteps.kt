@@ -40,9 +40,9 @@ import com.supertaku.gamachan.PLUS_INSET
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.accounts.AccountDetails
 import com.supertaku.gamachan.accounts.toDetails
-import com.supertaku.gamachan.budgets.BudgetDraft
 import com.supertaku.gamachan.budgets.BudgetsList
 import com.supertaku.gamachan.budgets.budgets
+import com.supertaku.gamachan.budgets.newBudget
 import com.supertaku.gamachan.budgets.toDraft
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.entry.newEntry
@@ -104,12 +104,12 @@ internal fun There(step: SetupStep, book: Book, model: AppViewModel, onNext: () 
                 SetupStep.ACCOUNTS -> Accounts(book, model)
                 SetupStep.BILLS -> Bills(book, model)
                 SetupStep.BUDGET -> {
-                    val add = { each: Boolean -> model.open(Form.Budget(BudgetDraft(eachPayday = each))) }
+                    val add = { model.open(Form.Budget(book.newBudget(LocalDate.now()))) }
                     // Empty for a moment while the first one is being saved, or when the last one was removed.
                     if (book.hasBudgets()) {
                         BudgetsList(book, add) { model.open(Form.Budget(it.toDraft())) }
                     } else {
-                        WideButton(stringResource(R.string.budget_add), { add(false) }, Modifier.testTag("add_budget"))
+                        WideButton(stringResource(R.string.budget_add), add, Modifier.testTag("add_budget"))
                     }
                 }
                 else -> Unit

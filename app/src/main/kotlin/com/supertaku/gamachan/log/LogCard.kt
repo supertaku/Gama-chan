@@ -1,9 +1,13 @@
 package com.supertaku.gamachan.log
 
+import com.supertaku.gamachan.budgets.choicesFor
+import com.supertaku.gamachan.budgets.unclearFor
 import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
+import com.supertaku.gamachan.data.BudgetRow
 import com.supertaku.gamachan.data.Change
 import com.supertaku.gamachan.data.Entry
+import com.supertaku.gamachan.data.NO_BUDGET
 import com.supertaku.gamachan.data.Store
 import com.supertaku.gamachan.data.confirmPayday
 import com.supertaku.gamachan.data.confirmPlanned
@@ -57,12 +61,12 @@ data class LogResult(val cards: List<LogCard>)
  * What must still be chosen before the entry can be saved. [DIRECTION] is what happened with a loan, and
  * [DATE] which of two days a photo's date means.
  */
-enum class Missing { DIRECTION, AMOUNT, PERSON, ACCOUNT, PAYMENTS, DESTINATION, CATEGORY, DATE }
+enum class Missing { DIRECTION, AMOUNT, PERSON, ACCOUNT, PAYMENTS, DESTINATION, CATEGORY, BUDGET, DATE }
 
 /** Whether something is missing that cannot be picked on the card at a glance. */
 fun LogCard.needsFields(accounts: List<AccountRow>): Boolean = missing(accounts).any {
     when (it) {
-        Missing.ACCOUNT, Missing.PAYMENTS, Missing.DESTINATION, Missing.CATEGORY -> false
+        Missing.ACCOUNT, Missing.PAYMENTS, Missing.DESTINATION, Missing.CATEGORY, Missing.BUDGET -> false
         // The numbers to pick from are on it.
         Missing.AMOUNT -> amounts.isEmpty()
         // So are the days a receipt's date could be.
@@ -79,14 +83,21 @@ fun readLog(
     entries: List<Entry>,
     today: LocalDate,
     plain: List<Span> = emptyList(),
-): LogResult = LogResult(readLines(text, accounts, today, plain).map { card(it, accounts, entries, today) })
+    budgets: List<BudgetRow> = emptyList(),
+): LogResult = LogResult(readLines(text, accounts, today, plain, budgets).map { card(it, accounts, entries, today, budgets) })
 
 /**
  * The words to highlight as they are typed, read by the same rules as the confirm card. A category is left
  * out when the entry it is in cannot use it.
  */
-fun highlights(text: String, plain: List<Span>, accounts: List<AccountRow>, today: LocalDate): List<Mark> =
-    readLines(text, accounts, today, plain).flatMap { line ->
+fun highlights(
+    text: String,
+    plain: List<Span>,
+    accounts: List<AccountRow>,
+    today: LocalDate,
+    budgets: List<BudgetRow> = emptyList(),
+): List<Mark> =
+    readLines(text, accounts, today, plain, budgets).flatMap { line ->
         val categories = EntryDraft(date = 0, type = typeOf(line)).categoryChoices(accounts)
         line.marks.filter { it.category == null || it.category in categories }
     }
@@ -138,7 +149,13 @@ private fun withoutName(note: String, name: String): String {
     return splitWords(note).filterNot { plainWord(it) in gone }.joinToString(" ")
 }
 
-private fun card(line: ReadLine, accounts: List<AccountRow>, entries: List<Entry>, today: LocalDate): LogCard {
+private fun card(
+    line: ReadLine,
+    accounts: List<AccountRow>,
+    entries: List<Entry>,
+    today: LocalDate,
+    budgets: List<BudgetRow>,
+): LogCard {
     val read = typeOf(line)
     val settles = settling(line, read, accounts, entries)
     val type = settles ?: read
@@ -176,9 +193,14 @@ private fun card(line: ReadLine, accounts: List<AccountRow>, entries: List<Entry
     }
 
     val categories = draft.categoryChoices(accounts)
-    val named = line.categories.map { it.id }.filter { id -> categories.any { it.id == id } }.distinct()
+    // The last one written is the one it goes to. "Dates Fun" is still Dates, as that is in Fun.
+    val named = line.categories.filter { it.category in categories }
+    val last = named.lastOrNull()
     val salary = categories.find { line.salary && it.isStarter("Salary") }
-    draft = draft.copy(categoryId = if (named.isNotEmpty()) named.singleOrNull() else salary?.id)
+    draft = draft.copy(
+        categoryId = last?.category?.id ?: salary?.id,
+        budgetId = named.lastOrNull { it.budget != null && it.category == last?.category }?.budget?.id,
+    )
 
     val amounts = if (line.amounts.size > 1) {
         line.amounts.map { AmountChoice(plainAmount(it.centavos), said(it.note)) }
@@ -193,8 +215,7 @@ private fun card(line: ReadLine, accounts: List<AccountRow>, entries: List<Entry
         plainWords = line.plainWords,
         typeSuggested = settles != null,
     )
-    // Two categories named is a question for the owner, not something to guess over.
-    return card.guessed(accounts, entries, account = !typed, category = named.isEmpty())
+    return card.guessed(accounts, entries, account = !typed, category = named.isEmpty()).withUsualBudget(budgets, entries)
 }
 
 // From and to of a transfer or card payment. A card can only be where the money goes.
@@ -285,6 +306,15 @@ internal fun LogCard.guessed(
     return card
 }
 
+/** The budget that the same thing was put in last time, when it has to be said which. */
+internal fun LogCard.withUsualBudget(budgets: List<BudgetRow>, entries: List<Entry>): LogCard {
+    if (!budgets.unclearFor(draft)) return this
+    val words = itemWords(draft.note).takeIf { it.isNotEmpty() } ?: return this
+    val offered = budgets.choicesFor(draft).map { it.id } + NO_BUDGET
+    val last = entries.filter { it.budgetId in offered && itemWords(it.note) == words }.maxByOrNull { it.transaction.id }
+    return if (last == null) this else copy(draft = draft.copy(budgetId = last.budgetId))
+}
+
 /**
  * The card after the owner changed something. A guess made for another type or another destination is
  * made again, and whatever the owner has not chosen may then be guessed.
@@ -318,10 +348,13 @@ private fun LogCard.guessedAgain(next: EntryDraft, accounts: List<AccountRow>, e
 }
 
 /** The card with the goals filled in when it is pay, or without them when it no longer is. */
-fun LogCard.withGoals(book: Book, today: LocalDate): LogCard = when {
-    !book.takesGoals(draft, confirms) -> if (goals == null) this else copy(goals = null)
-    goals != null -> this
-    else -> copy(goals = book.goalShares(today).typed())
+fun LogCard.withGoals(book: Book, today: LocalDate): LogCard {
+    val payday = (confirms as? Confirms.Pay)?.let { LocalDate.ofEpochDay(it.scheduled) }
+    return when {
+        !book.takesGoals(draft, confirms) -> if (goals == null) this else copy(goals = null)
+        goals != null -> this
+        else -> copy(goals = book.goalShares(today, payday).typed())
+    }
 }
 
 /** The card once the owner says which number is the amount. */
@@ -331,7 +364,7 @@ fun LogCard.pick(choice: AmountChoice): LogCard {
     return copy(draft = draft.copy(amount = choice.amount, note = if (ours) choice.note else draft.note))
 }
 
-fun LogCard.missing(accounts: List<AccountRow>): List<Missing> = buildList {
+fun LogCard.missing(accounts: List<AccountRow>, budgets: List<BudgetRow> = emptyList()): List<Missing> = buildList {
     if (draft.type == EntryType.LOAN) add(Missing.DIRECTION)
     // "0" is left to the engine, which says why it is refused.
     if (draft.amount.isBlank()) add(Missing.AMOUNT)
@@ -350,6 +383,8 @@ fun LogCard.missing(accounts: List<AccountRow>): List<Missing> = buildList {
         add(Missing.DESTINATION)
     }
     if (draft.categoryChoices(accounts).isNotEmpty() && draft.categoryId == null) add(Missing.CATEGORY)
+    // A bill counts in no budget.
+    if (confirms !is Confirms.Bill && budgets.unclearFor(draft)) add(Missing.BUDGET)
     if (photo?.dateOpen == true) add(Missing.DATE)
 }
 
