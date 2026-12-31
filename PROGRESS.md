@@ -47,12 +47,12 @@ Read this first, then only the parts of [SPEC.md](SPEC.md) that a task names. Ag
 
 All 701 tests pass (164 money engine, 537 app) and the app builds. The app has no internet permission. The database is version 3. What changed and what to know is in [notes/review-polish-handover.md](notes/review-polish-handover.md).
 
-Covered by tests but not tried by hand yet: Undo of an edit or of several entries, backup and restore, the app lock, a restart, and split pay. The app with a screen reader has not been tried at all. Do these in task 16.
+Covered by tests but not tried by hand yet: Undo of an edit or of several entries, the app lock, a restart, and split pay. The app with a screen reader has not been tried at all. Do these in task 16.
 
 ## Next
 
 1. **Task 16** on the owner's phone.
-2. **The APK on GitHub.** The code is on `main` since 31 December 2026. The APK waits: the owner said "not now" to making the signing key. Ask again before making it. With the key, put `keystore.properties` in the project folder (never committed) and build `assembleRelease`, which works unsigned today. That build has not been tried on a phone or emulator, and its lint check was skipped because the lint tool is not downloaded. Publishing a release needs GitHub sign-in as the owner of the repository.
+2. **New versions of the APK.** Raise `versionCode` and `versionName`, build `assembleRelease`, try it over the old one, then make a GitHub release and point the About link of the repository at the new file. The signing key is in a private folder of the owner, outside the project; `keystore.properties` in the project folder names it and is never committed. The lint check of a release was skipped, because the lint tool is not downloaded.
 
 **Settled:** the receipt library does try to hand usage figures to Google Play services. The app refuses it, and the reader works without.
 

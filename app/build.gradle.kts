@@ -89,6 +89,11 @@ androidComponents {
     onVariants { it.sources.res?.addGeneratedSourceDirectory(mascotResources, MascotResources::output) }
 }
 
+// No phone uses the emulator's native code, so a release leaves it out.
+androidComponents {
+    onVariants(selector().withBuildType("release")) { it.packaging.jniLibs.excludes.add("lib/x86_64/**") }
+}
+
 // The database layout of every version is kept in the repo, so a later change can be migrated and tested.
 room {
     schemaDirectory("$projectDir/schemas")
