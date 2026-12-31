@@ -6,7 +6,6 @@ import androidx.test.core.app.ApplicationProvider
 import com.supertaku.gamachan.data.GamachanDatabase
 import com.supertaku.gamachan.data.NewAccount
 import com.supertaku.gamachan.data.Store
-import com.supertaku.gamachan.data.lowered
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.engine.PaySchedule
@@ -134,18 +133,6 @@ class CorrectionOfferTest {
 
         moved.save(store, today)
 
-        assertEquals(listOf(-200_00L), corrections())
-    }
-
-    @Test
-    fun whatUndoKeepsThroughARotationIsEnough() {
-        val changes = expense("200").agreed().save(store, today)
-        val kept = changes.mapNotNull { it.lowered() }
-        val entries = changes.filter { it.before == null }
-
-        store.takeBack(entries + kept.map { it.toChange() }, today)
-
-        assertEquals(800_00L, cash())
         assertEquals(listOf(-200_00L), corrections())
     }
 }

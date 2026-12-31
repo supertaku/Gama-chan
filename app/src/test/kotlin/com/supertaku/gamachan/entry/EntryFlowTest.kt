@@ -192,9 +192,12 @@ class EntryFlowTest {
 
     @Test
     fun anOpeningBalanceCanBeChanged() {
-        openHistory()
-        val cashOpening = test.book().entries.first().transaction
-        test.press("entry_${cashOpening.id}")
+        // It is no entry of a day, so it is found on the page of its account.
+        val cash = test.id("Cash")
+        compose.onNodeWithText("Accounts").performClick()
+        test.press("account_row_$cash")
+        test.field("started_with").performClick()
+        test.waitFor("screen_Entry")
 
         test.node("type_EXPENSE").assertDoesNotExist()
         test.node("note").assertDoesNotExist()

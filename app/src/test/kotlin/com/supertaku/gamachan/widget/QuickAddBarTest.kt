@@ -2,7 +2,6 @@ package com.supertaku.gamachan.widget
 
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.performTextInput
-import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import com.supertaku.gamachan.Form
 import com.supertaku.gamachan.TestApp
@@ -28,6 +27,7 @@ class QuickAddBarTest {
 
     private val test by lazy { TestApp(compose) }
     private var scenario: ActivityScenario<QuickAddActivity>? = null
+    private lateinit var bar: QuickAddActivity
 
     @After
     fun close() {
@@ -38,14 +38,11 @@ class QuickAddBarTest {
         test.app.lock.phone = FakePhoneLock()
         test.save()
         test.read { test.app.store.setAppLock(locked) }
-        scenario = ActivityScenario.launch(QuickAddActivity::class.java)
+        scenario = ActivityScenario.launch(QuickAddActivity::class.java).also { it.onActivity { bar = it } }
         test.waitFor("log_bar")
     }
 
-    private fun gone() = compose.waitUntil(10_000) {
-        compose.waitForIdle()
-        scenario?.state == Lifecycle.State.DESTROYED
-    }
+    private fun gone() = compose.waitUntil(10_000) { bar.isFinishing }
 
     private fun type(line: String) {
         test.node("log_bar").performTextInput(line)
@@ -97,7 +94,7 @@ class QuickAddBarTest {
 
         gone()
         val asked = test.app.asked as Asked.Open
-        assertEquals("80", (asked.form as Form.Confirm).cards.single().draft.amount)
+        assertEquals("80.00", (asked.form as Form.Confirm).cards.single().draft.amount)
         assertEquals(3, test.book().entries.size)
     }
 

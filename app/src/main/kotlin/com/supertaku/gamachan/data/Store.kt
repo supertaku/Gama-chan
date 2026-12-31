@@ -352,9 +352,9 @@ class Store(private val database: GamachanDatabase) {
             val old = category(id)
             val use = categoryUse(id)
             if (use.entries > 0 || use.bills > 0) {
-                val target = when (requireNotNull(to) { "Choose where its entries go." }) {
+                val target = when (val next = requireNotNull(to) { "Choose where its entries go." }) {
                     MoveTo.Random -> randomCategory(old.kind)
-                    is MoveTo.Other -> category(to.categoryId)
+                    is MoveTo.Other -> category(next.categoryId)
                 }
                 require(target.id != id && target.kind == old.kind) { "Choose another category of the same kind." }
                 dao.moveCategory(id, target.id)

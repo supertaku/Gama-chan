@@ -135,7 +135,7 @@ class GoalsTest {
 
         val shares = book.goalShares(today)
         // One without a plan is offered empty.
-        assertEquals(mapOf(planned to "1,000", free to ""), shares.typed())
+        assertEquals(mapOf(planned to "1,000.00", free to ""), shares.typed())
         assertEquals(mapOf(planned to 1_000_00L, free to 0L), shares.typed().centavos())
 
         val pay = book.payDraft(today).copy(amount = "15000", accountId = cash.id)

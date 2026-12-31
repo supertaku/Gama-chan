@@ -229,7 +229,7 @@ class SettingsTest {
         assertNull(store.settings().scheduleSince)
         assertEquals(listOf(date(1, 15)), store.snapshot().latePaydays(date(1, 20)).map { it.date })
         assertEquals(
-            "Type your payday, from 1 to 31.",
+            "Tap at least one payday.",
             refused { SetupDraft(pay = PayChoice.MONTHLY, monthDays = emptySet()).savePayday(store, today) },
         )
     }
@@ -269,7 +269,7 @@ class SettingsTest {
     @Test
     fun aCategoryKnowsWhatUsesIt() {
         val food = account("Food")
-        store.add(today, Event.Expense(account("Cash"), food, 80_00))
+        store.add(today, Event.Expense(account("Cash"), food, 80_00), today = today)
         store.setBudget(food.id, 1_000_00)
 
         assertEquals(CategoryUse(entries = 1, bills = 0, budget = true), store.snapshot().useOf(row("Food")))

@@ -89,7 +89,6 @@ fun PaySheet(
         unsaved = draft != form.start || form.goals != form.startGoals,
         canSave = pay != null && aside != null && !over && draft.accountId != null,
     ) {
-        PaydayMascot(book)
         SheetHead(
             stringResource(R.string.pay_arrived_title),
             stringResource(R.string.pay_expected, shortDay(date, today)),

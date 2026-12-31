@@ -35,7 +35,13 @@ fun leftOn(person: AccountRow, entries: List<Entry>, without: Long? = null): Lon
 fun Book.loanDraft(person: AccountRow, type: EntryType, today: LocalDate): EntryDraft {
     val draft = EntryDraft(date = today.toEpochDay(), type = type, personId = person.id)
     val choices = draft.accountChoices(accounts)
-    val account = choices.singleOrNull()?.id ?: guessAccount(type, "", null, person.id, choices, entries)
+    fun usual(like: EntryType) = guessAccount(like, "", null, person.id, choices, entries)
+    val account = choices.singleOrNull()?.id ?: usual(type) ?: when (type) {
+        // The first time, money goes back to where it came from.
+        EntryType.COLLECT -> usual(EntryType.LEND)
+        EntryType.REPAY -> usual(EntryType.BORROW)
+        else -> null
+    }
     return draft.copy(accountId = account)
 }
 

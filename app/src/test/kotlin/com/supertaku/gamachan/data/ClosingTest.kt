@@ -111,10 +111,10 @@ class ClosingTest {
 
     @Test
     fun oneAccountWithMoneyHasToStay() {
-        store.closeAccount(row("BDO").id, row("Cash").id, today)
+        store.deleteAccount(row("BDO").id)
 
         val message = "Keep at least one account. Add another one first."
-        assertEquals(message, refused { store.closeAccount(row("Cash").id, row("BDO").id, today) })
+        assertEquals(message, refused { store.closeAccount(row("Cash").id, null, today) })
         assertEquals(message, refused { store.deleteAccount(row("Cash").id) })
     }
 

@@ -85,6 +85,7 @@ import com.supertaku.gamachan.mascot.Clip
 import com.supertaku.gamachan.mascot.MascotPlayer
 import com.supertaku.gamachan.mascot.MascotSays
 import com.supertaku.gamachan.mascot.MascotSize
+import com.supertaku.gamachan.settings.toSetupDraft
 import com.supertaku.gamachan.ui.Button
 import com.supertaku.gamachan.ui.LocalSounds
 import com.supertaku.gamachan.ui.LocalStep
