@@ -51,6 +51,7 @@ Covered by tests but not tried by hand yet: Undo of an edit or of several entrie
 
 ## Next
 
+0. **Version 0.1.1** fixes a crash of 0.1.0: Android can say twice that a clip of Gama-chan is over, and crashed when nobody listened any more (`ClipEndTest`). Built and signed; publishing waits for the owner's yes. Then round 7 of [DECISIONS.md](DECISIONS.md).
 1. **Task 16** on the owner's phone.
 2. **New versions of the APK.** Raise `versionCode` and `versionName`, build `assembleRelease`, try it over the old one, then make a GitHub release and point the About link of the repository at the new file. The signing key is in a private folder of the owner, outside the project; `keystore.properties` in the project folder names it and is never committed. The lint check of a release was skipped, because the lint tool is not downloaded.
 

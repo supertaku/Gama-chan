@@ -146,7 +146,12 @@ private fun DrawScope.draw(picture: Drawable, alpha: Float) {
     }
 }
 
-private suspend fun AnimatedImageDrawable.awaitEnd() {
+/**
+ * Waits until the clip is over. The callback is never taken off again: Android may still have a second "it ended"
+ * on its way, from a clip stopped just as it ended, and crashes the app if the last callback is gone by then.
+ * A clip is played once and dropped, and the callback goes with it.
+ */
+internal suspend fun AnimatedImageDrawable.awaitEnd() {
     val ended = CompletableDeferred<Unit>()
     val callback = object : Animatable2.AnimationCallback() {
         override fun onAnimationEnd(drawable: Drawable?) {
@@ -154,11 +159,7 @@ private suspend fun AnimatedImageDrawable.awaitEnd() {
         }
     }
     registerAnimationCallback(callback)
-    try {
-        withTimeoutOrNull(LONGEST_MILLIS) { ended.await() }
-    } finally {
-        unregisterAnimationCallback(callback)
-    }
+    withTimeoutOrNull(LONGEST_MILLIS) { ended.await() }
 }
 
 private fun read(assets: AssetManager, file: String, motion: Boolean): Drawable? {

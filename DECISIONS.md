@@ -88,6 +88,17 @@ Streaks, live prices, multiple currencies, multiple profiles, tax/invoice/warran
 5. **Pushing to `main` and putting the APK on GitHub** come last, after everything else.
 6. **The app matches the drawing exactly,** down to spaces and small details. Gama-chan sits on the safe to spend card.
 
+## Round 7 (asked for 31 December 2026, after trying 0.1.0 on the phone)
+
+Settled so far:
+
+1. **First-time guide** with demo videos. Gama-chan greets, and explains in a few short lines with his animations. Can be opened again at any time.
+2. **Language setting:** Tagalog and Taglish, English, Japanese, for the screens and for what Gama-chan says.
+3. **Shaking the phone** switches between light and dark.
+4. **Icon sounds,** each like its icon's movement and coming from its side of the screen. Deep and warm, not thin. Settings has one on and off switch only. Loudness follows the phone's ringtone volume.
+5. **Bank logos** as a soft backdrop in the upper right corner of an account's card. Banks: BDO, BPI, Metrobank, Landbank, PNB, Security Bank, UnionBank, RCBC, Chinabank, EastWest, DBP, PSBank, AUB, Bank of Commerce, PBCOM, Philtrust, Maybank, HSBC, Citi, MariBank, GoTyme, Tonik, UNO, UnionDigital, OFBank, CIMB, Komo, DiskarTech. E-wallets: GCash, Maya (one logo for its bank too), GrabPay, ShopeePay, Coins.ph, PalawanPay. Others show their initials. Ask before downloading any.
+6. **An example in the + bar,** in the form "+ or −, where, how much, what it is added to or taken from". How it is read is talked over before it is built.
+
 ## Working style
 
 Sonnet 5.6 by default. Opus 5.6 for planning, everything about look and feel, the Blender mascot, and one review of everything before the build.
