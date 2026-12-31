@@ -7,7 +7,6 @@ import com.supertaku.gamachan.data.NO_BUDGET
 import com.supertaku.gamachan.data.Spot
 import com.supertaku.gamachan.data.Store
 import com.supertaku.gamachan.data.Undoable
-import com.supertaku.gamachan.data.demand
 import com.supertaku.gamachan.data.demandNotNull
 import com.supertaku.gamachan.data.saveBudget
 import com.supertaku.gamachan.engine.AccountKind
@@ -21,7 +20,6 @@ import com.supertaku.gamachan.plan.FAR_DAYS
 import com.supertaku.gamachan.plan.budget
 import com.supertaku.gamachan.plan.paydays
 import com.supertaku.gamachan.setup.parseCentavos
-import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.plainAmount
 import java.io.Serializable
 import java.time.LocalDate
@@ -197,7 +195,7 @@ data class BudgetRoom(
     val free: Long,
     /** What would be left in this one, after what is spent of it already. */
     val takes: Long,
-    /** It asks for more than there is, and for more than it did before. */
+    /** It asks for more than there is, and for more than it did before. It can be saved all the same. */
     val over: Boolean,
 )
 
@@ -243,10 +241,6 @@ data class BudgetDraft(
     fun save(store: Store, today: LocalDate = LocalDate.now()): Undoable {
         val category = demandNotNull(categoryId, Spot.CATEGORY) { "Choose a category." }
         val cents = demandNotNull(parseCentavos(amount), Spot.AMOUNT) { "Type the amount like 1,250.50." }
-        val room = store.snapshot().roomFor(this, today)
-        demand(room == null || !room.over, Spot.AMOUNT) {
-            "Only ${formatPesos(maxOf(0L, checkNotNull(room).free))} of safe to spend is not in a budget yet."
-        }
         return store.saveBudget(BudgetRow(id, category, name, cents, eachPayday && !someDays, startsOn, endsOn), today)
     }
 }

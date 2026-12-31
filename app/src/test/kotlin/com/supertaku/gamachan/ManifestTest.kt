@@ -3,6 +3,7 @@ package com.supertaku.gamachan
 import android.Manifest
 import android.app.Application
 import android.content.ComponentName
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
@@ -34,6 +35,16 @@ class ManifestTest {
         assertEquals(emptySet<String>(), asked - allowed)
         // The list above is being read from the real manifest, not an empty one.
         assertEquals(true, Manifest.permission.USE_BIOMETRIC in asked)
+    }
+
+    /**
+     * The installer opens the app in another way than its icon does. A second screen on top of the first would take
+     * what the widget hands on, and it would be lost.
+     */
+    @Test
+    fun theAppIsOneScreenHoweverItIsOpened() {
+        val info = app.packageManager.getActivityInfo(ComponentName(app, MainActivity::class.java), 0)
+        assertEquals(ActivityInfo.LAUNCH_SINGLE_TOP, info.launchMode)
     }
 
     @Test

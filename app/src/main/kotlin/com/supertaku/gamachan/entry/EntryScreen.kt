@@ -36,11 +36,13 @@ import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.OwnName
 import com.supertaku.gamachan.data.Spot
+import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.engine.SystemAccounts
 import com.supertaku.gamachan.goals.goalsIn
 import com.supertaku.gamachan.history.ownName
 import com.supertaku.gamachan.plan.BillOffers
+import com.supertaku.gamachan.plan.PayWay
 import com.supertaku.gamachan.plan.confirming
 import com.supertaku.gamachan.plan.fits
 import com.supertaku.gamachan.receipt.PhotoNote
@@ -74,10 +76,10 @@ fun EntryScreen(
     /** Someone there is a loan with was picked. */
     onPerson: (AccountRow) -> Unit,
     onClose: () -> Unit,
-    /** For a new installment: it is not on a card or pay later account. */
-    onDirect: () -> Unit = {},
-    /** For a new installment: the account it is on is not there yet. */
-    onAddAccount: () -> Unit = {},
+    /** For a new installment: it is paid another way. */
+    onWay: (PayWay) -> Unit = {},
+    /** For a new installment: the account of this kind that it is on is not there yet. */
+    onAddAccount: (AccountKind) -> Unit = {},
 ) {
     val draft = form.draft
     val id = draft.id
@@ -98,6 +100,7 @@ fun EntryScreen(
                 id != null -> R.string.entry_edit
                 form.door == Door.LOAN -> R.string.loan_new
                 form.door == Door.INSTALLMENT -> R.string.installment_new
+                form.door == Door.TRANSFER -> R.string.type_transfer
                 draft.type == EntryType.CHARGE -> draft.type.label
                 else -> R.string.entry_new
             },
@@ -113,7 +116,14 @@ fun EntryScreen(
         when {
             form.door == Door.LOAN -> LoanForm(draft, book, ::change)
             // A saved one is changed in the form it was made in.
-            form.door == Door.INSTALLMENT || id != null && installment -> InstallmentForm(draft, book, ::change, onDirect, onAddAccount)
+            form.door == Door.INSTALLMENT || id != null && installment -> InstallmentForm(
+                draft,
+                book,
+                ::change,
+                form.way.takeIf { id == null },
+                onWay,
+                onAddAccount,
+            )
             picking -> {
                 TypeRow(draft, book.accounts, ::change)
                 LoanPeople(book, onPerson) {
@@ -122,7 +132,9 @@ fun EntryScreen(
                 }
             }
             else -> {
-                EntryFields(draft, book, ::change)
+                // Opened from the page of an account, it is a transfer out of that one and nothing else.
+                val transfer = form.door == Door.TRANSFER
+                EntryFields(draft, book, ::change, fixedType = transfer, asksFrom = !transfer)
                 if (id == null) {
                     BillOffers(draft, form.confirms, book, "offer_") {
                         onChange(form.copy(draft = draft.confirming(form.confirms, it, book), confirms = it))
@@ -191,6 +203,8 @@ fun EntryFields(
     fixedType: Boolean = false,
     /** It pays a bill, which counts in no budget. */
     paysBill: Boolean = false,
+    /** False when it is settled which account it is about. */
+    asksFrom: Boolean = true,
 ) {
     val accounts = book.accounts
     val opening = draft.type == EntryType.OPENING
@@ -233,13 +247,15 @@ fun EntryFields(
     if (draft.type.isLoan) PersonField(draft, book, onChange, fixed = fixedType)
 
     if (!opening && draft.type.hasAccount) {
-        AccountChoice(
-            label = accountLabel(draft.type),
-            options = draft.accountOptions(accounts),
-            selected = draft.accountId,
-            tag = "account",
-            onPick = { onChange(draft.withAccount(it, accounts)) },
-        )
+        if (asksFrom) {
+            AccountChoice(
+                label = accountLabel(draft.type),
+                options = draft.accountOptions(accounts),
+                selected = draft.accountId,
+                tag = "account",
+                onPick = { onChange(draft.withAccount(it, accounts)) },
+            )
+        }
         if (accountHint != null) Hint(accountHint, "account_hint")
         ShortageNote(book, draft)
     }

@@ -113,6 +113,37 @@ class LogFlowTest {
     }
 
     @Test
+    fun moreThanIsSafeToSpendAsksForTheBalanceAndIsUndoneWithIt() {
+        type("- 700 party Food Cash")
+        test.click("log_send")
+        test.waitFor("over_safe")
+        test.node("over_safe").assertTextContains("₱700 is ₱500 more than your safe to spend.")
+        val box = "real_balance_${test.id("Cash")}"
+        // The box starts empty, and there is no way around it.
+        test.node("save").assertIsNotEnabled()
+        assertEquals(emptyList<Any>(), added())
+
+        // Closed, what was typed is still there, and nothing is saved.
+        test.click("close")
+        test.waitFor("screen_Confirm")
+        assertEquals(emptyList<Any>(), added())
+        test.click("save")
+        test.field(box).performTextInput("450")
+        test.node("save").assertIsEnabled()
+        test.click("save")
+        test.waitForGone("screen_Overspending")
+
+        assertEquals(2, added().size)
+        val cash = test.book().accounts.first { it.name == "Cash" }
+        assertEquals(450_00L, test.book().balance(cash))
+        test.click("undo")
+        compose.waitUntil(10_000) { added().isEmpty() }
+        // The bar is empty again: it was saved.
+        test.openBar()
+        test.node("log_send").assertIsNotEnabled()
+    }
+
+    @Test
     fun whatIsMissingIsChosenBeforeSaveWorks() {
         send("80 zzz")
         compose.onNodeWithText("Still needed: account").assertIsDisplayed()
@@ -382,18 +413,18 @@ class LogFlowTest {
 
     @Test
     fun usualEntriesShowOnlyInTheEmptyBarAndOpenTheCard() {
-        repeat(3) { save("kape 80 Cash") }
+        repeat(3) { save("kape 50 Cash") }
         test.node("usual_0").assertDoesNotExist()
 
         test.openBar()
 
         test.waitFor("usual_0")
-        test.node("usual_0").assertContentDescriptionEquals("Kape ₱80, Cash")
+        test.node("usual_0").assertContentDescriptionEquals("Kape ₱50, Cash")
         test.node("usual_1").assertDoesNotExist()
 
         test.click("usual_0")
         test.waitFor("screen_Confirm")
-        value("card_0_amount").assertTextEquals("₱80")
+        value("card_0_amount").assertTextEquals("₱50")
         // Nothing is saved without the card, and closing it untouched has nothing to ask.
         assertEquals(3, added().size)
         test.press("close")
@@ -409,7 +440,7 @@ class LogFlowTest {
 
     @Test
     fun typingPutsTheUsualEntriesAway() {
-        repeat(3) { save("kape 80 Cash") }
+        repeat(3) { save("kape 50 Cash") }
         test.openBar()
         test.waitFor("usual_0")
 

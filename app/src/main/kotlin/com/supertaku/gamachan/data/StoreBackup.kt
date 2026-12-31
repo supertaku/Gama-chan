@@ -43,6 +43,9 @@ private fun Store.requireSensible(contents: Contents) {
         require(it.paidBefore >= 0) { "Fewer than no payments made" }
         it.event(accounts)
     }
+    require(book.plans.settled.all { it.paidAmount == null || it.paidAmount > 0 && it.transactionId == null }) {
+        "A bill paid in two ways"
+    }
     val bills = book.plans.planned.map { it.id }.toSet()
     book.plans.billMoney.forEach { money ->
         require(money.plannedId in bills && money.amount > 0) { "Money set aside for no bill" }

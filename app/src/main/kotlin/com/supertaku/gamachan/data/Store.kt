@@ -119,6 +119,8 @@ class Store(internal val database: GamachanDatabase) {
                 }
                 is BillMoneyTaken -> change.rows.forEach { dao.insert(it) }
                 is PlannedSkipped -> dao.deleteSkip(change.plannedId, change.due)
+                is PaidAlready -> dao.deleteSkip(change.plannedId, change.due)
+                is DueAgain -> dao.save(change.row)
                 is PlannedRemoval -> {
                     dao.insert(change.item)
                     change.skips.forEach { dao.save(it) }

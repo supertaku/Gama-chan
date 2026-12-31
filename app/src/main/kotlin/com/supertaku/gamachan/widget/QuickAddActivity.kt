@@ -49,6 +49,7 @@ import com.supertaku.gamachan.PLUS_INSET
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.Snack
 import com.supertaku.gamachan.SnackFor
+import com.supertaku.gamachan.count.OverspendingSheet
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Change
 import com.supertaku.gamachan.data.hideAmounts
@@ -166,6 +167,14 @@ class QuickAddActivity : ComponentActivity() {
                     },
                     onFields = if (locked) { cards -> openApp(Asked.Open(cards.copy(elsewhere = true))) } else null,
                 )
+            }
+            // Over a locked phone nothing of the records is shown, so the balance is typed in the app.
+            form is Form.Overspending && locked -> LaunchedEffect(Unit) {
+                val under = form.under
+                openApp(Asked.Open(if (under is Form.Confirm) form.copy(under = under.copy(elsewhere = true)) else form))
+            }
+            form is Form.Overspending -> book?.let {
+                OverspendingSheet(form, it, model.message, model::change, onSave = model::save, onClose = model::close)
             }
             else -> Typing(book, locked)
         }

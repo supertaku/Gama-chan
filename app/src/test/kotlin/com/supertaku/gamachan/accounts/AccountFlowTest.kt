@@ -83,6 +83,26 @@ class AccountFlowTest {
     }
 
     @Test
+    fun aTransferFromAnAccountIsOnlyAskedWhereItGoes() {
+        val cash = test.id("Cash")
+        val bank = test.id("BDO")
+        test.press("account_row_$cash")
+        test.waitFor("screen_AccountPage")
+        test.click("account_move")
+        test.waitFor("screen_Entry")
+        compose.onNodeWithText("Transfer").assertIsDisplayed()
+        for (type in listOf("EXPENSE", "INCOME", "TRANSFER", "LOAN")) test.node("type_$type").assertDoesNotExist()
+        test.node("account_$cash").assertDoesNotExist()
+
+        test.field("amount").performTextInput("150")
+        test.field("to_$bank").performClick()
+        test.click("save")
+        test.waitForGone("screen_Entry")
+        val moved = test.book().entries.last().transaction.event as Event.Transfer
+        assertEquals(listOf(cash, bank, 150_00L), listOf(moved.from.id, moved.to.id, moved.amount))
+    }
+
+    @Test
     fun aNameAlreadyUsedIsRefused() {
         test.press("new_account")
         test.field("account_name").performTextInput("cash")

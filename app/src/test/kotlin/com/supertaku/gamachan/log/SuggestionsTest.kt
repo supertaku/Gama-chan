@@ -10,6 +10,7 @@ import com.supertaku.gamachan.data.finishSetup
 import com.supertaku.gamachan.data.setBudget
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.PaySchedule
+import com.supertaku.gamachan.entry.EntryType
 import com.supertaku.gamachan.entry.shortage
 import java.time.LocalDate
 import org.junit.After
@@ -80,6 +81,17 @@ class SuggestionsTest {
         assertEquals(emptyList<String>(), offered("- 200 Jollibee Food Cash "))
         assertEquals(emptyList<String>(), offered("- 200 "))
         assertEquals(emptyList<String>(), offered(""))
+    }
+
+    @Test
+    fun moneyInOffersOnlyTheAccountItGoesTo() {
+        assertEquals(setOf("Cash", "GCash", "BDO"), offered("+ 500 raffle ").toSet())
+        assertEquals(listOf("GCash"), offered("+ 500 raffle GC"))
+        assertEquals(emptyList<String>(), offered("+ 500 raffle Foo"))
+        assertEquals("+ 500 raffle Cash ", tapped("+ 500 raffle Ca", "Cash"))
+        assertEquals(emptyList<String>(), offered("+ 500 raffle Cash "))
+        // A category that is typed all the same is money back for it.
+        assertEquals(EntryType.REFUND, cards("+ 500 Food Cash").single().draft.type)
     }
 
     @Test

@@ -1,6 +1,8 @@
 package com.supertaku.gamachan.files
 
 import android.net.Uri
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -54,6 +56,14 @@ class FilesFlowTest {
         test.waitFor("screen_Backup")
         test.field("password").performTextInput("correct horse")
         test.field("password_again").performTextInput("correct horse")
+        // The eye shows what was typed, each box by itself.
+        fun read(tag: String) = test.node(tag).fetchSemanticsNode().config[SemanticsProperties.EditableText].text
+        assertEquals("•".repeat(13), read("password"))
+        test.click("password_eye")
+        assertEquals("correct horse", read("password"))
+        assertEquals("•".repeat(13), read("password_again"))
+        test.node("password_eye").assertContentDescriptionEquals("Hide password").performClick()
+        test.node("password_eye").assertContentDescriptionEquals("Show password")
         test.field("backup_save").performClick()
         answerPicker()
 

@@ -157,6 +157,24 @@ fun Book.outlook(goal: GoalRow, today: LocalDate): Outlook? {
     return Outlook(each, times, on)
 }
 
+/** The paydays that gave to a goal, of all it takes. */
+data class GoalSteps(val done: Int, val all: Int)
+
+/**
+ * How many paydays have given to [goal], with those [outlook] says are left. A payday that was passed over is not one,
+ * so what is left grows by it. Null without an amount needed or a plan.
+ */
+fun Book.stepsOf(goal: GoalState, outlook: Outlook?): GoalSteps? {
+    if (outlook == null) return null
+    val shares = plans.goalPaydays.filter { it.goalId == goal.goal.id }.mapNotNull { it.moveId }.toSet()
+    val done = plans.goalMoves
+        .filter { it.goalId == goal.goal.id && it.toId != null && it.fromId == null }
+        .filter { it.transactionId != null || it.id in shares }
+        .distinctBy { it.transactionId ?: -it.id }
+        .size
+    return GoalSteps(done, done + outlook.paydays.toInt())
+}
+
 private fun timesFor(left: Long, each: Long): Long = (left + each - 1) / each
 
 // Enough months to have that many paydays in them, or null when pay comes on no fixed days.
@@ -166,10 +184,10 @@ private fun PaySchedule.monthsFor(times: Long): Long? = when (this) {
     is PaySchedule.Irregular -> null
 }
 
-/** The first payday a goal with this [since] is asked for on, or null when none is known. */
-fun Book.firstPayday(since: Long): LocalDate? {
-    val from = LocalDate.ofEpochDay(since)
-    return paydays().between(from.minusDays(MOVED_DAYS), from.plusDays(FAR_DAYS)).firstOrNull { it.scheduled >= from }?.date
+/** The paydays a plan can start on, a year ahead: those whose pay is not in yet. None when no payday is known. */
+fun Book.startChoices(today: LocalDate): List<Payday> {
+    val from = LocalDate.ofEpochDay(planStart(today))
+    return paydays().between(from.minusDays(MOVED_DAYS), from.plusYears(1)).filter { it.scheduled >= from }
 }
 
 /**

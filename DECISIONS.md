@@ -185,9 +185,9 @@ The goal of the round, in the owner's words: enter the fixed costs, enter the in
 38. **Home lists only what has to be paid.** Goals are not among the dues there, as many rows are too much at once. From the day before payday one row and one notification say that the salary is to be split, without naming what for.
 39. **The salary has its own account,** set with the payday and changed in My paydays. The payday sheet says it and no longer asks. The first run asks for it together with the payday, and it becomes the first of the accounts, never asked for while adding accounts. Someone from before this is asked once, on the next payday.
 
-## Round 10 (being agreed since 1 January 2027, after using 0.4.0)
+## Round 10 (agreed 1 January 2027, after using 0.4.0)
 
-The whole list, with what is still open, is in `notes/round-10-review.md`. Nothing of it is built yet.
+The whole list is in `notes/round-10-review.md`. All of it is in 0.5.0, except the bank cards made in Blender, which come later.
 
 1. **Budgets can be set at any time,** also with nothing safe to spend or for more than there is. This takes the place of round 9, number 20.
 2. **An expense of more than safe to spend is not saved until the records are up to date.** The app asks what is really in the account now that it is bought, and saves the expense and that balance together. Bills, installments, goals and accounts that are not for spending are left out of this.

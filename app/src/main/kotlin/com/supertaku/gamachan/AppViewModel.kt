@@ -10,11 +10,14 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.supertaku.gamachan.budgets.open
 import com.supertaku.gamachan.cards.cardSum
+import com.supertaku.gamachan.count.BalanceFirst
 import com.supertaku.gamachan.count.CashCount
 import com.supertaku.gamachan.count.CountDraft
+import com.supertaku.gamachan.count.askBalance
 import com.supertaku.gamachan.count.balanceRetype
 import com.supertaku.gamachan.count.cashCount
 import com.supertaku.gamachan.count.save
+import com.supertaku.gamachan.count.saveChecked
 import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.BillDue
 import com.supertaku.gamachan.data.Book
@@ -34,6 +37,8 @@ import com.supertaku.gamachan.data.deleteAccount
 import com.supertaku.gamachan.data.deleteCategory
 import com.supertaku.gamachan.data.deleteGoal
 import com.supertaku.gamachan.data.deletePlanned
+import com.supertaku.gamachan.data.makeDueAgain
+import com.supertaku.gamachan.data.payAlready
 import com.supertaku.gamachan.data.finishGoal
 import com.supertaku.gamachan.data.finishSetup
 import com.supertaku.gamachan.data.freeBillMoney
@@ -47,6 +52,7 @@ import com.supertaku.gamachan.data.renamePerson
 import com.supertaku.gamachan.data.reopenAccount
 import com.supertaku.gamachan.data.saveGoal
 import com.supertaku.gamachan.data.savePlanned
+import com.supertaku.gamachan.data.savePlannedPaidAlready
 import com.supertaku.gamachan.data.setBillAmount
 import com.supertaku.gamachan.data.setSetupStep
 import com.supertaku.gamachan.data.settleWith
@@ -92,7 +98,9 @@ import com.supertaku.gamachan.plan.cardDraft
 import com.supertaku.gamachan.plan.cardPayment
 import com.supertaku.gamachan.plan.centavos
 import com.supertaku.gamachan.plan.expectedPay
-import com.supertaku.gamachan.plan.newInstallment
+import com.supertaku.gamachan.plan.PayWay
+import com.supertaku.gamachan.plan.installmentForm
+import com.supertaku.gamachan.plan.usualWay
 import com.supertaku.gamachan.plan.newPlanned
 import com.supertaku.gamachan.plan.nextCardDue
 import com.supertaku.gamachan.plan.openDues
@@ -149,10 +157,6 @@ sealed interface Snack {
 /** Something was saved, and [sound] says so. [number] tells one from the next. */
 data class Done(val sound: Sound, val number: Int)
 
-/** The form for something bought on a card or with pay later, in more than one payment. */
-fun newInstallment(today: LocalDate): Form.Entry =
-    Form.Entry(EntryDraft(date = today.toEpochDay(), installment = true), door = Door.INSTALLMENT)
-
 /** What Gama-chan has to say to the last save, on the day of it. [number] tells one from the next. */
 data class Answer(val reaction: Reaction, val day: LocalDate, val number: Int)
 
@@ -193,6 +197,11 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         problem = spot?.let { Problem(it, ++refusals) }
     }
 
+    /** The same for what was typed in [typedIn]. Spending more than is safe is not refused but asks for the balance. */
+    private fun refused(why: Throwable, typedIn: Form) {
+        if (why is BalanceFirst) show(typedIn.askBalance(why.overspent)) else refused(why)
+    }
+
     /** What is typed in the log bar. It stays until it is saved or thrown away. */
     var typed by mutableStateOf(saved[TYPED] ?: Typed())
         private set
@@ -229,7 +238,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         when (form) {
             null -> Unit
             is Form.Settings, is Form.Statistics, is Form.Ahead, is Form.View, is Form.Categories, is Form.Record,
-            is Form.AccountPage, is Form.Sounds, is Form.Paid,
+            is Form.AccountPage, is Form.Sounds, is Form.Paid, is Form.AlreadyPaid,
             -> leave()
             else -> return false
         }
@@ -299,10 +308,11 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             },
             // Why it was refused is said on the card, where it can be changed.
             refused = {
-                show(Form.Confirm(cards))
-                refused(it)
+                val card = Form.Confirm(cards)
+                show(card)
+                refused(it, card)
             },
-        ) { store -> cards.save(store).also { logged = store.snapshot().logged(it, today) } }
+        ) { store -> Form.Confirm(cards).saveChecked(store, today).also { logged = store.snapshot().logged(it, today) } }
     }
 
     /**
@@ -401,6 +411,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     /** The bill in the open sheet was not paid after all, or the pay did not arrive. */
     fun notPaid() {
+        val already = form as? Form.AlreadyPaid
+        if (already != null) return remove(R.string.marked_not_paid) { it.makeDueAgain(already.bill) }
         val id = (form as? Form.Paid)?.entryId ?: return
         val pay = book.value?.settled()?.get(id) is Settled.Pay
         remove(if (pay) R.string.pay_taken_out else R.string.marked_not_paid) { it.delete(id) }
@@ -487,12 +499,10 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         show(Form.Planned(draft))
     }
 
-    /** The form for a new installment: on a card or pay later account, or without one straight to who sold it. */
-    fun openInstallment() {
+    /** The form for a new installment, paid the usual way or [way], and then with what was typed so far. */
+    fun openInstallment(way: PayWay? = null) {
         val book = book.value ?: return
-        val today = LocalDate.now()
-        val hasCard = book.accounts.any { it.kind.isCard && !it.hidden }
-        show(if (hasCard) newInstallment(today) else Form.Planned(book.newInstallment(today)))
+        show(book.installmentForm(way ?: book.usualWay(), LocalDate.now(), form.takeIf { way != null }))
     }
 
     /** The form for planning a repayment to this person. */
@@ -556,10 +566,11 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     fun save() {
         when (val open = form) {
-            is Form.Entry -> write(::offerUndo) {
-                // A bill picked for it is marked paid with it, as on the card that checks a typed one.
-                if (open.confirms == null) open.draft.save(it) else listOf(LogCard(open.draft, confirms = open.confirms)).save(it)
-            }
+            is Form.Entry -> write(::offerUndo, refused = { refused(it, open) }) { open.saveChecked(it) }
+            is Form.Overspending -> write({ changes: List<Undoable> ->
+                if ((open.under as? Form.Confirm)?.fromLogBar() == true) keep(Typed())
+                offerUndo(changes)
+            }) { open.save(it) }
             is Form.Count -> write({ changes: List<Undoable> -> if (open.only) fixed(changes) else counted(changes) }) {
                 open.draft.save(it)
             }
@@ -572,7 +583,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                     if (open.fromLogBar()) keep(Typed())
                     offerUndo(changes)
                 },
-            ) { open.cards.save(it) }
+                refused = { refused(it, open) },
+            ) { open.saveChecked(it) }
             // Null means that date was already paid, so nothing was saved and there is nothing to undo.
             is Form.Money -> write({ changes: List<Change> -> if (changes.isNotEmpty()) offerUndo(changes) }) { store ->
                 store.together {
@@ -596,8 +608,11 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             is Form.Sweldo -> write({ changes: List<Change> -> if (changes.isNotEmpty()) offerUndo(changes) }) { store ->
                 store.together { savePay(store, open) }
             }
-            is Form.Planned -> write { it.savePlanned(open.draft.toRow()) }
-            is Form.PayDate -> write {
+            is Form.Planned -> write {
+                val row = open.draft.toRow()
+                if (open.draft.closesFirst) it.savePlannedPaidAlready(row) else it.savePlanned(row)
+            }
+            is Form.PayDate -> write(next = { _: Unit -> open.under }) {
                 val scheduled = open.draft.scheduled
                 val date = LocalDate.ofEpochDay(open.draft.date)
                 if (scheduled == null) it.addPayDate(date) else it.changePayday(LocalDate.ofEpochDay(scheduled), date)
@@ -614,7 +629,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                 if (open.name != open.start) it.rename(open.own, open.name)
             }
             is Form.Record, is Form.View, is Form.Statistics, is Form.Ahead, is Form.Settings, is Form.Categories,
-            is Form.AccountPage, is Form.Sounds, is Form.Paid, null,
+            is Form.AccountPage, is Form.Sounds, is Form.Paid, is Form.AlreadyPaid, null,
             -> {}
         }
     }
@@ -628,6 +643,14 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             }
             is Form.GoalMoney -> remove(R.string.skipped) { it.skipGoal(open.draft.goalId) }
             else -> Unit
+        }
+    }
+
+    /** The bill in the open sheet was paid in advance or by someone else. No entry is made. */
+    fun payAlready() {
+        val bill = (form as? Form.Money)?.bill ?: return
+        write({ done: Undoable? -> if (done != null) offerUndo(listOf(done), R.string.marked_already) }) {
+            it.payAlready(bill.plannedId, LocalDate.ofEpochDay(bill.due))
         }
     }
 

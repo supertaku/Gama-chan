@@ -127,6 +127,9 @@ class SetupFlowTest {
         test.waitFor("log_bar")
         test.node("log_bar").performTextInput("coffee 80 cash food")
         test.click("log_send")
+        // The bill takes all there is, so what is really there is asked with it.
+        test.field("real_balance_${test.id("Cash")}").performTextInput("1,170.50")
+        test.click("save")
         compose.waitUntil(10_000) { test.book().done.isNotEmpty() }
         assertEquals(1, test.book().done.size)
         test.click("start_next")

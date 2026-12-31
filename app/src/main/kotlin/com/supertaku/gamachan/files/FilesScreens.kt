@@ -1,9 +1,12 @@
 package com.supertaku.gamachan.files
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -21,12 +24,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.ui.Button
 import com.supertaku.gamachan.ui.FilledTonalButton
 import com.supertaku.gamachan.ui.FormScreen
+import com.supertaku.gamachan.ui.LiveIcon
+import com.supertaku.gamachan.ui.LiveIcons
+import com.supertaku.gamachan.ui.LocalSounds
+import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.TextButton
+import com.supertaku.gamachan.ui.playedByPress
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -97,12 +106,33 @@ private fun FilesForm(
 
 @Composable
 private fun PasswordField(value: String, label: Int, tag: String, last: Boolean, onChange: (String) -> Unit) {
+    // Hidden again each time the page opens.
+    var shown by remember { mutableStateOf(false) }
+    val sounds = LocalSounds.current
+    val eye = remember { MutableInteractionSource() }
     OutlinedTextField(
         value = value,
         onValueChange = { onChange(it.take(128)) },
         label = { Text(stringResource(label)) },
         singleLine = true,
-        visualTransformation = PasswordVisualTransformation(),
+        visualTransformation = if (shown) VisualTransformation.None else PasswordVisualTransformation(),
+        trailingIcon = {
+            IconButton(
+                {
+                    sounds.play(Sound.EYE)
+                    shown = !shown
+                },
+                Modifier.size(48.dp).testTag("${tag}_eye"),
+                interactionSource = eye,
+            ) {
+                LiveIcon(
+                    if (shown) LiveIcons.Eye else LiveIcons.EyeShut,
+                    playedByPress(eye),
+                    MaterialTheme.colorScheme.onSurfaceVariant,
+                    description = stringResource(if (shown) R.string.password_hide else R.string.password_show),
+                )
+            }
+        },
         keyboardOptions = KeyboardOptions(
             keyboardType = KeyboardType.Password,
             autoCorrectEnabled = false,

@@ -60,7 +60,7 @@ internal val BACKUP_TABLES = listOf(
             numberOrNone("actualDue"), numberOrNone("actualAmount"),
         ),
     ),
-    Table("settled", listOf(number("plannedId"), number("due"), numberOrNone("transactionId"))),
+    Table("settled", listOf(number("plannedId"), number("due"), numberOrNone("transactionId"), numberOrNone("paidAmount"))),
     Table(
         "bill_money",
         listOf(

@@ -2,12 +2,21 @@ package com.supertaku.gamachan.goals
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -15,10 +24,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
@@ -26,6 +39,7 @@ import com.supertaku.gamachan.Form
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Spot
+import com.supertaku.gamachan.engine.Payday
 import com.supertaku.gamachan.engine.SafeToSpend
 import com.supertaku.gamachan.entry.AccountChoice
 import com.supertaku.gamachan.entry.DeleteButton
@@ -40,6 +54,8 @@ import com.supertaku.gamachan.plan.toReady
 import com.supertaku.gamachan.setup.parseCentavos
 import com.supertaku.gamachan.ui.BigAmount
 import com.supertaku.gamachan.ui.CategoryTile
+import com.supertaku.gamachan.ui.FieldLabel
+import com.supertaku.gamachan.ui.FilledTonalButton
 import com.supertaku.gamachan.ui.FormScreen
 import com.supertaku.gamachan.ui.GrowBar
 import com.supertaku.gamachan.ui.LiveIcons
@@ -53,7 +69,9 @@ import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.TapText
 import com.supertaku.gamachan.ui.TextButton
 import com.supertaku.gamachan.ui.currentDay
+import com.supertaku.gamachan.ui.formatDay
 import com.supertaku.gamachan.ui.formatPesos
+import com.supertaku.gamachan.ui.heard
 import com.supertaku.gamachan.ui.plainAmount
 import com.supertaku.gamachan.ui.shortDay
 import com.supertaku.gamachan.ui.softer
@@ -76,6 +94,8 @@ fun GoalScreen(
     /** True to finish it, false to open it again. */
     onFinish: (Boolean) -> Unit,
     onDelete: () -> Unit,
+    /** Sets when pay comes, which a goal is planned by, or with true adds a single pay date. */
+    onPayday: (Boolean) -> Unit,
     onClose: () -> Unit,
 ) {
     val draft = form.draft
@@ -86,6 +106,9 @@ fun GoalScreen(
 
     val target = parseCentavos(draft.target)?.takeIf { it > 0 }
     val wanted = draft.wantedBy?.let(LocalDate::ofEpochDay)
+    val starts = remember(book, today) { book.startChoices(today) }
+    // Money goes to a goal on paydays, so without one there is nothing to plan by yet.
+    val plannable = starts.isNotEmpty() || form.start.wantedBy != null || form.start.perPayday.isNotBlank()
 
     FormScreen(
         title = stringResource(if (draft.id == 0L) R.string.goal_new else R.string.goal_edit),
@@ -113,7 +136,8 @@ fun GoalScreen(
             val none = (parseCentavos(it) ?: 0L) == 0L
             change(draft.copy(target = it, wantedBy = draft.wantedBy.takeUnless { none }))
         }
-        if (target != null) {
+        if (starts.isEmpty()) PaydayFirst(onPayday)
+        if (target != null && plannable) {
             Column {
                 DateButton(
                     label = R.string.goal_when,
@@ -133,19 +157,21 @@ fun GoalScreen(
         // Worked out while there is a date. Typing over it lets go of the date.
         val outlook = remember(book, draft, today) { book.outlook(draft, today) }
         val each = outlook?.each?.takeIf { wanted != null }
-        MoneyField(
+        if (plannable) MoneyField(
             if (each == null) draft.perPayday else plainAmount(each),
             R.string.goal_each_payday,
             "goal_each",
             Spot.EACH_PAYDAY,
         ) { change(draft.copy(perPayday = it, wantedBy = null)) }
-        Text(
+        if (plannable) Text(
             outlook?.let { outlookText(it, wanted != null, today) } ?: stringResource(R.string.goal_each_note),
             Modifier.testTag("goal_plan_note"),
             style = if (outlook == null) MaterialTheme.typography.bodySmall else MaterialTheme.typography.titleSmall,
             color = if (outlook == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
         )
-        if (wanted != null || (parseCentavos(draft.perPayday) ?: 0L) > 0) StartField(draft, book, today, ::change)
+        if (starts.isNotEmpty() && (wanted != null || (parseCentavos(draft.perPayday) ?: 0L) > 0)) {
+            StartField(draft, book, starts, today, ::change)
+        }
         val takesUnused = remember(book, draft.id) { draft.id != 0L && book.savingsGoal()?.goal?.id == draft.id }
         AccountChoice(R.string.goal_keep_in, book.keptChoices(), draft.accountId, "goal_account") {
             change(draft.copy(accountId = it))
@@ -170,21 +196,35 @@ fun GoalScreen(
     if (finishing) FinishDialog(saved?.saved ?: 0L, { finishing = false }) { onFinish(true) }
 }
 
-/** The first payday it is asked for on. Any day picked stands for the payday on it or after it. */
+/** Said in place of a plan while no payday is known, with the two ways to set one. */
 @Composable
-private fun StartField(draft: GoalDraft, book: Book, today: LocalDate, onChange: (GoalDraft) -> Unit) {
+private fun PaydayFirst(onPayday: (Boolean) -> Unit) {
+    Column(Modifier.testTag("goal_needs_payday")) {
+        Text(stringResource(R.string.goal_needs_payday), style = MaterialTheme.typography.titleSmall)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton({ onPayday(false) }, Modifier.heightIn(min = 48.dp).testTag("goal_set_payday")) {
+                Text(stringResource(R.string.goal_set_payday))
+            }
+            TextButton({ onPayday(true) }, Modifier.heightIn(min = 48.dp).testTag("goal_add_pay_date")) {
+                Text(stringResource(R.string.add_pay_date))
+            }
+        }
+    }
+}
+
+/** The first payday it is asked for on, out of the paydays to come. */
+@Composable
+private fun StartField(draft: GoalDraft, book: Book, choices: List<Payday>, today: LocalDate, onChange: (GoalDraft) -> Unit) {
+    var picking by rememberSaveable { mutableStateOf(false) }
     // Of a goal that has begun, only the paydays still to come can be put off.
-    val since = maxOf(draft.starts ?: 0L, book.planStart(today))
-    val first = remember(book, since) { book.firstPayday(since) }
+    val since = LocalDate.ofEpochDay(maxOf(draft.starts ?: 0L, book.planStart(today)))
+    val picked = choices.find { it.scheduled >= since }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        DateButton(
-            label = R.string.goal_starts,
-            date = first ?: LocalDate.ofEpochDay(since),
-            first = today,
-            last = today.plusYears(2),
-            tag = "goal_starts",
-            onPick = { onChange(draft.copy(starts = it.toEpochDay())) },
-        )
+        FieldLabel(stringResource(R.string.goal_starts))
+        FilledTonalButton({ picking = true }, Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("goal_starts")) {
+            // One further ahead than the choices go was picked before, from a calendar.
+            Text(formatDay(LocalResources.current, picked?.date ?: since, today))
+        }
         Text(
             stringResource(R.string.goal_starts_note),
             Modifier.spot(Spot.STARTS),
@@ -192,6 +232,49 @@ private fun StartField(draft: GoalDraft, book: Book, today: LocalDate, onChange:
             color = if (troubled(Spot.STARTS)) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+    if (picking) {
+        PaydayDialog(choices, picked, today, { picking = false }) {
+            picking = false
+            onChange(draft.copy(starts = it.scheduled.toEpochDay()))
+        }
+    }
+}
+
+/** The paydays to come, to pick one from. */
+@Composable
+private fun PaydayDialog(
+    choices: List<Payday>,
+    picked: Payday?,
+    today: LocalDate,
+    onDismiss: () -> Unit,
+    onPick: (Payday) -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.goal_starts)) },
+        text = {
+            LazyColumn(Modifier.selectableGroup(), rememberLazyListState(maxOf(0, choices.indexOf(picked) - 1))) {
+                items(choices, { it.scheduled.toEpochDay() }) { payday ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .selectable(payday == picked, role = Role.RadioButton, onClick = heard(Sound.CHOOSE) { onPick(payday) })
+                            .heightIn(min = 48.dp)
+                            .testTag("starts_${payday.scheduled.toEpochDay()}"),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(payday == picked, onClick = null)
+                        Text(formatDay(LocalResources.current, payday.date, today), style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onDismiss, sound = Sound.CLOSE) { Text(stringResource(R.string.cancel)) }
+        },
+    )
 }
 
 /** "19 paydays left, until about Aug 15, 2027". */
@@ -267,7 +350,7 @@ fun GoalSheet(
         SheetHead(
             goal.goal.name,
             listOf(goalPlan(goal, due, outlook, today), keptIn(goal, book)).filter { it.isNotEmpty() }.joinToString("\n"),
-        ) { CategoryTile(look) }
+        ) { GoalTile(goal, book) }
         val target = formatPesos(goal.goal.target)
         val toGo = goal.toGo
         SheetAmount(

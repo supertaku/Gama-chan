@@ -69,6 +69,8 @@ fun MoneySheet(
     onChange: (Form.Money) -> Unit,
     onSave: () -> Unit,
     onSkip: () -> Unit,
+    /** It was paid in advance or by someone else, so no money leaves an account for it. */
+    onAlready: () -> Unit,
     /** Sets money aside for the bill instead of paying it. */
     onSetAside: () -> Unit,
     /** Frees the money set aside for it. */
@@ -88,6 +90,7 @@ fun MoneySheet(
     val due = form.due?.let(LocalDate::ofEpochDay)
     val late = due != null && due < today
     var skipping by rememberSaveable { mutableStateOf(false) }
+    var already by rememberSaveable { mutableStateOf(false) }
     fun change(next: EntryDraft) = onChange(form.copy(draft = next))
 
     val who = draft.personName(accounts)
@@ -128,6 +131,9 @@ fun MoneySheet(
                     SideAction(LiveIcons.TakeBack, stringResource(R.string.bill_unready), "bill_free", onFree)
                 } else if (book.takesMoney(item)) {
                     SideAction(LiveIcons.Accounts, stringResource(R.string.bill_ready), "bill_set_aside", onSetAside)
+                }
+                if (item.cardId == null && item.lenderId == null) {
+                    SideAction(LiveIcons.Done, stringResource(R.string.bill_already), "bill_already") { already = true }
                 }
                 SideAction(LiveIcons.Skip, stringResource(R.string.skip), "sheet_skip") { skipping = true }
                 SideAction(LiveIcons.Edit, stringResource(R.string.edit), "sheet_edit", onEdit)
@@ -186,6 +192,25 @@ fun MoneySheet(
         }
     }
 
+    if (already && due != null) {
+        AlertDialog(
+            onDismissRequest = { already = false },
+            title = { Text(stringResource(R.string.bill_already_title)) },
+            text = { Text(stringResource(R.string.bill_already_text, shortDay(due, today))) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        already = false
+                        onAlready()
+                    },
+                    modifier = Modifier.testTag("confirm_already"),
+                ) { Text(stringResource(R.string.bill_already)) }
+            },
+            dismissButton = {
+                TextButton({ already = false }, sound = Sound.CLOSE) { Text(stringResource(R.string.cancel)) }
+            },
+        )
+    }
     if (skipping) {
         AlertDialog(
             onDismissRequest = { skipping = false },

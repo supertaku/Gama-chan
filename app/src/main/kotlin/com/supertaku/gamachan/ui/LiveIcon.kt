@@ -279,6 +279,23 @@ object LiveIcons {
     val Stack = path("M6.5 4.5h11M5 8h14M5 11.5h14a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-5.5a1 1 0 0 1 1-1z")
         .let { stack -> LiveIcon { _, tint -> line(stack, tint) } }
 
+    /** The lines are drawn again, from the outer one in. A little finer than the rest, as it is shown large. */
+    val Fingerprint = run {
+        val lines = listOf(
+            "M5.600 4.600A9.900 9.900 0 0 1 18.400 4.600",
+            "M4.200 15.400c.600-1.200 .900-2.400 .900-3.500a6.900 6.900 0 0 1 13.800 0c0 1.800-.100 3.300-.400 4.700",
+            "M6.900 18.900c1-2.200 1.400-4.400 1.400-7a3.700 3.700 0 0 1 7.400 0c0 3.100-.300 5.700-1.100 8.200",
+            "M10.200 21c1.200-2.700 1.800-5.600 1.800-9.100",
+        ).map(::path)
+        val fine = Stroke(width = 1.6f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        LiveIcon { progress, tint ->
+            lines.forEachIndexed { index, line ->
+                val part = (progress * 1.6f - index * 0.2f).coerceIn(0f, 1f)
+                drawPath(line, tint, alpha = 1f - 0.7f * swing(part), style = fine)
+            }
+        }
+    }
+
     /** Points down. Its place says which way it is turned. */
     val Chevron = path("M6 9l6 6 6-6").let { chevron -> LiveIcon { _, tint -> line(chevron, tint) } }
 }

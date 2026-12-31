@@ -132,8 +132,8 @@ internal fun LoanForm(draft: EntryDraft, book: Book, onChange: (EntryDraft) -> U
     }
     if (chosen) {
         SwitchRow(
-            title = stringResource(R.string.before_app),
-            note = stringResource(R.string.before_app_loan),
+            title = stringResource(if (borrowed) R.string.before_app_borrowed else R.string.before_app_lent),
+            note = null,
             checked = before,
             onChange = { say(borrowed, it) },
             modifier = Modifier.testTag("before_app"),

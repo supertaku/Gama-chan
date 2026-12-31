@@ -4,6 +4,7 @@ import android.content.res.Resources
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.budgets.budgets
 import com.supertaku.gamachan.budgets.of
+import com.supertaku.gamachan.count.overspent
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Change
 import com.supertaku.gamachan.entry.EntryType
@@ -32,10 +33,15 @@ fun LogCard.isClear(book: Book, today: LocalDate, quiet: Boolean = false): Boole
     return quiet || withGoals(book, today).goals == null && book.offers(draft, today).isEmpty() && book.correctionAfter(draft) == null
 }
 
-/** The same for all of them together, which may take more out of an account than there is. */
-fun List<LogCard>.areClear(book: Book, today: LocalDate, quiet: Boolean = false): Boolean =
-    all { it.isClear(book, today, quiet) } && book.shortage(map { it.draft }) == null &&
-        book.keptUsed(map { it.draft }) == null
+/**
+ * The same for all of them together, which may take more out of an account than there is. When it is more than is safe
+ * to spend, what is really there is asked right away.
+ */
+fun List<LogCard>.areClear(book: Book, today: LocalDate, quiet: Boolean = false): Boolean {
+    if (!all { it.isClear(book, today, quiet) }) return false
+    val drafts = map { it.draft }
+    return book.overspent(this, today) != null || book.shortage(drafts) == null && book.keptUsed(drafts) == null
+}
 
 /** What was saved of one line, to be said back. */
 data class Logged(

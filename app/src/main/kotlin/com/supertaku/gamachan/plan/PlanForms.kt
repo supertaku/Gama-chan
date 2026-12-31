@@ -17,6 +17,7 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -65,8 +66,8 @@ fun PlannedScreen(
     onSave: () -> Unit,
     onDelete: (Long) -> Unit,
     onClose: () -> Unit,
-    /** For a new installment: it is on a card or pay later account after all. */
-    onCard: () -> Unit = {},
+    /** For a new installment: it is paid another way. */
+    onWay: (PayWay) -> Unit = {},
 ) {
     val draft = form.draft
     val accounts = book.accounts
@@ -92,8 +93,8 @@ fun PlannedScreen(
         unsaved = draft != form.start,
     ) {
         if (draft.installment) {
-            if (new) InstallmentWay(onCard = false) { onCard() }
-            DirectInstallmentFields(draft, book, ::change)
+            if (new && form.way != null) InstallmentWay(form.way, onWay)
+            DirectInstallmentFields(draft, book, form.way.takeIf { new }, ::change)
             if (!new) DeleteButton(R.string.delete_installment_title, R.string.delete_planned_text) { onDelete(draft.id) }
             return@FormScreen
         }
@@ -196,6 +197,18 @@ fun PlannedScreen(
             tag = { "repeat_${it.name}" },
             onPick = { change(draft.copy(repeat = it)) },
         )
+        if (draft.id == 0L && draft.kind == PlannedKind.BILL && draft.repeat != Repeat.ONCE) {
+            val dates = remember(book, draft.due, draft.repeat) { book.closestDates(draft) }
+            if (dates.size == 2) {
+                SwitchRow(
+                    title = stringResource(R.string.bill_already_for, shortDay(dates[0], today)),
+                    note = stringResource(R.string.bill_already_note, shortDay(dates[1], today)),
+                    checked = draft.paidAlready,
+                    onChange = { change(draft.copy(paidAlready = it)) },
+                    modifier = Modifier.testTag("planned_already"),
+                )
+            }
+        }
         if (draft.repeat != Repeat.ONCE) {
             SwitchRow(
                 title = stringResource(R.string.payments_limited),

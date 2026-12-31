@@ -82,7 +82,7 @@ interface GamachanDao {
     @Query("DELETE FROM settled WHERE transactionId = :transactionId")
     fun unsettle(transactionId: Long)
 
-    /** Forgets the skips of an item from [start] on. Payments stay. */
+    /** Forgets the skips of an item from [start] on, and what was already paid. Payments with an entry stay. */
     @Query("DELETE FROM settled WHERE plannedId = :plannedId AND transactionId IS NULL AND due >= :start")
     fun deleteSkips(plannedId: Long, start: Long)
 

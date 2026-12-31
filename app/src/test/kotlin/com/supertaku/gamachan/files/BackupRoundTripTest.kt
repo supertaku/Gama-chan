@@ -22,6 +22,7 @@ import com.supertaku.gamachan.data.contents
 import com.supertaku.gamachan.data.deletePlanned
 import com.supertaku.gamachan.data.finishGoal
 import com.supertaku.gamachan.data.hideCategory
+import com.supertaku.gamachan.data.payAlready
 import com.supertaku.gamachan.data.replaceAll
 import com.supertaku.gamachan.data.saveBudget
 import com.supertaku.gamachan.data.saveGoal
@@ -40,6 +41,7 @@ import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.engine.PaySchedule
 import com.supertaku.gamachan.engine.SystemAccounts
 import com.supertaku.gamachan.mascot.MascotSize
+import com.supertaku.gamachan.plan.alreadyPaid
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.YearMonth
@@ -121,6 +123,7 @@ class BackupRoundTripTest {
         store.savePlanned(planned("Repay Ben", cash, lenderId = ben.id, interest = 5_00))
         store.confirmPlanned(bill, today, today, Event.Expense(cash, food, 100_00), "", today = today)
         store.skipPlanned(bill, today.plusMonths(1))
+        store.payAlready(bill, today.plusMonths(3))
         // The highest id ever given out is above the highest there is.
         store.deletePlanned(store.savePlanned(planned("Gone", cash, categoryId = food.id)))
 
@@ -355,6 +358,21 @@ class BackupRoundTripTest {
     }
 
     @Test
+    fun aBackupOfRound9HasNoDueDateThatIsAlreadyPaid() {
+        fill()
+        val json = Backup(made, store.contents()).toJson()
+        json.put("database", 5)
+        val settled = json.getJSONObject("tables").getJSONArray("settled")
+        repeat(settled.length()) { settled.getJSONObject(it).remove("paidAmount") }
+
+        val backup = readBackupBytes(json.toString().toByteArray())
+        checkContents(context, backup.contents)
+        store.replaceAll(backup.contents)
+        assertEquals(emptyList<Any>(), store.snapshot().alreadyPaid())
+        assertEquals(settled.length(), store.plans().settled.size)
+    }
+
+    @Test
     fun aBackupFromTheVersionBeforeIsBroughtUpToDate() {
         fill()
         val json = Backup(made, store.contents()).toJson()
@@ -368,6 +386,7 @@ class BackupRoundTripTest {
         tables.remove("bill_money")
         each("settings") { listOf("usualPay", "payAccountId").forEach { remove(it) } }
         each("transactions") { listOf("budgetId", "paidWith").forEach { remove(it) } }
+        each("settled") { remove("paidAmount") }
         each("planned") { listOf("payments", "installment", "paidBefore", "estimated", "actualDue", "actualAmount").forEach { remove(it) } }
         // There was one to a category, for the month.
         tables.getJSONArray("budgets").let { while (it.length() > 1) it.remove(1) }

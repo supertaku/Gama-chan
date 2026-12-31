@@ -7,6 +7,7 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -207,17 +208,19 @@ internal fun SheetList(title: String, any: Boolean, tag: String, content: @Compo
 
 /** A lesser thing to do in a sheet: an icon with a word under it. */
 @Composable
-internal fun SideAction(icon: LiveIcon, word: String, tag: String, onClick: () -> Unit) {
+internal fun RowScope.SideAction(icon: LiveIcon, word: String, tag: String, onClick: () -> Unit) {
     val touch = remember { MutableInteractionSource() }
     val color = MaterialTheme.colorScheme.primary
     Column(
         Modifier
+            // Four of them share the width, the longer words with more of it.
+            .weight(maxOf(8, word.length).toFloat(), fill = false)
             .clip(RoundedCornerShape(16.dp))
             .clickable(touch, null, role = Role.Button, onClick = heard(Sound.OPEN, onClick))
             .widthIn(min = 96.dp)
             .heightIn(min = 56.dp)
             .testTag(tag)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .padding(horizontal = 6.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

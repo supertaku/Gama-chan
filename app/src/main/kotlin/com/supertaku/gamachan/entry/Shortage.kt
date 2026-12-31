@@ -35,7 +35,8 @@ private fun EntryDraft.takesOut(): Long? {
 private data class Taken(val account: AccountRow, val wanted: Long, val has: Long)
 
 private fun Book.taken(drafts: List<EntryDraft>): List<Taken> = drafts
-    .filter { it.accountId != null }
+    // One that a balance correction has counted already takes nothing more out.
+    .filter { it.accountId != null && it.countedAlready(this) == null }
     .groupBy { it.accountId }
     .mapNotNull { (id, taken) ->
         val account = accounts.find { it.id == id && it.kind.isMoney } ?: return@mapNotNull null

@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.ahead.canLookAhead
 import com.supertaku.gamachan.data.Book
+import com.supertaku.gamachan.data.PlannedRow
 import com.supertaku.gamachan.engine.PaySchedule
 import com.supertaku.gamachan.history.EntryRow
 import com.supertaku.gamachan.history.SpendingChart
@@ -87,7 +88,7 @@ internal fun DayCard(date: LocalDate, day: CalendarDay, book: Book, today: Local
 
     FloatingCard(Modifier.testTag("picked_day")) {
         CardHeading(headingDay(resources, date, today), total, "picked_total", add)
-        if (pays.isEmpty() && day.ahead.isEmpty() && day.done.isEmpty()) {
+        if (pays.isEmpty() && day.ahead.isEmpty() && day.done.isEmpty() && day.already.isEmpty()) {
             Text(
                 stringResource(if (date > today) R.string.nothing_due else R.string.calendar_empty_day),
                 Modifier.padding(bottom = 8.dp),
@@ -95,6 +96,7 @@ internal fun DayCard(date: LocalDate, day: CalendarDay, book: Book, today: Local
         }
         pays.forEach { PayLine(it, book, today, "payday_day", actions) }
         if (day.ahead.isNotEmpty()) DueRows(day.ahead, book, today, actions)
+        day.already.forEach { DoneRow(it, book, today, actions) }
         day.done.forEach { entry ->
             key(entry.transaction.id) {
                 val done = settled[entry.transaction.id]
@@ -177,25 +179,41 @@ private fun DoneCard(book: Book, shown: CalendarMonth, today: LocalDate, actions
     if (shown.settled.isEmpty()) return
     FloatingCard(modifier.testTag("calendar_done")) {
         CardHeading(stringResource(R.string.calendar_done))
-        shown.settled.forEach { done ->
-            val date = done.entry.transaction.date
-            val id = done.entry.transaction.id
-            val pay = done is Settled.Pay
-            ItemRow(
-                name = if (done is Settled.Bill) done.name else stringResource(R.string.sweldo),
-                note = stringResource(if (pay) R.string.calendar_arrived else R.string.calendar_paid),
-                amount = if (pay) "+" + formatPesos(done.amount) else formatPesos(-done.amount),
-                onClick = { actions.onSettled(done.entry) },
-                modifier = Modifier.testTag("settled_$id"),
-            ) {
-                if (done is Settled.Bill) {
-                    val look = book.accounts.find { it.id == done.item.categoryId }?.look ?: CategoryLook.BILLS
-                    DateTile(date, today, look.tile(), look.onTile())
-                } else {
-                    DateTile(date, today, Gold, OnGold)
-                }
-            }
-        }
+        shown.settled.forEach { DoneRow(it, book, today, actions) }
+    }
+}
+
+/** One bill that was paid, or pay that arrived. */
+@Composable
+private fun DoneRow(done: Settled, book: Book, today: LocalDate, actions: CalendarActions) {
+    @Composable
+    fun billTile(item: PlannedRow) {
+        val look = book.accounts.find { it.id == item.categoryId }?.look ?: CategoryLook.BILLS
+        DateTile(done.shownOn, today, look.tile(), look.onTile())
+    }
+    when (done) {
+        is Settled.Pay -> ItemRow(
+            name = stringResource(R.string.sweldo),
+            note = stringResource(R.string.calendar_arrived),
+            amount = "+" + formatPesos(done.amount),
+            onClick = { actions.onSettled(done.entry) },
+            modifier = Modifier.testTag("settled_${done.entry.transaction.id}"),
+        ) { DateTile(done.shownOn, today, Gold, OnGold) }
+        is Settled.Bill -> ItemRow(
+            name = done.name,
+            note = stringResource(R.string.calendar_paid),
+            amount = formatPesos(-done.amount),
+            onClick = { actions.onSettled(done.entry) },
+            modifier = Modifier.testTag("settled_${done.entry.transaction.id}"),
+        ) { billTile(done.item) }
+        // Nothing left an account for it, so there is no minus.
+        is Settled.Already -> ItemRow(
+            name = done.item.name,
+            note = stringResource(R.string.bill_already),
+            amount = formatPesos(done.amount),
+            onClick = { actions.onAlready(done.bill) },
+            modifier = Modifier.testTag("already_${done.bill.plannedId}_${done.bill.due}"),
+        ) { billTile(done.item) }
     }
 }
 

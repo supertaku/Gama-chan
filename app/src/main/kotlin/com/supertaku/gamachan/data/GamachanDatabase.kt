@@ -27,11 +27,11 @@ abstract class GamachanDatabase : RoomDatabase() {
 
     companion object {
         const val FILE = "gamachan.db"
-        const val VERSION = 5
+        const val VERSION = 6
 
         fun open(context: Context): GamachanDatabase =
             Room.databaseBuilder(context, GamachanDatabase::class.java, FILE)
-                .addMigrations(ADD_NOTE, ADD_PLANS, ADD_ROUND_8, ADD_ROUND_9)
+                .addMigrations(ADD_NOTE, ADD_PLANS, ADD_ROUND_8, ADD_ROUND_9, ADD_ROUND_10)
                 .build()
     }
 }

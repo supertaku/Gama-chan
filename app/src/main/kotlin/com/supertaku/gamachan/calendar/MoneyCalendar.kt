@@ -10,6 +10,7 @@ import com.supertaku.gamachan.history.spentOn
 import com.supertaku.gamachan.plan.Coming
 import com.supertaku.gamachan.plan.Mark
 import com.supertaku.gamachan.plan.Settled
+import com.supertaku.gamachan.plan.alreadyPaid
 import com.supertaku.gamachan.plan.dueDays
 import com.supertaku.gamachan.plan.expectedPay
 import com.supertaku.gamachan.plan.latePaydays
@@ -63,6 +64,8 @@ data class CalendarDay(
     val pays: List<PayOn> = emptyList(),
     /** What was paid on this day, a kind each. */
     val paid: List<Mark> = emptyList(),
+    /** What was due on this day and is already paid, with no entry of its own. */
+    val already: List<Settled.Already> = emptyList(),
 ) {
     val spent: Long get() = spentOn(done)
 }
@@ -83,19 +86,26 @@ fun Book.calendarMonth(month: YearMonth, today: LocalDate): CalendarMonth {
     val entries = done.filter { YearMonth.from(it.transaction.date) == month }.groupBy { it.transaction.date }
     val ahead = dueDays(month, today).days
     val pays = paydaysIn(month, today, settled).groupBy { it.payday.date }
-    val days = (entries.keys + ahead.keys + pays.keys).associateWith { date ->
+    val already = alreadyPaid().filter { YearMonth.from(it.date) == month }.groupBy { it.date }
+    val days = (entries.keys + ahead.keys + pays.keys + already.keys).associateWith { date ->
         val made = entries[date].orEmpty()
+        val closed = already[date].orEmpty()
         CalendarDay(
             done = made,
             ahead = ahead[date].orEmpty(),
             pays = pays[date].orEmpty(),
-            paid = made.mapNotNull { paidMark(it, settled) }.distinct().sorted(),
+            paid = (made.mapNotNull { paidMark(it, settled) } + closed.map { it.item.mark }).distinct().sorted(),
+            already = closed,
         )
     }
-    val dealt = settled.values
-        .filter { YearMonth.from(it.entry.transaction.date) == month && it.entry.transaction.date <= today }
-        .sortedWith(compareByDescending<Settled> { it.entry.transaction.date }.thenByDescending { it.entry.transaction.id })
-    return CalendarMonth(month, days, dealt)
+    val dealt = settled.values.filter { YearMonth.from(it.shownOn) == month && it.shownOn <= today }
+    // One already paid may be due on a day still to come.
+    return CalendarMonth(
+        month,
+        days,
+        (dealt + already.values.flatten())
+            .sortedWith(compareByDescending<Settled> { it.shownOn }.thenByDescending { it.entry?.transaction?.id ?: 0L }),
+    )
 }
 
 private fun paidMark(entry: Entry, settled: Map<Long, Settled>): Mark? {

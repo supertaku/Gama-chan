@@ -48,12 +48,14 @@ data class PlannedDraft(
     /** It stops after [payments] of them. */
     val limited: Boolean = false,
     val payments: String = "",
-    /** Something paid off bit by bit, straight to who sold it. [payments] are then all of them, paid ones too. */
+    /** Something paid off bit by bit from the owner's own money. [payments] are then all of them, paid ones too. */
     val installment: Boolean = false,
     /** For an installment: how many are paid already. */
     val paid: String = "",
     /** The bill is another amount each time, and [amount] an estimate. */
     val estimated: Boolean = false,
+    /** For a new bill: its closest due date is already paid. */
+    val paidAlready: Boolean = false,
 ) : Serializable {
 
     val kind: PlannedKind
@@ -62,6 +64,10 @@ data class PlannedDraft(
             card -> PlannedKind.CARD
             else -> PlannedKind.BILL
         }
+
+    /** Whether the closest due date is saved as already paid. The switch is there only for a new bill that repeats. */
+    val closesFirst: Boolean
+        get() = paidAlready && id == 0L && kind == PlannedKind.BILL && !installment && repeat != Repeat.ONCE
 
     /** Where it can be paid from. A card can pay a bill, but not another card or a loan. */
     fun accountChoices(accounts: List<AccountRow>): List<AccountRow> = accounts
@@ -151,7 +157,7 @@ fun newPlanned(accounts: List<AccountRow>, due: LocalDate) = PlannedDraft(
     accountId = accounts.singleOrNull { it.kind.isMoney && !it.hidden }?.id,
 )
 
-/** A new installment paid straight to a store or a person, a month from now as the first payment often is. */
+/** A new installment paid by debit card or in person, a month from now as the first payment often is. */
 fun Book.newInstallment(today: LocalDate): PlannedDraft = newPlanned(today.plusMonths(1)).copy(
     installment = true,
     categoryId = null,

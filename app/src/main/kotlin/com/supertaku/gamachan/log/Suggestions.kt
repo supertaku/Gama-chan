@@ -45,7 +45,8 @@ private const val LONGEST_NAME = 3
 
 /**
  * What to offer for the last line of [typed]. A name that is begun comes first, and after a whole word the part that
- * is still to come: the budget or category once it is said what it was, and then the account.
+ * is still to come: the budget or category once it is said what it was, and then the account. Of money that comes in
+ * only the account is.
  */
 fun Book.suggestions(typed: Typed, today: LocalDate): List<Suggestion> {
     val (start, _) = segments(typed.text).lastOrNull() ?: return emptyList()
@@ -69,12 +70,13 @@ fun Book.suggestions(typed: Typed, today: LocalDate): List<Suggestion> {
 
 private val NAMES = setOf(Meaning.CATEGORY, Meaning.ACCOUNT)
 
-/** The budgets with what is left of them, and the categories that have none. */
+/**
+ * The budgets with what is left of them, and the categories that have none. Money that comes in is not spent on
+ * anything, so none is offered for it. One that is typed all the same is understood, as money that came back.
+ */
 private fun Book.usesOf(draft: EntryDraft, today: LocalDate): List<Suggestion> {
-    val own = draft.categoryChoices(accounts)
-    // Money in for something that is spent on is a refund, so those can be named after a + too.
-    val spent = if (draft.type == EntryType.INCOME) draft.copy(type = EntryType.REFUND).categoryChoices(accounts) else emptyList()
-    val all = own + spent
+    if (draft.type == EntryType.INCOME) return emptyList()
+    val all = draft.categoryChoices(accounts)
     val budgets = budgets(today).rows.filter { it.category in all }
     val without = all.filter { category -> budgets.none { it.category.id == category.id && it.budget.name.isEmpty() } }
     return budgets.map { Suggestion.Budget(it, 0) } + without.map { Suggestion.Category(it, 0) }
@@ -113,7 +115,7 @@ private fun Book.toCome(
     val said = itemWords(read.note).isNotEmpty()
     val choices = draft.categoryChoices(accounts)
     val usual = guessCategory(draft.type, read.note, choices, entries)
-    val use = if (said && read.categories.isEmpty() && !read.salary) {
+    val use = if (said && read.categories.isEmpty()) {
         uses.filter { it.category in choices }.sortedBy { it.category?.id != usual }
     } else {
         emptyList()

@@ -2,11 +2,14 @@ package com.supertaku.gamachan.data
 
 import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.engine.PaySchedule
+import com.supertaku.gamachan.plan.FAR_DAYS
 import com.supertaku.gamachan.plan.Route
 import com.supertaku.gamachan.plan.made
 import com.supertaku.gamachan.plan.noteOf
+import com.supertaku.gamachan.plan.on
 import com.supertaku.gamachan.plan.payParts
 import com.supertaku.gamachan.plan.transferOf
+import com.supertaku.gamachan.plan.unsettledDues
 import com.supertaku.gamachan.ui.formatPesos
 import java.time.LocalDate
 
@@ -14,6 +17,14 @@ import java.time.LocalDate
 
 /** A bill with more payments than this is one without an end. */
 private const val MOST_PAYMENTS = 999
+
+/** Adds a bill whose closest due date is already paid, so that it starts with the one after. Returns its id. */
+fun Store.savePlannedPaidAlready(item: PlannedRow): Long = database.runInTransaction<Long> {
+    val id = savePlanned(item)
+    val closest = readBook().unsettledDues(LocalDate.ofEpochDay(item.firstDue).plusDays(FAR_DAYS)).find { it.item.id == id }
+    checkNotNull(payAlready(id, requireNotNull(closest) { "It has no due date yet, so none can be paid." }.key))
+    id
+}
 
 /** Adds a planned item, or changes the one with the same id. Returns its id. */
 fun Store.savePlanned(item: PlannedRow): Long = database.runInTransaction<Long> {
@@ -93,6 +104,26 @@ fun Store.skipPlanned(plannedId: Long, due: LocalDate): PlannedSkipped? = databa
     if (dao.plannedItem(plannedId) == null || isSettled(plannedId, due)) return@runInTransaction null
     dao.save(SettledRow(plannedId, due.toEpochDay()))
     PlannedSkipped(plannedId, due.toEpochDay())
+}
+
+/**
+ * Closes one due date that was paid in advance or by someone else. It takes nothing from any account and is no spending,
+ * but it counts as a payment made. Null when it was dealt with already.
+ */
+fun Store.payAlready(plannedId: Long, due: LocalDate): PaidAlready? = database.runInTransaction<PaidAlready?> {
+    val item = dao.plannedItem(plannedId)
+    if (item == null || isSettled(plannedId, due)) return@runInTransaction null
+    require(item.cardId == null && item.lenderId == null) { "Record what was paid to them as a payment." }
+    val key = due.toEpochDay()
+    dao.save(SettledRow(plannedId, key, paidAmount = item.on(key).amount))
+    PaidAlready(plannedId, key)
+}
+
+/** Makes a due date that was marked as already paid due again. Null when it is not marked so any more. */
+fun Store.makeDueAgain(bill: BillDue): DueAgain? = database.runInTransaction<DueAgain?> {
+    val row = dao.settledItem(bill.plannedId, bill.due)?.takeIf { it.paidAmount != null } ?: return@runInTransaction null
+    dao.deleteSkip(bill.plannedId, bill.due)
+    DueAgain(row)
 }
 
 /** Moves the payday the schedule puts on [scheduled]. A null [to] puts it back on its usual date. */

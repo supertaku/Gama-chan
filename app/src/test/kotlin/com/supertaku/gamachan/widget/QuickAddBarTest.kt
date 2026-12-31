@@ -46,7 +46,8 @@ class QuickAddBarTest {
         test.waitFor("log_bar")
     }
 
-    private fun gone() = compose.waitUntil(10_000) { bar.isFinishing }
+    // Asking what is shown lets the screen catch up, which only waiting does not.
+    private fun gone() = compose.waitUntil(10_000) { bar.isFinishing || runCatching { test.shown("log_bar") }.isFailure || bar.isFinishing }
 
     private fun type(line: String) {
         test.node("log_bar").performTextInput(line)
@@ -121,9 +122,33 @@ class QuickAddBarTest {
     }
 
     @Test
+    fun moreThanIsSafeAsksForTheBalanceRightThere() {
+        pressWidget()
+        type("party 700 cash food")
+        test.waitFor("screen_Overspending")
+        test.field("real_balance_${test.id("Cash")}").performTextInput("300")
+        test.click("save")
+        test.waitFor("snack")
+        assertEquals(4, test.book().entries.size)
+    }
+
+    @Test
+    fun overALockedPhoneTheBalanceIsTypedInTheApp() {
+        pressWidget(locked = true)
+        type("party 700 cash food")
+        test.waitForGone("log_bar")
+        gone()
+        val step = (test.app.asked as Asked.Open).form as Form.Overspending
+        assertEquals("700", (step.under as Form.Confirm).cards.single().draft.amount)
+        assertEquals("", step.counts.single().typed)
+        assertFalse(test.app.lock.unlocked)
+        assertEquals(3, test.book().entries.size)
+    }
+
+    @Test
     fun whatALockedPhoneSavesIsKeptForHomeToAskAbout() {
         pressWidget(locked = true)
-        type("internet 500 cash food")
+        type("internet 150 cash food")
 
         test.waitFor("snack")
         val id = test.book().entries.maxOf { it.transaction.id }

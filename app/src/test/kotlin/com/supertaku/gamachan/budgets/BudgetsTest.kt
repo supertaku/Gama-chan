@@ -72,7 +72,7 @@ class BudgetsTest {
     private fun spent(today: LocalDate) = store.snapshot().budgets(today).rows.map { it.category.name to it.spent }
 
     @Test
-    fun budgetsNeverComeToMoreThanIsSafeToSpend() {
+    fun budgetsCanComeToMoreThanIsSafeToSpendAndTheFormSaysByHowMuch() {
         val today = date(1, 5)
         val safe = 14_000_00L - store.settings().cushion
         fun budget(name: String, amount: Long, id: Long = 0) =
@@ -81,7 +81,7 @@ class BudgetsTest {
 
         budget("Food", 5_000_00).save(store, today)
         assertEquals(safe - 5_000_00, store.snapshot().roomFor(budget("Shopping", 1), today)?.free)
-        assertThrows(IllegalArgumentException::class.java) { budget("Shopping", safe - 5_000_00 + 1).save(store, today) }
+        assertEquals(true, store.snapshot().roomFor(budget("Shopping", safe - 5_000_00 + 1), today)?.over)
         budget("Shopping", safe - 5_000_00).save(store, today)
 
         // Spending from a budget lowers both, so nothing is over.
@@ -89,10 +89,11 @@ class BudgetsTest {
         assertEquals(0L, store.snapshot().budgets(today).slice(safe - 1_000_00)?.rest)
         assertEquals(false, store.snapshot().roomFor(budget("Food", 5_000_00, id("Food")), today)?.over)
 
-        // With less money than before, a budget can be lowered but not raised.
+        // With less money than before, a budget can still be raised, and there is no room left to speak of.
         store.add(today, Event.Expense(account("Cash"), account("Bills"), 3_000_00), today = today)
-        assertThrows(IllegalArgumentException::class.java) { budget("Food", 5_000_01, id("Food")).save(store, today) }
-        budget("Food", 4_000_00, id("Food")).save(store, today)
+        budget("Food", 50_000_00, id("Food")).save(store, today)
+        assertEquals(50_000_00L, store.snapshot().plans.budgets.first { it.id == id("Food") }.amount)
+        assertEquals(true, checkNotNull(store.snapshot().budgets(today).slice(safe - 4_000_00)).rest < 0)
     }
 
     private fun setDays(name: String, from: LocalDate, to: LocalDate, today: LocalDate) = store.saveBudget(

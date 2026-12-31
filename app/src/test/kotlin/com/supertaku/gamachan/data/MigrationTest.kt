@@ -10,6 +10,7 @@ import com.supertaku.gamachan.engine.Transaction
 import com.supertaku.gamachan.goals.goals
 import com.supertaku.gamachan.goals.planStart
 import com.supertaku.gamachan.mascot.MascotMemory
+import com.supertaku.gamachan.plan.alreadyPaid
 import com.supertaku.gamachan.plan.openDues
 import java.io.File
 import java.time.LocalDate
@@ -287,6 +288,42 @@ class MigrationTest {
             // And a second budget fits beside the first now.
             store.setBudget(3, 500_00, name = "Games")
             assertEquals(3, store.plans().budgets.size)
+        }
+        database.close()
+    }
+
+    /** What the owner's phone holds before the update to round 10. */
+    @Test
+    fun version5KeepsItsBillsAndWhatWasPaidAndSkipped() {
+        makeVersion(5) {
+            it.execSQL("INSERT INTO accounts (id, kind, name, forSpending, neverFlexible) VALUES (1, 'CASH', 'Cash', 1, 0)")
+            it.execSQL("INSERT INTO accounts (id, kind, name, forSpending, neverFlexible) VALUES (2, 'EXPENSE', 'Bills', 0, 0)")
+            it.execSQL(
+                "INSERT INTO transactions (id, date, type, accountId, otherId, amount, note) " +
+                    "VALUES (4, ${day.toEpochDay()}, 'expense', 1, 2, 800000, 'Rent')",
+            )
+            it.execSQL(
+                "INSERT INTO settings (id, paySchedule, cushion, recordsSince, setupFinished, lastTransactionId, " +
+                    "jokesMuted, appLock, hideAmounts) " +
+                    "VALUES (1, 'monthly:15,31', 50000, ${day.toEpochDay() - 60}, 1, 4, 0, 0, 0)",
+            )
+            it.execSQL(
+                "INSERT INTO planned (id, name, amount, firstDue, repeats, accountId, categoryId) " +
+                    "VALUES (1, 'Rent', 800000, ${day.toEpochDay()}, 'monthly', 1, 2)",
+            )
+            it.execSQL("INSERT INTO settled (plannedId, due, transactionId) VALUES (1, ${day.toEpochDay()}, 4)")
+            it.execSQL("INSERT INTO settled (plannedId, due, transactionId) VALUES (1, ${day.plusMonths(1).toEpochDay()}, NULL)")
+        }
+
+        val database = GamachanDatabase.open(context)
+        runBlocking(Dispatchers.IO) {
+            val store = Store(database)
+            val book = store.book.first()
+            assertEquals(listOf(4L, null), book.plans.settled.sortedBy { it.due }.map { it.transactionId })
+            // One that was skipped stays skipped: it was never said to be paid.
+            assertEquals(emptyList<Any>(), book.alreadyPaid())
+            store.payAlready(1, day.plusMonths(2))
+            assertEquals(listOf(8_000_00L), store.book.first().alreadyPaid().map { it.amount })
         }
         database.close()
     }

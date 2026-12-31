@@ -13,10 +13,13 @@ import androidx.compose.ui.test.performTextReplacement
 import com.supertaku.gamachan.MainActivity
 import com.supertaku.gamachan.TestApp
 import com.supertaku.gamachan.data.OwnName
+import com.supertaku.gamachan.data.changeSchedule
 import com.supertaku.gamachan.data.person
 import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
+import com.supertaku.gamachan.engine.PaySchedule
+import com.supertaku.gamachan.goals.startChoices
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -155,9 +158,8 @@ class HomeFlowTest {
         test.waitFor("screen_Budget")
         test.field("category_$food").performClick()
         test.field("budget_amount").performTextInput("1000")
-        test.click("save")
-        // More than there is to spend.
-        compose.waitUntil(10_000) { compose.onAllNodes(hasText("is not in a budget yet", substring = true)).fetchSemanticsNodes().size > 1 }
+        // More than there is to spend, which is said and may stay.
+        test.field("budget_room").assertTextContains("With this, your budgets come to ₱800 more than your safe to spend.")
         test.field("budget_amount").performTextReplacement("200")
         test.click("save")
 
@@ -167,6 +169,18 @@ class HomeFlowTest {
 
         test.click("undo")
         test.waitFor("budgets_empty")
+    }
+
+    @Test
+    fun aBudgetCanBeMoreThanIsSafeToSpend() {
+        openSection("BUDGETS")
+        test.press("add_budget")
+        test.waitFor("screen_Budget")
+        test.field("category_${test.id("Food")}").performClick()
+        test.field("budget_amount").performTextInput("1000")
+        test.click("save")
+        test.waitFor("budget_1")
+        test.node("budgets_safe").assertTextContains("Your budgets come to ₱800 more than your ₱200 safe to spend.")
     }
 
     @Test
@@ -195,6 +209,46 @@ class HomeFlowTest {
 
         test.click("undo")
         compose.waitUntil(10_000) { test.book().plans.goalMoves.isEmpty() }
+    }
+
+    @Test
+    fun aGoalStartsOnAPaydayPickedFromTheOnesToCome() {
+        openSection("GOALS")
+        test.press("add_goal")
+        test.field("goal_name").performTextInput("Laptop")
+        test.field("goal_target").performTextInput("10000")
+        test.field("goal_account_${test.id("BDO")}").performClick()
+        test.field("goal_each").performTextInput("500")
+        val second = test.book().startChoices(LocalDate.now())[1]
+        test.field("goal_starts").performClick()
+        test.click("starts_${second.scheduled.toEpochDay()}")
+        test.click("save")
+        test.waitForGone("screen_Goal")
+
+        val goal = test.book().plans.goals.single()
+        assertEquals(second.scheduled.toEpochDay(), goal.since)
+        test.waitFor("goal_${goal.id}")
+        test.node("goal_${goal.id}").assertTextContains("₱10,000 to go, of ₱10,000\n0 of 20 paydays")
+    }
+
+    @Test
+    fun aGoalNeedsAPaydayFirstAndSaysSo() {
+        test.read { test.app.store.changeSchedule(PaySchedule.Irregular(emptySet())) }
+        openSection("GOALS")
+        test.press("add_goal")
+        test.field("goal_name").performTextInput("Laptop")
+        test.field("goal_needs_payday")
+        test.node("goal_starts").assertDoesNotExist()
+
+        test.field("goal_add_pay_date").performClick()
+        test.waitFor("screen_PayDate")
+        test.click("save")
+        // Back on the goal, with what was typed, and now there is a payday to start on.
+        test.waitFor("screen_Goal")
+        test.waitForGone("goal_needs_payday")
+        test.field("goal_name").assertTextContains("Laptop")
+        test.field("goal_each").performTextInput("500")
+        test.field("goal_starts")
     }
 
     @Test

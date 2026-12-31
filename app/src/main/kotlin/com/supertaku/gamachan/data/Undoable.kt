@@ -57,6 +57,12 @@ data class BillMoneyTaken(val rows: List<BillMoneyRow>) : Undoable
 /** One due date of a bill was passed over. */
 data class PlannedSkipped(val plannedId: Long, val due: Long) : Undoable
 
+/** One due date of a bill was marked as already paid. */
+data class PaidAlready(val plannedId: Long, val due: Long) : Undoable
+
+/** One due date that was marked as already paid is due again. [row] is as it was before. */
+data class DueAgain(val row: SettledRow) : Undoable
+
 /** A bill that was deleted, with the dates of it that were passed over and what was set aside for it. */
 data class PlannedRemoval(
     val item: PlannedRow,

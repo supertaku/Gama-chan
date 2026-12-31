@@ -19,6 +19,7 @@ import com.supertaku.gamachan.budgets.toDraft
 import com.supertaku.gamachan.cards.allInstallments
 import com.supertaku.gamachan.count.CountScreen
 import com.supertaku.gamachan.count.FixBalanceSheet
+import com.supertaku.gamachan.count.OverspendingSheet
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Entry
 import com.supertaku.gamachan.data.person
@@ -32,6 +33,7 @@ import com.supertaku.gamachan.goals.GoalMoneySheet
 import com.supertaku.gamachan.goals.GoalScreen
 import com.supertaku.gamachan.goals.GoalSheet
 import com.supertaku.gamachan.goals.goals
+import com.supertaku.gamachan.goals.planStart
 import com.supertaku.gamachan.goals.toDraft
 import com.supertaku.gamachan.loans.InstallmentSheet
 import com.supertaku.gamachan.loans.PersonScreen
@@ -41,11 +43,12 @@ import com.supertaku.gamachan.log.ConfirmScreen
 import com.supertaku.gamachan.plan.BillMoneySheet
 import com.supertaku.gamachan.plan.MoneySheet
 import com.supertaku.gamachan.plan.PaidSheet
+import com.supertaku.gamachan.plan.PayDateDraft
 import com.supertaku.gamachan.plan.PayDateScreen
 import com.supertaku.gamachan.plan.PaySheet
 import com.supertaku.gamachan.plan.PlannedScreen
+import com.supertaku.gamachan.plan.alreadyPaid
 import com.supertaku.gamachan.plan.like
-import com.supertaku.gamachan.plan.newInstallment
 import com.supertaku.gamachan.plan.settled
 import com.supertaku.gamachan.settings.CategoriesScreen
 import com.supertaku.gamachan.settings.CategoryScreen
@@ -54,6 +57,7 @@ import com.supertaku.gamachan.settings.OwnNameScreen
 import com.supertaku.gamachan.settings.PaySettingScreen
 import com.supertaku.gamachan.settings.SettingsScreen
 import com.supertaku.gamachan.settings.SoundsScreen
+import com.supertaku.gamachan.settings.toPayDraft
 import com.supertaku.gamachan.setup.Setup
 import com.supertaku.gamachan.setup.SetupStep
 import com.supertaku.gamachan.statistics.StatisticsScreen
@@ -97,10 +101,8 @@ private fun FormOf(
                 onDelete = model::delete,
                 onPerson = { person -> model.open(Form.Record(Form.Record.Of.PERSON, person.id)) },
                 onClose = model::close,
-                onDirect = { model.open(Form.Planned(it.newInstallment(LocalDate.now()).like(form.draft))) },
-                onAddAccount = {
-                    model.open(Form.Account(AccountDetails(kind = AccountKind.PAY_LATER), under = form))
-                },
+                onWay = model::openInstallment,
+                onAddAccount = { kind -> model.open(Form.Account(AccountDetails(kind = kind), under = form)) },
             )
         }
         is Form.Confirm -> book?.let {
@@ -136,6 +138,7 @@ private fun FormOf(
                 onChange = model::change,
                 onSave = model::save,
                 onSkip = model::skip,
+                onAlready = model::payAlready,
                 onSetAside = model::openBillMoney,
                 onFree = model::freeBillMoney,
                 onAmount = model::saveBillAmount,
@@ -170,9 +173,20 @@ private fun FormOf(
                 model.message,
                 onNotPaid = model::notPaid,
                 onEdit = {
-                    val draft = settled.entry.toDraft()
+                    val draft = settled.entry?.toDraft()
                     model.open(if (draft == null) Form.View(form.entryId) else Form.Entry(draft))
                 },
+                onClose = model::close,
+            )
+        }
+        is Form.AlreadyPaid -> book?.let {
+            val settled = remember(it) { it.alreadyPaid().find { one -> one.bill == form.bill } } ?: return@let Gone(model)
+            PaidSheet(
+                settled,
+                it,
+                model.message,
+                onNotPaid = model::notPaid,
+                onEdit = { model.openPlanned(form.bill.plannedId) },
                 onClose = model::close,
             )
         }
@@ -186,10 +200,7 @@ private fun FormOf(
                 onSave = model::save,
                 onDelete = model::deletePlanned,
                 onClose = model::close,
-                onCard = {
-                    val card = newInstallment(LocalDate.now())
-                    model.open(card.copy(draft = card.draft.like(form.draft)))
-                },
+                onWay = model::openInstallment,
             )
         }
         is Form.PayDate -> book?.let {
@@ -224,6 +235,13 @@ private fun FormOf(
                 onSave = model::save,
                 onFinish = { finished -> model.finishGoal(form.draft.id, finished) },
                 onDelete = model::deleteGoal,
+                onPayday = { oneDate ->
+                    // The first day a payday can be on for it to count.
+                    val first = it.planStart(LocalDate.now())
+                    model.open(
+                        if (oneDate) Form.PayDate(PayDateDraft(null, first), under = form) else Form.PaySetting(it.toPayDraft(), goal = form),
+                    )
+                },
                 onClose = model::close,
             )
         }
@@ -248,6 +266,9 @@ private fun FormOf(
             } else {
                 CountScreen(form, it, model.message, model::change, onSave = model::save, onClose = model::close)
             }
+        }
+        is Form.Overspending -> book?.let {
+            OverspendingSheet(form, it, model.message, model::change, onSave = model::save, onClose = model::close)
         }
         is Form.Person -> book?.let {
             PersonScreen(
@@ -331,7 +352,12 @@ internal fun AccountPage(
                 if (account.kind.isCard) {
                     model.payCard(account.id)
                 } else {
-                    model.open(Form.Entry(EntryDraft(date = today, type = EntryType.TRANSFER, accountId = account.id)))
+                    model.open(
+                        Form.Entry(
+                            EntryDraft(date = today, type = EntryType.TRANSFER, accountId = account.id),
+                            door = Door.TRANSFER,
+                        ),
+                    )
                 }
             },
             onFix = { model.openFixBalance(account.id) },

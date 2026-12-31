@@ -216,10 +216,14 @@ fun BudgetScreen(
         val room = remember(book, draft, today) { book.roomFor(draft, today) }
         if (room != null) {
             Text(
-                stringResource(R.string.budget_room, formatPesos(maxOf(0L, room.free))),
+                if (room.over) {
+                    stringResource(R.string.budget_room_over, formatPesos(room.takes - room.free))
+                } else {
+                    stringResource(R.string.budget_room, formatPesos(maxOf(0L, room.free)))
+                },
                 Modifier.testTag("budget_room"),
                 style = MaterialTheme.typography.bodySmall,
-                color = if (room.over) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         SectionSwitch(

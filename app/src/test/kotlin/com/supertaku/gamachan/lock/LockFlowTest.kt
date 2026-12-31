@@ -86,6 +86,10 @@ class LockFlowTest {
         assertFalse(test.shown("screen_Entry"))
         assertFalse(test.shown("amount"))
         assertFalse(test.shown("screen_Home"))
+        // The phone's own box opens only after a tap.
+        compose.waitForIdle()
+        assertEquals(listOf("Turn on app lock"), phone.questions)
+        test.click("unlock")
         compose.waitUntil(10_000) { phone.questions.last() == "Unlock Gama-chan" }
 
         answer(false)

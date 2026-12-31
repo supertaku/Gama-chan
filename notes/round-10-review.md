@@ -1,7 +1,7 @@
 # Round 10: what to change after 0.4.0
 
-Started 1 January 2027. The owner's revisions, each checked against the code. Nothing here is built. What is still open is
-discussed one at a time, in the order below. Once agreed, an item goes into `DECISIONS.md` and is marked here.
+Started 1 January 2027. The owner's revisions, each checked against the code of 0.4.0. All are agreed and in 0.5.0, except 13,
+the cards. What was built and tried is in `round-10-build.md`.
 
 ## Clear already
 

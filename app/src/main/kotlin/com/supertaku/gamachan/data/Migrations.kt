@@ -116,6 +116,13 @@ internal val ADD_ROUND_8 = object : Migration(3, 4) {
     }
 }
 
+/** Version 6 is round 10: a due date of a bill can be already paid, which is not the same as skipped. */
+internal val ADD_ROUND_10 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `settled` ADD COLUMN `paidAmount` INTEGER")
+    }
+}
+
 /**
  * Version 5 is round 9: budgets by name, so a category can have more than one, money set aside for a bill,
  * installments paid straight to a store or a person, the usual pay and its account, an account for each goal, and pay that is split

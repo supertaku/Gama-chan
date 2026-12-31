@@ -33,7 +33,7 @@ fun PaidSheet(
     book: Book,
     message: String?,
     onNotPaid: () -> Unit,
-    /** Opens the entry itself. */
+    /** Opens the entry itself, or the bill when there is none. */
     onEdit: () -> Unit,
     onClose: () -> Unit,
 ) {
@@ -42,9 +42,10 @@ fun PaidSheet(
     val name = when (settled) {
         is Settled.Pay -> stringResource(R.string.sweldo)
         is Settled.Bill -> settled.name
+        is Settled.Already -> settled.item.name
     }
-    val day = shortDay(settled.entry.transaction.date, today)
-    val account = settled.entry.moneyAccount(book)
+    val day = shortDay(settled.shownOn, today)
+    val account = settled.entry?.moneyAccount(book).orEmpty()
     Sheet(
         title = name,
         tag = "screen_Paid",
@@ -58,17 +59,30 @@ fun PaidSheet(
     ) {
         SheetHead(
             name,
-            stringResource(if (pay) R.string.pay_arrived_on else R.string.bill_paid_on, day, account),
+            when (settled) {
+                is Settled.Pay -> stringResource(R.string.pay_arrived_on, day, account)
+                is Settled.Bill -> stringResource(R.string.bill_paid_on, day, account)
+                is Settled.Already -> stringResource(R.string.bill_already_due, day)
+            },
         ) {
-            if (settled is Settled.Bill) {
-                CategoryTile(book.accounts.find { it.id == settled.item.categoryId }?.look ?: CategoryLook.BILLS)
+            val item = when (settled) {
+                is Settled.Pay -> null
+                is Settled.Bill -> settled.item
+                is Settled.Already -> settled.item
+            }
+            if (item != null) {
+                CategoryTile(book.accounts.find { it.id == item.categoryId }?.look ?: CategoryLook.BILLS)
             } else {
                 DateTile(settled.date, today, Gold, OnGold)
             }
         }
         SheetAmount(formatPesos(settled.amount), "", "paid_amount")
         Text(
-            stringResource(if (pay) R.string.pay_not_arrived_note else R.string.bill_not_paid_note, account),
+            when (settled) {
+                is Settled.Pay -> stringResource(R.string.pay_not_arrived_note, account)
+                is Settled.Bill -> stringResource(R.string.bill_not_paid_note, account)
+                is Settled.Already -> stringResource(R.string.bill_due_again_note)
+            },
             Modifier.testTag("paid_note"),
             style = MaterialTheme.typography.bodySmall,
             color = softer(),

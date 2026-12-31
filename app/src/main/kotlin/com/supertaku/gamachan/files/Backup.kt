@@ -64,6 +64,7 @@ fun readBackupBytes(bytes: ByteArray): Backup {
         val tables = json.getJSONObject("tables")
         if (database < 4) tables.toVersion4(LocalDate.now())
         if (database < 5) tables.toVersion5()
+        if (database < 6) tables.rows("settled").forEach { it.put("paidAmount", JSONObject.NULL) }
         require(tables.keyNames() == BACKUP_TABLES.map { it.name }.toSet())
         val read = BACKUP_TABLES.associate { table ->
             val rows = tables.getJSONArray(table.name)

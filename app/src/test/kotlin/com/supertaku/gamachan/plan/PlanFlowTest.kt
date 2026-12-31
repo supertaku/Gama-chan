@@ -1,5 +1,6 @@
 package com.supertaku.gamachan.plan
 
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -178,7 +179,7 @@ class PlanFlowTest {
         test.press("section_LOANS")
         test.press("add_installment")
         test.waitFor("screen_Entry")
-        test.field("way_direct").performClick()
+        test.field("way_IN_PERSON").performClick()
         test.waitFor("screen_Planned")
         test.field("planned_name").performTextInput("Phone")
         test.field("planned_amount").performTextInput("1500")
@@ -191,5 +192,108 @@ class PlanFlowTest {
 
         test.waitFor("direct_1")
         test.node("direct_1").assertTextContains("4 of 12 paid", substring = true)
+    }
+
+    private fun rent(due: LocalDate = LocalDate.now().plusDays(3)): Long {
+        val cash = test.id("Cash")
+        val bills = test.id("Bills")
+        return test.read {
+            test.app.store.savePlanned(
+                PlannedRow(
+                    name = "Rent",
+                    amount = 8_000_00,
+                    firstDue = due.toEpochDay(),
+                    repeats = Repeat.MONTHLY.code,
+                    accountId = cash,
+                    categoryId = bills,
+                ),
+            )
+        }
+    }
+
+    @Test
+    fun aBillPaidInAdvanceIsClosedWithoutMoneyAndCanBeDueAgain() {
+        val due = LocalDate.now().plusDays(3)
+        val bill = rent(due)
+        compose.onNodeWithText("Plan").performClick()
+        // There is not nearly enough in the account, which does not matter.
+        test.press("bill_$bill")
+        test.waitFor("screen_Money")
+        test.click("bill_already")
+        test.click("confirm_already")
+        test.waitForGone("screen_Money")
+        fun next() = test.book().bills(LocalDate.now()).single().next?.date
+        assertEquals(due.plusMonths(1), next())
+        assertEquals(emptyList<Any>(), added())
+
+        // In the calendar it is paid on the day it was due, and a tap there says that it was not.
+        compose.onNodeWithText("Calendar").performClick()
+        val row = "already_${bill}_${due.toEpochDay()}"
+        test.press(row)
+        test.waitFor("screen_Paid")
+        test.click("save")
+        test.waitForGone("screen_Paid")
+        assertEquals(due, next())
+        test.waitForGone(row)
+
+        test.click("undo")
+        compose.waitUntil(10_000) { next() == due.plusMonths(1) }
+        test.waitFor(row)
+    }
+
+    @Test
+    fun aNewBillCanBePaidAlreadyForItsClosestDate() {
+        compose.onNodeWithText("Plan").performClick()
+        test.press("add_bill")
+        test.field("planned_name").performTextInput("Internet")
+        test.field("planned_amount").performTextInput("1699")
+        test.field("account_${test.id("Cash")}").performClick()
+        test.field("planned_already").performClick()
+        test.click("save")
+        test.waitForGone("screen_Planned")
+
+        val book = test.book()
+        assertEquals(1, book.alreadyPaid().size)
+        assertEquals(book.alreadyPaid().single().date.plusMonths(1), book.bills(LocalDate.now()).single().next?.date)
+    }
+
+    @Test
+    fun whereReadyMoneyIsKeptIsShownAndNotAsked() {
+        val bill = rent()
+        compose.onNodeWithText("Plan").performClick()
+        test.press("bill_$bill")
+        test.click("bill_set_aside")
+        test.waitFor("screen_BillMoney")
+        test.field("bill_account").assertTextContains("Cash", substring = true)
+        test.node("account_${test.id("Cash")}").assertDoesNotExist()
+        test.field("from_none")
+    }
+
+    @Test
+    fun eachWayToPayAnInstallmentOffersOnlyItsOwnAccounts() {
+        val cash = test.id("Cash")
+        val bank = test.id("BDO")
+        val visa = test.id("Visa")
+        compose.onNodeWithText("Plan").performClick()
+        test.press("section_LOANS")
+        test.press("add_installment")
+        // There is a card, so that is what it starts with.
+        test.waitFor("screen_Entry")
+        test.node("way_CREDIT_CARD").assertIsSelected()
+        test.field("account_$visa")
+        test.node("account_$cash").assertDoesNotExist()
+
+        test.field("way_DEBIT_CARD").performClick()
+        test.waitFor("screen_Planned")
+        test.field("account_$bank")
+        test.node("account_$cash").assertDoesNotExist()
+
+        test.field("way_IN_PERSON").performClick()
+        test.field("account_$cash")
+        test.node("account_$visa").assertDoesNotExist()
+
+        test.field("way_PAY_LATER").performClick()
+        test.waitFor("screen_Entry")
+        test.waitForGone("account_$visa")
     }
 }

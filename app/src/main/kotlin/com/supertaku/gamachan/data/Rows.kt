@@ -176,7 +176,7 @@ data class BillMoneyRow(
 )
 
 /**
- * One due date of a planned item that is dealt with: paid by an entry, or skipped. For an item that repeats
+ * One due date of a planned item that is dealt with: paid by an entry, already paid, or skipped. For an item that repeats
  * every payday, [due] is the schedule's own date, which stays when that payday is moved.
  */
 @Entity(tableName = "settled", primaryKeys = ["plannedId", "due"])
@@ -184,8 +184,13 @@ data class SettledRow(
     val plannedId: Long,
     /** Days since 1970-01-01. */
     val due: Long,
-    /** The entry that paid it. Null when the owner skipped this one. */
+    /** The entry that paid it. Null when the owner skipped this one, or with [paidAmount]. */
     val transactionId: Long? = null,
+    /**
+     * What was due, when the owner says it is already paid: before the app was used, or by someone else. No money
+     * left an account for it. Null when it was skipped or paid by an entry.
+     */
+    val paidAmount: Long? = null,
 )
 
 /** A payday the owner moved, or whose money the owner confirmed, or both. */

@@ -112,9 +112,12 @@
     <string name="installment_new">New installment</string>
     <string name="installment_edit">Change installment</string>
     <string name="installment_way">How do you pay it?</string>
-    <string name="installment_by_card">Credit card or pay later</string>
-    <string name="installment_direct">Straight to the store or person</string>
-    <string name="installment_add_card">Add a credit card or pay later</string>
+    <string name="way_credit_card">Credit card</string>
+    <string name="way_debit_card">Debit card</string>
+    <string name="way_pay_later">Pay later</string>
+    <string name="way_in_person">In person</string>
+    <string name="installment_add_card">Add a credit card</string>
+    <string name="installment_add_pay_later">Add a pay later</string>
     <string name="installment_each_payment">Each payment</string>
     <string name="installment_all_payments">How many payments in all</string>
     <string name="installment_next">Next payment</string>
@@ -124,10 +127,12 @@
     <string name="field_what_hint">phone</string>
     <string name="field_bought_with">Bought with</string>
     <string name="field_bought_on">Bought on</string>
-    <string name="no_cards">Add the credit card or pay later you bought it with.</string>
-    <string name="before_app">From before I used the app</string>
+    <string name="no_cards">Add the credit card you bought it with.</string>
+    <string name="no_pay_later">Add the pay later you bought it with.</string>
+    <string name="before_app">From before I used this app</string>
     <string name="before_app_installment">Only what is left counts, and nothing is new spending.</string>
-    <string name="before_app_loan">No money leaves or enters an account now.</string>
+    <string name="before_app_lent">I lent before I used this app</string>
+    <string name="before_app_borrowed">I borrowed before I used this app</string>
     <string name="loan_none_yet">No loans yet.</string>
     <string name="loan_with">Who is it with?</string>
     <string name="loan_owes_me">Owes me</string>
@@ -373,7 +378,6 @@
     <string name="bill_partly_kept">%1$s ready in %2$s</string>
     <string name="bill_not_kept">Not ready yet, from %1$s</string>
     <string name="bill_by_card">Paid with %1$s</string>
-    <string name="bill_keep_in">Keep it in</string>
     <string name="bill_move_from">Move it from</string>
     <string name="bill_there_already">It is there already</string>
     <string name="bill_keep_note">This does not pay it. Mark it as paid when you pay it.</string>
@@ -394,6 +398,15 @@
     <string name="kept_note">Safe to spend already leaves these out, so there is nothing to type.</string>
     <string name="bill_amounts_note">These are not paid yet. Mark each one as paid when you pay it.</string>
     <string name="bill_not_paid">Not paid yet</string>
+    <!-- One due date that was paid in advance, or by someone else. -->
+    <string name="bill_already">Already paid</string>
+    <string name="bill_already_title">Already paid?</string>
+    <string name="bill_already_text">The payment for %1$s is closed. Nothing is taken from your accounts, and it does not count as spending.</string>
+    <string name="bill_already_for">Already paid for %1$s</string>
+    <string name="bill_already_note">Nothing is taken from your accounts. The next one is due %1$s.</string>
+    <string name="bill_already_due">Already paid, due %1$s</string>
+    <string name="bill_due_again_note">Nothing was taken from your accounts. Tapping Not paid yet makes it due again.</string>
+    <string name="marked_already">Marked as already paid.</string>
     <string name="bill_paid_on">Paid %1$s from %2$s</string>
     <string name="bill_not_paid_note">Tapping Not paid yet puts the money back in %1$s, and the bill is due again.</string>
     <string name="pay_not_arrived">Pay didn\'t arrive</string>
@@ -749,7 +762,8 @@
     <string name="lock_note_none">Your phone has no screen lock. Set a PIN, pattern or password in the phone\'s settings first.</string>
     <string name="lock_note_paused">Your phone has no screen lock, so the app opens without asking. Set one to lock it again.</string>
     <string name="lock_paused">App lock is not working: your phone has no screen lock.</string>
-    <string name="lock_locked">Locked</string>
+    <string name="password_show">Show password</string>
+    <string name="password_hide">Hide password</string>
     <string name="lock_unlock">Unlock</string>
     <string name="lock_ask_unlock">Unlock Gama-chan</string>
     <string name="lock_ask_on">Turn on app lock</string>
@@ -831,7 +845,7 @@
     <string name="planned_from">Starting from</string>
     <string name="amount_about">About how much</string>
     <string name="bill_varies">The amount changes</string>
-    <string name="bill_varies_note">For electricity or water. Type your best guess, and the real amount when the bill comes.</string>
+    <string name="bill_varies_note">Type your best guess, and the real amount when the bill comes.</string>
     <string name="bill_estimate">Estimate</string>
     <string name="bill_estimate_note">This is an estimate. Type what the bill says.</string>
     <string name="bill_actual_note">This is what the bill says.</string>
@@ -882,6 +896,8 @@
 
     <!-- Budgets by month or by payday. -->
     <string name="budget_month">Each month</string>
+    <!-- The budget asks for more than there is. It can still be saved. -->
+    <string name="budget_room_over">With this, your budgets come to %1$s more than your safe to spend.</string>
     <string name="budget_room">%1$s of safe to spend is not in a budget yet.</string>
     <string name="budget_days">Certain days</string>
     <string name="budget_first_day">First day</string>
@@ -911,6 +927,10 @@
     <string name="goal_outlook_by">%1$s, to have it by %2$s</string>
     <string name="goal_outlook_about">%1$s, done about %2$s</string>
     <string name="goal_starts">Starts on payday</string>
+    <string name="goal_needs_payday">Set your payday first. A goal gets its money on paydays.</string>
+    <string name="goal_set_payday">Set my payday</string>
+    <!-- The paydays that gave to a goal, of all it takes. -->
+    <string name="goal_steps">%1$d of %2$d paydays</string>
     <string name="goal_starts_note">Nothing is asked for or taken off before this payday.</string>
     <string name="goal_set_aside_so_far">set aside so far</string>
     <string name="goal_moved_in">Set aside in %1$s, %2$s</string>
@@ -972,6 +992,15 @@
     <string name="fix_balances">Fix balances</string>
     <string name="fix_ask">How much is in it now?</string>
     <string name="fix_ask_owed">How much do you owe on it now?</string>
+    <!-- Before spending of more than is safe to spend is saved. -->
+    <string name="over_safe_title">Update your balance first</string>
+    <string name="over_safe_by">%1$s is %2$s more than your safe to spend.</string>
+    <string name="over_safe_none">Nothing is safe to spend now, and this is %1$s.</string>
+    <string name="over_ask">How much is left in it, after buying this?</string>
+    <string name="over_ask_owed">How much do you owe on it now, with this?</string>
+    <string name="over_note">Both are saved together, so your records match your money.</string>
+    <string name="over_matches">This matches your records.</string>
+    <string name="over_difference">The difference of %1$s is saved as a balance correction.</string>
     <string name="fix_note">The difference is saved as a balance correction.</string>
     <string name="pay">Pay</string>
     <string name="account_delete_title">Delete this account?</string>

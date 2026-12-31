@@ -2,24 +2,30 @@ package com.supertaku.gamachan.plan
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.Form
 import com.supertaku.gamachan.R
+import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.engine.SafeToSpend
 import com.supertaku.gamachan.engine.safeToSpend
 import com.supertaku.gamachan.entry.AccountChoice
 import com.supertaku.gamachan.setup.parseCentavos
+import com.supertaku.gamachan.ui.BankTile
 import com.supertaku.gamachan.ui.BigAmount
 import com.supertaku.gamachan.ui.CategoryTile
 import com.supertaku.gamachan.ui.Choice
+import com.supertaku.gamachan.ui.FieldLabel
 import com.supertaku.gamachan.ui.LiveIcons
 import com.supertaku.gamachan.ui.PersonTile
 import com.supertaku.gamachan.ui.Sheet
@@ -86,13 +92,19 @@ fun BillMoneySheet(
             }
         }
         BigAmount(draft.amount, { change(draft.copy(amount = it)) }, "bill_amount")
-        AccountChoice(
-            label = R.string.bill_keep_in,
-            options = accounts,
-            selected = draft.accountId,
-            tag = "account",
-            onPick = { change(draft.copy(accountId = it, from = draft.from.takeIf { from -> from != it })) },
-        )
+        // It is kept in the account the bill is paid from, which is changed with the bill. Only a bill without one asks.
+        val known = accounts.find { it.id == form.start.accountId }
+        if (known != null) {
+            KeptIn(known)
+        } else {
+            AccountChoice(
+                label = R.string.goal_account,
+                options = accounts,
+                selected = draft.accountId,
+                tag = "account",
+                onPick = { change(draft.copy(accountId = it, from = draft.from.takeIf { from -> from != it })) },
+            )
+        }
         if (draft.accountId != null && others.isNotEmpty()) {
             val there = stringResource(R.string.bill_there_already)
             Choice(
@@ -117,6 +129,18 @@ fun BillMoneySheet(
                 Text(it, Modifier.testTag("bill_safe_after"), style = MaterialTheme.typography.titleSmall)
             }
             Text(stringResource(R.string.bill_keep_note), style = MaterialTheme.typography.bodySmall, color = softer())
+        }
+    }
+}
+
+/** The account the money is kept in, only to be read. */
+@Composable
+private fun KeptIn(account: AccountRow) {
+    Column(Modifier.testTag("bill_account").semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        FieldLabel(stringResource(R.string.goal_account))
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            BankTile(account)
+            Text(account.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
         }
     }
 }

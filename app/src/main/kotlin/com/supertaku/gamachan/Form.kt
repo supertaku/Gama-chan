@@ -2,6 +2,7 @@ package com.supertaku.gamachan
 
 import com.supertaku.gamachan.accounts.AccountDetails
 import com.supertaku.gamachan.budgets.BudgetDraft
+import com.supertaku.gamachan.count.CashCount
 import com.supertaku.gamachan.count.CountDraft
 import com.supertaku.gamachan.data.BillDue
 import com.supertaku.gamachan.data.OwnName
@@ -12,6 +13,7 @@ import com.supertaku.gamachan.log.LogCard
 import com.supertaku.gamachan.plan.BillMoneyDraft
 import com.supertaku.gamachan.plan.Confirms
 import com.supertaku.gamachan.plan.PayDateDraft
+import com.supertaku.gamachan.plan.PayWay
 import com.supertaku.gamachan.plan.PlannedDraft
 import com.supertaku.gamachan.plan.Route
 import com.supertaku.gamachan.plan.SpendingMove
@@ -19,8 +21,8 @@ import com.supertaku.gamachan.settings.CategoryDraft
 import com.supertaku.gamachan.setup.SetupDraft
 import java.io.Serializable
 
-/** Which way the entry form was opened. A new loan and a new installment ask only what they need. */
-enum class Door { ENTRY, LOAN, INSTALLMENT }
+/** Which way the entry form was opened. A new loan, a new installment and a transfer from an account ask only what they need. */
+enum class Door { ENTRY, LOAN, INSTALLMENT, TRANSFER }
 
 /** What is open on top of the tabs. It is kept through a rotation, with what was typed. */
 sealed interface Form : Serializable {
@@ -41,6 +43,8 @@ sealed interface Form : Serializable {
         val photoFailed: Boolean = false,
         val door: Door = Door.ENTRY,
         val confirms: Confirms? = null,
+        /** For a new installment: how it is paid. */
+        val way: PayWay? = null,
     ) : Form
 
     /**
@@ -115,6 +119,11 @@ sealed interface Form : Serializable {
         override val sheet: Boolean get() = true
     }
 
+    /** A due date that was marked as already paid: it can be said that it was not. */
+    data class AlreadyPaid(val bill: BillDue) : Form {
+        override val sheet: Boolean get() = true
+    }
+
     /** One goal, person or installment at a glance. An installment goes by the id of its entry. */
     data class Record(val of: Of, val id: Long) : Form {
         enum class Of { GOAL, PERSON, INSTALLMENT }
@@ -122,11 +131,15 @@ sealed interface Form : Serializable {
         override val sheet: Boolean get() = true
     }
 
-    /** A new planned item, or one being changed. */
-    data class Planned(val draft: PlannedDraft, val start: PlannedDraft = draft) : Form
+    /** A new planned item, or one being changed. [way] is how a new installment is paid. */
+    data class Planned(val draft: PlannedDraft, val start: PlannedDraft = draft, val way: PayWay? = null) : Form
 
-    /** A date of irregular pay being added, or a payday being moved. */
-    data class PayDate(val draft: PayDateDraft, val start: PayDateDraft = draft) : Form
+    /** A date of irregular pay being added, or a payday being moved. With [under] it was opened from a goal. */
+    data class PayDate(
+        val draft: PayDateDraft,
+        val start: PayDateDraft = draft,
+        override val under: Goal? = null,
+    ) : Form
 
     /** The budget of a category, new or being changed. */
     data class Budget(val draft: BudgetDraft, val start: BudgetDraft = draft) : Form
@@ -153,15 +166,32 @@ sealed interface Form : Serializable {
         override val sheet: Boolean get() = only
     }
 
+    /**
+     * [spent] is more than is [safe] to spend. What is really in the accounts it comes out of is typed in [counts], and
+     * saved together with what was typed in [under].
+     */
+    data class Overspending(
+        override val under: Form,
+        val spent: Long,
+        val safe: Long,
+        val counts: List<CashCount>,
+    ) : Form {
+        override val sheet: Boolean get() = true
+    }
+
     data object Settings : Form
 
-    /** When pay is expected. It opens from the settings, or with [fromPlan] from the payday in the calendar. */
+    /**
+     * When pay is expected. It opens from the settings, with [fromPlan] from the payday in the calendar, or from a
+     * [goal] that cannot be planned without one.
+     */
     data class PaySetting(
         val draft: SetupDraft,
         val fromPlan: Boolean = false,
         val start: SetupDraft = draft,
+        val goal: Goal? = null,
     ) : Form {
-        override val under: Form? get() = Settings.takeUnless { fromPlan }
+        override val under: Form? get() = goal ?: Settings.takeUnless { fromPlan }
     }
 
     data class Cushion(val amount: String, val start: String = amount) : Form {

@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.supertaku.gamachan.R
+import com.supertaku.gamachan.data.BillDue
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Entry
 import com.supertaku.gamachan.engine.Payday
@@ -49,6 +50,8 @@ class CalendarActions(
     /** Opens an entry, by itself or as the bill or payday it settled. */
     val onOpen: (Entry) -> Unit,
     val onSettled: (Entry) -> Unit,
+    /** Opens a due date that is already paid. */
+    val onAlready: (BillDue) -> Unit,
     /** With the day it is due, when one was picked. */
     val onAddBill: (LocalDate?) -> Unit,
     val onAddPayDate: () -> Unit,

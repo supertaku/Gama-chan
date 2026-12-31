@@ -80,29 +80,33 @@ What Home and Plan hold: [design/home-and-plan.html](design/home-and-plan.html).
 - The gear opens Settings: payday, cushion, categories, sounds, jokes, shaking, setting up again, lock and backup.
 - Starting balances are never listed in Today or History, only as the last line on the account's or person's own page.
 
-**Budgets** are each for a month, for a payday period, which runs from one payday to the day before the next, by date, or for certain days, after which they are gone. What is left in all of them is never more than safe to spend when one is saved. A card for each period, with its own total. Nothing carries over. They show what is left first, and say "over" in words as well as in brick.
+**Budgets** are each for a month, for a payday period, which runs from one payday to the day before the next, by date, or for certain days, after which they are gone. One can be set at any time and for any amount. When all of them come to more than safe to spend, a line says by how much. A card for each period, with its own total. Nothing carries over. They show what is left first, and say "over" in words as well as in brick.
 
 **The Calendar tab** has a month on top: bills, card and pay later payments, repayments and goals as dots, and the closest payday in gold. A tapped day lists what is due then. Under it Before payday, Payday, After payday (up to the day before the payday after) and Later. A total is always the sum of all that is listed under it, cards included; After payday says how much of it is already set aside. A card or pay later account with a due day shows its payment by itself, once.
 
 **Bills** repeat once, every payday, every month or every year. A saved weekly one keeps working. A bill can have a number of payments and stops after the last. One whose amount changes is an estimate until the real amount is typed for that date.
 
-**Goals** have an amount for each payday, worked out from what is needed and by when, both optional. What was missed is spread over the paydays to come. Each has an account it is kept in. New owners start with one called Savings, without an end.
+**Already paid.** For a bill, or an installment by debit card or in person, that was paid in advance and not from what the app knows of. It closes the closest due date, also with nothing in the account: a switch while adding a bill, and a button on its sheet. Nothing leaves an account and nothing counts as spending. Calendar shows it as paid, its reminders stop, and "Not paid yet" takes it back. Skip is for a date with nothing to pay.
 
-**Sheets.** A tapped bill, goal, person or installment opens a sheet from below: the amount, its progress, the latest movements, one main button and two icons with a word under each. The amount, account and day can be tapped to change, for this one time. Edit always changes the thing itself, never the payment.
+**Spending more than safe to spend.** Such an expense is not saved until the records are right again: the app asks what is left in the account after buying it, or what is owed on a card, and saves both together. The box starts empty, one Undo takes both back, and closing saves nothing and keeps what was typed. Bills, installments, goals and accounts that are not for spending never ask for it. Over a locked phone the widget hands this on to the app.
+
+**Goals** have an amount for each payday, worked out from what is needed and by when, both optional. What was missed is spread over the paydays to come. A goal starts on one of the coming paydays, picked from a list; without a payday, that is set first. The list shows the mark of its bank, what is saved, what is to go, and "0 of 18 paydays". Each has an account it is kept in. New owners start with one called Savings, without an end.
+
+**Sheets.** A tapped bill, goal, person or installment opens a sheet from below: the amount, its progress, the latest movements, one main button and a few icons with a word under each. The amount, account and day can be tapped to change, for this one time. Edit always changes the thing itself, never the payment.
 
 **Confirming pay** is one sheet: the amount and day, the account the salary goes into (set once with the payday), what was unused and goes to Savings, each bill, installment and open goal with its amount filled in, what cards and loans need, and what is safe to spend after it. It then lists the transfers: what goes to each account, and what for. One Save records the pay and every transfer. A transfer not made yet is switched off, and what it was for stays not ready. Fees are not asked here; they are filled in on the transfer itself.
 
 A bill, an installment or a goal cannot be saved without an account. One that lost its account, or is from before this, is named on Home with a button to pick one.
 
-**Ready.** A bill, installment or loan payment is marked ready by the owner once its money is in its account and not kept for something else. Spending what is kept is warned of first.
+**Ready.** A bill, installment or loan payment is marked ready by the owner once its money is in its account and not kept for something else. Spending what is kept is warned of first. The sheet for it shows the account and asks only where the money comes from.
 
-**Installments** are listed under Loans. Anything bought with a card or pay later asks "How many payments?", with 1 picked on a card and none on pay later. More than 1 asks what is paid each month and shows the total and the fees.
+**Installments** are listed under Loans, and are paid by credit card, debit card, pay later or in person. Only in person can be paid from cash. Anything bought with a card or pay later asks "How many payments?", with 1 picked on a card and none on pay later. More than 1 asks what is paid each month and shows the total and the fees.
 
-**An account's page** has its card, what came in and went out this month, Transfer or Pay, Fix balance, Edit, and its entries. One without entries can be deleted, one with entries closed.
+**An account's page** has its card, what came in and went out this month, Transfer or Pay, Fix balance, Edit, and its entries. Transfer from there is only that: it comes from this account, and asks neither the kind of entry nor where from. One without entries can be deleted, one with entries closed.
 
 **Categories** can be hidden or deleted. When one that is used is deleted, the owner chooses where its records go: Random or another category.
 
-**Widget.** Only Gama-chan. A tap on him opens a typing bar over the home screen. It saves without unlocking. With the app lock on, the bar offers names and shows no balance, budget, bill or older entry.
+**Widget.** Only Gama-chan, in one box of the home screen, or larger. A tap on him opens a typing bar over the home screen. It saves without unlocking. With the app lock on, the bar offers names and shows no balance, budget, bill or older entry.
 
 **Balance ahead.** Opens from Calendar: a line of the money for spending from today to the day before the payday after next, from planned items and usual daily spending, with its lowest day marked. Always called a guess. Hidden until there are 14 days of records. Pay is guessed to be like the last confirmed one, and left out when that is not known. The cushion stays in the line. Both are said on the screen.
 
@@ -190,11 +194,11 @@ Test phone: POCO F9 Pro (6.59 inch, 1156 x 2510, HyperOS 3 on Android 16). Keep 
 
 ## 6. Safety
 
-- Fingerprint or phone PIN lock, off until turned on. Asks at start and after 30 seconds away. If the phone has no screen lock, the app opens and says so.
+- Fingerprint or phone PIN lock, off until turned on. Asks at start and after 30 seconds away. A locked app shows only its name, with Gama-chan as the first "a", and a fingerprint icon; the phone asks after a tap on it. If the phone has no screen lock, the app opens and says so.
 - Hide-amounts button on Home. What is typed in a form stays visible.
 - Blank preview in recent apps. On Android 10 to 12 this also blocks screenshots.
 - Android automatic backup off.
-- Backup: one file encrypted with a password, saved where the user chooses. Reminder when older than 7 days. Restore checks the file before replacing anything, and can turn the app lock on but never off. A forgotten password cannot be recovered; say so.
+- Backup: one file encrypted with a password, saved where the user chooses. An eye in each password box shows what was typed. Reminder when older than 7 days. Restore checks the file before replacing anything, and can turn the app lock on but never off. A forgotten password cannot be recovered; say so.
 - Export CSV and JSON.
 - Never ask for card numbers, PINs or CVVs.
 - The widget shows no amounts. Over a locked app its typing bar shows none but the one being typed.

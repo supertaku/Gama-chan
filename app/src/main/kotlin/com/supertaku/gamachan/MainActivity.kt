@@ -143,10 +143,7 @@ class MainActivity : ComponentActivity() {
                         when {
                             open == null -> Surface(Modifier.fillMaxSize()) {}
                             // Before everything else: while locked nothing of the records is even built.
-                            lock.locks(open.appLock) -> LockScreen(
-                                asking = lock.asking != null,
-                                onUnlock = { askLock(LockPurpose.UNLOCK) },
-                            )
+                            lock.locks(open.appLock) -> LockScreen(onUnlock = { askLock(LockPurpose.UNLOCK) })
                             files.page != null -> {
                                 FilesScreen(
                                     files,

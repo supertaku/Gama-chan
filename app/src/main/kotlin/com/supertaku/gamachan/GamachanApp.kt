@@ -279,6 +279,7 @@ fun GamachanApp(
                                 onPayday = model::openPayday,
                                 onOpen = ::open,
                                 onSettled = { model.open(Form.Paid(it.transaction.id)) },
+                                onAlready = { model.open(Form.AlreadyPaid(it)) },
                                 onAddBill = { model.openPlanned(due = it) },
                                 onAddPayDate = { model.openPayDate() },
                                 onChangePayday = { model.openPayDate(it.scheduled, it.date) },

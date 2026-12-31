@@ -58,7 +58,14 @@ private fun PlannedRow.dueDates(paydays: Paydays, scheduleSince: LocalDate?, las
 
 /** How many payments of this item are made: "3" of "3 of 12 paid". One passed over is not among them. */
 fun Book.paymentsMade(item: PlannedRow): Int =
-    plans.settled.count { it.plannedId == item.id && it.transactionId != null }
+    plans.settled.count { it.plannedId == item.id && (it.transactionId != null || it.paidAmount != null) }
+
+/** The closest dates a new bill typed as [draft] is due on, two at most. None when no payday is known for it. */
+fun Book.closestDates(draft: PlannedDraft): List<LocalDate> {
+    val row = PlannedRow(name = "", amount = 0, firstDue = draft.due, repeats = draft.repeat.code, accountId = 0)
+    val last = LocalDate.ofEpochDay(draft.due).plusDays(FAR_DAYS)
+    return row.dueDates(paydays(), settings.scheduleSince, last).take(2).map { it.date }
+}
 
 /**
  * One payment still to make. With [auto] it is a card's own, shown without the owner adding it: [item] is

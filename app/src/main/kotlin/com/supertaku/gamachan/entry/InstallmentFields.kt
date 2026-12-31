@@ -23,7 +23,9 @@ import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Spot
+import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.plan.InstallmentWay
+import com.supertaku.gamachan.plan.PayWay
 import com.supertaku.gamachan.setup.parseCentavos
 import com.supertaku.gamachan.ui.CategoryChoice
 import com.supertaku.gamachan.ui.Choice
@@ -66,27 +68,40 @@ internal fun InstallmentForm(
     draft: EntryDraft,
     book: Book,
     onChange: (EntryDraft) -> Unit,
-    /** It is paid straight to who sold it after all. */
-    onDirect: () -> Unit,
-    /** Adds a card or pay later account and comes back with it picked. */
-    onAddAccount: () -> Unit,
+    /** How a new one is paid, or null for a saved one. */
+    way: PayWay?,
+    /** It is paid another way. */
+    onWay: (PayWay) -> Unit,
+    /** Adds an account of this kind and comes back with it picked. */
+    onAddAccount: (AccountKind) -> Unit,
 ) {
     val accounts = book.accounts
     val running = draft.type == EntryType.RUNNING
-    if (draft.id == null) InstallmentWay(onCard = true) { onDirect() }
+    // An account added from here may be of the other kind.
+    val shown = way?.let {
+        val kind = accounts.find { account -> account.id == draft.accountId }?.kind
+        PayWay.entries.find { one -> one.onCredit && kind != null && one.fits(kind) } ?: it
+    }
+    if (shown != null) InstallmentWay(shown, onWay)
     NoteField(draft, onChange, R.string.field_what, R.string.field_what_hint)
-    val cards = accounts.filter { it.kind.isCard && (!it.hidden || it.id == draft.accountId) }.sortedBy { it.kind }
+    val cards = accounts.filter { it.kind.isCard && (!it.hidden || it.id == draft.accountId) }
+        .filter { shown == null || shown.fits(it.kind) }
+        .sortedBy { it.kind }
+    val later = shown == PayWay.PAY_LATER
     AccountChoice(
         label = R.string.field_bought_with,
         options = cards,
         selected = draft.accountId,
         tag = "account",
-        none = R.string.no_cards,
+        none = if (later) R.string.no_pay_later else R.string.no_cards,
         onPick = { onChange(draft.withAccount(it, accounts)) },
     )
-    if (draft.id == null) {
-        TextButton(onAddAccount, Modifier.heightIn(min = 48.dp).testTag("add_card")) {
-            Text(stringResource(R.string.installment_add_card))
+    if (shown != null) {
+        TextButton(
+            { onAddAccount(if (later) AccountKind.PAY_LATER else AccountKind.CREDIT_CARD) },
+            Modifier.heightIn(min = 48.dp).testTag("add_card"),
+        ) {
+            Text(stringResource(if (later) R.string.installment_add_pay_later else R.string.installment_add_card))
         }
     }
     if (draft.id == null) {
