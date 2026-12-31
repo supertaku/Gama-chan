@@ -3,6 +3,7 @@ package com.supertaku.gamachan.mascot
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.engine.SafeToSpend
 import com.supertaku.gamachan.engine.safeToSpend
+import com.supertaku.gamachan.engine.safeToSpendParts
 import com.supertaku.gamachan.engine.usualDailySpending
 import com.supertaku.gamachan.home.learning
 import com.supertaku.gamachan.plan.budget
@@ -48,9 +49,13 @@ sealed interface Reach {
     data class Share(val percent: Long, val payday: LocalDate) : Reach
 }
 
+// Bills typed in before any money is no reason for him to worry.
+private fun Book.hasNoMoneyYet(today: LocalDate) = ledger.safeToSpendParts(budget(today), today)?.noMoneyYet == true
+
 fun Book.reach(today: LocalDate): Reach {
     learning(settings.recordsSince, today)?.let { return Reach.Learning(it.day) }
     val budget = budget(today)
+    if (hasNoMoneyYet(today)) return Reach.NoPayday
     return when (val safe = ledger.safeToSpend(budget, today)) {
         SafeToSpend.NoPayday -> Reach.NoPayday
         is SafeToSpend.Short -> Reach.Short(safe.payday)
@@ -90,6 +95,7 @@ fun MascotMemory.stepped(wanted: MascotSize?, today: LocalDate): MascotMemory =
 /** What to keep after looking at the book [today]. The same as before when nothing changed. */
 fun Book.remembered(today: LocalDate): MascotMemory {
     val old = settings.mascot
+    if (hasNoMoneyYet(today)) return old.copy(shortSince = null)
     val shortSince = when (ledger.safeToSpend(budget(today), today)) {
         // A day still to come was saved while the phone's clock was wrong.
         is SafeToSpend.Short -> old.shortSince?.takeIf { it <= today } ?: today
@@ -108,7 +114,7 @@ private const val QUIET_PAYDAYS = 2
  */
 fun Book.isQuiet(today: LocalDate): Boolean {
     val since = settings.mascot.shortSince ?: return false
-    if (ledger.safeToSpend(budget(today), today) !is SafeToSpend.Short) return false
+    if (ledger.safeToSpend(budget(today), today) !is SafeToSpend.Short || hasNoMoneyYet(today)) return false
     return paydays().between(since.plusDays(1), today).size >= QUIET_PAYDAYS
 }
 

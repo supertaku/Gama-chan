@@ -7,9 +7,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,9 +38,12 @@ import com.supertaku.gamachan.ui.theme.SlideEasing
 @Composable
 internal fun largeLetters(): Boolean = LocalDensity.current.fontScale > 1.2f
 
+/** The room for the line before a part that stands apart. */
+private val APART = 13.dp
+
 /**
  * The parts of one screen, one shown at a time. The highlight slides to the one picked. [inset] is for one that
- * lies in a card and not over the page.
+ * lies in a card and not over the page. A thin line stands before [apart], a part of another kind than the rest.
  */
 @Composable
 fun <T> SectionSwitch(
@@ -48,6 +54,7 @@ fun <T> SectionSwitch(
     onPick: (T) -> Unit,
     modifier: Modifier = Modifier,
     inset: Boolean = false,
+    apart: T? = null,
 ) {
     val columns = if (largeLetters()) 2 else options.size
     val rows = (options.size + columns - 1) / columns
@@ -55,6 +62,10 @@ fun <T> SectionSwitch(
     val column by animateFloatAsState((index % columns).toFloat(), tween(420, easing = SlideEasing), label = "column")
     val row by animateFloatAsState((index / columns).toFloat(), tween(420, easing = SlideEasing), label = "row")
     val highlight = MaterialTheme.colorScheme.primary
+    val line = MaterialTheme.colorScheme.outlineVariant
+    // The column [apart] is in keeps its distance in every row, so that the columns stay under each other.
+    val gapBefore = options.indexOf(apart).takeIf { it >= 0 }?.rem(columns)
+    val gap = if (gapBefore == null) 0.dp else APART
     val around = RoundedCornerShape(26.dp)
 
     Column(
@@ -64,18 +75,24 @@ fun <T> SectionSwitch(
             .padding(4.dp)
             .selectableGroup()
             .drawBehind {
-                val cell = Size(size.width / columns, size.height / rows)
+                val cell = Size((size.width - gap.toPx()) / columns, size.height / rows)
+                val past = if (gapBefore == null) 0f else (column - gapBefore + 1).coerceIn(0f, 1f)
                 drawRoundRect(
                     highlight,
-                    topLeft = Offset(column * cell.width, row * cell.height),
+                    topLeft = Offset(column * cell.width + past * gap.toPx(), row * cell.height),
                     size = cell,
                     cornerRadius = CornerRadius(22.dp.toPx()),
                 )
             },
     ) {
-        options.chunked(columns).forEach { line ->
-            Row {
-                line.forEach { option ->
+        options.chunked(columns).forEach { shown ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                shown.forEachIndexed { index, option ->
+                    if (index == gapBefore) {
+                        Box(Modifier.width(APART), contentAlignment = Alignment.Center) {
+                            if (option == apart) Spacer(Modifier.size(1.5.dp, 22.dp).background(line))
+                        }
+                    }
                     val on = option == selected
                     val color by animateColorAsState(
                         if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,

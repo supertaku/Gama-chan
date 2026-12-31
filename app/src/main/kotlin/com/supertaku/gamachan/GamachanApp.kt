@@ -283,6 +283,7 @@ fun GamachanApp(
                     when {
                         selected == Tab.Accounts && saved != null -> AccountsScreen(
                             book = saved,
+                            preferences = app.preferences,
                             onOpen = { model.open(Form.AccountPage(it.id)) },
                             onAdd = { model.open(Form.Account(AccountDetails())) },
                             onCount = model::openBalances,
@@ -398,7 +399,11 @@ fun GamachanApp(
     val before = remember(form?.javaClass) { behind.sheet }
     SideEffect { behind.sheet = form?.sheet == true }
     CompositionLocalProvider(LocalSheetBefore provides before) {
-        OpenForm(form, book, model, app, onLock)
+        OpenForm(form, book, model, app, onLock) { accountId ->
+            filter = HistoryFilter(accountId = accountId)
+            calendar = calendar.copy(part = CalendarPart.TRANSACTIONS)
+            selected = Tab.Calendar
+        }
     }
 }
 
@@ -442,7 +447,11 @@ internal fun OpenForm(
     model: AppViewModel,
     app: GamachanApplication,
     onLock: (Boolean) -> Unit,
-) = CompositionLocalProvider(LocalProblem provides model.problem) { FormOf(form, book, model, app, onLock) }
+    /** Shows everything recorded with an account, in Transactions. */
+    onTransactions: (Long) -> Unit = {},
+) = CompositionLocalProvider(LocalProblem provides model.problem) {
+    FormOf(form, book, model, app, onLock, onTransactions)
+}
 
 @Composable
 private fun FormOf(
@@ -451,6 +460,7 @@ private fun FormOf(
     model: AppViewModel,
     app: GamachanApplication,
     onLock: (Boolean) -> Unit,
+    onTransactions: (Long) -> Unit,
 ) {
     when (form) {
         null -> Unit
@@ -494,7 +504,7 @@ private fun FormOf(
             onCloseAccount = model::closeAccount,
             onClose = model::close,
         )
-        is Form.AccountPage -> AccountPage(form, book, model)
+        is Form.AccountPage -> AccountPage(form, book, model, onAll = onTransactions)
         is Form.Money -> book?.let {
             MoneySheet(
                 form = form,
@@ -677,7 +687,14 @@ private fun FormOf(
 
 /** The page of an account with all that it leads to. One that is gone since closes by itself. */
 @Composable
-private fun AccountPage(form: Form.AccountPage, book: Book?, model: AppViewModel, modifier: Modifier = Modifier) {
+private fun AccountPage(
+    form: Form.AccountPage,
+    book: Book?,
+    model: AppViewModel,
+    modifier: Modifier = Modifier,
+    /** Shows everything recorded with this account. */
+    onAll: (Long) -> Unit = {},
+) {
     if (book == null) return
     val account = book.accounts.find { it.id == form.id } ?: return Gone(model)
     val today = LocalDate.now().toEpochDay()
@@ -701,6 +718,10 @@ private fun AccountPage(form: Form.AccountPage, book: Book?, model: AppViewModel
             onOpen = { entry ->
                 val draft = entry.toDraft()
                 model.open(if (draft == null) Form.View(entry.transaction.id) else Form.Entry(draft))
+            },
+            onAll = {
+                model.close()
+                onAll(account.id)
             },
             onUndo = model::undo,
             onDismiss = model::dismiss,

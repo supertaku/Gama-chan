@@ -175,6 +175,10 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     var message by mutableStateOf<String?>(null)
         private set
 
+    /** The same without amounts, for over a locked phone. */
+    var quietMessage by mutableStateOf<String?>(null)
+        private set
+
     /** The field that refusal is about, where it is about one. */
     var problem by mutableStateOf<Problem?>(null)
         private set
@@ -182,6 +186,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     private fun refused(why: Throwable) {
         message = why.message.orEmpty()
+        quietMessage = (why as? Refused)?.quietly ?: message
         val spot = (why as? Refused)?.spot ?: Spot.AMOUNT.takeIf { why.message == AMOUNT_IS_ZERO }
         problem = spot?.let { Problem(it, ++refusals) }
     }

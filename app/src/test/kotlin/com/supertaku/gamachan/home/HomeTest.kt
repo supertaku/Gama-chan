@@ -4,10 +4,12 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.supertaku.gamachan.data.GamachanDatabase
+import com.supertaku.gamachan.data.GoalRow
 import com.supertaku.gamachan.data.NewAccount
 import com.supertaku.gamachan.data.PlannedRow
 import com.supertaku.gamachan.data.Store
 import com.supertaku.gamachan.data.finishSetup
+import com.supertaku.gamachan.data.saveGoal
 import com.supertaku.gamachan.data.savePlanned
 import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.AccountKind
@@ -15,6 +17,9 @@ import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.engine.PaySchedule
 import com.supertaku.gamachan.engine.SafeToSpend
 import com.supertaku.gamachan.history.DayMoney
+import com.supertaku.gamachan.mascot.Mood
+import com.supertaku.gamachan.mascot.mood
+import com.supertaku.gamachan.mascot.remembered
 import com.supertaku.gamachan.plan.Coming
 import com.supertaku.gamachan.plan.Repeat
 import java.time.LocalDate
@@ -84,15 +89,51 @@ class HomeTest {
     }
 
     @Test
-    fun shortStillAddsUpAndSaysNothingAboutThePace() {
+    fun withTooLittleItSaysWhatToGetReadyAndNothingAboutThePace() {
         open(cash = 100_00, since = today.minusDays(60))
 
         val home = home()
 
         assertEquals(SafeToSpend.Short(700_00, LocalDate.of(2027, 1, 15)), home.safe)
         val parts = home.parts!!
-        assertEquals(-700_00L, parts.money - parts.lines().sumOf { it.second })
+        // The cushion goes first: only the ₱300 of the card has to be paid.
+        assertEquals(200_00L, parts.toReady)
+        assertEquals(listOf(SumPart.CARDS to 300_00L), parts.lines())
+        assertEquals(-200_00L, parts.money - parts.lines().sumOf { it.second })
         assertNull(home.pace)
+    }
+
+    @Test
+    fun aCushionThatIsNotFullIsShownAsItIs() {
+        open(cash = 500_00)
+
+        val parts = home().parts!!
+        assertEquals(0L, parts.toReady)
+        assertEquals(listOf(SumPart.CARDS to 300_00L, SumPart.CUSHION to 200_00L), parts.lines())
+    }
+
+    @Test
+    fun billsWithoutAnyMoneyAreToGetReadyForAndNotShort() {
+        database = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), GamachanDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        store = Store(database)
+        store.finishSetup(listOf(NewAccount("Cash", AccountKind.CASH, 0, forSpending = true)), PaySchedule.DEFAULT, today)
+        assertEquals(0L, home().parts?.toReady)
+        bill("Internet", today.plusDays(1))
+        // After the payday, so for the pay.
+        bill("Rent", LocalDate.of(2027, 1, 20))
+        store.saveGoal(GoalRow(name = "Laptop", target = 40_000_00, perPayday = 1_000_00), today)
+
+        val parts = home().parts!!
+        assertEquals(true to 1_000_00L, parts.noMoneyYet to parts.toReady)
+        assertEquals(listOf("Internet", "Rent"), home().dues.mapNotNull { (it as? Coming.Pay)?.due?.item?.name })
+        assertEquals(0L, store.snapshot().ledger.netWorth())
+        assertEquals(Mood.GetReady(LocalDate.of(2027, 1, 15)), store.snapshot().mood(home(), today))
+        assertNull(store.snapshot().remembered(today).shortSince)
+
+        store.add(today, Event.Income(account("Cash"), account("Salary"), 100_00), today = today)
+        assertEquals(false to 900_00L, home().parts!!.let { it.noMoneyYet to it.toReady })
     }
 
     @Test

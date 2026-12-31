@@ -61,7 +61,7 @@ sealed interface SafeToSpend {
     /** [amount] is zero or more. [days] run from today to the day before [payday]. */
     data class Enough(val amount: Long, val perDay: Long, val days: Long, val payday: LocalDate) : SafeToSpend
 
-    /** There is [amount] too little to get to [payday]. */
+    /** There is [amount] too little to get to [payday], the cushion with it. The owner is shown zero. */
     data class Short(val amount: Long, val payday: LocalDate) : SafeToSpend
 
     /** Pay is irregular and no date is ahead, so there is nothing to count up to. */
@@ -89,9 +89,18 @@ data class SafeToSpendParts(
     /** Set aside in the accounts for spending for payments due on [payday] or after it. */
     val laterBills: Long = 0,
 ) {
-    /** What is safe to spend. Below zero when short. */
+    /** What is left after all of it. Below zero when short, and then nothing is safe to spend. */
     val left: Long =
         listOf(money, -bills, -family, -loans, -cardDebt, -installments, -goals, -cushion, -laterBills).total()
+
+    /** What is still needed before [payday] for what is due. The cushion is no one's to be paid, so it goes first. */
+    val toReady: Long get() = maxOf(0L, -left - cushion)
+
+    /** What is there of the cushion once everything else is taken off. */
+    val cushionKept: Long get() = (left + cushion).coerceIn(0L, cushion)
+
+    /** There is no money to spend from yet, only things to pay. */
+    val noMoneyYet: Boolean get() = money == 0L && left < 0
 }
 
 fun Ledger.safeToSpend(budget: Budget, today: LocalDate): SafeToSpend {

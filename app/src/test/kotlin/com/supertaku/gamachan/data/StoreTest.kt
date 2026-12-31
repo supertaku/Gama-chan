@@ -61,8 +61,8 @@ class StoreTest {
 
         val events = listOf(
             Event.Income(bank, salary, 10_000_00),
-            Event.Expense(cash, food, 1),
             Event.Transfer(bank, cash, 100_00),
+            Event.Expense(cash, food, 1),
             Event.Transfer(bank, cash, 100_00, fee = 15_00),
             // No fee, but not the usual fee category. It is in no posting, so it is easy to lose.
             Event.Transfer(bank, cash, 100_00, fee = 0, feeCategory = food),
@@ -121,21 +121,21 @@ class StoreTest {
     @Test
     fun aDeletedIdIsNotUsedAgainAfterARestart() {
         val (cash, food) = cashAndFood()
-        store.add(today, Event.Expense(cash, food, 1_00))
-        val newest = store.add(today, Event.Expense(cash, food, 2_00))
+        store.add(today, Event.Refund(cash, food, 1_00))
+        val newest = store.add(today, Event.Refund(cash, food, 2_00))
         store.delete(newest.id)
         reopen()
 
-        assertEquals(newest.id + 1, store.add(today, Event.Expense(cash, food, 3_00)).id)
+        assertEquals(newest.id + 1, store.add(today, Event.Refund(cash, food, 3_00)).id)
     }
 
     @Test
     fun anEditAndADeleteAreSaved() {
         val (cash, food) = cashAndFood()
-        val first = store.add(today, Event.Expense(cash, food, 1_00))
-        val second = store.add(today, Event.Expense(cash, food, 2_00))
+        val first = store.add(today, Event.Refund(cash, food, 1_00))
+        val second = store.add(today, Event.Refund(cash, food, 2_00))
 
-        val edited = store.edit(first.id, today.minusDays(1), Event.Expense(cash, food, 5_00), note = "")
+        val edited = store.edit(first.id, today.minusDays(1), Event.Refund(cash, food, 5_00), note = "")
         store.delete(second.id)
         reopen()
 
@@ -263,15 +263,15 @@ class StoreTest {
     @Test
     fun aNoteIsSavedChangedAndCleared() {
         val (cash, food) = cashAndFood()
-        val first = store.add(today, Event.Expense(cash, food, 1_00), note = "  coffee  ")
+        val first = store.add(today, Event.Refund(cash, food, 1_00), note = "  coffee  ")
         fun notes() = runBlocking { store.book.first() }.entries.map { it.note }
         reopen()
         assertEquals(listOf("coffee"), notes())
 
-        store.edit(first.id, today, Event.Expense(cash, food, 1_00), note = "tea")
+        store.edit(first.id, today, Event.Refund(cash, food, 1_00), note = "tea")
         assertEquals(listOf("tea"), notes())
 
-        store.edit(first.id, today, Event.Expense(cash, food, 1_00), note = " ")
+        store.edit(first.id, today, Event.Refund(cash, food, 1_00), note = " ")
         assertEquals(listOf(""), notes())
     }
 
@@ -279,14 +279,14 @@ class StoreTest {
     fun aDateAfterTodayIsRefused() {
         val (cash, food) = cashAndFood()
         val tomorrow = today.plusDays(1)
-        val saved = store.add(today, Event.Expense(cash, food, 1_00), today = today)
+        val saved = store.add(today, Event.Refund(cash, food, 1_00), today = today)
 
         val added = assertThrows(IllegalArgumentException::class.java) {
-            store.add(tomorrow, Event.Expense(cash, food, 1_00), today = today)
+            store.add(tomorrow, Event.Refund(cash, food, 1_00), today = today)
         }
         assertEquals("The date cannot be in the future", added.message)
         assertThrows(IllegalArgumentException::class.java) {
-            store.edit(saved.id, tomorrow, Event.Expense(cash, food, 1_00), note = "", today = today)
+            store.edit(saved.id, tomorrow, Event.Refund(cash, food, 1_00), note = "", today = today)
         }
 
         assertEquals(listOf(saved), store.ledger().transactions)
@@ -356,6 +356,37 @@ class StoreTest {
         store.changeAccount(card.id, "Visa", forSpending = false, dueDay = null)
         assertEquals(null, store.accounts().last().dueDay)
         assertEquals(100_00L, store.ledger().netWorth())
+    }
+
+    @Test
+    fun anAccountNeverGoesBelowZero() {
+        val (cash, food) = cashAndFood()
+        val bank = store.addAccount(AccountKind.BANK, "BDO")
+        store.add(today, Event.OpeningBalance(cash, 500_00))
+        val pay = store.add(today, Event.Refund(cash, food, 100_00))
+        store.add(today, Event.Expense(cash, food, 550_00))
+        fun refused(change: () -> Unit) = assertThrows(Refused::class.java) { change() }
+
+        val spent = refused { store.add(today, Event.Expense(cash, food, 80_00)) }
+        assertEquals(
+            "Cash does not have enough. ₱30 more is needed. Pick another account, or fix its balance first.",
+            spent.message,
+        )
+        // Over a locked phone it names no amount.
+        assertEquals("Cash does not have enough. Pick another account.", spent.quietly)
+        assertEquals(Spot.ACCOUNT, spent.spot)
+        refused { store.add(today, Event.Transfer(cash, bank, 50_00, fee = 1_00)) }
+        // What it was spent from cannot be taken away either.
+        refused { store.delete(pay.id) }
+        refused { store.edit(pay.id, today, Event.Refund(cash, food, 10_00), "") }
+        assertEquals(50_00L, store.ledger().balance(cash))
+
+        // Several saved together only have to come out right.
+        store.together {
+            store.add(today, Event.Expense(cash, food, 60_00))
+            store.add(today, Event.Refund(cash, food, 10_00))
+        }
+        assertEquals(0L, store.ledger().balance(cash))
     }
 
     private fun cashAndFood() =

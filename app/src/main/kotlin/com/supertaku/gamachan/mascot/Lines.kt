@@ -41,7 +41,7 @@ class Lines(
                 else -> say(R.array.gama_pay_today_plain)
             }
             Mood.Quiet -> say(R.array.gama_quiet)
-            Mood.Short -> say(R.array.gama_short)
+            is Mood.GetReady -> say(R.array.gama_get_ready, shortDay(mood.payday, today))
             is Mood.Overdue ->
                 if (mood.name == null) {
                     say(R.array.gama_overdue_many, mood.count)

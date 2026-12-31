@@ -201,14 +201,17 @@ data class BudgetRoom(
     val over: Boolean,
 )
 
+/** What is safe to spend, as it is shown: never below zero. Null when there is no payday to count up to. */
+fun Book.safeNow(today: LocalDate): Long? = when (val now = ledger.safeToSpend(budget(today), today)) {
+    is SafeToSpend.Enough -> now.amount
+    is SafeToSpend.Short -> 0L
+    SafeToSpend.NoPayday -> null
+}
+
 /** Null for a budget that has not started, and when there is no payday to say what is safe to spend. */
 fun Book.roomFor(draft: BudgetDraft, today: LocalDate): BudgetRoom? {
     if (draft.startsOn != null && draft.startsOn > today.toEpochDay()) return null
-    val safe = when (val now = ledger.safeToSpend(budget(today), today)) {
-        is SafeToSpend.Enough -> now.amount
-        is SafeToSpend.Short -> 0L
-        SafeToSpend.NoPayday -> return null
-    }
+    val safe = safeNow(today) ?: return null
     val started = budgets(today).slice(safe)?.budgets.orEmpty()
     val free = safe - started.filter { it.budget.id != draft.id }.sumOf { it.left }
     val takes = maxOf(0L, (parseCentavos(draft.amount) ?: 0L) - (spentSoFar(draft, today) ?: 0L))

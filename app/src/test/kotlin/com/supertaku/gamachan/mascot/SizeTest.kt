@@ -63,13 +63,21 @@ class SizeTest {
 
     @Test
     fun theFirstFourteenDaysAreNormalEvenWhenShort() {
-        val test = open(cash = 0, since = TODAY.minusDays(13))
+        val test = open(cash = 100_00, since = TODAY.minusDays(13))
         assertEquals(Reach.Learning(14), test.book().reach(TODAY))
         assertEquals(MascotSize.NORMAL, test.book().reach(TODAY).size)
         assertEquals(MascotSize.SLIM, test.book().reach(TODAY.plusDays(1)).size)
 
         test.store.updateMascot(TODAY)
         assertEquals(MascotSize.NORMAL, test.book().settings.mascot.size)
+    }
+
+    @Test
+    fun withNoMoneyYetHeStaysAsHeIs() {
+        val test = open(cash = 0)
+        test.plan("Upa", TODAY.plusDays(1))
+        assertEquals(Reach.NoPayday, test.book().reach(TODAY))
+        assertNull(test.book().remembered(TODAY).shortSince)
     }
 
     @Test

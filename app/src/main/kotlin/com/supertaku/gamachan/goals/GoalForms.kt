@@ -33,7 +33,9 @@ import com.supertaku.gamachan.plan.DateButton
 import com.supertaku.gamachan.plan.FAR_DAYS
 import com.supertaku.gamachan.plan.MoneyField
 import com.supertaku.gamachan.plan.dueWords
+import com.supertaku.gamachan.plan.noneAfter
 import com.supertaku.gamachan.plan.safeAfter
+import com.supertaku.gamachan.plan.toReady
 import com.supertaku.gamachan.setup.parseCentavos
 import com.supertaku.gamachan.ui.BigAmount
 import com.supertaku.gamachan.ui.CategoryTile
@@ -390,7 +392,7 @@ fun GoalMoneySheet(
                     style = MaterialTheme.typography.titleSmall,
                 )
                 is SafeToSpend.Short -> Text(
-                    stringResource(R.string.short_after, formatPesos(after.amount)),
+                    noneAfter(book.toReady(after)),
                     Modifier.testTag("goal_safe_after"),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.error,

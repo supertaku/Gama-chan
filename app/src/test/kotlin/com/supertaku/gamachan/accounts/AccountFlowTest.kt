@@ -1,9 +1,8 @@
 package com.supertaku.gamachan.accounts
 
-import java.time.LocalDate
-import com.supertaku.gamachan.engine.nextDueDate
-import com.supertaku.gamachan.ui.shortDay
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasText
@@ -13,11 +12,16 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import com.supertaku.gamachan.MainActivity
 import com.supertaku.gamachan.TestApp
 import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
+import com.supertaku.gamachan.engine.nextDueDate
+import com.supertaku.gamachan.ui.shortDay
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -145,6 +149,68 @@ class AccountFlowTest {
         test.click("undo")
         compose.waitUntil(10_000) { test.book().entries.size == 3 }
         test.waitFor("screen_AccountPage")
+    }
+
+    @Test
+    fun stackedCardsAreTappedAndSlidToChangeWhichIsInFront() {
+        val cash = test.id("Cash")
+        val bdo = test.id("BDO")
+        fun order() = test.app.preferences.cardOrder
+        test.click("accounts_stacked")
+        test.waitFor("account_row_$bdo")
+
+        // One behind comes to the front first, and is opened from there.
+        test.press("account_row_$bdo")
+        compose.waitUntil(10_000) { order() == listOf(bdo, cash) }
+        test.press("account_row_$bdo")
+        test.waitFor("screen_AccountPage")
+        test.click("close")
+        test.waitForGone("screen_AccountPage")
+
+        // A small move only comes back.
+        test.field("account_row_$bdo").performTouchInput { swipe(center, center + Offset(40f, 0f)) }
+        compose.waitForIdle()
+        assertEquals(listOf(bdo, cash), order())
+        test.field("account_row_$bdo").performTouchInput { swipe(center, center + Offset(width * 0.5f, 0f)) }
+        compose.waitUntil(10_000) { order() == listOf(cash, bdo) }
+        test.field("account_row_$cash").performTouchInput { swipe(center, center - Offset(0f, height * 0.8f)) }
+        compose.waitUntil(10_000) { order() == listOf(bdo, cash) }
+
+        // The app remembers the layout.
+        compose.activityRule.scenario.recreate()
+        test.waitFor("accounts_stacked")
+        test.node("accounts_stacked").assertIsSelected()
+        test.click("accounts_grid")
+        assertEquals(false, test.app.preferences.stackedCards)
+    }
+
+    @Test
+    fun aPurseThatIsDraggedIsNotOpened() {
+        val cash = test.id("Cash")
+        test.field("account_row_$cash").performTouchInput { swipe(center, center + Offset(120f, 60f)) }
+        compose.waitForIdle()
+        assertEquals(false, test.shown("screen_AccountPage"))
+    }
+
+    @Test
+    fun aNewAccountIsBehindTheOthersInTheStack() {
+        val rows = test.book().accounts.take(3)
+        assertEquals(
+            listOf(rows[2], rows[0], rows[1]).map { it.id },
+            // One that is gone is left out.
+            frontFirst(rows, listOf(999, rows[2].id)).map { it.id },
+        )
+    }
+
+    @Test
+    fun theRestOfItsHistoryIsInTransactions() {
+        test.press("account_row_${test.id("BDO")}")
+        test.waitFor("account_all")
+        test.click("account_all")
+
+        test.waitForGone("screen_AccountPage")
+        test.waitFor("filter_account")
+        test.node("filter_account").assertTextContains("BDO", substring = true)
     }
 
     @Test

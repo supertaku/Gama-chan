@@ -53,7 +53,7 @@ A plain Kotlin module with no Android code, fully unit tested.
 
 Not counted: income not yet received, and money people owe me. Count each commitment once; a bill already charged to a card is only card debt, and planned repayments never take off more than is still owed, plus any planned interest.
 
-Per day = safe to spend / days from today up to the day before payday. If negative, show "P___ short until the 15th", never a negative daily amount.
+Per day = safe to spend / days from today up to the day before payday. It is never below zero: with too little for what is due it is P0, with how much to get ready before payday. The cushion goes first.
 
 > 14,000 - 5,000 bills - 2,000 family - 1,500 card - 1,000 goals - 500 cushion = 4,000. Eight days left: 500 a day.
 
@@ -67,7 +67,7 @@ Per day = safe to spend / days from today up to the day before payday. If negati
 |---|---|
 | Home | Date and settings gear, frog and one line, safe to spend with per-day amount, "lasts until", next 3 dues, today's entries |
 | Accounts | Net worth, then cash, bank, e-wallet, cards, pay later. Cards show amount due first, not credit left. A tap opens the account's own page |
-| Plan | Four sections, one shown at a time: Bills, Budgets, Goals, Loans |
+| Plan | Four sections, one shown at a time: Bills, Goals, Loans, and apart from them Budgets |
 | Calendar | Two views. Calendar: what happened and what is ahead, by day. Transactions: search, filters, entries by day; Statistics opens from here |
 
 What Home and Plan hold: [design/home-and-plan.html](design/home-and-plan.html). How every screen looks and moves: section 5 and [design/new-look/Main.dc.html](design/new-look/Main.dc.html), which wins where the two differ. The amounts in both are made up.
@@ -75,7 +75,7 @@ What Home and Plan hold: [design/home-and-plan.html](design/home-and-plan.html).
 **Home.** The frog's line talks about the day (spent today, what is due next) and never repeats the per-day amount.
 
 - Tap safe to spend to see how it was worked out: money for spending, then each amount taken off, then the result. Lines that are zero are hidden. The lines always add up to the number.
-- Short: "P2,000 short until Jan 15", with no per-day amount and no "lasts until".
+- Too little for what is due: P0 and "Get P2,000 ready before Jan 15", with no per-day amount and no "lasts until". What is due is listed under it.
 - First 14 days: "Learning your usual pace: day 5 of 14" in place of "lasts until".
 - The gear opens Settings: payday, cushion, categories, sounds, jokes, shaking, setting up again, lock and backup.
 - Starting balances are never listed in Today or History, only as the last line on the account's or person's own page.
@@ -146,7 +146,7 @@ Original art: round dark green cloth pouch, ringed eyes, silver clasp mouth, sma
 | Comfortable | "Busog ako! P226 pa lang today. Kuryente na bukas." |
 | In between, 50-99% | "Sakto lang tayo. P226 pa lang today." |
 | Tight | "Dahan-dahan muna. P226 na today, kuryente na bukas." |
-| Short | "Dahan-dahan muna. Unahin natin ang bills." |
+| Money to get ready | "Bills come first for now. Payday is Jan 15." |
 | Bill due soon | "May 3 bills bago mag-Friday. Tingnan natin?" |
 | Payday | "Sweldo Day! Hatiin na natin?" |
 | Loan repaid or refund | "Kaeru! Bumalik ang P1,000." |

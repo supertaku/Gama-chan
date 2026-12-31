@@ -21,6 +21,10 @@ class Preferences(context: Context) {
     private var themeNow by mutableStateOf(
         Theme.entries.find { it.name == saved.getString(THEME, null) } ?: Theme.PHONE,
     )
+    private var stackedNow by mutableStateOf(saved.getBoolean(STACKED, false))
+    private var cardOrderNow by mutableStateOf(
+        saved.getString(CARD_ORDER, null).orEmpty().split(",").mapNotNull { it.toLongOrNull() },
+    )
     private var shakeNow by mutableStateOf(saved.getBoolean(SHAKE, true))
     // There was one switch for both, which both start from.
     private var iconSoundsNow by mutableStateOf(saved.getBoolean(ICON_SOUNDS, saved.getBoolean(SOUNDS, true)))
@@ -34,6 +38,22 @@ class Preferences(context: Context) {
         set(next) {
             themeNow = next
             saved.edit { putString(THEME, next.name) }
+        }
+
+    /** The accounts are shown as bank cards on each other, and not as purses side by side. */
+    var stackedCards: Boolean
+        get() = stackedNow
+        set(next) {
+            stackedNow = next
+            saved.edit { putBoolean(STACKED, next) }
+        }
+
+    /** The stacked cards by the id of their account, the front one first. */
+    var cardOrder: List<Long>
+        get() = cardOrderNow
+        set(next) {
+            cardOrderNow = next
+            saved.edit { putString(CARD_ORDER, next.joinToString(",")) }
         }
 
     /** Shaking the phone switches between light and dark. */
@@ -76,6 +96,8 @@ class Preferences(context: Context) {
     private companion object {
         const val THEME = "theme"
         const val SHAKE = "shake"
+        const val STACKED = "stacked_cards"
+        const val CARD_ORDER = "card_order"
         const val SOUNDS = "sounds"
         const val ICON_SOUNDS = "icon_sounds"
         const val BUTTON_SOUNDS = "button_sounds"

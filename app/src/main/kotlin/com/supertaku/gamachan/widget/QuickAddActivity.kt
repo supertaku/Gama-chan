@@ -157,7 +157,7 @@ class QuickAddActivity : ComponentActivity() {
                 ConfirmScreen(
                     form = form,
                     book = it,
-                    message = model.message,
+                    message = model.message?.let { if (locked) model.quietMessage else it },
                     onChange = model::change,
                     onSave = model::save,
                     onClose = {

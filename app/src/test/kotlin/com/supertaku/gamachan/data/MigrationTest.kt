@@ -72,7 +72,7 @@ class MigrationTest {
             assertEquals(listOf(null, "Food"), book.accounts.map { it.starter })
             assertEquals(true, store.settings().setupFinished)
 
-            val added = store.add(day, Event.Expense(cash, food, 1_00), note = "coffee", today = day)
+            val added = store.add(day, Event.Refund(cash, food, 1_00), note = "coffee", today = day)
             assertEquals(5L, added.id)
             assertEquals(listOf("", "coffee"), store.book.first().entries.map { it.note })
         }
@@ -141,6 +141,7 @@ class MigrationTest {
                 ),
             )
             assertEquals(1L, id)
+            store.add(day, Event.BalanceCorrection(cash, 2_000_00), today = day)
             val paid = store.confirmPlanned(id, day, day, Event.Expense(cash, food, 1_699_00), "", today = day)!!
             store.changePayday(day.plusDays(2), day.plusDays(3))
 

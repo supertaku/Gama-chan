@@ -43,7 +43,8 @@ sealed interface Mood {
     /** Quiet mode. What to pay for first is listed beside it. */
     data object Quiet : Mood
 
-    data object Short : Mood
+    /** The money does not cover what is due before [payday]. */
+    data class GetReady(val payday: LocalDate) : Mood
 
     /** Payments past their date. [name] is there when it is only one. */
     data class Overdue(val count: Int, val name: String?) : Mood
@@ -72,12 +73,12 @@ private const val SOON_DAYS = 3L
 /** A payment further off than this is not named. Up to here its weekday says which day is meant. */
 private const val NAMED_DAYS = 6L
 
-/** What he says on Home [today]. The first of these that is true: pay, quiet, short, bills, the day. */
+/** What he says on Home [today]. The first of these that is true: pay, quiet, money to get ready, bills, the day. */
 fun Book.mood(home: Home, today: LocalDate): Mood {
     val expected = latePaydays(today).filter { it.date >= today.minusDays(PAY_DAYS) }
     if (expected.isNotEmpty()) return Mood.PayExpected(expected.any { it.date == today })
     if (isQuiet(today)) return Mood.Quiet
-    if (home.safe is SafeToSpend.Short) return Mood.Short
+    home.parts?.takeIf { it.toReady > 0 }?.let { return Mood.GetReady(it.payday) }
 
     val dues = upcoming(today).let { it.before + it.after + it.later }
         .filter { it.date <= today.plusDays(NAMED_DAYS) }
@@ -147,7 +148,7 @@ internal fun Book.isSerious(event: Event): Boolean = when (event) {
 fun Mood.clip(jokes: Boolean): Clip? = when (this) {
     is Mood.PayExpected -> Clip.LOOK_AROUND
     Mood.Quiet -> null
-    Mood.Short -> Clip.CAREFUL
+    is Mood.GetReady -> Clip.CAREFUL
     is Mood.Overdue, is Mood.BillsSoon -> Clip.BILL_DUE
     is Mood.Day -> when (feel) {
         Feel.COMFORTABLE -> if (jokes && !serious) Clip.COMFORTABLE else Clip.LOOK_AROUND

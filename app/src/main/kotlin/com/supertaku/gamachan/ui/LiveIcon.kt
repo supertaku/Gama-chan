@@ -271,6 +271,14 @@ object LiveIcons {
         LiveIcon { progress, tint -> rotate(90f * swing(progress), pivot = Offset(12f, 12f)) { line(cross, tint) } }
     }
 
+    /** Four purses, two in a row. */
+    val Grid = path("M4 5h7v5.5H4zM13.5 5h7v5.5h-7zM4 13.5h7V19H4zM13.5 13.5h7V19h-7z")
+        .let { grid -> LiveIcon { _, tint -> line(grid, tint) } }
+
+    /** A card with the edges of two more behind it. */
+    val Stack = path("M6.5 4.5h11M5 8h14M5 11.5h14a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-5.5a1 1 0 0 1 1-1z")
+        .let { stack -> LiveIcon { _, tint -> line(stack, tint) } }
+
     /** Points down. Its place says which way it is turned. */
     val Chevron = path("M6 9l6 6 6-6").let { chevron -> LiveIcon { _, tint -> line(chevron, tint) } }
 }

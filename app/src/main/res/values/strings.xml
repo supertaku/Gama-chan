@@ -188,7 +188,7 @@
     <string name="month_to_pay">Bills, installments and loans</string>
     <string name="month_to_save">For goals</string>
     <string name="month_left">About %1$s left to spend</string>
-    <string name="month_short">About %1$s short</string>
+    <string name="month_short">About %1$s more to get ready</string>
     <string name="month_note">If all goes as planned. It is not in safe to spend.</string>
     <string name="month_no_pay">Add your usual pay to see what this month should leave you.</string>
     <string name="month_all">In this month</string>
@@ -472,14 +472,16 @@
     </string-array>
     <!-- Read out by a screen reader: "Double tap to…" -->
     <string name="mascot_why">hear why he is this size</string>
-    <string name="until_payday">Until payday</string>
     <string name="see_how">See how</string>
     <string name="sum_open">Showing how it was worked out</string>
     <string name="sum_closed">Tap to see how it was worked out</string>
     <!-- An amount for each day, and the next payday. -->
     <string name="per_day">%1$s a day until %2$s</string>
-    <string name="until_day">until %1$s</string>
-    <string name="short_by">%1$s short</string>
+    <!-- When the money does not cover what is due. 1: an amount. 2: the day of the pay. -->
+    <string name="get_ready">Get %1$s ready before %2$s</string>
+    <string name="only_cushion">What is left is your cushion</string>
+    <string name="nothing_yet">There is no money to spend from yet</string>
+    <string name="sum_to_ready">To get ready</string>
     <string name="payday_on">Payday on %1$s</string>
     <string name="pace_learning">Learning your usual pace: day %1$d of %2$d</string>
     <string name="pace_lasts">At your usual pace, lasts until %1$s</string>
@@ -500,11 +502,14 @@
     <string name="sum_goals">Set aside for goals</string>
     <string name="sum_later_bills">Set aside for later bills</string>
     <string name="sum_cushion">Cushion</string>
-    <string name="sum_short">Short</string>
     <string name="slices_title">What it is for</string>
     <string name="slices_rest">Not in a budget</string>
     <string name="slices_over">Your budgets come to %1$s more than this.</string>
 
+    <!-- On the page of the budgets. 1: safe to spend. 2: what is in no budget. -->
+    <string name="budgets_rest">From your %1$s safe to spend, %2$s is not in a budget yet.</string>
+    <string name="budgets_all">All of your %1$s safe to spend is in a budget.</string>
+    <string name="budgets_over">Your budgets come to %1$s more than your %2$s safe to spend.</string>
     <string name="budgets_empty">No budgets yet. A budget is how much of your safe to spend can go to one thing, such as food.</string>
     <string name="budgets_note">Full again each month. Bills and installments are not counted here, as they are taken off first.</string>
     <string name="budget_add">Add a budget</string>
@@ -854,7 +859,7 @@
     <string name="pay_saved_only">%1$s is for savings, so safe to spend stays the same.</string>
     <string name="goal_amount_for">Amount for %1$s</string>
     <string name="safe_after">%1$s safe to spend after this</string>
-    <string name="short_after">%1$s short after this</string>
+    <string name="safe_after_ready">%1$s safe to spend after this, and %2$s still to get ready before payday</string>
 
     <!-- Budgets by month or by payday. -->
     <string name="budget_month">Each month</string>
@@ -923,7 +928,15 @@
     <string name="pay_off_title">Pay it off early?</string>
     <string name="pay_off_text">The %1$s left goes into the next bill of %2$s, which opens next so you can pay it.</string>
 
+    <!-- How the accounts are laid out, and what a screen reader can do with a stacked card. -->
+    <string name="accounts_grid">Side by side</string>
+    <string name="accounts_stacked">Stacked cards</string>
+    <string name="card_open">open it</string>
+    <string name="card_to_front">bring it to the front</string>
+    <string name="card_to_back">Send to the back</string>
     <!-- The page of an account. -->
+    <string name="account_today_empty">Nothing with this account today.</string>
+    <string name="account_all">See all in Transactions</string>
     <string name="type_pay_later">Pay later</string>
     <string name="cards_and_pay_later">Cards and pay later</string>
     <string name="fix_balance">Fix balance</string>
@@ -932,14 +945,6 @@
     <string name="fix_ask_owed">How much do you owe on it now?</string>
     <string name="fix_note">The difference is saved as a balance correction.</string>
     <string name="pay">Pay</string>
-    <string name="came_in">Came in</string>
-    <string name="went_out">Went out</string>
-    <string name="card_paid">Paid</string>
-    <string name="card_added">Added to it</string>
-    <string name="corrected">Balance corrected by</string>
-    <string name="card_corrected_more">Owed more than recorded</string>
-    <string name="card_corrected_less">Owed less than recorded</string>
-    <string name="account_empty">Nothing recorded with this account yet.</string>
     <string name="account_delete_title">Delete this account?</string>
     <string name="account_delete_text">Nothing was recorded with it, so nothing else changes.</string>
     <string name="account_close">Close this account</string>

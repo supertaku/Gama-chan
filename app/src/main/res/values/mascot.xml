@@ -12,7 +12,7 @@
     <string name="gama_remind_today">Let\'s pay it and be done.</string>
     <string name="gama_remind_late">Shall we take a look? We can still fix it.</string>
     <string name="gama_remind_pay_today">Let\'s confirm it once it arrives.</string>
-    <string name="gama_remind_pay_late">Let\'s confirm it in Plan.</string>
+    <string name="gama_remind_pay_late">Let\'s confirm it in Calendar.</string>
 
     <!-- The day, on Home. -->
     <string-array name="gama_pay_today">
@@ -23,16 +23,17 @@
         <item>It\'s payday. Let\'s confirm it once the money arrives.</item>
     </string-array>
     <string-array name="gama_pay_late">
-        <item>Has your pay arrived? Let\'s confirm it in Plan.</item>
-        <item>Is your pay here yet? If so, let\'s confirm it in Plan.</item>
+        <item>Has your pay arrived? Let\'s confirm it in Calendar.</item>
+        <item>Is your pay here yet? If so, let\'s confirm it in Calendar.</item>
     </string-array>
     <string-array name="gama_quiet">
         <item>Let\'s take it slow. What comes first is on the list.</item>
         <item>One thing at a time. Let\'s start with the list.</item>
     </string-array>
-    <string-array name="gama_short">
-        <item>Slowly for now. Bills come first.</item>
-        <item>We are a little short. Bills come first.</item>
+    <!-- The money does not cover what is due. 1: the day of the pay. -->
+    <string-array name="gama_get_ready">
+        <item>Bills come first for now. Payday is %1$s.</item>
+        <item>Let\'s get the money for the bills ready. Payday is %1$s.</item>
     </string-array>
     <!-- 1: what it is called. -->
     <string-array name="gama_overdue_one">

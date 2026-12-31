@@ -24,7 +24,7 @@ class LinesTest {
     private val comfortable = Mood.Day(Feel.COMFORTABLE, 226_00, little = true, next = kuryente, serious = false)
 
     private val moods = listOf(
-        Mood.PayExpected(true), Mood.PayExpected(false), Mood.Quiet, Mood.Short,
+        Mood.PayExpected(true), Mood.PayExpected(false), Mood.Quiet, Mood.GetReady(PAYDAY),
         Mood.Overdue(1, "Kuryente"), Mood.Overdue(2, null),
         Mood.BillsSoon(3, TODAY), Mood.BillsSoon(3, TODAY.plusDays(1)), Mood.BillsSoon(3, TODAY.plusDays(2)),
         comfortable, comfortable.copy(serious = true), comfortable.copy(spent = 0, next = null),
@@ -61,7 +61,7 @@ class LinesTest {
             "Slowly for now. ₱226 so far today. Kuryente is due tomorrow.",
             lines().say(comfortable.copy(feel = Feel.TIGHT)).line,
         )
-        assertEquals("Slowly for now. Bills come first.", lines().say(Mood.Short).line)
+        assertEquals("Bills come first for now. Payday is Jan 15.", lines().say(Mood.GetReady(PAYDAY)).line)
         assertEquals(
             "Bills due by Saturday: 3. Shall we take a look?",
             lines().say(Mood.BillsSoon(3, TODAY.plusDays(2))).line,

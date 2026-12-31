@@ -90,13 +90,16 @@ enum class SumPart(@StringRes val label: Int, val color: Color, val amount: (Saf
     INSTALLMENTS(R.string.sum_installments, Color(0xFF86D3DB), { it.installments }),
     GOALS(R.string.sum_goals, Color(0xFFF0CF7A), { it.goals }),
     LATER_BILLS(R.string.sum_later_bills, Color(0xFFD9C2A6), { it.laterBills }),
-    CUSHION(R.string.sum_cushion, Color(0xFFC9D3D0), { it.cushion }),
+    CUSHION(R.string.sum_cushion, Color(0xFFC9D3D0), { it.cushionKept }),
     ;
 
     /** Whether its label names the payday it is counted up to. */
     val dated: Boolean get() = this == BILLS || this == FAMILY || this == LOANS || this == INSTALLMENTS
 }
 
-/** The amounts taken off, in order. One that is zero is left out, so the lines still add up. */
+/**
+ * The amounts taken off, in order. One that is zero is left out. The money less these is what is safe to spend, or
+ * what is still to get ready.
+ */
 fun SafeToSpendParts.lines(): List<Pair<SumPart, Long>> =
     SumPart.entries.map { it to it.amount(this) }.filter { it.second != 0L }

@@ -41,9 +41,11 @@ import com.supertaku.gamachan.ui.rise
 /** The four parts of the Plan tab, one shown at a time. */
 enum class PlanSection(@StringRes val label: Int) {
     BILLS(R.string.plan_bills),
-    BUDGETS(R.string.plan_budgets),
     GOALS(R.string.plan_goals),
     LOANS(R.string.plan_utang),
+
+    /** Apart from the others: they are taken off first, and this only divides what is left. */
+    BUDGETS(R.string.plan_budgets),
 }
 
 @Composable
@@ -90,6 +92,7 @@ fun PlanScreen(
             name = { stringResource(it.label) },
             tag = { "section_${it.name}" },
             onPick = onSection,
+            apart = PlanSection.BUDGETS,
             // 14dp under the title, and its shadow falls on the card below.
             modifier = Modifier.zIndex(1f).layout { measurable, constraints ->
                 val placed = measurable.measure(constraints)

@@ -129,7 +129,7 @@ fun PaySheet(
         BillAmounts(bills, form.bills, today) { onChange(form.copy(bills = it)) }
         KeptAmounts(remember(book, today) { book.keptShares(date, today) }, today)
         GoalAmounts(shares, form.goals) { onChange(form.copy(goals = it)) }
-        SafeAfter(after)
+        SafeAfter(after, book)
     }
 }
 
@@ -308,11 +308,11 @@ internal fun GoalAmounts(shares: List<GoalShare>, typed: Map<Long, String>, tag:
 
 /** What is safe to spend with all of this saved: the purse fills with it once the keyboard is out of the way. */
 @Composable
-private fun SafeAfter(after: SafeToSpend?) {
+private fun SafeAfter(after: SafeToSpend?, book: Book) {
     when (after) {
         null, SafeToSpend.NoPayday -> Unit
         is SafeToSpend.Short -> Text(
-            stringResource(R.string.short_after, formatPesos(after.amount)),
+            noneAfter(book.toReady(after)),
             Modifier.fillMaxWidth().testTag("safe_after"),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.error,

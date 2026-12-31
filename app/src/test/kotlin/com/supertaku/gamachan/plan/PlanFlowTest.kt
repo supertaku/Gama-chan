@@ -46,7 +46,7 @@ class PlanFlowTest {
         test.press("add_bill")
         test.waitFor("screen_Planned")
         test.field("planned_name").performTextInput("Internet")
-        test.field("planned_amount").performTextInput("1699")
+        test.field("planned_amount").performTextInput("699")
         test.field("account_${test.id("Cash")}").performClick()
         test.click("save")
         test.waitForGone("screen_Planned")
@@ -58,7 +58,7 @@ class PlanFlowTest {
         test.click("save")
         test.waitForGone("screen_Money")
 
-        assertEquals(1_699_00L, (added().single().transaction.event as Event.Expense).amount)
+        assertEquals(699_00L, (added().single().transaction.event as Event.Expense).amount)
         val today = LocalDate.now()
         fun next() = test.book().bills(today).single().next?.date
         assertEquals(today.plusMonths(1), next())

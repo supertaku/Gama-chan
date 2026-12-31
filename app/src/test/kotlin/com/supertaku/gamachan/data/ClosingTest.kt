@@ -3,9 +3,9 @@ package com.supertaku.gamachan.data
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import com.supertaku.gamachan.accounts.InAndOut
 import com.supertaku.gamachan.accounts.canDelete
-import com.supertaku.gamachan.accounts.inAndOut
+import com.supertaku.gamachan.accounts.changeIn
+import com.supertaku.gamachan.accounts.entriesOf
 import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
@@ -204,15 +204,15 @@ class ClosingTest {
     }
 
     @Test
-    fun aCorrectionHasItsOwnLineInTheMonthOfAnAccount() {
-        store.add(today, Event.Expense(account("Cash"), account("Food"), 165_00), today = today)
-        store.add(today, Event.BalanceCorrection(account("Cash"), -200_00), today = today)
-        store.add(today, Event.Transfer(account("BDO"), account("Cash"), 500_00), today = today)
+    fun thePageOfAnAccountHasOnlyItsOwnEntriesOfToday() {
+        store.add(today.minusDays(1), Event.Expense(account("Cash"), account("Food"), 90_00), today = today)
+        val food = store.add(today, Event.Expense(account("Cash"), account("Food"), 165_00), today = today)
+        val moved = store.add(today, Event.Transfer(account("BDO"), account("Cash"), 500_00), today = today)
 
-        val month = store.snapshot().inAndOut(row("Cash"), today)
-        assertEquals(InAndOut(cameIn = 500_00, wentOut = 165_00, corrected = -200_00), month)
-        // Together they are what the balance changed by.
-        assertEquals(store.ledger().balance(account("Cash")) - 5_000_00, month.cameIn - month.wentOut + month.corrected)
+        val book = store.snapshot()
+        assertEquals(listOf(moved.id, food.id), book.entriesOf(row("Cash"), today).map { it.transaction.id })
+        assertEquals(listOf(moved.id), book.entriesOf(row("BDO"), today).map { it.transaction.id })
+        assertEquals(500_00L, book.entriesOf(row("Cash"), today).first().changeIn(row("Cash")))
     }
 
     @Test

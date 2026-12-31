@@ -49,8 +49,40 @@ class Store(internal val database: GamachanDatabase) {
 
     fun accounts(): List<AccountRow> = dao.accounts()
 
-    /** Everything [changes] saves through this store, or none of it if any part is refused. */
-    fun <T> together(changes: () -> T): T = database.runInTransaction<T> { changes() }
+    // Only read and set inside of a transaction, and there is one of those at a time.
+    private var watched = false
+
+    /**
+     * Everything [changes] saves through this store, or none of it if any part is refused. Cash, a bank or an e-wallet
+     * is never left below zero by it. One that already was, from an older version, may stay but goes no lower.
+     */
+    fun <T> together(changes: () -> T): T = database.runInTransaction<T> {
+        if (watched) return@runInTransaction changes()
+        watched = true
+        try {
+            val before = moneyIn()
+            changes().also { requireEnoughMoney(before) }
+        } finally {
+            watched = false
+        }
+    }
+
+    private fun moneyIn(): Map<Long, Long> {
+        val ledger = load()
+        return savedAccounts().values.filter { it.kind.isMoney }.associate { it.id to ledger.balance(it) }
+    }
+
+    private fun requireEnoughMoney(before: Map<Long, Long>) {
+        val (id, balance) = moneyIn().entries
+            .firstOrNull { (id, now) -> now < 0 && now < (before[id] ?: 0L) } ?: return
+        val name = dao.accounts().first { it.id == id }.name
+        throw Refused(
+            Spot.ACCOUNT,
+            "$name does not have enough. ${formatPesos(-balance)} more is needed. " +
+                "Pick another account, or fix its balance first.",
+            quietly = "$name does not have enough. Pick another account.",
+        )
+    }
 
     /** A saved entry as it is now. */
     fun entry(id: Long): Entry = database.runInTransaction<Entry> {
@@ -148,7 +180,7 @@ class Store(internal val database: GamachanDatabase) {
         note: String = "",
         today: LocalDate = LocalDate.now(),
         budgetId: Long? = null,
-    ): Transaction = database.runInTransaction<Transaction> {
+    ): Transaction = together {
         requireNotLater(date, today)
         val transaction = load().add(date, event)
         dao.insert(savableRow(transaction, note, budgetId))
@@ -164,7 +196,7 @@ class Store(internal val database: GamachanDatabase) {
         note: String,
         today: LocalDate = LocalDate.now(),
         budgetId: Long? = null,
-    ): Transaction = database.runInTransaction<Transaction> {
+    ): Transaction = together {
         requireNotLater(date, today)
         val paidInto = (entry(id).transaction.event as? Event.Income)?.to?.id
         val transaction = load().edit(id, date, event)
@@ -179,7 +211,7 @@ class Store(internal val database: GamachanDatabase) {
      * Also forgets whatever this entry confirmed, so that bill or payday is waiting again, and the money set aside
      * for goals and bills that was saved with it.
      */
-    fun delete(id: Long): EntryRemoval = database.runInTransaction<EntryRemoval> {
+    fun delete(id: Long): EntryRemoval = together {
         val plans = plans()
         val removal = EntryRemoval(
             entry = entry(id),
@@ -205,7 +237,7 @@ class Store(internal val database: GamachanDatabase) {
      * amounts for one are added up, and a correction that comes to nothing is removed.
      */
     fun lowerCorrections(counted: List<Pair<Long, Long>>, today: LocalDate = LocalDate.now()): List<Change> =
-        database.runInTransaction<List<Change>> {
+        together {
             counted.groupBy({ it.first }, { it.second }).map { (id, amounts) ->
                 val before = entry(id)
                 val correction = requireNotNull(before.transaction.event as? Event.BalanceCorrection) {
@@ -228,7 +260,7 @@ class Store(internal val database: GamachanDatabase) {
      * opening balance that comes to nothing is removed. It never goes below zero.
      */
     fun lowerOpening(cardId: Long, by: Long, today: LocalDate = LocalDate.now()): Change =
-        database.runInTransaction<Change> {
+        together {
             val id = requireNotNull(load().openingOf(cardId)) { "This card has no opening balance to lower." }.id
             val before = entry(id)
             val opening = before.transaction.event as Event.OpeningBalance

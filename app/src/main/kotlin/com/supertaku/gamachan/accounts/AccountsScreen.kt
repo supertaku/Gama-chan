@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -45,6 +46,7 @@ import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.nextDueDate
 import com.supertaku.gamachan.loans.loans
+import com.supertaku.gamachan.settings.Preferences
 import com.supertaku.gamachan.ui.BankTile
 import com.supertaku.gamachan.ui.CardHeading
 import com.supertaku.gamachan.ui.CountingAmount
@@ -76,6 +78,7 @@ fun balanceText(resources: Resources, kind: AccountKind, balance: Long): String 
 @Composable
 fun AccountsScreen(
     book: Book,
+    preferences: Preferences,
     onOpen: (AccountRow) -> Unit,
     onAdd: () -> Unit,
     onCount: () -> Unit,
@@ -99,11 +102,16 @@ fun AccountsScreen(
             .testTag("screen_Accounts")
             .padding(start = 20.dp, top = top + 12.dp, end = 20.dp, bottom = bottom),
     ) {
-        Text(
-            stringResource(R.string.tab_accounts),
-            style = MaterialTheme.typography.headlineMedium,
-            modifier = Modifier.semantics { heading() },
-        )
+        val stacked = preferences.stackedCards && purses.size > 1
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.tab_accounts),
+                style = MaterialTheme.typography.headlineMedium,
+                modifier = Modifier.semantics { heading() },
+            )
+            // With one account both look the same.
+            if (purses.size > 1) LayoutSwitch(stacked) { preferences.stackedCards = it }
+        }
         Column(Modifier.padding(top = 14.dp, bottom = 22.dp).rise(0)) {
             Text(
                 stringResource(R.string.net_worth),
@@ -120,7 +128,15 @@ fun AccountsScreen(
         }
         // Two in a row, or one when the letters are large.
         val columns = if (largeLetters()) 1 else 2
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (stacked) {
+            CardStack(
+                frontFirst(purses, preferences.cardOrder),
+                book,
+                onOrder = { preferences.cardOrder = it },
+                onOpen = onOpen,
+                modifier = Modifier.rise(1),
+            )
+        } else Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             purses.chunked(columns).forEachIndexed { line, pair ->
                 Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     pair.forEachIndexed { index, account ->
@@ -134,6 +150,7 @@ fun AccountsScreen(
                                 .weight(1f)
                                 .fillMaxHeight()
                                 .rise(line * columns + index)
+                                .rubberBand()
                                 .testTag("account_row_${account.id}"),
                         )
                     }

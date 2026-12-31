@@ -3,6 +3,7 @@ package com.supertaku.gamachan.budgets
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -43,6 +44,7 @@ import com.supertaku.gamachan.ui.fullMonth
 import com.supertaku.gamachan.ui.look
 import com.supertaku.gamachan.ui.rise
 import com.supertaku.gamachan.ui.shortDay
+import com.supertaku.gamachan.ui.softer
 import com.supertaku.gamachan.ui.spot
 import com.supertaku.gamachan.ui.troubled
 import java.time.LocalDate
@@ -64,6 +66,8 @@ fun BudgetsList(book: Book, onAdd: () -> Unit, onChange: (BudgetState) -> Unit) 
         EmptyNote(book, stringResource(R.string.budgets_empty), Clip.COIN_COUNT, "budgets_empty")
     } else {
         val period = budgets.period
+        val safe = remember(book, today) { book.safeNow(today) }
+        if (safe != null) SafeLine(safe, budgets)
         // One + is enough, on the first card: the form asks which of them it is for.
         if (budgets.eachPayday.isNotEmpty()) {
             val to = period?.to
@@ -84,6 +88,22 @@ fun BudgetsList(book: Book, onAdd: () -> Unit, onChange: (BudgetState) -> Unit) 
         }
     }
     if (budgets.rows.isEmpty()) WideButton(add.name, onAdd, Modifier.rise(2).testTag("add_budget"))
+}
+
+/** What the budgets divide, and how much of it is in none of them. */
+@Composable
+private fun SafeLine(safe: Long, budgets: Budgets) {
+    val rest = budgets.slice(safe)?.rest ?: safe
+    Text(
+        when {
+            rest > 0 -> stringResource(R.string.budgets_rest, formatPesos(safe), formatPesos(rest))
+            rest == 0L -> stringResource(R.string.budgets_all, formatPesos(safe))
+            else -> stringResource(R.string.budgets_over, formatPesos(-rest), formatPesos(safe))
+        },
+        Modifier.padding(horizontal = 4.dp).testTag("budgets_safe"),
+        style = MaterialTheme.typography.bodyMedium,
+        color = softer(),
+    )
 }
 
 /** "Jan 10 to Jan 15", for a budget of some days only. */

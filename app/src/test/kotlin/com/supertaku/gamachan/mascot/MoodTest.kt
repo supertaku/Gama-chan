@@ -108,10 +108,13 @@ class MoodTest {
     }
 
     @Test
-    fun shortComesBeforeTheBills() {
+    fun moneyToGetReadyComesBeforeTheBills() {
         test = MascotBook(cash = 100_00)
         test.plan("Upa", TODAY.minusDays(1))
-        assertEquals(Mood.Short, mood())
+        // Only the cushion is touched, so nothing is lacking.
+        assertEquals(Mood.Overdue(1, "Upa"), mood())
+        test.plan("Tubig", TODAY.plusDays(1))
+        assertEquals(Mood.GetReady(LocalDate.of(2027, 1, 15)), mood())
     }
 
     @Test
@@ -163,7 +166,7 @@ class MoodTest {
         assertEquals(Clip.LOOK_AROUND, day(Feel.COMFORTABLE, serious = true).clip(jokes = true))
         assertEquals(Clip.LOOK_AROUND, day(Feel.FAIR).clip(jokes = true))
         assertEquals(Clip.CAREFUL, day(Feel.TIGHT).clip(jokes = true))
-        assertEquals(Clip.CAREFUL, Mood.Short.clip(jokes = true))
+        assertEquals(Clip.CAREFUL, Mood.GetReady(TODAY).clip(jokes = true))
         assertEquals(Clip.BILL_DUE, Mood.BillsSoon(2, TODAY).clip(jokes = true))
         assertEquals(Clip.BILL_DUE, Mood.Overdue(1, "Upa").clip(jokes = true))
         assertEquals(Clip.LOOK_AROUND, Mood.PayExpected(true).clip(jokes = true))

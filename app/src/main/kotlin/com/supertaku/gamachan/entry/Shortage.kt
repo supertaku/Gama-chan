@@ -13,7 +13,7 @@ import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.setup.parseCentavos
 import com.supertaku.gamachan.ui.formatPesos
 
-// More taken out of an account than there is in it. It is only a warning, as it may be the balance that is out of date.
+// More taken out of an account than there is in it. It is said before Save, which refuses it.
 
 /** [account] has only [has], which is [short] less than what is taken out. */
 data class Shortage(val account: AccountRow, val has: Long, val short: Long)

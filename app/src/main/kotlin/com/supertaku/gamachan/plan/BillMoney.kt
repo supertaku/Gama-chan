@@ -172,3 +172,6 @@ fun Book.safeAfter(draft: BillMoneyDraft, today: LocalDate): SafeToSpend? {
     val after = trying(plans.copy(billMoney = plans.billMoney + row), listOfNotNull(move))
     return after.ledger.safeToSpend(after.budget(today), today)
 }
+
+/** What is still needed for what is due with [after] this short, or zero when only the cushion is touched. */
+fun Book.toReady(after: SafeToSpend.Short): Long = maxOf(0L, after.amount - settings.cushion)

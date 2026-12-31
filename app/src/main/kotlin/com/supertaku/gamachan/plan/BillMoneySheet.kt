@@ -113,6 +113,14 @@ private fun safeChange(book: Book, draft: BillMoneyDraft, today: LocalDate): Str
         null, SafeToSpend.NoPayday -> null
         before -> stringResource(if (counted) R.string.safe_stays_taken else R.string.safe_stays_elsewhere)
         is SafeToSpend.Enough -> stringResource(R.string.safe_after, formatPesos(after.amount))
-        is SafeToSpend.Short -> stringResource(R.string.short_after, formatPesos(after.amount))
+        is SafeToSpend.Short -> noneAfter(book.toReady(after))
     }
+}
+
+/** Said in place of an amount when nothing is safe to spend after a change, with what is [toReady] for what is due. */
+@Composable
+internal fun noneAfter(toReady: Long): String = if (toReady > 0) {
+    stringResource(R.string.safe_after_ready, formatPesos(0), formatPesos(toReady))
+} else {
+    stringResource(R.string.safe_after, formatPesos(0))
 }

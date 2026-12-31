@@ -191,7 +191,7 @@ private fun Summary(home: Home, parts: SafeToSpendParts, today: LocalDate, open:
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                stringResource(if (home.safe is SafeToSpend.Short) R.string.until_payday else R.string.safe_to_spend),
+                stringResource(R.string.safe_to_spend),
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = PaleMint,
@@ -208,11 +208,16 @@ private fun Summary(home: Home, parts: SafeToSpendParts, today: LocalDate, open:
                 Text(stringResource(R.string.per_day, formatPesos(wholePesos(safe.perDay)), payday), Modifier.padding(top = 2.dp), style = guide)
             }
             is SafeToSpend.Short -> {
-                val short = stringResource(R.string.short_by, formatPesos(safe.amount))
-                Fitted(short, MaterialTheme.typography.displaySmall) {
-                    Text(short, Modifier.oneLine(it.fontSize), style = it)
-                }
-                Text(stringResource(R.string.until_day, payday), style = guide)
+                Text(formatPesos(0), style = MaterialTheme.typography.displayLarge)
+                Text(
+                    when {
+                        parts.toReady > 0 -> stringResource(R.string.get_ready, formatPesos(parts.toReady), payday)
+                        parts.noMoneyYet -> stringResource(R.string.nothing_yet)
+                        else -> stringResource(R.string.only_cushion)
+                    },
+                    Modifier.padding(top = 2.dp).testTag("get_ready"),
+                    style = guide,
+                )
             }
             SafeToSpend.NoPayday -> {}
         }
@@ -323,6 +328,7 @@ private fun DayTrack(days: Long, modifier: Modifier = Modifier) {
 @Composable
 private fun Sum(parts: SafeToSpendParts, slices: Slices?, today: LocalDate) {
     val lines = parts.lines()
+    val lacking = parts.toReady > 0
     val payday = shortDay(parts.payday, today)
     Column(
         Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 20.dp).testTag("safe_sum"),
@@ -339,9 +345,9 @@ private fun Sum(parts: SafeToSpendParts, slices: Slices?, today: LocalDate) {
             SumLine(part.color, label, formatPesos(-amount), "sum_${part.name.lowercase()}", index + 1)
         }
         SumLine(
-            LeftGreen.takeIf { parts.left >= 0 },
-            stringResource(if (parts.left < 0) R.string.sum_short else R.string.safe_to_spend),
-            formatPesos(if (parts.left < 0) -parts.left else parts.left),
+            LeftGreen.takeIf { !lacking },
+            stringResource(if (lacking) R.string.sum_to_ready else R.string.safe_to_spend),
+            formatPesos(if (lacking) parts.toReady else maxOf(0L, parts.left)),
             "sum_left",
             lines.size + 1,
             strong = true,

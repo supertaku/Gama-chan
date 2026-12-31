@@ -6,8 +6,11 @@ enum class Spot {
     TARGET, EACH_PAYDAY, STARTS, BUDGET, USUAL_PAY,
 }
 
-/** Nothing was saved, because of what is in the field at [spot]. The form goes there and marks it. */
-class Refused(val spot: Spot, message: String) : IllegalArgumentException(message)
+/**
+ * Nothing was saved, because of what is in the field at [spot]. The form goes there and marks it. [quietly] says it
+ * without amounts, for over a locked phone.
+ */
+class Refused(val spot: Spot, message: String, val quietly: String = message) : IllegalArgumentException(message)
 
 /** `require` for what one field of a form is about. */
 inline fun demand(ok: Boolean, spot: Spot, message: () -> String) {

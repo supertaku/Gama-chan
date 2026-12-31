@@ -316,6 +316,7 @@ class LogFlowTest {
 
         compose.activityRule.scenario.recreate()
 
+        test.waitFor("safe_to_spend")
         test.openBar()
         barText("coffee 80")
     }
@@ -353,6 +354,7 @@ class LogFlowTest {
     fun theWordsUnderstoodAreHighlightedAndShownAsButtons() {
         test.openBar()
         test.node("log_bar").performTextInput("bayad lunch 150 Visa")
+        test.waitFor("word_2")
 
         assertEquals(listOf("bayad", "150", "Visa"), highlighted())
         test.node("word_0").assertTextEquals("bayad · type").assertIsSelected()
@@ -364,6 +366,7 @@ class LogFlowTest {
     fun aTappedWordIsPlainTextUntilTappedAgain() {
         test.openBar()
         test.node("log_bar").performTextInput("bayad lunch 150 Visa")
+        test.waitFor("word_2")
 
         test.click("word_0")
         test.node("word_0").assertTextEquals("bayad · text").assertIsNotSelected()
