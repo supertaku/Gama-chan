@@ -177,6 +177,19 @@ fun Book.cardDraft(due: Due, today: LocalDate): EntryDraft {
     return draft.copy(accountId = account)
 }
 
+/** A payment to a card that has none coming up, such as one with no due day. */
+fun Book.cardPayment(cardId: Long, amount: Long, today: LocalDate): EntryDraft {
+    val draft = EntryDraft(
+        date = today.toEpochDay(),
+        type = EntryType.TRANSFER,
+        amount = if (amount > 0) plainAmount(amount) else "",
+        toId = cardId,
+    )
+    val choices = draft.accountChoices(accounts)
+    val account = choices.singleOrNull()?.id ?: guessAccount(EntryType.TRANSFER, "", null, cardId, choices, entries)
+    return draft.copy(accountId = account)
+}
+
 /**
  * The income to record when pay arrives. The amount is left to the owner, as it changes. The account is the
  * one salaries usually go into, or the only one.

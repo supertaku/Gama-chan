@@ -14,9 +14,13 @@ The order for building what `DECISIONS.md` settles under Round 8. The numbers in
 | 7 | A sound for every button | 12 | 2 to 6 | Sonnet |
 | 8 | Onboarding | 19 | 1 to 7 | Opus |
 | 9 | Review of everything, one build, all tests, and every flow of `round-8-flows.md` tried on the emulator, also as an update over 0.2.0 with data in it | all | 1 to 8 | Opus |
-| 10 | Push and the APK of 0.3.0 | - | 9 | after the owner's yes |
+| 10 | Research the best guides on UI and UX, check every screen and button against them to the smallest detail, and list all that is found, each with a suggestion | - | 9 | Opus |
+| 11 | Build what the owner picks from that list, and test it | - | 10 | Sonnet builds, Opus for the look |
+| 12 | Push to main and update the APK, to 0.3.0 | - | 11 | only once the owner says it is final (31 December 2026: "do not push yet after the review list") |
 
 One session at a time in the project folder, one commit for each task, no build before task 9, as in `PROGRESS.md`.
+
+Said while building, 31 December 2026: a plus is always money coming in and a minus always money going out; and the sounds of icons and the sounds of buttons each get their own switch in Settings, in place of the one switch.
 
 ## The look
 

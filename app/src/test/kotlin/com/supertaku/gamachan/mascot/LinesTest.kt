@@ -72,7 +72,7 @@ class LinesTest {
         )
         assertEquals("Yay! ₱1,000 came back.", lines().say(reactions[1]).line)
         assertEquals("Noted. ₱180 left in the Food budget.", lines().say(reactions[7]).line)
-        assertEquals("Payday! Shall we split it?", lines().say(Reaction.PayArrived).line)
+        assertEquals("Payday! Well earned.", lines().say(Reaction.PayArrived).line)
         assertEquals("Welcome back! Just type the balances and we carry on.", lines().say(Reaction.BackAfterGap).line)
     }
 

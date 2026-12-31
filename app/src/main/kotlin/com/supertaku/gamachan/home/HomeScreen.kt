@@ -48,7 +48,8 @@ import com.supertaku.gamachan.history.describe
 import com.supertaku.gamachan.history.signedPesos
 import com.supertaku.gamachan.mascot.DayMascot
 import com.supertaku.gamachan.mascot.isQuiet
-import com.supertaku.gamachan.plan.Bills
+import com.supertaku.gamachan.goals.GoalDue
+import com.supertaku.gamachan.plan.ComingRows
 import com.supertaku.gamachan.plan.Due
 import com.supertaku.gamachan.ui.CardHeading
 import com.supertaku.gamachan.ui.FloatingCard
@@ -73,6 +74,7 @@ fun HomeScreen(
     onHide: (Boolean) -> Unit,
     onAddPayDate: () -> Unit,
     onDue: (Due) -> Unit,
+    onGoalDue: (GoalDue) -> Unit,
     onOpen: (Entry) -> Unit,
     /** What Gama-chan has to say to the last save, if he has not yet. */
     answer: Answer?,
@@ -123,7 +125,7 @@ fun HomeScreen(
         }
         if (book != null && home != null) {
             if (back) BackCard(onRetype, onSkipGap, Modifier.rise(1))
-            Contents(book, home, today, onDue, onOpen)
+            Contents(book, home, today, onDue, onGoalDue, onOpen)
             // One offer at a time: the line about a backup waits for both cards.
             if (!back) {
                 if (remember(book, today) { book.coinCountOffered(today) }) {
@@ -142,6 +144,7 @@ private fun Contents(
     home: Home,
     today: LocalDate,
     onDue: (Due) -> Unit,
+    onGoalDue: (GoalDue) -> Unit,
     onOpen: (Entry) -> Unit,
 ) {
     val looks = remember(book) { book.looks() }
@@ -149,7 +152,7 @@ private fun Contents(
 
     FloatingCard(Modifier.rise(1)) {
         CardHeading(stringResource(R.string.next_due))
-        Bills(home.dues, looks, today, onDue, inDays = true)
+        ComingRows(home.dues, looks, today, onDue, onGoalDue, inDays = true)
     }
 
     FloatingCard(Modifier.rise(2)) {

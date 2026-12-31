@@ -1,13 +1,11 @@
 package com.supertaku.gamachan.mascot
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalAccessibilityManager
@@ -19,7 +17,6 @@ import com.supertaku.gamachan.ui.LocalEntrance
 import com.supertaku.gamachan.ui.LocalSounds
 import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.amountsHidden
-import com.supertaku.gamachan.ui.rise
 import java.time.LocalDate
 import kotlinx.coroutines.delay
 
@@ -108,21 +105,4 @@ fun DayMascot(
             player.play(Clip.POKED)
         },
     )
-}
-
-/** Gama-chan on the screen where pay that has arrived is split. */
-@Composable
-fun PaydayMascot(book: Book) {
-    val resources = LocalResources.current
-    val today = LocalDate.now()
-    val speech = remember(resources, today, amountsHidden) {
-        Lines(resources, today, book.mayJoke(today)).say(Reaction.PayArrived)
-    }
-    val player = remember { MascotPlayer(book.settings.mascot.size) }
-    var played by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(player) {
-        if (!played) speech.clip?.let(player::play)
-        played = true
-    }
-    MascotSays(player, speech.line, color = MaterialTheme.colorScheme.primaryContainer)
 }

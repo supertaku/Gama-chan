@@ -167,13 +167,13 @@
         <item>Noted. The %2$s budget is over by %1$s.</item>
     </string-array>
 
-    <!-- On the screen where confirmed pay is split. -->
+    <!-- After pay is confirmed. -->
     <string-array name="gama_pay_arrived">
-        <item>Payday! Shall we split it?</item>
-        <item>Your pay is here! Shall we split it?</item>
+        <item>Payday! Well earned.</item>
+        <item>Your pay is here!</item>
     </string-array>
     <string-array name="gama_pay_arrived_plain">
-        <item>Your pay has arrived. Shall we split it?</item>
+        <item>Your pay has arrived.</item>
     </string-array>
 
     <!-- For task 13. No screen says these yet. -->

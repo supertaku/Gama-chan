@@ -13,6 +13,7 @@ import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.engine.PaySchedule
 import com.supertaku.gamachan.engine.SafeToSpend
 import com.supertaku.gamachan.plan.Repeat
+import com.supertaku.gamachan.plan.Coming
 import java.time.LocalDate
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -132,7 +133,7 @@ class HomeTest {
         bill("Power", today.minusDays(1))
         bill("Phone", today.plusDays(3))
 
-        assertEquals(listOf("Power", "Rent", "Phone"), home().dues.map { it.item.name })
+        assertEquals(listOf("Power", "Rent", "Phone"), home().dues.map { (it as Coming.Pay).due.item.name })
     }
 
     @Test

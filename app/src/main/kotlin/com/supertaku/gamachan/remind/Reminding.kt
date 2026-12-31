@@ -3,6 +3,7 @@ package com.supertaku.gamachan.remind
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.cards.cardReminders
 import com.supertaku.gamachan.data.Book
+import com.supertaku.gamachan.goals.goalDues
 import com.supertaku.gamachan.plan.FAR_DAYS
 import com.supertaku.gamachan.plan.isReceived
 import com.supertaku.gamachan.plan.openDues
@@ -11,7 +12,10 @@ import java.time.LocalDate
 
 // Plain rules for what to remind of and when. Nothing here touches the phone.
 
-/** Something to be reminded of: a planned item's due date, or with [pay] a payday. */
+/**
+ * Something to be reminded of: a planned item's due date, or with [pay] a payday. The name of a payday is the goals it
+ * sets something aside for, if any.
+ */
 data class Reminding(val name: String, val due: LocalDate, val pay: Boolean = false) {
     /** A bill: the day before, the day and the day after. Pay: the day and the day after. */
     fun days(): List<LocalDate> =
@@ -19,7 +23,11 @@ data class Reminding(val name: String, val due: LocalDate, val pay: Boolean = fa
 
     /** What to say on [day], one of [days], with [name] to fill in. */
     fun message(day: LocalDate): Int = when {
-        pay -> if (day == due) R.string.reminder_pay_today else R.string.reminder_pay_late
+        pay -> when {
+            day != due -> R.string.reminder_pay_late
+            name.isEmpty() -> R.string.reminder_pay_today
+            else -> R.string.reminder_pay_goals
+        }
         day < due -> R.string.reminder_tomorrow
         day == due -> R.string.reminder_today
         else -> R.string.reminder_overdue
@@ -57,8 +65,16 @@ fun Book.reminding(today: LocalDate): List<Reminding> {
     // Paydays from before the records started are in the opening balances.
     val since = settings.paydaysSince ?: return bills
     val paydays = paydays()
+    val goals = goalDues(today, to)
     val pay = paydays.between(from, to)
         .filter { it.date > since && !isReceived(paydays, it.scheduled, today) }
-        .map { Reminding("", it.date, pay = true) }
+        .map { payday ->
+            val names = goals.filter { it.date == payday.date }.map { it.goal.goal.name }.distinct()
+            Reminding(listed(names), payday.date, pay = true)
+        }
     return bills + pay
 }
+
+/** "Laptop", "Laptop and Trip", "Laptop, Trip and Car". */
+private fun listed(names: List<String>): String =
+    if (names.size < 2) names.joinToString() else names.dropLast(1).joinToString() + " and " + names.last()

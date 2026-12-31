@@ -18,6 +18,11 @@ import com.supertaku.gamachan.engine.safeToSpendParts
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryType
 import com.supertaku.gamachan.plan.budget
+import com.supertaku.gamachan.plan.centavos
+import com.supertaku.gamachan.plan.goalShares
+import com.supertaku.gamachan.plan.payDraft
+import com.supertaku.gamachan.plan.safeAfterPay
+import com.supertaku.gamachan.plan.typed
 import java.time.LocalDate
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -120,6 +125,24 @@ class GoalsTest {
         setAside(id, 1_000_00)
         assertEquals(free + 15_000_00 - 1_000_00, safe())
         assertEquals(listOf(date(1, 29) to 1_000_00L), dues(today, date(1, 31)))
+    }
+
+    @Test
+    fun payIsOfferedWithItsGoalsAndWhatIsLeftAfterThem() {
+        val planned = goal(each = 1_000_00)
+        val free = store.saveGoal(GoalRow(name = "Trip", target = 0), today)
+        val book = store.snapshot()
+
+        val shares = book.goalShares(today)
+        // One without a plan is offered empty.
+        assertEquals(mapOf(planned to "1,000", free to ""), shares.typed())
+        assertEquals(mapOf(planned to 1_000_00L, free to 0L), shares.typed().centavos())
+
+        val pay = book.payDraft(today).copy(amount = "15000", accountId = cash.id)
+        val after = book.safeAfterPay(pay, date(1, 15), shares.typed().centavos(), today) as SafeToSpend.Enough
+        assertEquals(this.free + 15_000_00 - 1_000_00, after.amount)
+        // Only looked at: nothing was saved.
+        assertEquals(this.free, safe())
     }
 
     @Test

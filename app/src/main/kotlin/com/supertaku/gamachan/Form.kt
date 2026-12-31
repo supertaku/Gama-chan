@@ -3,7 +3,6 @@ package com.supertaku.gamachan
 import com.supertaku.gamachan.accounts.AccountDetails
 import com.supertaku.gamachan.budgets.BudgetDraft
 import com.supertaku.gamachan.count.CountDraft
-import com.supertaku.gamachan.data.Lowered
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.goals.GoalDraft
 import com.supertaku.gamachan.goals.GoalMoneyDraft
@@ -11,7 +10,6 @@ import com.supertaku.gamachan.log.LogCard
 import com.supertaku.gamachan.plan.Confirms
 import com.supertaku.gamachan.plan.PayDateDraft
 import com.supertaku.gamachan.plan.PlannedDraft
-import com.supertaku.gamachan.plan.SplitDraft
 import com.supertaku.gamachan.settings.CategoryDraft
 import com.supertaku.gamachan.setup.SetupDraft
 import java.io.Serializable
@@ -23,6 +21,9 @@ enum class Door { ENTRY, LOAN, INSTALLMENT }
 sealed interface Form : Serializable {
     /** What closing it goes back to: the form it was opened from, or null for the tabs. */
     val under: Form? get() = null
+
+    /** It slides up over the tabs, which stay in view behind it. */
+    val sheet: Boolean get() = false
 
     /**
      * [start] is the form as it was opened, so that closing knows whether anything was changed. [photoFailed]
@@ -45,27 +46,48 @@ sealed interface Form : Serializable {
         val cards: List<LogCard>,
         val open: Int? = null,
         val start: List<LogCard> = emptyList(),
-    ) : Form
+    ) : Form {
+        override val sheet: Boolean get() = true
+    }
 
     /** An entry the form cannot change yet: it can be looked at and deleted. */
     data class View(val id: Long) : Form
 
     data class Account(val details: AccountDetails) : Form
 
-    /** Paying one date of a planned item. [due] is as days since 1970-01-01. */
-    data class Bill(val plannedId: Long, val due: Long, val draft: EntryDraft, val start: EntryDraft = draft) : Form
+    /**
+     * Money going to a bill, a card or a person, or coming from one. [bill] is the planned payment it settles, and
+     * [due] the day that one is due, as days since 1970-01-01. A card shown by itself has a [due] and no [bill].
+     */
+    data class Money(
+        val draft: EntryDraft,
+        val bill: Confirms.Bill? = null,
+        val due: Long? = null,
+        val start: EntryDraft = draft,
+    ) : Form {
+        override val sheet: Boolean get() = true
+    }
 
-    /** Recording that the money of the payday on [scheduled] arrived. */
-    data class Sweldo(val scheduled: Long, val draft: EntryDraft, val start: EntryDraft = draft) : Form
+    /**
+     * Recording that the money of the payday on [scheduled] arrived, with what goes to each goal in [goals], by goal
+     * id and as typed.
+     */
+    data class Sweldo(
+        val scheduled: Long,
+        val draft: EntryDraft,
+        val goals: Map<Long, String> = emptyMap(),
+        val start: EntryDraft = draft,
+        val startGoals: Map<Long, String> = goals,
+    ) : Form {
+        override val sheet: Boolean get() = true
+    }
 
-    /** Splitting the pay just recorded. [ids] are the entries saved with it, for Undo once this is done. */
-    data class Split(
-        val draft: SplitDraft,
-        val ids: List<Long>,
-        val start: SplitDraft = draft,
-        /** Balance corrections lowered with the entries, for Undo too. */
-        val lowered: List<Lowered> = emptyList(),
-    ) : Form
+    /** One goal, person or installment at a glance. An installment goes by the id of its entry. */
+    data class Record(val of: Of, val id: Long) : Form {
+        enum class Of { GOAL, PERSON, INSTALLMENT }
+
+        override val sheet: Boolean get() = true
+    }
 
     /** A new planned item, or one being changed. */
     data class Planned(val draft: PlannedDraft, val start: PlannedDraft = draft) : Form
@@ -73,16 +95,18 @@ sealed interface Form : Serializable {
     /** A date of irregular pay being added, or a payday being moved. */
     data class PayDate(val draft: PayDateDraft, val start: PayDateDraft = draft) : Form
 
-    /** The monthly budget of a category, new or being changed. */
+    /** The budget of a category, new or being changed. */
     data class Budget(val draft: BudgetDraft, val start: BudgetDraft = draft) : Form
 
     /** A goal, new or being changed. */
     data class Goal(val draft: GoalDraft, val start: GoalDraft = draft) : Form
 
-    /** Money being set aside for a goal, taken back or moved. */
-    data class GoalMoney(val draft: GoalMoneyDraft, val start: GoalMoneyDraft = draft) : Form
+    /** Money being set aside for a goal, or taken back. */
+    data class GoalMoney(val draft: GoalMoneyDraft, val start: GoalMoneyDraft = draft) : Form {
+        override val sheet: Boolean get() = true
+    }
 
-    /** Another name for the person on a loan with this id. */
+    /** The person on a loan with this id being changed. */
     data class Person(val id: Long, val name: String, val start: String = name) : Form
 
     /** Spending and money in for a month, such as "2027-01". */
@@ -96,8 +120,13 @@ sealed interface Form : Serializable {
 
     data object Settings : Form
 
-    data class PaySetting(val draft: SetupDraft, val start: SetupDraft = draft) : Form {
-        override val under: Form get() = Settings
+    /** When pay is expected. It opens from the settings, or with [fromPlan] from the payday in Upcoming. */
+    data class PaySetting(
+        val draft: SetupDraft,
+        val fromPlan: Boolean = false,
+        val start: SetupDraft = draft,
+    ) : Form {
+        override val under: Form? get() = Settings.takeUnless { fromPlan }
     }
 
     data class Cushion(val amount: String, val start: String = amount) : Form {

@@ -119,6 +119,24 @@ class LoansTest {
     }
 
     @Test
+    fun aLoanTellsWhatIsPaidBackAndStartsOverOncePaidOff() {
+        save(draft(EntryType.BORROW, "2000"))
+        save(draft(EntryType.REPAY, "500"))
+        val ben = people().single()
+
+        val story = store.snapshot().loanStory(ben)
+        assertEquals(2_000_00L to 500_00L, story.lent to story.paid)
+        assertEquals(0.25f, story.part, 0.001f)
+        // Money that came in is above zero and money that went out below, the latest first.
+        assertEquals(listOf(-500_00L, 2_000_00L), story.last.map { it.money })
+
+        save(draft(EntryType.REPAY, "1500"))
+        save(draft(EntryType.BORROW, "300"))
+        val next = store.snapshot().loanStory(ben)
+        assertEquals(300_00L to 0L, next.lent to next.paid)
+    }
+
+    @Test
     fun aPersonIsAddedOnceToEachSideTheyAreOn() {
         save(draft(EntryType.BORROW, "500"))
         save(draft(EntryType.BORROW, "100", name = " ben "))

@@ -228,27 +228,18 @@
     <string name="loans_i_owe">I owe</string>
     <string name="loans_owed_to_me">Owed to me</string>
     <string name="loans_empty">No loans. Record money you borrow or lend here.</string>
-    <string name="loans_add">Add a loan</string>
     <string name="loans_next">Next: %1$s on %2$s</string>
     <string name="loans_overdue">Overdue: %1$s, due %2$s</string>
     <string name="loans_paid_off">Paid off</string>
     <string name="loans_not_counted">Not in safe to spend until paid</string>
     <string name="add_borrowed">I borrowed</string>
     <string name="add_lent">I lent</string>
-    <string name="add_card_for">I paid for someone with my card</string>
-    <string name="add_owed_by_me">I already owed someone</string>
-    <string name="add_owed_to_me">Someone already owed me</string>
-    <string name="person_pay_due">Pay the one due %1$s</string>
-    <string name="person_repay">Record a repayment</string>
-    <string name="person_borrow">Borrowed more</string>
+    <string name="person_borrow">Borrow more</string>
     <string name="person_plan">Plan a repayment</string>
     <string name="person_change_plan">Change the planned repayment</string>
-    <string name="person_collect">Record money collected</string>
-    <string name="person_lend">Lent more</string>
-    <string name="person_card">Paid for them with my card</string>
+    <string name="person_lend">Lend more</string>
     <string name="person_give_up">Give up on it</string>
 
-    <string name="planned_repayment">Loan repayment</string>
     <string name="planned_repayment_new">New repayment</string>
     <string name="planned_repayment_edit">Change repayment</string>
     <string name="planned_lender">Who you owe</string>
@@ -336,20 +327,15 @@
     <string name="due_overdue">Overdue</string>
     <string name="due_today">Due today</string>
     <string name="due_tomorrow">Tomorrow</string>
-    <string name="held_back">Already held back, not in this total</string>
     <string name="sweldo">Salary</string>
     <string name="pay_counts">Counts once you confirm it</string>
     <string name="pay_late">Late. Confirm it when it arrives</string>
     <string name="pay_due_today">Due today. Confirm it when it arrives</string>
-    <string name="add_planned">Add a bill or payday</string>
     <string name="add_bill">Add a bill</string>
     <string name="add_pay_date">Add a pay date</string>
-    <string name="change_payday">Change a payday</string>
 
     <string name="planned_new">New bill</string>
     <string name="planned_edit">Change bill</string>
-    <string name="planned_bill">Bill</string>
-    <string name="planned_card">Card payment</string>
     <string name="planned_name">Name</string>
     <string name="planned_name_hint">Electricity, Rent…</string>
     <string name="planned_due">Due date</string>
@@ -383,24 +369,13 @@
     <string name="pay_date_reset">Use the usual date</string>
     <string name="pay_date_remove">Remove this date</string>
 
-    <string name="split_title">Split your pay</string>
-    <string name="split_pay">Pay: %1$s</string>
-    <string name="split_planned">Planned before your next payday: bills %1$s, family %2$s.</string>
-    <string name="split_bills">Bills</string>
-    <string name="split_family">Family</string>
-    <string name="split_savings">Savings</string>
-    <string name="split_left">Left for spending: %1$s</string>
-    <string name="split_over">That is %1$s more than the pay.</string>
-    <string name="split_bad">Type each amount like 1,250.50.</string>
-    <string name="split_note">This is your plan. No money is moved.</string>
 
     <string name="offer_title">Is this one of these?</string>
     <string name="offer_payday">Confirm the payday of %1$s</string>
     <string name="offer_bill">Mark %1$s, due %2$s, as paid</string>
 
     <string name="reminders_title">Reminders</string>
-    <string name="reminders_on">On for bills and paydays, around 9 in the morning.</string>
-    <string name="reminders_off">Off. Allow notifications to be reminded.</string>
+    <string name="reminders_off">Off. Allow notifications to be reminded of bills, paydays and goals.</string>
     <string name="reminders_allow">Turn on reminders</string>
     <string name="reminders_autostart">On Xiaomi, Redmi and POCO phones, reminders can stop when the app is closed or the phone restarts. In the app settings, turn on Autostart.</string>
     <string name="reminders_settings">Open app settings</string>
@@ -413,6 +388,8 @@
     <string name="reminder_today">%1$s is due today.</string>
     <string name="reminder_overdue">%1$s was due yesterday.</string>
     <string name="reminder_pay_today">Payday today. Confirm it when the money arrives.</string>
+    <!-- The goals that payday sets something aside for. -->
+    <string name="reminder_pay_goals">Payday today. Confirm it when the money arrives, and set aside for %1$s.</string>
     <string name="reminder_pay_late">Did your pay arrive? Confirm it in the app.</string>
 
     <plurals name="months">
@@ -467,12 +444,11 @@
     <string name="sum_cushion">Cushion</string>
     <string name="sum_short">Short</string>
 
-    <string name="budgets_empty">No budgets yet. Set how much to spend on a category each month.</string>
+    <string name="budgets_empty">No budgets yet. Set how much to spend on a category, for each month or each payday.</string>
     <string name="budgets_note">Each month starts fresh. An installment counts only that month\'s share.</string>
     <string name="budget_add">Add a budget</string>
     <string name="budget_new">New budget</string>
     <string name="budget_edit">Change budget</string>
-    <string name="budget_amount">Amount each month</string>
     <string name="budget_remove">Remove this budget</string>
     <string name="budget_left">%1$s left</string>
     <string name="budget_over">%1$s over</string>
@@ -486,16 +462,10 @@
     <string name="goal_new">New goal</string>
     <string name="goal_edit">Change goal</string>
     <string name="goal_name_hint">Emergency fund, Laptop…</string>
-    <string name="goal_target">How much you need</string>
-    <string name="goal_plan_switch">Plan an amount to set aside</string>
-    <string name="goal_plan_note">Taken off safe to spend when its date is before your next payday.</string>
-    <string name="goal_plan_amount">Planned amount</string>
-    <string name="goal_plan_date">Set aside by</string>
+    <string name="goal_target">How much you need (optional)</string>
     <string name="goal_to_go">%1$s to go, of %2$s</string>
     <string name="goal_reached">You have all of %1$s</string>
-    <string name="goal_planned_line">%1$s planned by %2$s</string>
     <string name="goal_finished_on">Finished on %1$s</string>
-    <string name="goal_change">Change, finish or remove</string>
     <string name="goal_finish">Finish this goal</string>
     <string name="goal_finish_title">Finish this goal?</string>
     <string name="goal_finish_text">The %1$s set aside for it is no longer held back. Record what you buy as an entry.</string>
@@ -503,26 +473,18 @@
     <string name="goal_reopen">Open this goal again</string>
     <string name="goal_delete_title">Delete this goal?</string>
     <string name="goal_delete_text">What was set aside for it is no longer held back. Your entries stay.</string>
-    <string name="goal_set_aside">Set money aside</string>
-    <string name="goal_take_back">Take money back</string>
-    <string name="goal_move">Move it to another account</string>
+    <string name="goal_set_aside">Set aside</string>
+    <string name="goal_take_back">Take back</string>
     <string name="goal_account">Account</string>
     <!-- An account, and what is set aside in it for this goal. -->
-    <string name="goal_account_held">%1$s · %2$s</string>
     <string name="goal_set_aside_note">It stays in the account and is taken off safe to spend. No money is moved.</string>
     <string name="goal_take_back_note">It goes back into safe to spend. No money is moved.</string>
     <string name="goal_not_spending">This account is not for spending, so safe to spend stays the same. No money is moved.</string>
-    <string name="goal_record">Record the transfer</string>
-    <string name="goal_record_note">Turn this off if you already recorded it.</string>
-    <string name="split_goal">Set the savings aside for</string>
-    <string name="split_no_goal">No goal</string>
-    <string name="split_goal_note">The savings are taken off safe to spend, and stay in the account your pay went into.</string>
     <string name="transfer_goal">Is this money set aside for a goal?</string>
     <string name="transfer_no_goal">No</string>
 
     <string name="owned">Owned %1$s</string>
 
-    <string name="person_rename">Change the name</string>
     <string name="person_rename_note">Every entry and plan with this person shows the new name.</string>
 
     <string name="settings">Settings</string>
@@ -736,4 +698,101 @@
     <string name="guide_widget_by_hand">Your home screen only takes it by hand, in the steps above.</string>
     <string name="guide_remind_title">Never miss a bill</string>
     <string name="guide_shake_title">Shake for dark mode</string>
+
+    <!-- Upcoming, and the sheets that open from Plan. -->
+    <string name="edit">Edit</string>
+    <string name="pick_date">Pick a date</string>
+    <string name="mark_bill">Bill</string>
+    <string name="mark_card">Card or pay later</string>
+    <string name="mark_repayment">Repayment</string>
+    <string name="mark_goal">Goal</string>
+    <string name="my_paydays">My paydays</string>
+    <string name="after_held">%1$s of it is already set aside from safe to spend.</string>
+    <string name="goal_due_row">Set aside</string>
+    <string name="repeat_payday">Every payday</string>
+    <string name="planned_from">Starting from</string>
+    <string name="payments_limited">It ends after some payments</string>
+    <string name="payments_limited_note">For something paid only a number of times.</string>
+    <string name="amount_left">%1$s left</string>
+    <string name="amount_to_go">%1$s to go</string>
+    <string name="due_on">Due %1$s</string>
+    <string name="due_since">Overdue since %1$s</string>
+    <string name="today_small">today</string>
+    <string name="where_none">Choose an account</string>
+    <!-- The account, and the day. -->
+    <string name="where_into">Into %1$s, %2$s</string>
+    <string name="where_from">From %1$s, %2$s</string>
+    <string name="interest_in_it">%1$s of it is interest</string>
+    <string name="last_payments">Last payments</string>
+    <string name="last_movements">Latest</string>
+    <!-- What happened, and the day. -->
+    <string name="what_and_when">%1$s, %2$s</string>
+    <plurals name="paid_of">
+        <item quantity="one">%1$d of %2$d paid</item>
+        <item quantity="other">%1$d of %2$d paid</item>
+    </plurals>
+
+    <!-- Pay, and what of it goes to goals. -->
+    <string name="goal_amounts_title">Set aside for goals</string>
+    <string name="goal_amounts_note">It stays in the account your pay goes into. Leave one empty to skip it.</string>
+    <string name="goal_amounts_bad">Type each amount like 1,250.50.</string>
+    <string name="goal_amounts_over">That is %1$s more than the pay.</string>
+    <string name="goal_amount_for">Amount for %1$s</string>
+    <string name="safe_after">%1$s safe to spend after this</string>
+    <string name="short_after">%1$s short after this</string>
+
+    <!-- Budgets by month or by payday. -->
+    <string name="budget_month">Each month</string>
+    <string name="budget_payday">Each payday</string>
+    <string name="budget_a_month">About %1$s each month</string>
+    <string name="budget_period">%1$s to %2$s</string>
+    <string name="budget_since">Since %1$s</string>
+    <string name="budget_needs_date">Add your next pay date in Plan, Upcoming first.</string>
+    <string name="budgets_note_payday">Starts fresh on every payday. An installment counts in the month of its share.</string>
+
+    <!-- A goal: its form, and its sheet. -->
+    <string name="goal_when">When you want it (optional)</string>
+    <string name="goal_no_date">No date</string>
+    <string name="goal_each_payday">Set aside each payday (optional)</string>
+    <string name="goal_each_note">With an amount, each payday reminds you of it.</string>
+    <string name="goal_worked_out">What each payday needs, to have it by %1$s.</string>
+    <string name="goal_reached_by">You will have it around %1$s.</string>
+    <string name="goal_plan_now">%1$s to set aside now</string>
+    <string name="goal_plan_by">%1$s each payday, by %2$s</string>
+    <string name="goal_plan_each">%1$s each payday</string>
+    <string name="goal_set_aside_so_far">set aside so far</string>
+    <string name="goal_moved_in">Set aside in %1$s, %2$s</string>
+    <string name="goal_moved_out">Taken back from %1$s, %2$s</string>
+    <string name="goal_moved_over">From %1$s to %2$s, %3$s</string>
+    <string name="goal_set_aside_for">Set aside for %1$s</string>
+    <string name="goal_take_back_from">Take back from %1$s</string>
+    <string name="goal_held_there">%1$s set aside there</string>
+    <string name="goal_kept_in">Kept in %1$s</string>
+    <string name="goal_from">From %1$s</string>
+
+    <!-- Loans and installments, and their sheets. -->
+    <string name="a_month">%1$s a month</string>
+    <string name="next_on">next %1$s</string>
+    <string name="person_edit">Change %1$s</string>
+    <string name="person_paid_me">%1$s paid me</string>
+    <string name="person_pay">Pay %1$s</string>
+    <string name="person_lend_to">Lend %1$s more</string>
+    <string name="person_borrow_from">Borrow more from %1$s</string>
+    <!-- What was paid back, of all that was lent. -->
+    <string name="loan_paid_back">%1$s of %2$s paid back</string>
+    <string name="move_paid_back">Paid back</string>
+    <string name="move_card_for">Bought with my card</string>
+    <string name="move_started">Started with</string>
+    <!-- "2 of 12 paid" comes in its place. -->
+    <string name="left_and_paid">left · %1$s</string>
+    <!-- The amount of a month, and the card. -->
+    <string name="installment_each">%1$s a month on %2$s</string>
+    <string name="installment_pay_bill">Pay %1$s, %2$s</string>
+    <string name="installment_pay_card">Pay %1$s</string>
+    <string name="installment_pay_off">Pay off</string>
+    <string name="bill_of">Next bill of %1$s, %2$s</string>
+    <string name="bill_rest">Everything else on it</string>
+    <string name="bill_all">All of it</string>
+    <string name="pay_off_title">Pay it off early?</string>
+    <string name="pay_off_text">The %1$s left goes into the next bill of %2$s, which opens next so you can pay it.</string>
 </resources>

@@ -1,66 +1,50 @@
 package com.supertaku.gamachan
 
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
+import com.supertaku.gamachan.data.Book
+import com.supertaku.gamachan.ui.plainAmount
+import com.supertaku.gamachan.ui.LocalSheetBefore
+import com.supertaku.gamachan.settings.toSetupDraft
+import com.supertaku.gamachan.plan.PaySheet
+import com.supertaku.gamachan.plan.MoneySheet
+import com.supertaku.gamachan.loans.loans
+import com.supertaku.gamachan.loans.PersonSheet
+import com.supertaku.gamachan.loans.InstallmentSheet
+import com.supertaku.gamachan.goals.goals
+import com.supertaku.gamachan.goals.GoalSheet
+import com.supertaku.gamachan.goals.GoalMoneySheet
+import com.supertaku.gamachan.entry.EntryType
+import com.supertaku.gamachan.cards.allInstallments
 import com.supertaku.gamachan.accounts.AccountDetails
 import com.supertaku.gamachan.accounts.AccountScreen
 import com.supertaku.gamachan.accounts.AccountsScreen
@@ -78,9 +62,7 @@ import com.supertaku.gamachan.entry.ViewEntryScreen
 import com.supertaku.gamachan.entry.toDraft
 import com.supertaku.gamachan.files.FilesPage
 import com.supertaku.gamachan.goals.GoalDraft
-import com.supertaku.gamachan.goals.GoalMoneyScreen
 import com.supertaku.gamachan.goals.GoalScreen
-import com.supertaku.gamachan.goals.goalMoneyDraft
 import com.supertaku.gamachan.goals.toDraft
 import com.supertaku.gamachan.history.HistoryFilter
 import com.supertaku.gamachan.history.HistoryScreen
@@ -89,13 +71,10 @@ import com.supertaku.gamachan.home.HomeScreen
 import com.supertaku.gamachan.loans.PersonScreen
 import com.supertaku.gamachan.log.ConfirmScreen
 import com.supertaku.gamachan.log.LogBar
-import com.supertaku.gamachan.plan.PayArrivedScreen
-import com.supertaku.gamachan.plan.PayBillScreen
 import com.supertaku.gamachan.plan.PayDateScreen
 import com.supertaku.gamachan.plan.PlanScreen
 import com.supertaku.gamachan.plan.PlanSection
 import com.supertaku.gamachan.plan.PlannedScreen
-import com.supertaku.gamachan.plan.SplitScreen
 import com.supertaku.gamachan.receipt.ReceiptDialogs
 import com.supertaku.gamachan.remind.Reminders
 import com.supertaku.gamachan.settings.CategoriesScreen
@@ -104,7 +83,6 @@ import com.supertaku.gamachan.settings.CushionScreen
 import com.supertaku.gamachan.settings.PaySettingScreen
 import com.supertaku.gamachan.settings.SettingsScreen
 import com.supertaku.gamachan.statistics.StatisticsScreen
-import com.supertaku.gamachan.ui.DiscardDialog
 import com.supertaku.gamachan.ui.FreshRows
 import com.supertaku.gamachan.ui.LiveIcon
 import com.supertaku.gamachan.ui.LiveIcons
@@ -113,13 +91,9 @@ import com.supertaku.gamachan.ui.LocalFresh
 import com.supertaku.gamachan.ui.LocalHold
 import com.supertaku.gamachan.ui.LocalSounds
 import com.supertaku.gamachan.ui.Sound
-import com.supertaku.gamachan.ui.floatingBar
-import com.supertaku.gamachan.ui.popIn
-import com.supertaku.gamachan.ui.rememberRubberBand
 import com.supertaku.gamachan.ui.theme.LocalMotion
 import java.time.LocalDate
 import java.time.YearMonth
-import kotlinx.coroutines.delay
 
 /** How long "Saved" and its Undo stay. */
 private const val SNACK_MILLIS = 6_000L
@@ -243,7 +217,7 @@ fun GamachanApp(
     }
 
     // An entry to check slides up over the tab it was typed on.
-    if (form == null || form is Form.Confirm) {
+    if (form == null || form.sheet) {
         CompositionLocalProvider(LocalFresh provides fresh, LocalHold provides (coming || form != null)) {
             Tabs(
                 selected,
@@ -315,24 +289,32 @@ fun GamachanApp(
                             section = section,
                             onSection = { section = it },
                             onDue = model::openDue,
+                            onGoalDue = model::openGoalDue,
                             onPayday = model::openPayday,
                             onAddBill = { model.openPlanned() },
                             onAddPayDate = { model.openPayDate() },
                             onChangePayday = { model.openPayDate(it.scheduled, it.date) },
+                            onPaydays = {
+                                saved?.let {
+                                    model.open(Form.PaySetting(it.settings.paySchedule.toSetupDraft(), fromPlan = true))
+                                }
+                            },
                             onAhead = { model.open(Form.Ahead) },
-                            onLoanEntry = { model.open(Form.Entry(it)) },
-                            onPlanRepayment = model::openRepayment,
-                            onChangePlanned = { model.openPlanned(it) },
-                            onRenamePerson = { model.open(Form.Person(it.id, it.name)) },
+                            onPerson = { model.open(Form.Record(Form.Record.Of.PERSON, it.id)) },
+                            onInstallment = { model.open(Form.Record(Form.Record.Of.INSTALLMENT, it)) },
+                            onNewLoan = {
+                                val draft = EntryDraft(date = LocalDate.now().toEpochDay(), type = EntryType.LOAN)
+                                model.open(Form.Entry(draft, door = Door.LOAN))
+                            },
+                            onNewInstallment = {
+                                val draft = EntryDraft(date = LocalDate.now().toEpochDay(), installment = true)
+                                model.open(Form.Entry(draft, door = Door.INSTALLMENT))
+                            },
                             onAddBudget = { model.open(Form.Budget(BudgetDraft())) },
                             onChangeBudget = { model.open(Form.Budget(it.toDraft())) },
-                            onAddGoal = {
-                                model.open(Form.Goal(GoalDraft(plannedDate = LocalDate.now().toEpochDay())))
-                            },
-                            onChangeGoal = { model.open(Form.Goal(it.goal.toDraft(LocalDate.now()))) },
-                            onGoalMoney = { goal, way ->
-                                saved?.let { model.open(Form.GoalMoney(it.goalMoneyDraft(goal, way))) }
-                            },
+                            onAddGoal = { model.open(Form.Goal(GoalDraft())) },
+                            onGoal = { model.open(Form.Record(Form.Record.Of.GOAL, it.goal.id)) },
+                            onChangeGoal = { model.open(Form.Goal(it.goal.toDraft())) },
                             top = top,
                             bottom = bottom,
                             modifier = modifier,
@@ -343,6 +325,7 @@ fun GamachanApp(
                             onHide = model::hideAmounts,
                             onAddPayDate = { model.openPayDate() },
                             onDue = model::openDue,
+                            onGoalDue = model::openGoalDue,
                             onOpen = ::open,
                             // He speaks once he has the coin.
                             answer = model.answer.takeUnless { coming },
@@ -364,19 +347,40 @@ fun GamachanApp(
             }
         }
     }
+    val behind = remember { Behind() }
+    val before = remember(form?.javaClass) { behind.sheet }
+    SideEffect { behind.sheet = form?.sheet == true }
+    CompositionLocalProvider(LocalSheetBefore provides before) {
+        OpenForm(form, book, model, app, onLock)
+    }
+}
+
+/** Whether a sheet was open just before. */
+private class Behind {
+    var sheet = false
+}
+
+/** The screen or sheet for what is open over the tabs. */
+@Composable
+private fun OpenForm(
+    form: Form?,
+    book: Book?,
+    model: AppViewModel,
+    app: GamachanApplication,
+    onLock: (Boolean) -> Unit,
+) {
     when (form) {
         null -> Unit
         is Form.Entry -> book?.let {
             EntryScreen(
-                draft = form.draft,
+                form = form,
                 book = it,
                 message = model.message,
-                onChange = { draft -> model.change(form.copy(draft = draft)) },
+                onChange = model::change,
                 onSave = model::save,
                 onDelete = model::delete,
+                onPerson = { person -> model.open(Form.Record(Form.Record.Of.PERSON, person.id)) },
                 onClose = model::close,
-                unsaved = form.draft != form.start,
-                photoFailed = form.photoFailed,
             )
         }
         is Form.Confirm -> book?.let {
@@ -401,37 +405,26 @@ fun GamachanApp(
             onClose = model::close,
             onEntry = { model.open(Form.Entry(it)) },
         )
-        is Form.Bill -> book?.let {
-            PayBillScreen(
+        is Form.Money -> book?.let {
+            MoneySheet(
                 form = form,
                 book = it,
                 message = model.message,
                 onChange = model::change,
                 onSave = model::save,
-                onEdit = { model.openPlanned(form.plannedId) },
-                onSkip = model::skipBill,
+                onSkip = model::skip,
+                onEdit = {
+                    // What pays a card is not a bill of its own: it is the card that can be changed.
+                    val card = it.accounts.find { row -> row.id == form.draft.toId && row.kind.isCard }
+                    if (card != null) model.open(Form.Account(card.toDetails())) else model.openPlanned(form.bill?.plannedId)
+                },
                 onClose = model::close,
             )
         }
         is Form.Sweldo -> book?.let {
-            PayArrivedScreen(
-                form = form,
-                book = it,
-                message = model.message,
-                onChange = model::change,
-                onSave = model::save,
-                onMove = { scheduled, date -> model.openPayDate(scheduled, date) },
-                onClose = model::close,
-            )
+            PaySheet(form, it, model.message, model::change, onSave = model::save, onClose = model::close)
         }
-        is Form.Split -> SplitScreen(
-            form = form,
-            book = book,
-            message = model.message,
-            onChange = model::change,
-            onSave = model::save,
-            onClose = model::close,
-        )
+        is Form.Record -> book?.let { RecordSheet(form, it, model) }
         is Form.Planned -> book?.let {
             PlannedScreen(
                 form = form,
@@ -473,13 +466,21 @@ fun GamachanApp(
                 message = model.message,
                 onChange = model::change,
                 onSave = model::save,
-                onFinish = model::finishGoal,
+                onFinish = { finished -> model.finishGoal(form.draft.id, finished) },
                 onDelete = model::deleteGoal,
                 onClose = model::close,
             )
         }
         is Form.GoalMoney -> book?.let {
-            GoalMoneyScreen(form, it, model.message, model::change, onSave = model::save, onClose = model::close)
+            GoalMoneySheet(
+                form,
+                it,
+                model.message,
+                model::change,
+                onSave = model::save,
+                onSkip = model::skip,
+                onClose = model::close,
+            )
         }
         is Form.Statistics -> book?.let {
             StatisticsScreen(form, it, onChange = model::change, onClose = model::close)
@@ -488,8 +489,26 @@ fun GamachanApp(
         is Form.Count -> book?.let {
             CountScreen(form, it, model.message, model::change, onSave = model::save, onClose = model::close)
         }
-        is Form.Person ->
-            PersonScreen(form, model.message, model::change, onSave = model::save, onClose = model::close)
+        is Form.Person -> book?.let {
+            PersonScreen(
+                form,
+                it,
+                model.message,
+                model::change,
+                onSave = model::save,
+                onPlan = { plan -> if (plan == null) model.openRepayment(form.id) else model.openPlanned(plan) },
+                onGiveUp = { left ->
+                    val draft = EntryDraft(
+                        date = LocalDate.now().toEpochDay(),
+                        type = EntryType.GIVE_UP,
+                        amount = plainAmount(left),
+                        personId = form.id,
+                    )
+                    model.open(Form.Entry(draft))
+                },
+                onClose = model::close,
+            )
+        }
         is Form.Settings -> book?.let {
             SettingsScreen(
                 it,
@@ -522,6 +541,57 @@ fun GamachanApp(
     }
 }
 
+/** A goal, a person or an installment at a glance. One that is gone since closes by itself. */
+@Composable
+private fun RecordSheet(form: Form.Record, book: Book, model: AppViewModel) {
+    val today = LocalDate.now()
+    when (form.of) {
+        Form.Record.Of.GOAL -> {
+            val goal = book.goals().find { it.goal.id == form.id } ?: return Gone(model)
+            GoalSheet(
+                goal,
+                book,
+                model.message,
+                onMoney = { model.openGoalMoney(goal, it) },
+                onFinish = { model.finishGoal(goal.goal.id, true) },
+                onEdit = { model.open(Form.Goal(goal.goal.toDraft())) },
+                onClose = model::close,
+            )
+        }
+        Form.Record.Of.PERSON -> {
+            val loans = remember(book, today) { book.loans(today) }
+            val row = (loans.iOwe + loans.owedToMe).find { it.person.id == form.id } ?: return Gone(model)
+            PersonSheet(
+                row,
+                book,
+                model.message,
+                onMoney = { model.openLoanMoney(row.person, it) },
+                onPay = { row.next?.let(model::openDue) },
+                onEdit = { model.open(Form.Person(row.person.id, row.person.name)) },
+                onClose = model::close,
+            )
+        }
+        Form.Record.Of.INSTALLMENT -> {
+            val row = remember(book, today) { book.allInstallments(today) }.find { it.entry.transaction.id == form.id }
+                ?: return Gone(model)
+            InstallmentSheet(
+                row,
+                book,
+                model.message,
+                onPayBill = { model.payCard(row.card.id) },
+                onPayOff = { model.payOff(form.id, row.card.id) },
+                onEdit = { row.entry.toDraft()?.let { model.open(Form.Entry(it)) } },
+                onClose = model::close,
+            )
+        }
+    }
+}
+
+@Composable
+private fun Gone(model: AppViewModel) {
+    LaunchedEffect(Unit) { model.close() }
+}
+
 /** Shown for the moment it takes to read the database. */
 @Composable
 private fun EmptyTab(tab: Tab, modifier: Modifier = Modifier) {
@@ -545,7 +615,7 @@ private class Throws {
     private var last = 0
 
     fun isNext(number: Int): Boolean {
-        val next = number > last && (from is Form.Confirm || from is Form.Entry)
+        val next = number > last && (from is Form.Confirm || from is Form.Entry || from is Form.Sweldo)
         last = maxOf(last, number)
         return next
     }

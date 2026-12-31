@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -36,6 +38,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -48,6 +51,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.ui.theme.LocalMotion
@@ -57,9 +61,13 @@ import androidx.compose.material3.LocalContentColor
 private val RiseEasing = CubicBezierEasing(0.2f, 0.95f, 0.25f, 1f)
 private val Shade = Color(0x8004140E)
 
+/** True when a sheet takes the place of another, so that what is behind them stays dark in between. */
+val LocalSheetBefore = staticCompositionLocalOf { false }
+
 /**
  * A purse that slides up over the tabs, with something to check before it is saved. A tap above it or Back
- * closes it, and with [unsaved] asks first. [action] is what the button at its foot says.
+ * closes it, and with [unsaved] asks first. [action] is what the button at its foot says, and [foot] are the
+ * lesser things to do, `SideAction`s in a row under it.
  */
 @Composable
 fun Sheet(
@@ -71,6 +79,7 @@ fun Sheet(
     onSave: () -> Unit,
     unsaved: Boolean,
     canSave: Boolean,
+    foot: (@Composable RowScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     var asking by rememberSaveable { mutableStateOf(false) }
@@ -87,7 +96,8 @@ fun Sheet(
     }
 
     val motion = LocalMotion.current
-    val shade = remember { Animatable(if (motion) 0f else 1f) }
+    val before = LocalSheetBefore.current
+    val shade = remember { Animatable(if (motion && !before) 0f else 1f) }
     val up = remember { Animatable(if (motion) 0f else 1f) }
     LaunchedEffect(shade) { shade.animateTo(1f, tween(250)) }
     LaunchedEffect(up) { up.animateTo(1f, tween(420, easing = RiseEasing)) }
@@ -144,7 +154,14 @@ fun Sheet(
                         disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
                         disabledContentColor = MaterialTheme.colorScheme.onPrimary,
                     ),
-                ) { Text(action, style = MaterialTheme.typography.titleMedium) }
+                ) { Text(action, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center) }
+                if (foot != null) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(top = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        content = foot,
+                    )
+                }
             }
         }
     }

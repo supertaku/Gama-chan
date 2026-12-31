@@ -109,7 +109,7 @@ fun Book.upcoming(today: LocalDate): Upcoming {
 }
 
 // Below zero, so that it is never taken for a saved item.
-private fun CardBill.due() = Due(
+internal fun CardBill.due() = Due(
     PlannedRow(
         id = -cardId,
         name = name,

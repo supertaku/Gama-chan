@@ -1,10 +1,6 @@
 package com.supertaku.gamachan.budgets
 
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,10 +26,13 @@ import com.supertaku.gamachan.ui.GrowBar
 import com.supertaku.gamachan.ui.ItemRow
 import com.supertaku.gamachan.ui.WideButton
 import com.supertaku.gamachan.ui.formatPesos
+import com.supertaku.gamachan.ui.formatTypedPesos
+import com.supertaku.gamachan.ui.SectionSwitch
+import com.supertaku.gamachan.ui.shortDay
+import com.supertaku.gamachan.setup.parseCentavos
 import com.supertaku.gamachan.ui.fullMonth
 import com.supertaku.gamachan.ui.look
 import com.supertaku.gamachan.ui.rise
-import com.supertaku.gamachan.ui.softer
 import java.time.LocalDate
 import kotlin.math.abs
 
@@ -45,7 +44,7 @@ private val OverBar = Color(0xFFC4503B)
 private fun leftText(left: Long): String =
     stringResource(if (left < 0) R.string.budget_over else R.string.budget_left, formatPesos(abs(left)))
 
-/** The Budgets part of the Plan tab: what is left of each this month. */
+/** The Budgets part of the Plan tab: what is left of each, this month and until the next payday. */
 @Composable
 fun BudgetsList(book: Book, onAdd: () -> Unit, onChange: (BudgetState) -> Unit) {
     val today = LocalDate.now()
@@ -55,28 +54,52 @@ fun BudgetsList(book: Book, onAdd: () -> Unit, onChange: (BudgetState) -> Unit) 
     if (budgets.rows.isEmpty()) {
         EmptyNote(book, stringResource(R.string.budgets_empty), Clip.COIN_COUNT, "budgets_empty")
     } else {
-        FloatingCard(Modifier.rise(0)) {
-            CardHeading(fullMonth(budgets.month), leftText(budgets.left), "budgets_left")
-            budgets.rows.forEach { budget ->
-                val look = budget.category.look
-                val bad = MaterialTheme.colorScheme.error
-                ItemRow(
-                    name = budget.category.name,
-                    note = stringResource(R.string.budget_spent, formatPesos(budget.spent), formatPesos(budget.amount)),
-                    amount = leftText(budget.left),
-                    onClick = { onChange(budget) },
-                    modifier = Modifier.testTag("budget_${budget.category.id}"),
-                    amountColor = if (budget.over) bad else MaterialTheme.colorScheme.onSurface,
-                    // A sliver as soon as anything is spent.
-                    bar = {
-                        val used = if (budget.spent > 0) maxOf(0.02f, budget.used) else 0f
-                        GrowBar(used, if (budget.over) OverBar else look.color)
-                    },
-                ) { CategoryTile(look) }
+        val period = budgets.period
+        if (budgets.monthly.isNotEmpty()) {
+            BudgetCard(fullMonth(budgets.month), budgets.monthly, "budgets_left", onChange, Modifier.rise(0))
+        }
+        if (budgets.eachPayday.isNotEmpty()) {
+            val to = period?.to
+            val title = when {
+                period == null -> stringResource(R.string.budget_payday)
+                to == null -> stringResource(R.string.budget_since, shortDay(period.from, today))
+                else -> stringResource(R.string.budget_period, shortDay(period.from, today), shortDay(to, today))
             }
+            BudgetCard(title, budgets.eachPayday, "budgets_left_payday", onChange, Modifier.rise(1))
         }
     }
-    if (canAdd) WideButton(stringResource(R.string.budget_add), onAdd, Modifier.rise(1).testTag("add_budget"))
+    if (canAdd) WideButton(stringResource(R.string.budget_add), onAdd, Modifier.rise(2).testTag("add_budget"))
+}
+
+/** The budgets of one stretch of time, with what is left of them together. */
+@Composable
+private fun BudgetCard(
+    title: String,
+    rows: List<BudgetState>,
+    tag: String,
+    onChange: (BudgetState) -> Unit,
+    modifier: Modifier,
+) {
+    FloatingCard(modifier) {
+        CardHeading(title, leftText(rows.left), tag)
+        rows.forEach { budget ->
+            val look = budget.category.look
+            val bad = MaterialTheme.colorScheme.error
+            ItemRow(
+                name = budget.category.name,
+                note = stringResource(R.string.budget_spent, formatPesos(budget.spent), formatPesos(budget.amount)),
+                amount = leftText(budget.left),
+                onClick = { onChange(budget) },
+                modifier = Modifier.testTag("budget_${budget.category.id}"),
+                amountColor = if (budget.over) bad else MaterialTheme.colorScheme.onSurface,
+                // A sliver as soon as anything is spent.
+                bar = {
+                    val used = if (budget.spent > 0) maxOf(0.02f, budget.used) else 0f
+                    GrowBar(used, if (budget.over) OverBar else look.color)
+                },
+            ) { CategoryTile(look) }
+        }
+    }
 }
 
 /** Setting the budget of a category, or changing or removing it. */
@@ -91,6 +114,10 @@ fun BudgetScreen(
     onClose: () -> Unit,
 ) {
     val draft = form.draft
+    val today = LocalDate.now()
+    // With irregular pay and no date typed yet, there is no payday to count from.
+    val period = remember(book, today) { book.payPeriod(today) }
+    val stuck = draft.eachPayday && period == null
     FormScreen(
         title = stringResource(if (draft.saved) R.string.budget_edit else R.string.budget_new),
         tag = "screen_Budget",
@@ -98,6 +125,7 @@ fun BudgetScreen(
         onClose = onClose,
         onSave = onSave,
         unsaved = draft != form.start,
+        canSave = !stuck,
     ) {
         if (draft.saved) {
             val name = book.accounts.find { it.id == draft.categoryId }?.name.orEmpty()
@@ -107,13 +135,38 @@ fun BudgetScreen(
                 onChange(form.copy(draft = draft.copy(categoryId = it)))
             }
         }
-        MoneyField(draft.amount, R.string.budget_amount, "budget_amount") {
+        SectionSwitch(
+            options = listOf(false, true),
+            selected = draft.eachPayday,
+            name = { stringResource(if (it) R.string.budget_payday else R.string.budget_month) },
+            tag = { if (it) "budget_each_payday" else "budget_each_month" },
+            onPick = { onChange(form.copy(draft = draft.copy(eachPayday = it))) },
+            inset = true,
+        )
+        MoneyField(draft.amount, R.string.field_amount, "budget_amount") {
             onChange(form.copy(draft = draft.copy(amount = it)))
         }
+        // Said while it is typed, as rent and food are thought of by the month.
+        val each = parseCentavos(draft.amount)?.takeIf { it > 0 && draft.eachPayday }
+        val monthly = each?.let { book.settings.paySchedule.inAMonth(it) }
+        if (monthly != null && monthly != each) {
+            Text(
+                stringResource(R.string.budget_a_month, formatTypedPesos(monthly)),
+                Modifier.testTag("budget_a_month"),
+                style = MaterialTheme.typography.titleSmall,
+            )
+        }
         Text(
-            stringResource(R.string.budgets_note),
+            stringResource(
+                when {
+                    stuck -> R.string.budget_needs_date
+                    draft.eachPayday -> R.string.budgets_note_payday
+                    else -> R.string.budgets_note
+                },
+            ),
+            Modifier.testTag("budget_note"),
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (stuck) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (draft.saved) {
             // Nothing recorded is lost, and Undo brings it back, so it does not ask first.

@@ -11,8 +11,9 @@ import com.supertaku.gamachan.engine.lastsUntil
 import com.supertaku.gamachan.engine.safeToSpend
 import com.supertaku.gamachan.engine.safeToSpendParts
 import com.supertaku.gamachan.history.dayTotal
-import com.supertaku.gamachan.plan.Due
+import com.supertaku.gamachan.plan.Coming
 import com.supertaku.gamachan.plan.budget
+import com.supertaku.gamachan.plan.coming
 import com.supertaku.gamachan.plan.upcoming
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -40,8 +41,8 @@ data class Home(
     val parts: SafeToSpendParts?,
     /** Null when there is nothing to say: short, no payday ahead, or no usual spending. */
     val pace: Pace?,
-    /** The next few payments, overdue ones first. */
-    val dues: List<Due>,
+    /** The next few things to pay or set aside, overdue ones first. */
+    val dues: List<Coming>,
     /** What was recorded today, the newest first. */
     val entries: List<Entry>,
     /** What those come to, or null when money only moved. */
@@ -61,7 +62,7 @@ fun Book.home(today: LocalDate): Home {
         } else {
             null
         },
-        dues = (upcoming.before + upcoming.after + upcoming.later).take(DUES),
+        dues = coming(upcoming.before + upcoming.after + upcoming.later, upcoming.goalsNow + upcoming.goalsAfter).take(DUES),
         entries = entries,
         total = dayTotal(entries),
     )

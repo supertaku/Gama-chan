@@ -15,14 +15,27 @@ import com.supertaku.gamachan.count.save
 import com.supertaku.gamachan.data.Change
 import com.supertaku.gamachan.data.Store
 import com.supertaku.gamachan.data.Undoable
-import com.supertaku.gamachan.data.lowered
+import com.supertaku.gamachan.cards.cardSum
+import com.supertaku.gamachan.data.AccountRow
+import com.supertaku.gamachan.entry.EntryType
+import com.supertaku.gamachan.entry.toDraft
+import com.supertaku.gamachan.goals.GoalDue
+import com.supertaku.gamachan.goals.GoalState
+import com.supertaku.gamachan.goals.GoalWay
+import com.supertaku.gamachan.goals.goalMoneyDraft
+import com.supertaku.gamachan.loans.loanDraft
+import com.supertaku.gamachan.log.withGoals
+import com.supertaku.gamachan.plan.cardPayment
+import com.supertaku.gamachan.plan.centavos
+import com.supertaku.gamachan.plan.goalShares
+import com.supertaku.gamachan.plan.nextCardDue
+import com.supertaku.gamachan.plan.typed
 import com.supertaku.gamachan.entry.countedAlready
 import com.supertaku.gamachan.engine.Payday
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.log.LogCard
 import com.supertaku.gamachan.log.Span
 import com.supertaku.gamachan.log.Typed
-import com.supertaku.gamachan.log.missing
 import com.supertaku.gamachan.log.readLog
 import com.supertaku.gamachan.log.save
 import com.supertaku.gamachan.mascot.Reaction
@@ -38,13 +51,11 @@ import com.supertaku.gamachan.plan.newPlanned
 import com.supertaku.gamachan.plan.openDues
 import com.supertaku.gamachan.plan.payDraft
 import com.supertaku.gamachan.plan.payingDraft
-import com.supertaku.gamachan.plan.startSplit
 import com.supertaku.gamachan.plan.toPlannedDraft
 import com.supertaku.gamachan.receipt.ReadPicture
 import com.supertaku.gamachan.receipt.receiptCard
 import com.supertaku.gamachan.settings.saveCushion
 import com.supertaku.gamachan.settings.savePayday
-import com.supertaku.gamachan.setup.parseCentavos
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -57,23 +68,6 @@ import kotlinx.coroutines.withContext
 private const val FORM = "form"
 private const val TYPED = "typed"
 private const val LINE_LIMIT = 1_000
-
-/** What a confirm card saved, and the split to ask about if a payday was among it. */
-private data class Confirmed(val changes: List<Change>, val split: Form.Split?)
-
-// Reads the database, so it is called off the main thread.
-private fun Store.splitAfter(pay: Change, draft: EntryDraft, changes: List<Change>): Form.Split {
-    val amount = parseCentavos(draft.amount) ?: 0L
-    return Form.Split(
-        draft = snapshot().startSplit(pay.id, amount, LocalDate.now()),
-        // The new entries, and apart from them the corrections lowered for them.
-        ids = changes.filter { it.before == null }.map { it.id },
-        lowered = changes.mapNotNull { it.lowered() },
-    )
-}
-
-// What Undo takes back once the split is done with.
-private fun Form.Split.saved(): List<Change> = ids.map { Change(it) } + lowered.map { it.toChange() }
 
 /** Said over the tabs for a few seconds. [number] tells one from the next. */
 sealed interface Snack {
@@ -136,7 +130,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         if (busy) return false
         when (form) {
             null -> Unit
-            is Form.Settings, is Form.Statistics, is Form.Ahead, is Form.View, is Form.Categories -> show(null)
+            is Form.Settings, is Form.Statistics, is Form.Ahead, is Form.View, is Form.Categories, is Form.Record -> show(null)
             else -> return false
         }
         return true
@@ -164,8 +158,6 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         val open = form
         if (open is Form.Confirm && !open.fromPhoto()) keep(Typed())
         show(open?.under)
-        // The pay was saved before the split was asked about, so it can still be taken back.
-        if (open is Form.Split) offerUndo(open.saved())
     }
 
     fun type(text: String) {
@@ -189,7 +181,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         if (result.cards.isEmpty()) return
         // The first card that needs more than a tap or two starts open.
         val incomplete = result.cards.indexOfFirst { it.needsFields(book.accounts) }
-        show(Form.Confirm(result.cards, incomplete.takeIf { it >= 0 }))
+        show(Form.Confirm(result.cards.map { it.withGoals(book, today) }, incomplete.takeIf { it >= 0 }))
     }
 
     /**
@@ -209,25 +201,78 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     /** The confirm card for a usual entry. Nothing is saved without it. */
     fun openUsual(draft: EntryDraft) {
-        val cards = listOf(LogCard(draft))
+        val card = LogCard(draft)
+        val cards = listOf(book.value?.let { card.withGoals(it, LocalDate.now()) } ?: card)
         show(Form.Confirm(cards, start = cards))
     }
 
-    /** The form that pays this date of a planned item, or the card payment for a card shown by itself. */
+    /** The sheet that pays this date of a planned item, or of a card shown by itself. */
     fun openDue(due: Due) {
         val today = LocalDate.now()
+        val day = due.date.toEpochDay()
         if (due.auto) {
             val book = book.value ?: return
-            show(Form.Entry(book.cardDraft(due, today)))
+            show(Form.Money(book.cardDraft(due, today), due = day))
         } else {
-            show(Form.Bill(due.item.id, due.date.toEpochDay(), payingDraft(due.item, today)))
+            // By its key, which is not the day itself for a payday that was moved.
+            val bill = Confirms.Bill(due.item.id, due.key.toEpochDay())
+            show(Form.Money(payingDraft(due.item, today), bill, day))
         }
     }
 
-    /** The form that records the money of this payday arriving. */
+    /** The sheet that pays all that is on this card or pay later account now. */
+    fun payCard(cardId: Long) {
+        val book = book.value ?: return
+        val today = LocalDate.now()
+        val due = book.nextCardDue(cardId, today)
+        if (due != null) return openDue(due)
+        val card = book.accounts.find { it.id == cardId } ?: return
+        val owed = book.cardSum(card, today).let { if (it.due > 0) it.due else it.owed }
+        show(Form.Money(book.cardPayment(cardId, owed, today)))
+    }
+
+    /** The sheet for one share of a goal: to set it aside once its payday has come, and to look at before. */
+    fun openGoalDue(due: GoalDue) {
+        val today = LocalDate.now()
+        val book = book.value ?: return
+        if (due.ready || due.date <= today) {
+            show(Form.GoalMoney(book.goalMoneyDraft(due.goal, GoalWay.SET_ASIDE, today)))
+        } else {
+            show(Form.Record(Form.Record.Of.GOAL, due.goal.goal.id))
+        }
+    }
+
+    fun openGoalMoney(goal: GoalState, way: GoalWay) {
+        val book = book.value ?: return
+        show(Form.GoalMoney(book.goalMoneyDraft(goal, way, LocalDate.now())))
+    }
+
+    /** The sheet for money lent to, borrowed from or paid back by someone already on a loan. */
+    fun openLoanMoney(person: AccountRow, type: EntryType) {
+        val book = book.value ?: return
+        show(Form.Money(book.loanDraft(person, type, LocalDate.now())))
+    }
+
+    /** The sheet that records the money of this payday arriving. */
     fun openPayday(payday: Payday) {
         val book = book.value ?: return
-        show(Form.Sweldo(payday.scheduled.toEpochDay(), book.payDraft(LocalDate.now())))
+        val today = LocalDate.now()
+        show(Form.Sweldo(payday.scheduled.toEpochDay(), book.payDraft(today), book.goalShares(today).typed()))
+    }
+
+    /** Marks an installment as paid off today, which puts all that is left in the next bill, and opens that bill. */
+    fun payOff(entryId: Long, cardId: Long) {
+        val today = LocalDate.now()
+        write(
+            next = { book: Book ->
+                val due = book.nextCardDue(cardId, today)
+                due?.takeIf { it.auto }?.let { Form.Money(book.cardDraft(it, today), due = it.date.toEpochDay()) }
+            },
+        ) { store ->
+            val draft = checkNotNull(store.entry(entryId).toDraft()) { "An installment can be changed" }
+            draft.copy(endedOn = today.toEpochDay()).save(store, today)
+            store.snapshot()
+        }
     }
 
     /** The form for a new planned item, or for changing the one with this id. */
@@ -301,29 +346,19 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             // An account cannot be removed, so there is nothing to offer.
             is Form.Account -> write { open.details.save(it) }
             is Form.Confirm -> write(
-                done = { confirmed: Confirmed ->
+                { changes: List<Change> ->
                     if (!open.fromPhoto()) keep(Typed())
-                    // With a split to follow, Undo waits until that is done.
-                    if (confirmed.split == null) offerUndo(confirmed.changes)
+                    offerUndo(changes)
                 },
-                next = { it.split },
-            ) { store ->
-                val changes = open.cards.save(store)
-                val pay = open.cards.indexOfFirst { it.confirms is Confirms.Pay }
-                val split = if (pay < 0) {
-                    null
-                } else {
-                    store.splitAfter(changes[pay], open.cards[pay].draft, changes)
-                }
-                Confirmed(changes, split)
-            }
+            ) { open.cards.save(it) }
             // Null means that date was already paid, so nothing was saved and there is nothing to undo.
-            is Form.Bill -> write({ changes: List<Change> -> if (changes.isNotEmpty()) offerUndo(changes) }) { store ->
+            is Form.Money -> write({ changes: List<Change> -> if (changes.isNotEmpty()) offerUndo(changes) }) { store ->
                 store.together {
                     val draft = open.draft
+                    val bill = open.bill ?: return@together draft.save(store)
                     val change = store.confirmPlanned(
-                        open.plannedId,
-                        LocalDate.ofEpochDay(open.due),
+                        bill.plannedId,
+                        LocalDate.ofEpochDay(bill.due),
                         LocalDate.ofEpochDay(draft.date),
                         draft.eventIn(store),
                         draft.note,
@@ -335,18 +370,16 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                     }
                 }
             }
-            is Form.Sweldo -> write(next = { split: Form.Split? -> split }) { store ->
+            // Null here too: that payday was confirmed already.
+            is Form.Sweldo -> write({ change: Change? -> if (change != null) offerUndo(listOf(change)) }) { store ->
                 val draft = open.draft
-                val change = store.confirmPayday(
+                store.confirmPayday(
                     LocalDate.ofEpochDay(open.scheduled),
                     LocalDate.ofEpochDay(draft.date),
                     draft.toEvent(store.accounts()),
                     draft.note,
+                    goals = open.goals.centavos(),
                 )
-                change?.let { store.splitAfter(it, draft, listOf(it)) }
-            }
-            is Form.Split -> write({ _: Unit -> offerUndo(open.saved()) }) {
-                open.draft.save(it)
             }
             is Form.Planned -> write { it.savePlanned(open.draft.toRow()) }
             is Form.PayDate -> write {
@@ -361,14 +394,20 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             is Form.PaySetting -> write(next = { _: Unit -> open.under }) { open.draft.savePayday(it) }
             is Form.Cushion -> write(next = { _: Unit -> open.under }) { saveCushion(open.amount, it) }
             is Form.Category -> write(next = { _: Unit -> open.under }) { open.draft.save(it) }
-            is Form.View, is Form.Statistics, is Form.Ahead, is Form.Settings, is Form.Categories, null -> {}
+            is Form.Record, is Form.View, is Form.Statistics, is Form.Ahead, is Form.Settings, is Form.Categories, null -> {}
         }
     }
 
-    /** Passes over the due date in the open form, saving no entry. */
-    fun skipBill() {
-        val open = form as? Form.Bill ?: return
-        write { it.skipPlanned(open.plannedId, LocalDate.ofEpochDay(open.due)) }
+    /** Passes over the bill, or the share of a goal, in the open sheet. No entry is made. */
+    fun skip() {
+        when (val open = form) {
+            is Form.Money -> {
+                val bill = open.bill ?: return
+                write { it.skipPlanned(bill.plannedId, LocalDate.ofEpochDay(bill.due)) }
+            }
+            is Form.GoalMoney -> write { it.skipGoal(open.draft.goalId) }
+            else -> Unit
+        }
     }
 
     fun deletePlanned(id: Long) {
@@ -393,9 +432,9 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         write({ change: Undoable -> offerUndo(listOf(change)) }) { it.removeBudget(category) }
     }
 
-    /** Marks the goal in the open form finished, or opens it again. */
-    fun finishGoal(finished: Boolean) {
-        val id = (form as? Form.Goal)?.draft?.id ?: return
+    /** Marks the goal finished, or opens it again. */
+    fun finishGoal(id: Long, finished: Boolean) {
+        if (form == null) return
         write { it.finishGoal(id, LocalDate.now().takeIf { finished }) }
     }
 

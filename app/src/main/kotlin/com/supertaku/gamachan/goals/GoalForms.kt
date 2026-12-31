@@ -1,5 +1,7 @@
 package com.supertaku.gamachan.goals
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.text.KeyboardOptions
@@ -11,10 +13,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -23,16 +25,38 @@ import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.Form
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.Book
+import com.supertaku.gamachan.entry.AccountChoice
 import com.supertaku.gamachan.entry.DeleteButton
 import com.supertaku.gamachan.plan.DateButton
+import com.supertaku.gamachan.plan.FAR_DAYS
 import com.supertaku.gamachan.plan.MoneyField
-import com.supertaku.gamachan.ui.Choice
+import com.supertaku.gamachan.plan.dueWords
+import com.supertaku.gamachan.setup.parseCentavos
+import com.supertaku.gamachan.ui.BigAmount
+import com.supertaku.gamachan.ui.CategoryTile
 import com.supertaku.gamachan.ui.FormScreen
-import com.supertaku.gamachan.ui.SwitchRow
+import com.supertaku.gamachan.ui.GrowBar
+import com.supertaku.gamachan.ui.LiveIcons
+import com.supertaku.gamachan.ui.Movement
+import com.supertaku.gamachan.ui.Sheet
+import com.supertaku.gamachan.ui.SheetAmount
+import com.supertaku.gamachan.ui.SheetHead
+import com.supertaku.gamachan.ui.SheetList
+import com.supertaku.gamachan.ui.SideAction
+import com.supertaku.gamachan.ui.TapText
 import com.supertaku.gamachan.ui.formatPesos
+import com.supertaku.gamachan.ui.monthName
+import com.supertaku.gamachan.ui.plainAmount
+import com.supertaku.gamachan.ui.shortDay
+import com.supertaku.gamachan.ui.softer
+import com.supertaku.gamachan.ui.theme.goalLook
 import java.time.LocalDate
+import java.time.YearMonth
 
-/** A goal, new or being changed, finished or removed. */
+/**
+ * A goal, new or being changed, finished or removed. What it is for, how much is needed, and when it is wanted. With a
+ * date the app works out what each payday has to give, and with an amount for each payday, when that is enough.
+ */
 @Composable
 fun GoalScreen(
     form: Form.Goal,
@@ -50,6 +74,10 @@ fun GoalScreen(
     val saved = book.goals().find { it.goal.id == draft.id }
     var finishing by rememberSaveable { mutableStateOf(false) }
     fun change(next: GoalDraft) = onChange(form.copy(draft = next))
+
+    val target = parseCentavos(draft.target)?.takeIf { it > 0 }
+    val needed = target?.let { maxOf(0L, it - (saved?.saved ?: 0L)) } ?: 0L
+    val wanted = draft.wantedBy?.let(LocalDate::ofEpochDay)
 
     FormScreen(
         title = stringResource(if (draft.id == 0L) R.string.goal_new else R.string.goal_edit),
@@ -71,26 +99,47 @@ fun GoalScreen(
             ),
             modifier = Modifier.fillMaxWidth().testTag("goal_name"),
         )
-        MoneyField(draft.target, R.string.goal_target, "goal_target") { change(draft.copy(target = it)) }
-        SwitchRow(
-            title = stringResource(R.string.goal_plan_switch),
-            note = stringResource(R.string.goal_plan_note),
-            checked = draft.planned,
-            onChange = { change(draft.copy(planned = it)) },
-            modifier = Modifier.testTag("goal_planned"),
-        )
-        if (draft.planned) {
-            MoneyField(draft.plannedAmount, R.string.goal_plan_amount, "goal_planned_amount") {
-                change(draft.copy(plannedAmount = it))
-            }
-            DateButton(
-                label = R.string.goal_plan_date,
-                date = LocalDate.ofEpochDay(draft.plannedDate),
-                first = today,
-                last = today.plusYears(5),
-                onPick = { change(draft.copy(plannedDate = it.toEpochDay())) },
-            )
+        MoneyField(draft.target, R.string.goal_target, "goal_target") {
+            // A date means nothing without an amount to reach by then.
+            val none = (parseCentavos(it) ?: 0L) == 0L
+            change(draft.copy(target = it, wantedBy = draft.wantedBy.takeUnless { none }))
         }
+        if (target != null) {
+            Column {
+                DateButton(
+                    label = R.string.goal_when,
+                    date = wanted,
+                    first = today.plusDays(1),
+                    last = today.plusYears(10),
+                    onPick = { change(draft.copy(wantedBy = it.toEpochDay(), perPayday = "")) },
+                )
+                if (wanted != null) {
+                    TextButton(
+                        { change(draft.copy(wantedBy = null)) },
+                        Modifier.heightIn(min = 48.dp).testTag("goal_no_date"),
+                    ) { Text(stringResource(R.string.goal_no_date)) }
+                }
+            }
+        }
+        // Worked out while there is a date. Typing over it lets go of the date.
+        val each = if (wanted == null) null else book.eachPayday(needed, wanted, today)
+        MoneyField(
+            if (each == null) draft.perPayday else plainAmount(each),
+            R.string.goal_each_payday,
+            "goal_each",
+        ) { change(draft.copy(perPayday = it, wantedBy = null)) }
+        val typed = parseCentavos(draft.perPayday) ?: 0L
+        val reached = if (each == null && needed > 0) book.reachedOn(needed, typed, today) else null
+        Text(
+            when {
+                each != null -> stringResource(R.string.goal_worked_out, shortDay(checkNotNull(wanted), today))
+                reached != null -> stringResource(R.string.goal_reached_by, monthName(YearMonth.from(reached)))
+                else -> stringResource(R.string.goal_each_note)
+            },
+            Modifier.testTag("goal_plan_note"),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         if (saved != null) {
             TextButton(
                 { if (saved.open) finishing = true else onFinish(false) },
@@ -102,104 +151,194 @@ fun GoalScreen(
         }
     }
 
-    if (finishing) {
-        AlertDialog(
-            onDismissRequest = { finishing = false },
-            title = { Text(stringResource(R.string.goal_finish_title)) },
-            text = { Text(stringResource(R.string.goal_finish_text, formatPesos(saved?.saved ?: 0L))) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        finishing = false
-                        onFinish(true)
-                    },
-                    modifier = Modifier.testTag("confirm_finish"),
-                ) { Text(stringResource(R.string.goal_finish_yes)) }
+    if (finishing) FinishDialog(saved?.saved ?: 0L, { finishing = false }) { onFinish(true) }
+}
+
+@Composable
+private fun FinishDialog(saved: Long, onDismiss: () -> Unit, onFinish: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.goal_finish_title)) },
+        text = { Text(stringResource(R.string.goal_finish_text, formatPesos(saved))) },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onDismiss()
+                    onFinish()
+                },
+                modifier = Modifier.testTag("confirm_finish"),
+            ) { Text(stringResource(R.string.goal_finish_yes)) }
+        },
+        dismissButton = {
+            TextButton(onDismiss) { Text(stringResource(R.string.cancel)) }
+        },
+    )
+}
+
+/** A goal at a glance: what is there, what is still needed, and what was set aside last. */
+@Composable
+fun GoalSheet(
+    goal: GoalState,
+    book: Book,
+    message: String?,
+    onMoney: (GoalWay) -> Unit,
+    onFinish: () -> Unit,
+    onEdit: () -> Unit,
+    onClose: () -> Unit,
+) {
+    val today = LocalDate.now()
+    val look = goalLook(goal.goal.name)
+    val full = goal.toGo == 0L
+    var finishing by rememberSaveable { mutableStateOf(false) }
+    val due = remember(book, today, goal) {
+        book.goalDues(today, today.plusDays(FAR_DAYS)).find { it.goal.goal.id == goal.goal.id }
+    }
+    val moves = remember(book, goal) {
+        book.plans.goalMoves.filter { it.goalId == goal.goal.id }.sortedWith(compareBy({ it.date }, { it.id }))
+            .takeLast(3).asReversed()
+    }
+    Sheet(
+        title = goal.goal.name,
+        tag = "screen_GoalSheet",
+        message = message,
+        action = stringResource(if (full) R.string.goal_finish else R.string.goal_set_aside),
+        onClose = onClose,
+        onSave = { if (full) finishing = true else onMoney(GoalWay.SET_ASIDE) },
+        unsaved = false,
+        canSave = true,
+        foot = {
+            if (goal.saved > 0) {
+                SideAction(LiveIcons.TakeBack, stringResource(R.string.goal_take_back), "goal_take_back") {
+                    onMoney(GoalWay.TAKE_BACK)
+                }
+            }
+            SideAction(LiveIcons.Edit, stringResource(R.string.edit), "sheet_edit", onEdit)
+        },
+    ) {
+        SheetHead(goal.goal.name, goalPlan(goal, due, today)) { CategoryTile(look) }
+        val target = formatPesos(goal.goal.target)
+        val toGo = goal.toGo
+        SheetAmount(
+            formatPesos(goal.saved),
+            when {
+                toGo == null -> stringResource(R.string.goal_set_aside_so_far)
+                full -> stringResource(R.string.goal_reached, target)
+                else -> stringResource(R.string.goal_to_go, formatPesos(toGo), target)
             },
-            dismissButton = {
-                TextButton({ finishing = false }) { Text(stringResource(R.string.cancel)) }
-            },
+            "goal_saved",
         )
+        goal.reached?.let { GrowBar(if (goal.saved > 0) maxOf(0.02f, it) else 0f, look.color) }
+        SheetList(stringResource(R.string.last_movements), moves.isNotEmpty(), "goal_moves") {
+            moves.forEach { move ->
+                // It never left the owner's accounts, so there is no plus or minus: the words say which way.
+                val to = move.toId?.let { id -> book.accounts.find { it.id == id }?.name }
+                val from = move.fromId?.let { id -> book.accounts.find { it.id == id }?.name }
+                val day = shortDay(LocalDate.ofEpochDay(move.date), today)
+                val what = when {
+                    from == null -> stringResource(R.string.goal_moved_in, to.orEmpty(), day)
+                    to == null -> stringResource(R.string.goal_moved_out, from, day)
+                    else -> stringResource(R.string.goal_moved_over, from, to, day)
+                }
+                Movement(what, formatPesos(move.amount))
+            }
+        }
+    }
+    if (finishing) FinishDialog(goal.saved, { finishing = false }, onFinish)
+}
+
+/** What was planned for a goal and when the next of it is, in a few words. Empty without a plan. */
+@Composable
+internal fun goalPlan(goal: GoalState, due: GoalDue?, today: LocalDate): String {
+    if (due == null) return ""
+    val amount = formatPesos(due.amount)
+    val wanted = goal.wantedBy
+    return when {
+        due.ready || due.date <= today -> stringResource(R.string.goal_plan_now, amount)
+        wanted != null -> stringResource(R.string.goal_plan_by, amount, shortDay(wanted, today))
+        else -> stringResource(R.string.goal_plan_each, amount)
     }
 }
 
-/** Setting money aside for a goal, taking it back, or moving it to another account. */
+/** Setting money aside for a goal, or taking it back: the amount, and which account it is in. */
 @Composable
-fun GoalMoneyScreen(
+fun GoalMoneySheet(
     form: Form.GoalMoney,
     book: Book,
     message: String?,
     onChange: (Form.GoalMoney) -> Unit,
     onSave: () -> Unit,
+    onSkip: () -> Unit,
     onClose: () -> Unit,
 ) {
     val draft = form.draft
-    val resources = LocalResources.current
-    val goal = book.goals().find { it.goal.id == draft.goalId }
+    val today = LocalDate.now()
+    val goal = book.goals().find { it.goal.id == draft.goalId } ?: return
     val accounts = draft.accountChoices(book)
     val account = accounts.find { it.id == draft.accountId }
+    val aside = draft.way == GoalWay.SET_ASIDE
+    var open by rememberSaveable { mutableStateOf(account == null) }
     fun change(next: GoalMoneyDraft) = onChange(form.copy(draft = next))
+    // The share of a payday that has come can be passed over.
+    val due = remember(book, today, draft.goalId) {
+        book.goalDues(today, today.plusDays(FAR_DAYS))
+            .find { it.goal.goal.id == draft.goalId && (it.ready || it.date <= today) }
+    }
 
-    FormScreen(
-        title = stringResource(
-            when (draft.way) {
-                GoalWay.SET_ASIDE -> R.string.goal_set_aside
-                GoalWay.TAKE_BACK -> R.string.goal_take_back
-                GoalWay.MOVE -> R.string.goal_move
-            },
-        ),
+    val cents = parseCentavos(draft.amount)
+    val title = stringResource(if (aside) R.string.goal_set_aside_for else R.string.goal_take_back_from, goal.goal.name)
+    Sheet(
+        title = title,
         tag = "screen_GoalMoney",
         message = message,
+        action = stringResource(R.string.save),
         onClose = onClose,
         onSave = onSave,
         unsaved = draft != form.start,
-    ) {
-        Text(goal?.goal?.name.orEmpty(), style = MaterialTheme.typography.titleMedium)
-        MoneyField(draft.amount, R.string.field_amount, "goal_amount") { change(draft.copy(amount = it)) }
-        Choice(
-            label = stringResource(if (draft.way == GoalWay.MOVE) R.string.field_from else R.string.goal_account),
-            options = accounts,
-            selected = account,
-            // What is there for this goal, except when adding to it.
-            name = {
-                val held = goal?.held?.get(it.id)
-                if (draft.way == GoalWay.SET_ASIDE || held == null) {
-                    it.name
-                } else {
-                    resources.getString(R.string.goal_account_held, it.name, formatPesos(held))
-                }
-            },
-            tag = { "account_${it.id}" },
-            onPick = { change(draft.copy(accountId = it.id, toId = draft.toId.takeIf { to -> to != it.id })) },
-        )
-        if (accounts.isEmpty()) Text(stringResource(R.string.no_accounts))
-        if (draft.way == GoalWay.MOVE) {
-            val places = draft.toChoices(book)
-            Choice(
-                label = stringResource(R.string.field_to),
-                options = places,
-                selected = places.find { it.id == draft.toId },
-                name = { it.name },
-                tag = { "to_${it.id}" },
-                onPick = { change(draft.copy(toId = it.id)) },
-            )
-            SwitchRow(
-                title = stringResource(R.string.goal_record),
-                note = stringResource(R.string.goal_record_note),
-                checked = draft.record,
-                onChange = { change(draft.copy(record = it)) },
-                modifier = Modifier.testTag("goal_record"),
-            )
+        canSave = cents != null && cents > 0 && account != null,
+        foot = if (aside && due != null) {
+            { SideAction(LiveIcons.Skip, stringResource(R.string.skip), "sheet_skip", onSkip) }
         } else {
-            val note = when {
-                account != null && !account.forSpending -> R.string.goal_not_spending
-                draft.way == GoalWay.SET_ASIDE -> R.string.goal_set_aside_note
-                else -> R.string.goal_take_back_note
+            null
+        },
+    ) {
+        val held = account?.let { goal.held[it.id] } ?: 0L
+        SheetHead(
+            title,
+            when {
+                !aside -> stringResource(R.string.goal_held_there, formatPesos(held))
+                due != null -> dueWords(due.date, today)
+                else -> goal.toGo?.let { stringResource(R.string.amount_to_go, formatPesos(it)) }.orEmpty()
+            },
+        ) { CategoryTile(goalLook(goal.goal.name)) }
+        BigAmount(draft.amount, { change(draft.copy(amount = it)) }, "goal_amount", focus = form.start.amount.isBlank())
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            TapText(
+                if (account == null) {
+                    stringResource(R.string.where_none)
+                } else {
+                    stringResource(if (aside) R.string.goal_kept_in else R.string.goal_from, account.name)
+                },
+                { open = !open },
+                Modifier.testTag("where"),
+                color = if (account == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+            )
+            if (open) {
+                AccountChoice(R.string.goal_account, accounts, draft.accountId, "account") { id ->
+                    // Taking back starts from all there is in the account picked.
+                    val all = goal.held[id]?.takeIf { !aside }?.let(::plainAmount)
+                    change(draft.copy(accountId = id, amount = all ?: draft.amount))
+                }
             }
             Text(
-                stringResource(note),
+                stringResource(
+                    when {
+                        account != null && !account.forSpending -> R.string.goal_not_spending
+                        aside -> R.string.goal_set_aside_note
+                        else -> R.string.goal_take_back_note
+                    },
+                ),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = softer(),
             )
         }
     }

@@ -1,5 +1,10 @@
 package com.supertaku.gamachan.log
 
+import com.supertaku.gamachan.plan.typed
+import com.supertaku.gamachan.plan.takesGoals
+import com.supertaku.gamachan.plan.goalShares
+import com.supertaku.gamachan.plan.centavos
+import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Change
 import com.supertaku.gamachan.data.Entry
@@ -39,6 +44,8 @@ data class LogCard(
     val typeSuggested: Boolean = false,
     /** Set when the card was filled in from a photo of a receipt. */
     val photo: PhotoRead? = null,
+    /** With pay: what goes to each goal, by goal id and as typed. Null when none is offered with this entry. */
+    val goals: Map<Long, String>? = null,
 ) : Serializable
 
 /** What a typed text turns into. */
@@ -308,6 +315,13 @@ private fun LogCard.guessedAgain(next: EntryDraft, accounts: List<AccountRow>, e
     ).guessed(accounts, entries)
 }
 
+/** The card with the goals filled in when it is pay, or without them when it no longer is. */
+fun LogCard.withGoals(book: Book, today: LocalDate): LogCard = when {
+    !book.takesGoals(draft, confirms) -> if (goals == null) this else copy(goals = null)
+    goals != null -> this
+    else -> copy(goals = book.goalShares(today).typed())
+}
+
 /** The card once the owner says which number is the amount. */
 fun LogCard.pick(choice: AmountChoice): LogCard {
     // The number leaves the note too, unless the owner has written another note since.
@@ -356,7 +370,9 @@ fun List<LogCard>.save(store: Store, today: LocalDate = LocalDate.now()): List<C
 
 // A card tied to a bill or payday saves the entry and the mark together.
 internal fun LogCard.save(store: Store, today: LocalDate): Change {
-    val target = confirms ?: return draft.saveEntry(store, today).single()
+    val target = confirms
+    if (target == null && goals == null) return draft.saveEntry(store, today).single()
+    val shares = goals.orEmpty().centavos()
     // Already inside one change, so a person added here goes too if the save is refused.
     val event = draft.eventIn(store)
     val date = LocalDate.ofEpochDay(draft.date)
@@ -364,7 +380,9 @@ internal fun LogCard.save(store: Store, today: LocalDate): Change {
         is Confirms.Bill ->
             store.confirmPlanned(target.plannedId, LocalDate.ofEpochDay(target.due), date, event, draft.note, today)
         is Confirms.Pay ->
-            store.confirmPayday(LocalDate.ofEpochDay(target.scheduled), date, event, draft.note, today)
+            store.confirmPayday(LocalDate.ofEpochDay(target.scheduled), date, event, draft.note, today, shares)
+        // Irregular pay with no payday to confirm.
+        null -> store.confirmPayday(null, date, event, draft.note, today, shares)
     }
     return requireNotNull(change) { "That one is already confirmed. Tap the choice again to take it off." }
 }

@@ -65,6 +65,8 @@ import com.supertaku.gamachan.entry.EntryType
 import com.supertaku.gamachan.entry.PaymentsFields
 import com.supertaku.gamachan.entry.accountLabel
 import com.supertaku.gamachan.plan.BillOffers
+import com.supertaku.gamachan.plan.GoalAmounts
+import com.supertaku.gamachan.plan.goalShares
 import com.supertaku.gamachan.plan.confirming
 import com.supertaku.gamachan.plan.fits
 import com.supertaku.gamachan.ui.TapText
@@ -114,7 +116,8 @@ fun ConfirmScreen(
     fun replace(index: Int, card: LogCard) {
         // A bill or payday picked for this entry is dropped once the entry no longer fits it.
         val next = card.copy(confirms = card.confirms?.takeIf { book.fits(card.draft, it, LocalDate.now()) })
-        onChange(form.copy(cards = cards.mapIndexed { i, old -> if (i == index) next else old }))
+        val today = LocalDate.now()
+        onChange(form.copy(cards = cards.mapIndexed { i, old -> if (i == index) next.withGoals(book, today) else old }))
     }
 
     // The button says it when only the category is missing.
@@ -154,6 +157,12 @@ fun ConfirmScreen(
                     }
                     BillOffers(card.draft, card.confirms, book, "offer_${index}_") {
                         replace(index, card.copy(draft = card.draft.confirming(card.confirms, it, book), confirms = it))
+                    }
+                    val goals = card.goals
+                    if (goals != null) {
+                        val today = LocalDate.now()
+                        val shares = remember(book, today) { book.goalShares(today) }
+                        GoalAmounts(shares, goals, "card_${index}_") { replace(index, card.copy(goals = it)) }
                     }
                     // An open card has it among its fields.
                     if (!open) {

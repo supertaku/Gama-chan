@@ -36,11 +36,13 @@ class MoneyShownTest {
     fun amountsAreUncoveredOnlyWhereTheyAreBeingTyped() {
         assertEquals(
             mapOf(
-                "entry/InstallmentFields.kt" to 3,
+                "budgets/BudgetsSection.kt" to 1,
+                "entry/InstallmentFields.kt" to 9,
                 // Made up, for the demos.
                 "guide/Demos.kt" to 9,
                 "log/ConfirmScreen.kt" to 3,
-                "plan/PlanForms.kt" to 3,
+                "plan/MoneySheet.kt" to 1,
+                "plan/PaySheet.kt" to 1,
                 // The fee on a photo's card, which is part of the amount still being checked.
                 "receipt/PhotoNotes.kt" to 1,
                 "ui/Money.kt" to 2,
@@ -54,12 +56,14 @@ class MoneyShownTest {
         assertEquals(
             mapOf(
                 "budgets/Budgets.kt" to 1,
-                "entry/EntryDraft.kt" to 4,
+                "entry/EntryDraft.kt" to 6,
+                "GamachanApp.kt" to 1,
+                "goals/GoalForms.kt" to 2,
                 "goals/Goals.kt" to 3,
-                "loans/LoansSection.kt" to 1,
-                "log/ConfirmScreen.kt" to 1,
                 "log/LogCard.kt" to 2,
                 "plan/Drafts.kt" to 5,
+                "plan/Offers.kt" to 1,
+                "plan/PayGoals.kt" to 1,
                 "receipt/ReceiptCard.kt" to 4,
                 "settings/SettingsDrafts.kt" to 1,
                 "ui/Money.kt" to 2,
@@ -89,6 +93,7 @@ class MoneyShownTest {
                 "entry/EntryScreen.kt",
                 // The picture of a coin.
                 "home/SafeToSpendCard.kt",
+                "plan/PaySheet.kt",
                 "plan/PlanForms.kt",
                 "setup/SetupScreen.kt",
             ),

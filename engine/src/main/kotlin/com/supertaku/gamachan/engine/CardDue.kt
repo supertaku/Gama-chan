@@ -106,12 +106,20 @@ data class SharesLeft(val months: Int, val amount: Long)
 
 /** [recorded] is the date of the transaction. None are left once it has ended. */
 fun Event.Installment.sharesLeft(recorded: LocalDate, dueDay: Int?, today: LocalDate): SharesLeft {
-    if (hasEnded(today)) return SharesLeft(0, 0)
+    val left = sharesToCome(recorded, dueDay, today)
+    return SharesLeft(left.size, left.map { (_, share) -> share }.total())
+}
+
+/** The next of the shares that [sharesLeft] counts, with the day it is due. Null when none is left. */
+fun Event.Installment.nextShare(recorded: LocalDate, dueDay: Int?, today: LocalDate): Pair<LocalDate, Long>? =
+    sharesToCome(recorded, dueDay, today).firstOrNull()
+
+private fun Event.Installment.sharesToCome(recorded: LocalDate, dueDay: Int?, today: LocalDate): List<Pair<LocalDate, Long>> {
+    if (hasEnded(today)) return emptyList()
     val day = dueDay ?: 1
     // Until a due date has come round since it was recorded, none of it has been asked for.
     val from = if (today <= nextDueDate(day, recorded)) LocalDate.MIN else today
-    val left = shareDates(recorded, day).filter { (date, _) -> date >= from }
-    return SharesLeft(left.size, left.map { (_, share) -> share }.total())
+    return shareDates(recorded, day).filter { (date, _) -> date >= from }
 }
 
 private fun Event.Installment.hasEnded(today: LocalDate): Boolean = endedOn?.let { it <= today } == true

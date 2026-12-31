@@ -134,7 +134,8 @@ class HomeFlowTest {
         val goal = test.book().plans.goals.single().id
 
         test.press("goal_$goal")
-        test.click("goal_set_aside")
+        test.waitFor("screen_GoalSheet")
+        test.click("save")
         test.waitFor("screen_GoalMoney")
         test.field("goal_amount").performTextInput("150")
         test.field("account_${test.id("Cash")}").performClick()
@@ -148,6 +149,46 @@ class HomeFlowTest {
     }
 
     @Test
+    fun aBudgetForEachPaydayHasItsOwnCard() {
+        val food = test.id("Food")
+        openSection("BUDGETS")
+        test.press("add_budget")
+        test.waitFor("screen_Budget")
+        test.field("category_$food").performClick()
+        test.field("budget_each_payday").performClick()
+        test.field("budget_amount").performTextInput("1000")
+        test.waitFor("budget_a_month")
+        test.field("budget_a_month").assertTextContains("₱2,000", substring = true)
+        test.click("save")
+
+        test.waitFor("budgets_left_payday")
+        test.node("budget_$food").assertTextContains("₱1,000 left")
+        test.node("budgets_left").assertDoesNotExist()
+    }
+
+    @Test
+    fun moneyPaidBackNeedsOnlyTheAmount() {
+        val ana = test.read {
+            val store = test.app.store
+            val cash = store.ledger().transactions.first().event as Event.OpeningBalance
+            store.person(AccountKind.OWES_ME, "Ana").also {
+                store.add(LocalDate.now(), Event.Lend(cash.account, it, 500_00))
+            }
+        }
+        openSection("LOANS")
+        test.press("loan_row_${ana.id}")
+        test.waitFor("screen_PersonSheet")
+        test.click("save")
+        test.waitFor("screen_Money")
+        test.node("amount").performTextInput("200")
+        test.click("save")
+        test.waitForGone("screen_Money")
+
+        val back = test.book().entries.last().transaction.event as Event.Collect
+        assertEquals(200_00L, back.amount)
+    }
+
+    @Test
     fun aPersonIsRenamedFromTheirLoan() {
         val ben = test.read {
             val store = test.app.store
@@ -158,7 +199,8 @@ class HomeFlowTest {
         }
         openSection("LOANS")
         test.press("loan_row_${ben.id}")
-        test.click("person_rename")
+        test.waitFor("screen_PersonSheet")
+        test.click("sheet_edit")
         test.waitFor("screen_Person")
         test.field("person_name").performTextReplacement("Benjie")
         test.click("save")

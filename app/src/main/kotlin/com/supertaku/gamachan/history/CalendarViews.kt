@@ -18,18 +18,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -39,17 +35,16 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.ui.FloatingCard
-import com.supertaku.gamachan.ui.MonthSwitch
+import com.supertaku.gamachan.ui.MonthDay
+import com.supertaku.gamachan.ui.MonthGrid
 import com.supertaku.gamachan.ui.compactPesos
 import com.supertaku.gamachan.ui.formatDay
 import com.supertaku.gamachan.ui.formatPesos
@@ -58,11 +53,8 @@ import com.supertaku.gamachan.ui.largeLetters
 import com.supertaku.gamachan.ui.monthName
 import com.supertaku.gamachan.ui.shortDay
 import com.supertaku.gamachan.ui.softer
-import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.format.TextStyle
-import java.util.Locale
 
 /** Below this many dp a day's amount does not fit in its square, so a dot stands for it. */
 private const val NARROW_DP = 360
@@ -85,101 +77,34 @@ fun MonthCalendar(
     val width = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
     val dots = largeLetters() || width < NARROW_DP.dp
 
-    // Little room at the sides, so that each day is wide enough to tap.
-    FloatingCard(modifier, padding = PaddingValues(start = 8.dp, top = 8.dp, end = 8.dp, bottom = 10.dp)) {
-        MonthSwitch(days.month, first, last, onMonth)
-        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).clearAndSetSemantics {}) {
-            // From Sunday, as the weeks are.
-            (0L until 7L).forEach {
-                Text(
-                    DayOfWeek.SUNDAY.plus(it).getDisplayName(TextStyle.NARROW, Locale.ENGLISH),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = softer(),
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f),
+    MonthGrid(days.month, first, last, onMonth, modifier) { date, room ->
+        val spent = days.spent(date)
+        val entries = days.entries[date]?.size ?: 0
+        val ahead = date > today
+        MonthDay(
+            date,
+            today,
+            picked = date == picked,
+            spoken = dayWords(LocalResources.current, date, spent, entries, today),
+            onClick = { onDay(date) },
+            modifier = room,
+            enabled = !ahead,
+            faint = ahead,
+        ) { ink ->
+            when {
+                spent != 0L && !dots -> Text(
+                    (if (spent < 0) "+" else "") + compactPesos(spent),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
+                    color = ink,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.clearAndSetSemantics {},
                 )
+                // A full dot for spending, a ring for entries that spent nothing.
+                spent != 0L -> Spacer(Modifier.size(7.dp).background(ink, CircleShape))
+                entries > 0 -> Spacer(Modifier.size(7.dp).border(1.dp, ink, CircleShape))
+                else -> Spacer(Modifier.size(7.dp))
             }
-        }
-        weeksOf(days.month).forEach { week ->
-            Row(Modifier.fillMaxWidth()) {
-                week.forEach { date ->
-                    if (date == null) {
-                        Spacer(Modifier.weight(1f))
-                    } else {
-                        Day(
-                            date,
-                            days.spent(date),
-                            days.entries[date]?.size ?: 0,
-                            today,
-                            picked = date == picked,
-                            dots = dots,
-                            onClick = { onDay(date) },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun Day(
-    date: LocalDate,
-    spent: Long,
-    entries: Int,
-    today: LocalDate,
-    picked: Boolean,
-    dots: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier,
-) {
-    val spoken = dayWords(LocalResources.current, date, spent, entries, today)
-    val shape = RoundedCornerShape(12.dp)
-    val ahead = date > today
-    val ink = if (picked) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
-    val background = if (picked) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer
-    // The day picked has a ring as well as a tint, and today a thin one.
-    val ring = when {
-        picked -> Modifier.border(2.dp, MaterialTheme.colorScheme.primary, shape)
-        date == today -> Modifier.border(1.dp, MaterialTheme.colorScheme.outline, shape)
-        else -> Modifier
-    }
-
-    Column(
-        modifier
-            .padding(1.dp)
-            .heightIn(min = 52.dp)
-            .clip(shape)
-            .background(background)
-            .then(ring)
-            .selectable(selected = picked, enabled = !ahead, role = Role.Button, onClick = onClick)
-            .testTag("day_${date.toEpochDay()}")
-            .semantics(mergeDescendants = true) { contentDescription = spoken }
-            .padding(vertical = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            date.dayOfMonth.toString(),
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = if (date == today) FontWeight.ExtraBold else FontWeight.Medium,
-            color = if (ahead) ink.copy(alpha = 0.38f) else ink,
-            modifier = Modifier.clearAndSetSemantics {},
-        )
-        when {
-            spent != 0L && !dots -> Text(
-                (if (spent < 0) "+" else "") + compactPesos(spent),
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
-                color = ink,
-                maxLines = 1,
-                softWrap = false,
-                modifier = Modifier.clearAndSetSemantics {},
-            )
-            // A full dot for spending, a ring for entries that spent nothing.
-            spent != 0L -> Spacer(Modifier.size(7.dp).background(ink, CircleShape))
-            entries > 0 -> Spacer(Modifier.size(7.dp).border(1.dp, ink, CircleShape))
-            else -> Spacer(Modifier.size(7.dp))
         }
     }
 }

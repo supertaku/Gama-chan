@@ -196,6 +196,48 @@ object LiveIcons {
         }
     }
 
+    /** A pencil that writes a little. */
+    val Edit = path("M5 19l1-4L15.500 5.500l3 3L9 18zM13.500 7.500l3 3").let { pencil ->
+        LiveIcon { progress, tint ->
+            translate(left = 1.8f * swing(progress), top = -1.8f * swing(progress)) { line(pencil, tint) }
+        }
+    }
+
+    /** The arrow turns back a little further. */
+    val TakeBack = path("M9 14.500L4.500 10 9 5.500M5 10h9.500a5 5 0 0 1 0 10H11").let { arrow ->
+        LiveIcon { progress, tint -> translate(left = -2.4f * swing(progress)) { line(arrow, tint) } }
+    }
+
+    /** The arrow jumps over to the line. */
+    val Skip = run {
+        val arrow = path("M6 6l8 6-8 6z")
+        val stop = path("M18 6v12")
+        LiveIcon { progress, tint ->
+            translate(left = 1.8f * swing(progress)) { line(arrow, tint) }
+            line(stop, tint)
+        }
+    }
+
+    /** The plus in the ring turns. */
+    val More = run {
+        val ring = path("M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16z")
+        val plus = path("M12 8.500v7M8.500 12h7")
+        LiveIcon { progress, tint ->
+            line(ring, tint)
+            rotate(90f * swing(progress), pivot = Offset(12f, 12f)) { line(plus, tint) }
+        }
+    }
+
+    /** The tick in the ring is made a little larger. */
+    val Done = run {
+        val ring = path("M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16z")
+        val tick = path("M8.500 12.200l2.500 2.500 4.700-5")
+        LiveIcon { progress, tint ->
+            line(ring, tint)
+            scale(1f + 0.25f * swing(progress), 1f + 0.25f * swing(progress), pivot = Offset(12f, 12f)) { line(tick, tint) }
+        }
+    }
+
     /** Points down. Its place says which way it is turned. */
     val Chevron = path("M6 9l6 6 6-6").let { chevron -> LiveIcon { _, tint -> line(chevron, tint) } }
 }

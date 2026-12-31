@@ -5,6 +5,9 @@ import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Entry
 import com.supertaku.gamachan.data.PlannedRow
 import com.supertaku.gamachan.engine.AccountKind
+import com.supertaku.gamachan.entry.EntryDraft
+import com.supertaku.gamachan.entry.EntryType
+import com.supertaku.gamachan.log.guessAccount
 import com.supertaku.gamachan.plan.Due
 import com.supertaku.gamachan.plan.FAR_DAYS
 import com.supertaku.gamachan.plan.openDues
@@ -26,6 +29,14 @@ fun leftOn(person: AccountRow, entries: List<Entry>, without: Long? = null): Lon
     return if (person.kind.isDebt) -sum else sum
 }
 
+/** Money to or from someone on a loan, with the account usual for them. The amount is the owner's to type. */
+fun Book.loanDraft(person: AccountRow, type: EntryType, today: LocalDate): EntryDraft {
+    val draft = EntryDraft(date = today.toEpochDay(), type = type, personId = person.id)
+    val choices = draft.accountChoices(accounts)
+    val account = choices.singleOrNull()?.id ?: guessAccount(type, "", null, person.id, choices, entries)
+    return draft.copy(accountId = account)
+}
+
 /**
  * The people some entry or planned repayment is about, on either side. Others, such as one whose only entry
  * was undone, are never listed.
@@ -34,6 +45,47 @@ fun Book.knownPeople(): List<AccountRow> {
     val used = entries.flatMapTo(HashSet()) { entry -> entry.transaction.postings.map { it.account.id } }
     plans.planned.forEach { item -> item.lenderId?.let { used.add(it) } }
     return accounts.filter { it.kind.isLoan && it.id in used }
+}
+
+/** One thing that happened to a loan. */
+data class LoanMove(
+    val entry: Entry,
+    /** Above zero when it made the loan larger. */
+    val change: Long,
+    /** What came into the owner's accounts, below zero for what went out. Zero when no money moved. */
+    val money: Long,
+)
+
+/** The loan running now: all that was lent on it, what has been paid back, and what happened last. */
+data class LoanStory(val lent: Long, val paid: Long, val last: List<LoanMove>) {
+    /** How much of it is paid back, from 0 to 1. */
+    val part: Float get() = if (lent <= 0) 0f else (paid.toDouble() / lent).coerceIn(0.0, 1.0).toFloat()
+}
+
+/** A loan that was paid off is over: one after it starts from nothing. */
+fun Book.loanStory(person: AccountRow, most: Int = 3): LoanStory {
+    val moves = entries
+        .sortedWith(compareBy<Entry> { it.transaction.date }.thenBy { it.transaction.id })
+        .mapNotNull { entry ->
+            val postings = entry.transaction.postings
+            val change = postings.filter { it.account.id == person.id }.sumOf { it.amount }
+            if (change == 0L) return@mapNotNull null
+            LoanMove(
+                entry,
+                if (person.kind.isDebt) -change else change,
+                postings.filter { it.account.kind.isMoney }.sumOf { it.amount },
+            )
+        }
+    var lent = 0L
+    var paid = 0L
+    for (move in moves) {
+        if (move.change > 0) lent += move.change else paid -= move.change
+        if (paid >= lent) {
+            lent = 0
+            paid = 0
+        }
+    }
+    return LoanStory(lent, paid, moves.takeLast(most).asReversed())
 }
 
 /** One row of the Loans section. */

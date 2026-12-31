@@ -10,6 +10,7 @@ import com.supertaku.gamachan.engine.SharesLeft
 import com.supertaku.gamachan.engine.Transaction
 import com.supertaku.gamachan.engine.cardDue
 import com.supertaku.gamachan.engine.nextDueDate
+import com.supertaku.gamachan.engine.nextShare
 import com.supertaku.gamachan.engine.sharesLeft
 import com.supertaku.gamachan.engine.sharesOf
 import com.supertaku.gamachan.plan.FAR_DAYS
@@ -42,6 +43,64 @@ fun Book.installments(card: AccountRow, today: LocalDate): List<CardInstallment>
     CardInstallment(entry, sharesOf(event.total, event.months).each, left).takeIf { left.months > 0 }
 }
 
+/** An installment wherever it is, with how far along it is. */
+data class InstallmentState(
+    val entry: Entry,
+    /** The card or pay later account it is on. */
+    val card: AccountRow,
+    /** What one month comes to. */
+    val share: Long,
+    /** How many of its [count] payments have been due. */
+    val paid: Int,
+    val count: Int,
+    val left: SharesLeft,
+    /** The day of the next payment. */
+    val next: LocalDate,
+)
+
+/** Every installment with payments still to come, the one due next first. */
+fun Book.allInstallments(today: LocalDate): List<InstallmentState> = accounts.filter { it.kind.isCard }
+    .flatMap { card ->
+        installments(card, today).mapNotNull { running ->
+            val recorded = running.entry.transaction
+            val event = recorded.event as Event.Installment
+            val share = event.nextShare(recorded.date, card.dueDay, today) ?: return@mapNotNull null
+            val before = (event as? Event.RunningInstallment)?.monthsPaid ?: 0
+            InstallmentState(
+                entry = running.entry,
+                card = card,
+                share = running.share,
+                paid = before + event.months - running.left.months,
+                count = before + event.months,
+                left = running.left,
+                // One recorded late may have had its day already. It is then in the next bill.
+                next = if (share.first < today) nextDueDate(card.dueDay ?: 1, today) else share.first,
+            )
+        }
+    }
+    .sortedWith(compareBy<InstallmentState> { it.next.toEpochDay() }.thenBy { it.entry.transaction.id })
+
+/** One part of a card's bill: an installment, or with no [entry] all else that is on it. */
+data class BillPart(val entry: Entry?, val amount: Long)
+
+/**
+ * What the bill of [amount] due on [date] is made of. Empty when it cannot be said, as when a part of it is paid.
+ */
+fun Book.billParts(card: AccountRow, amount: Long, date: LocalDate, today: LocalDate): List<BillPart> {
+    val shares = installments(card, today).mapNotNull { running ->
+        val recorded = running.entry.transaction
+        (recorded.event as Event.Installment).nextShare(recorded.date, card.dueDay, today)
+            ?.takeIf { (day, _) -> day <= date }
+            ?.let { (_, share) -> BillPart(running.entry, share) }
+    }
+    val rest = amount - shares.sumOf { it.amount }
+    return when {
+        rest < 0 -> emptyList()
+        rest == 0L -> shares
+        else -> shares + BillPart(null, rest)
+    }
+}
+
 /** The opening balance of the card with this id, if it has one with something owed. */
 fun Ledger.openingOf(cardId: Long): Transaction? = transactions.find {
     val event = it.event
@@ -58,6 +117,24 @@ data class CardBill(val cardId: Long, val name: String, val amount: Long, val da
 fun Book.cardBills(today: LocalDate): List<CardBill> = cardsByThemselves(today).mapNotNull { (card, day) ->
     bill(card, today, nextDueDate(day, today))
 }
+
+/**
+ * The payments of each card up to [last], for the calendar. The first has all that is due by then, and each after it
+ * only what is new, such as the next month of an installment.
+ */
+fun Book.cardBillsUntil(today: LocalDate, last: LocalDate): List<CardBill> =
+    cardsByThemselves(today).flatMap { (card, day) ->
+        var before = 0L
+        generateSequence(nextDueDate(day, today)) { nextDueDate(day, it.plusDays(1)) }
+            .takeWhile { it <= last }
+            .toList()
+            .mapNotNull { date ->
+                val all = bill(card, today, date)?.amount ?: 0L
+                val new = all - before
+                before = maxOf(before, all)
+                if (new > 0) CardBill(card.id, card.name, new, date) else null
+            }
+    }
 
 /**
  * The card payments to remind of: one that was due yesterday and is not paid, and the next one with

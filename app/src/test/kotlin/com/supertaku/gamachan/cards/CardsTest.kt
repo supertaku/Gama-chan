@@ -18,9 +18,12 @@ import com.supertaku.gamachan.entry.EntryType
 import com.supertaku.gamachan.plan.Repeat
 import com.supertaku.gamachan.plan.budget
 import com.supertaku.gamachan.plan.cardDraft
+import com.supertaku.gamachan.plan.dueDays
+import com.supertaku.gamachan.plan.nextCardDue
 import com.supertaku.gamachan.plan.upcoming
 import com.supertaku.gamachan.remind.reminding
 import java.time.LocalDate
+import java.time.YearMonth
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -93,6 +96,29 @@ class CardsTest {
 
     private fun cardRows(on: LocalDate = today) = store.snapshot().upcoming(on).let { upcoming ->
         (upcoming.before + upcoming.after + upcoming.later).map { Triple(it.item.name, it.date, it.item.amount) }
+    }
+
+    @Test
+    fun everyInstallmentIsListedWithHowFarAlongItIs() {
+        running("900", lower = true).save(store, today)
+
+        val row = store.snapshot().allInstallments(today).single()
+        assertEquals("Visa", row.card.name)
+        assertEquals(300_00L, row.share)
+        assertEquals(3, row.count)
+        assertEquals(date(1, 10), row.next)
+
+        val book = store.snapshot()
+        val bill = book.nextCardDue(row.card.id, today)!!
+        val parts = book.billParts(row.card, bill.item.amount, bill.date, today)
+        assertEquals(bill.item.amount, parts.sumOf { it.amount })
+        assertEquals(300_00L, parts.first { it.entry != null }.amount)
+
+        // In the calendar each month has its own share only.
+        val bills = book.cardBillsUntil(today, date(3, 31))
+        assertEquals(listOf(date(1, 10), date(2, 10), date(3, 10)), bills.map { it.date })
+        assertEquals(listOf(300_00L, 300_00L), bills.drop(1).map { it.amount })
+        assertEquals(1, book.dueDays(YearMonth.of(2027, 2), today).days.size)
     }
 
     @Test

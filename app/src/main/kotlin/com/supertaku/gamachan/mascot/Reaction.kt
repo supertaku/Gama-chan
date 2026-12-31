@@ -56,7 +56,7 @@ sealed interface Reaction {
         override val clip: Clip get() = Clip.ENTRY_LOGGED
     }
 
-    /** The money of a payday was confirmed, and is about to be split. Said on that screen, not on Home. */
+    /** The money of a payday was confirmed. */
     data object PayArrived : Reaction {
         override val clip: Clip get() = Clip.PAYDAY
     }
@@ -86,6 +86,7 @@ fun Book.reaction(changes: List<Undoable>, today: LocalDate): Reaction? {
     val added = changes.filterIsInstance<Change>().filter { it.before == null }.map { it.id }.toSet()
     val entries = entries.map { it.transaction }.filter { it.id in added }
     if (entries.isEmpty()) return null
+    if (plans.paydays.any { it.transactionId in added }) return Reaction.PayArrived
     return entries.firstNotNullOfOrNull { bigPurchase(it, today) }
         ?: entries.firstNotNullOfOrNull { moneyBack(it.event) }
         ?: logged(entries, today)
