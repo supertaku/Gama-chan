@@ -166,7 +166,7 @@ sealed interface Event {
     /**
      * An installment that was already running when the app was set up. What is left is an opening debt on
      * the card, not new spending, so the card's own opening balance must leave it out. Budgets count the
-     * months left, starting at [firstMonth].
+     * months left, starting at [firstMonth]. [monthsPaid] is only to say how far it is.
      */
     data class RunningInstallment(
         override val card: Account,
@@ -175,12 +175,14 @@ sealed interface Event {
         val monthsLeft: Int,
         val firstMonth: YearMonth,
         override val endedOn: LocalDate? = null,
+        val monthsPaid: Int = 0,
     ) : Installment {
         init {
             requireCard(card)
             requireKind(category, AccountKind.EXPENSE)
             requirePositive(amountLeft)
             require(monthsLeft > 0) { "An installment needs at least one month" }
+            require(monthsPaid >= 0) { "The payments made cannot be less than none" }
         }
 
         override val total: Long get() = amountLeft

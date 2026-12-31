@@ -73,6 +73,7 @@ class StoreTest {
             Event.InstallmentPurchase(card, food, 1_000_00, 3, january, endedOn = today.plusDays(10)),
             Event.RunningInstallment(card, food, 500_00, 2, january),
             Event.RunningInstallment(card, food, 500_00, 2, january, endedOn = today),
+            Event.RunningInstallment(card, food, 500_00, 2, january, monthsPaid = 10),
             Event.Refund(cash, food, 10_00),
             Event.Refund(card, food, 10_00),
             Event.Borrow(cash, ben, 500_00),

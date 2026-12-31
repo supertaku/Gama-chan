@@ -1,10 +1,22 @@
 package com.supertaku.gamachan.plan
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryType
 import com.supertaku.gamachan.log.itemWords
+import com.supertaku.gamachan.ui.FieldLabel
+import com.supertaku.gamachan.ui.PillChip
+import com.supertaku.gamachan.ui.plainAmount
+import com.supertaku.gamachan.ui.shortDay
 import java.io.Serializable
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -49,7 +61,7 @@ fun Book.offers(draft: EntryDraft, today: LocalDate): List<Offer> {
         .filter(fits)
         .distinctBy { it.item.id }
         .take(3)
-        .map { Offer(Confirms.Bill(it.item.id, it.date.toEpochDay()), it.item.name, it.date) }
+        .map { Offer(Confirms.Bill(it.item.id, it.key.toEpochDay()), it.item.name, it.date) }
 
     return when (draft.type) {
         EntryType.EXPENSE -> {
@@ -69,6 +81,52 @@ fun Book.offers(draft: EntryDraft, today: LocalDate): List<Offer> {
         EntryType.BORROW, EntryType.LEND, EntryType.COLLECT, EntryType.GIVE_UP, EntryType.CARD_FOR,
         EntryType.OWED_BY_ME, EntryType.OWED_TO_ME,
         -> emptyList()
+    }
+}
+
+/** Whether [draft] can still be confirming [confirms], after something in it was changed. */
+fun Book.fits(draft: EntryDraft, confirms: Confirms, today: LocalDate): Boolean =
+    offers(draft, today).any { it.confirms == confirms }
+
+/**
+ * [picked] in place of [before]. A planned repayment brings the interest it was planned with, unless some was
+ * typed already. Picking something else takes it away again.
+ */
+fun EntryDraft.confirming(before: Confirms?, picked: Confirms?, book: Book): EntryDraft {
+    fun planned(target: Confirms?): String = (target as? Confirms.Bill)
+        ?.let { bill -> book.plans.planned.find { it.id == bill.plannedId }?.interest }
+        ?.let(::plainAmount).orEmpty()
+
+    val typed = if (interest == planned(before)) "" else interest
+    return copy(interest = typed.ifBlank { planned(picked) })
+}
+
+/** The bills and paydays an entry may be confirming. None is picked until the owner picks it. */
+@Composable
+fun BillOffers(draft: EntryDraft, confirms: Confirms?, book: Book, tag: String, onPick: (Confirms?) -> Unit) {
+    val today = LocalDate.now()
+    val offers = book.offers(draft, today)
+    if (offers.isEmpty()) return
+    FieldLabel(stringResource(R.string.offer_title))
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        offers.forEachIndexed { index, offer ->
+            val selected = offer.confirms == confirms
+            val day = shortDay(offer.date, today)
+            val label = when (offer.confirms) {
+                is Confirms.Pay -> stringResource(R.string.offer_payday, day)
+                is Confirms.Bill -> stringResource(R.string.offer_bill, offer.name, day)
+            }
+            PillChip(
+                label,
+                selected = selected,
+                // A second tap takes it off again.
+                onClick = { onPick(offer.confirms.takeUnless { selected }) },
+                modifier = Modifier.testTag("$tag$index"),
+            )
+        }
     }
 }
 

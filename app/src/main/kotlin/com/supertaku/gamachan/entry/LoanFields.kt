@@ -8,6 +8,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -19,21 +20,123 @@ import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.loans.knownPeople
 import com.supertaku.gamachan.loans.left
+import com.supertaku.gamachan.loans.loans
+import com.supertaku.gamachan.engine.AccountKind
+import com.supertaku.gamachan.ui.CategoryTile
+import com.supertaku.gamachan.ui.FieldLabel
+import com.supertaku.gamachan.ui.ItemRow
+import com.supertaku.gamachan.ui.SwitchRow
+import com.supertaku.gamachan.ui.WideButton
+import com.supertaku.gamachan.ui.theme.IOweLook
+import com.supertaku.gamachan.ui.theme.OwedToMeLook
+import java.time.LocalDate
 import com.supertaku.gamachan.ui.Choice
 import com.supertaku.gamachan.ui.formatPesos
 
-/** What happened with a loan. [LOAN][EntryType.LOAN] itself is none of them, so nothing is picked for it. */
+/**
+ * What happened with a loan. [LOAN][EntryType.LOAN] itself is none of them, so nothing is picked for it. Paying
+ * for someone with a card is lending too.
+ */
 @Composable
 internal fun LoanChoice(draft: EntryDraft, accounts: List<AccountRow>, onChange: (EntryDraft) -> Unit) {
     val names = EntryType.LOANS.associateWith { stringResource(it.label) }
     Choice(
         label = stringResource(R.string.loan_what),
         options = EntryType.LOANS,
-        selected = draft.type.takeIf { it != EntryType.LOAN },
+        selected = if (draft.type.lends) EntryType.LEND else draft.type.takeIf { it != EntryType.LOAN },
         name = { names.getValue(it) },
         tag = { "loan_${it.name}" },
         onPick = { onChange(draft.withType(it, accounts)) },
     )
+}
+
+/** The people there are loans with, to open one, or someone new. */
+@Composable
+internal fun LoanPeople(book: Book, onPerson: (AccountRow) -> Unit, onNew: () -> Unit) {
+    val today = LocalDate.now()
+    val loans = remember(book, today) { book.loans(today) }
+    if (loans.isEmpty) {
+        Text(
+            stringResource(R.string.loan_none_yet),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.testTag("loan_none"),
+        )
+    } else {
+        FieldLabel(stringResource(R.string.loan_with))
+        Column {
+            (loans.iOwe + loans.owedToMe).forEach { row ->
+                val owed = row.person.kind == AccountKind.I_OWE
+                ItemRow(
+                    name = row.person.name,
+                    note = stringResource(if (owed) R.string.loans_i_owe else R.string.loan_owes_me),
+                    amount = formatPesos(row.left),
+                    onClick = { onPerson(row.person) },
+                    modifier = Modifier.testTag("loan_person_${row.person.id}"),
+                ) { CategoryTile(if (owed) IOweLook else OwedToMeLook) }
+            }
+        }
+    }
+    WideButton(stringResource(R.string.loan_someone_new), onNew, Modifier.testTag("loan_new"))
+}
+
+/** A new loan: lent or borrowed, with whom, how much and from where, or one from before the app was used. */
+@Composable
+internal fun LoanForm(draft: EntryDraft, book: Book, onChange: (EntryDraft) -> Unit) {
+    val accounts = book.accounts
+    val before = draft.type == EntryType.OWED_BY_ME || draft.type == EntryType.OWED_TO_ME
+    val borrowed = draft.type == EntryType.BORROW || draft.type == EntryType.OWED_BY_ME
+    val chosen = draft.type != EntryType.LOAN
+    val lent = stringResource(R.string.add_lent)
+    val owing = stringResource(R.string.add_borrowed)
+
+    // A loan from before is dated the day records started, so that payments since then fit after it.
+    fun say(borrowed: Boolean, before: Boolean) {
+        val type = when {
+            before -> if (borrowed) EntryType.OWED_BY_ME else EntryType.OWED_TO_ME
+            else -> if (borrowed) EntryType.BORROW else EntryType.LEND
+        }
+        val today = LocalDate.now()
+        val was = draft.type == EntryType.OWED_BY_ME || draft.type == EntryType.OWED_TO_ME
+        val date = when {
+            before == was -> draft.date
+            before -> (book.settings.recordsSince ?: today).toEpochDay()
+            else -> today.toEpochDay()
+        }
+        onChange(draft.withType(type, accounts).copy(date = date))
+    }
+
+    Choice(
+        label = null,
+        options = listOf(false, true),
+        selected = borrowed.takeIf { chosen },
+        name = { if (it) owing else lent },
+        tag = { if (it) "loan_BORROW" else "loan_LEND" },
+        onPick = { say(it, before) },
+    )
+    AmountField(draft.amount, if (before) R.string.field_opening_owed else R.string.field_amount, "amount") {
+        onChange(draft.copy(amount = it))
+    }
+    PersonField(draft, book, onChange)
+    if (chosen && !before) {
+        AccountChoice(
+            label = accountLabel(draft.type),
+            options = draft.accountOptions(accounts),
+            selected = draft.accountId,
+            tag = "account",
+            onPick = { onChange(draft.withAccount(it, accounts)) },
+        )
+    }
+    if (chosen) {
+        SwitchRow(
+            title = stringResource(R.string.before_app),
+            note = stringResource(R.string.before_app_loan),
+            checked = before,
+            onChange = { say(borrowed, it) },
+            modifier = Modifier.testTag("before_app"),
+        )
+    }
+    DateField(LocalDate.ofEpochDay(draft.date)) { onChange(draft.copy(date = it.toEpochDay())) }
+    NoteField(draft, onChange)
 }
 
 /**

@@ -293,7 +293,10 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     fun save() {
         when (val open = form) {
-            is Form.Entry -> write(::offerUndo) { open.draft.save(it) }
+            is Form.Entry -> write(::offerUndo) {
+                // A bill picked for it is marked paid with it, as on the card that checks a typed one.
+                if (open.confirms == null) open.draft.save(it) else listOf(LogCard(open.draft, confirms = open.confirms)).save(it)
+            }
             is Form.Count -> write(::counted) { open.draft.save(it) }
             // An account cannot be removed, so there is nothing to offer.
             is Form.Account -> write { open.details.save(it) }

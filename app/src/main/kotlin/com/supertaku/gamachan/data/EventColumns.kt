@@ -43,6 +43,8 @@ internal fun Transaction.toRow(note: String? = null): TransactionRow {
                 months = event.monthsLeft,
                 firstMonth = event.firstMonth.toString(),
                 endedOn = event.endedOn?.toEpochDay(),
+                // How many were paid before, not money. Without any it is left empty, as it always was.
+                extra = event.monthsPaid.takeIf { it > 0 }?.toLong(),
             )
         is Event.Refund -> row("refund", event.to, event.category, event.amount)
         is Event.Borrow -> row("borrow", event.to, event.lender, event.amount)
@@ -75,7 +77,9 @@ internal fun TransactionRow.toTransaction(accounts: Map<Long, Account>): Transac
         "installment" ->
             Event.InstallmentPurchase(account, other(), amount, months!!, firstMonth?.let(YearMonth::parse), end())
         "running_installment" ->
-            Event.RunningInstallment(account, other(), amount, months!!, YearMonth.parse(firstMonth!!), end())
+            Event.RunningInstallment(
+                account, other(), amount, months!!, YearMonth.parse(firstMonth!!), end(), (extra ?: 0L).toInt(),
+            )
         "refund" -> Event.Refund(account, other(), amount)
         "borrow" -> Event.Borrow(account, other(), amount)
         "repay" -> Event.Repay(account, other(), amount, extra!!, find(extraCategoryId))

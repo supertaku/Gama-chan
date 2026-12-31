@@ -161,6 +161,8 @@ fun payingDraft(item: PlannedRow, today: LocalDate) = EntryDraft(
     note = item.name,
     personId = item.lenderId,
     interest = item.interest?.let(::plainAmount).orEmpty(),
+    // A bill is paid at once, also with pay later.
+    months = if (item.lenderId == null && item.cardId == null) "1" else "",
 )
 
 /**

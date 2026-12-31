@@ -48,12 +48,12 @@ data class LogResult(val cards: List<LogCard>)
  * What must still be chosen before the entry can be saved. [DIRECTION] is what happened with a loan, and
  * [DATE] which of two days a photo's date means.
  */
-enum class Missing { DIRECTION, AMOUNT, PERSON, ACCOUNT, DESTINATION, CATEGORY, DATE }
+enum class Missing { DIRECTION, AMOUNT, PERSON, ACCOUNT, PAYMENTS, DESTINATION, CATEGORY, DATE }
 
 /** Whether something is missing that cannot be picked on the card at a glance. */
 fun LogCard.needsFields(accounts: List<AccountRow>): Boolean = missing(accounts).any {
     when (it) {
-        Missing.ACCOUNT, Missing.DESTINATION, Missing.CATEGORY -> false
+        Missing.ACCOUNT, Missing.PAYMENTS, Missing.DESTINATION, Missing.CATEGORY -> false
         // The numbers to pick from are on it.
         Missing.AMOUNT -> amounts.isEmpty()
         // So are the days a receipt's date could be.
@@ -329,6 +329,7 @@ fun LogCard.missing(accounts: List<AccountRow>): List<Missing> = buildList {
         if (!named) add(Missing.PERSON)
     }
     if (draft.type.hasAccount && draft.accountChoices(accounts).none { it.id == draft.accountId }) add(Missing.ACCOUNT)
+    if (draft.paymentsMissing(accounts)) add(Missing.PAYMENTS)
     if (draft.type == EntryType.TRANSFER && draft.toChoices(accounts).none { it.id == draft.toId }) {
         add(Missing.DESTINATION)
     }
@@ -354,7 +355,7 @@ fun List<LogCard>.save(store: Store, today: LocalDate = LocalDate.now()): List<C
 }
 
 // A card tied to a bill or payday saves the entry and the mark together.
-private fun LogCard.save(store: Store, today: LocalDate): Change {
+internal fun LogCard.save(store: Store, today: LocalDate): Change {
     val target = confirms ?: return draft.saveEntry(store, today).single()
     // Already inside one change, so a person added here goes too if the save is refused.
     val event = draft.eventIn(store)

@@ -92,13 +92,47 @@
     <string name="delete_text">It will be removed for good.</string>
     <string name="view_only">This kind of entry cannot be changed yet. You can delete it.</string>
 
-    <string name="installment_switch">Pay in installments</string>
-    <string name="field_total">Total</string>
-    <string name="field_left">What is left</string>
-    <string name="field_months">Months</string>
-    <string name="field_months_left">Months left</string>
-    <string name="field_first_month">First payment month</string>
-    <string name="field_first_unpaid">First month not yet paid</string>
+    <string name="refund_switch">Money back for something I bought</string>
+    <!-- Something bought with a credit card or pay later. The first choice is 1, all at once. -->
+    <string name="payments_label">How many payments?</string>
+    <string name="payments_other">Other</string>
+    <string name="field_payments">Number of payments</string>
+    <string name="field_price">Price</string>
+    <string name="field_price_optional">Price (optional, to see the fees)</string>
+    <string name="field_monthly">Paid each month</string>
+    <string name="field_monthly_optional">Paid each month, if fees are added</string>
+    <string name="field_paid_already">Already paid</string>
+    <string name="field_first_payment">First payment</string>
+    <string name="field_next_payment">Next payment</string>
+    <string name="total_all">%1$s in all</string>
+    <string name="total_left">%1$s left in all</string>
+    <string name="total_fees">%1$s in all, %2$s of it fees</string>
+    <string name="total_no_fees">%1$s in all, no fees</string>
+    <string name="total_less">%1$s in all, less than the price</string>
+    <string name="installment_new">New installment</string>
+    <string name="field_what">What it is</string>
+    <string name="field_what_hint">phone</string>
+    <string name="field_bought_with">Bought with</string>
+    <string name="field_bought_on">Bought on</string>
+    <string name="no_cards">Add a credit card or pay later first, on the Accounts tab.</string>
+    <string name="before_app">From before I used the app</string>
+    <string name="before_app_installment">Only what is left counts, and nothing is new spending.</string>
+    <string name="before_app_loan">No money leaves or enters an account now.</string>
+    <string name="loan_none_yet">No loans yet.</string>
+    <string name="loan_with">Who is it with?</string>
+    <string name="loan_owes_me">Owes me</string>
+    <string name="loan_someone_new">Someone new</string>
+    <!-- Over the amount, on the card to check. -->
+    <string name="said_spent">You spent</string>
+    <string name="said_received">You received</string>
+    <string name="said_got_back">You got back</string>
+    <string name="said_moved">You moved</string>
+    <string name="said_card_payment">You paid a card</string>
+    <string name="said_borrowed">You borrowed</string>
+    <string name="said_repaid">You paid back</string>
+    <string name="said_lent">You lent</string>
+    <string name="said_collected">You were paid back</string>
+    <string name="said_card_for">You paid for someone</string>
     <string name="share_month">%1$s a month</string>
     <string name="share_last">%1$s a month, last month %2$s</string>
     <string name="lower_opening">Already in the card\'s opening balance</string>
@@ -179,7 +213,7 @@
     <string name="kind_owed_by_me">I already owed</string>
     <string name="kind_owed_to_me">Already owed to me</string>
     <string name="loan">Loan</string>
-    <string name="loan_new">New loan entry</string>
+    <string name="loan_new">New loan</string>
     <string name="loan_what">What happened</string>
     <string name="field_who">Who</string>
     <string name="field_new_person">New name</string>
@@ -237,8 +271,8 @@
     <string name="detail_ended">ended %1$s</string>
     <string name="detail_owed">owed</string>
     <string name="log_label">Log anything</string>
-    <!-- What can be typed: + or -, how much, where, and what it is added to. -->
-    <string name="log_example">+ 200 Jollibee Food</string>
+    <!-- What can be typed. No sign is spending, + is money in. -->
+    <string name="log_example">200 Jollibee Food</string>
     <string name="log_send">Check this entry</string>
     <string name="log_form">Open the full form</string>
     <string name="saved">Saved.</string>
@@ -269,9 +303,9 @@
     <string name="needed_person">who</string>
     <string name="needed_amount">amount</string>
     <string name="needed_account">account</string>
+    <string name="needed_payments">how many payments</string>
     <string name="needed_destination">where it goes</string>
     <string name="needed_category">category</string>
-    <string name="field_type">Type</string>
     <string name="fee">Fee</string>
     <string name="note">Note</string>
     <string name="note_none">None</string>
@@ -682,10 +716,10 @@
     <string name="guide_slim">Slim</string>
     <string name="guide_slim_note">Time to go slowly</string>
     <string name="guide_add_title">Log it in one line</string>
-    <string name="guide_add_sign">adds, or takes away</string>
+    <string name="guide_add_sign">in front, for money you received</string>
     <string name="guide_add_amount">how much</string>
     <string name="guide_add_where">where you used it</string>
-    <string name="guide_add_to">what it is added to</string>
+    <string name="guide_add_to">what kind of spending</string>
     <string name="guide_safe_title">Know what you can spend</string>
     <string name="guide_safe_money">Your money</string>
     <string name="guide_safe_bills">Bills before payday</string>

@@ -86,6 +86,7 @@ class LogFlowTest {
     fun aLineIsCheckedOnTheCardThenSaved() {
         send("coffee 80 Cash")
         value("card_0_title").assertTextEquals("Coffee")
+        compose.onNodeWithText("You spent").assertIsDisplayed()
         value("card_0_amount").assertTextEquals("₱80")
         picked("account", "Cash")
         test.node("category_${test.id("Food")}").assertIsSelected()
@@ -162,7 +163,7 @@ class LogFlowTest {
     @Test
     fun aCardPaymentIsSavedAsOne() {
         send("bayad Visa 200 galing BDO")
-        value("card_0_title").assertTextEquals("Card payment")
+        compose.onNodeWithText("You paid a card").assertIsDisplayed()
         picked("account", "BDO")
         picked("to", "Visa")
 
@@ -173,6 +174,35 @@ class LogFlowTest {
         assertEquals(200_00L, event.amount)
         val visa = test.book().accounts.first { it.name == "Visa" }
         assertEquals(-100_00L, test.book().ledger.balance(Account(visa.id, visa.kind)))
+    }
+
+    @Test
+    fun whatHappenedCanBeChangedOnTheCard() {
+        send("+ 200 Jollibee Food Cash")
+        compose.onNodeWithText("You got back").assertIsDisplayed()
+
+        test.click("card_0_type")
+        test.click("card_0_type_EXPENSE")
+        compose.onNodeWithText("You spent").assertIsDisplayed()
+
+        test.click("save")
+        test.waitForGone("screen_Confirm")
+        assertEquals(200_00L, (added().single().transaction.event as Event.Expense).amount)
+    }
+
+    @Test
+    fun aCardPurchaseAsksHowManyPayments() {
+        send("12000 phone Shopping Visa")
+        test.field("payments_1").assertIsSelected()
+
+        test.field("payments_3").performClick()
+        test.field("monthly").performTextInput("4200")
+        test.field("total").assertTextEquals("₱12,600 in all, ₱600 of it fees")
+        test.click("save")
+        test.waitForGone("screen_Confirm")
+
+        val event = added().single().transaction.event as Event.InstallmentPurchase
+        assertEquals(12_600_00L to 3, event.total to event.months)
     }
 
     @Test

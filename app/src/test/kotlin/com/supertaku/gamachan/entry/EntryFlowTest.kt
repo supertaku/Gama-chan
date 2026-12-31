@@ -206,6 +206,38 @@ class EntryFlowTest {
     }
 
     @Test
+    fun moneyBackIsASwitchInIncome() {
+        test.openForm()
+        test.field("type_INCOME").performClick()
+        test.field("refund").performClick()
+        test.field("amount").performTextInput("80")
+        test.field("account_${test.id("Cash")}").performClick()
+        test.field("category_${test.id("Food")}").performClick()
+        test.click("save")
+        test.waitForGone("screen_Entry")
+
+        assertEquals(80_00L, (added().single().transaction.event as Event.Refund).amount)
+    }
+
+    @Test
+    fun aLoanWithSomeoneNewHasItsOwnForm() {
+        test.openForm()
+        test.field("type_LOAN").performClick()
+        test.waitFor("loan_none")
+        test.node("save").assertDoesNotExist()
+
+        test.field("loan_new").performClick()
+        test.field("loan_LEND").performClick()
+        test.field("amount").performTextInput("500")
+        test.field("new_person").performTextInput("Ana")
+        test.field("account_${test.id("Cash")}").performClick()
+        test.click("save")
+        test.waitForGone("screen_Entry")
+
+        assertEquals(500_00L, (added().single().transaction.event as Event.Lend).amount)
+    }
+
+    @Test
     fun filtersNarrowTheList() {
         openHistory()
         val opening = test.book().entries.map { it.transaction.id }

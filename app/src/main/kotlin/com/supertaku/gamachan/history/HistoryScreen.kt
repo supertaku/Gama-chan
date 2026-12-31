@@ -111,7 +111,7 @@ fun HistoryScreen(
 ) {
     val resources = LocalResources.current
     val today = LocalDate.now()
-    val names = remember(book, resources) { accountNames(resources, book.accounts) }
+    val names = remember(book, resources) { accountNames(resources, book.accounts, book.settings.names) }
     val looks = remember(book) { book.looks() }
     val shown = remember(book, filter, names) { history(book.entries, filter, names) }
     val days = remember(shown) { shown.groupBy { it.transaction.date } }

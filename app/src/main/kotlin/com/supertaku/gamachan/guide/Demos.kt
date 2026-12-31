@@ -205,8 +205,8 @@ internal fun AddDemo(playing: Boolean) {
             },
         ) {
             ItemRow(
-                name = parts.getOrElse(2) { "" },
-                note = parts.getOrElse(3) { "" },
+                name = parts.getOrElse(1) { "" },
+                note = parts.getOrElse(2) { "" },
                 amount = formatTypedPesos(200_00),
                 onClick = null,
             ) { CategoryTile(CategoryLook.FOOD) }
@@ -217,9 +217,9 @@ internal fun AddDemo(playing: Boolean) {
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             val words = listOf(
-                Triple(parts.take(2).joinToString(" "), R.string.meaning_amount, 2.0f),
-                Triple(parts.getOrElse(2) { "" }, R.string.meaning_text, 2.9f),
-                Triple(parts.getOrElse(3) { "" }, R.string.meaning_category, 3.6f),
+                Triple(parts.first(), R.string.meaning_amount, 2.0f),
+                Triple(parts.getOrElse(1) { "" }, R.string.meaning_text, 2.9f),
+                Triple(parts.getOrElse(2) { "" }, R.string.meaning_category, 3.6f),
             )
             words.forEach { (word, meaning, at) ->
                 Column(
@@ -308,10 +308,10 @@ private fun Format(parts: List<String>) {
     FloatingCard {
         Column(Modifier.padding(vertical = 6.dp), Arrangement.spacedBy(9.dp)) {
             val meanings = listOf(
-                "+ / −" to R.string.guide_add_sign,
-                parts.getOrElse(1) { "" } to R.string.guide_add_amount,
-                parts.getOrElse(2) { "" } to R.string.guide_add_where,
-                parts.getOrElse(3) { "" } to R.string.guide_add_to,
+                parts.first() to R.string.guide_add_amount,
+                parts.getOrElse(1) { "" } to R.string.guide_add_where,
+                parts.getOrElse(2) { "" } to R.string.guide_add_to,
+                "+" to R.string.guide_add_sign,
             )
             meanings.forEach { (word, meaning) ->
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -2,7 +2,12 @@ package com.supertaku.gamachan.history
 
 import com.supertaku.gamachan.ui.capitalized
 import android.content.res.Resources
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import com.supertaku.gamachan.R
+import com.supertaku.gamachan.data.Book
+import com.supertaku.gamachan.data.OwnName
 import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Entry
 import com.supertaku.gamachan.engine.Account
@@ -27,8 +32,27 @@ private val PLAIN_KINDS = setOf(R.string.type_expense, R.string.type_income, R.s
 /** An entry in words. [amount] already carries its sign. */
 data class EntryText(val title: String, val detail: String, val amount: String, val way: Way)
 
-/** Names of every account an entry can point at, the app's own included, by id. */
-fun accountNames(resources: Resources, accounts: List<AccountRow>): Map<Long, String> {
+/** What the app calls this until the owner gives it another name. */
+@get:StringRes
+val OwnName.label: Int
+    get() = when (this) {
+        OwnName.FEES -> R.string.name_fees
+        OwnName.INTEREST -> R.string.name_interest
+        OwnName.UNTRACKED -> R.string.name_untracked
+    }
+
+@Composable
+fun ownName(book: Book, own: OwnName): String = book.settings.names[own] ?: stringResource(own.label)
+
+/**
+ * Names of every account an entry can point at, the app's own included, by id. [named] is what the owner calls
+ * some of the app's own.
+ */
+fun accountNames(
+    resources: Resources,
+    accounts: List<AccountRow>,
+    named: Map<OwnName, String> = emptyMap(),
+): Map<Long, String> {
     val own = mapOf(
         SystemAccounts.OPENING_BALANCE to R.string.kind_opening_balance,
         SystemAccounts.CORRECTION to R.string.name_correction,
@@ -36,7 +60,7 @@ fun accountNames(resources: Resources, accounts: List<AccountRow>): Map<Long, St
         SystemAccounts.FEES to R.string.name_fees,
         SystemAccounts.INTEREST to R.string.name_interest,
     ).entries.associate { (account, name) -> account.id to resources.getString(name) }
-    return own + accounts.associate { it.id to it.name }
+    return own + named.mapKeys { it.key.accountId } + accounts.associate { it.id to it.name }
 }
 
 /** Every account and category an entry names, for search and filters. Not the same as its postings. */

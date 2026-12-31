@@ -42,7 +42,7 @@ fun StatisticsScreen(
     val today = LocalDate.now()
     val asked = YearMonth.parse(form.month)
     val statistics = remember(book, asked, today) { book.statistics(asked, today) }
-    val names = remember(book, resources) { accountNames(resources, book.accounts) }
+    val names = remember(book, resources) { accountNames(resources, book.accounts, book.settings.names) }
     val looks = remember(book) { book.looks() }
     fun show(month: YearMonth) = onChange(Form.Statistics(month.toString()))
 

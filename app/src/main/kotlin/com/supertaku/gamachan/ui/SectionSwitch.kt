@@ -3,6 +3,7 @@ package com.supertaku.gamachan.ui
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -34,7 +35,10 @@ import com.supertaku.gamachan.ui.theme.SlideEasing
 @Composable
 internal fun largeLetters(): Boolean = LocalDensity.current.fontScale > 1.2f
 
-/** The parts of one screen, one shown at a time. The highlight slides to the one picked. */
+/**
+ * The parts of one screen, one shown at a time. The highlight slides to the one picked. [inset] is for one that
+ * lies in a card and not over the page.
+ */
 @Composable
 fun <T> SectionSwitch(
     options: List<T>,
@@ -43,6 +47,7 @@ fun <T> SectionSwitch(
     tag: (T) -> String,
     onPick: (T) -> Unit,
     modifier: Modifier = Modifier,
+    inset: Boolean = false,
 ) {
     val columns = if (largeLetters()) 2 else options.size
     val rows = (options.size + columns - 1) / columns
@@ -50,11 +55,12 @@ fun <T> SectionSwitch(
     val column by animateFloatAsState((index % columns).toFloat(), tween(420, easing = SlideEasing), label = "column")
     val row by animateFloatAsState((index / columns).toFloat(), tween(420, easing = SlideEasing), label = "row")
     val highlight = MaterialTheme.colorScheme.primary
+    val around = RoundedCornerShape(26.dp)
 
     Column(
         modifier
             .fillMaxWidth()
-            .floating(RoundedCornerShape(26.dp))
+            .then(if (inset) Modifier.background(MaterialTheme.colorScheme.background, around) else Modifier.floating(around))
             .padding(4.dp)
             .selectableGroup()
             .drawBehind {

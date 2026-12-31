@@ -8,12 +8,16 @@ import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.goals.GoalDraft
 import com.supertaku.gamachan.goals.GoalMoneyDraft
 import com.supertaku.gamachan.log.LogCard
+import com.supertaku.gamachan.plan.Confirms
 import com.supertaku.gamachan.plan.PayDateDraft
 import com.supertaku.gamachan.plan.PlannedDraft
 import com.supertaku.gamachan.plan.SplitDraft
 import com.supertaku.gamachan.settings.CategoryDraft
 import com.supertaku.gamachan.setup.SetupDraft
 import java.io.Serializable
+
+/** Which way the entry form was opened. A new loan and a new installment ask only what they need. */
+enum class Door { ENTRY, LOAN, INSTALLMENT }
 
 /** What is open on top of the tabs. It is kept through a rotation, with what was typed. */
 sealed interface Form : Serializable {
@@ -22,9 +26,16 @@ sealed interface Form : Serializable {
 
     /**
      * [start] is the form as it was opened, so that closing knows whether anything was changed. [photoFailed]
-     * is when it was opened because a picture of a receipt could not be read, which it says.
+     * is when it was opened because a picture of a receipt could not be read, which it says. [confirms] is the
+     * bill or payday the owner picked for it.
      */
-    data class Entry(val draft: EntryDraft, val start: EntryDraft = draft, val photoFailed: Boolean = false) : Form
+    data class Entry(
+        val draft: EntryDraft,
+        val start: EntryDraft = draft,
+        val photoFailed: Boolean = false,
+        val door: Door = Door.ENTRY,
+        val confirms: Confirms? = null,
+    ) : Form
 
     /**
      * The confirm card for what was typed in the log bar, or for a usual entry. [open] is the card whose

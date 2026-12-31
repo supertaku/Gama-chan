@@ -34,7 +34,7 @@ fun ViewEntryScreen(
         val entry = book.entries.find { it.transaction.id == id } ?: return@FormScreen
         val resources = LocalResources.current
         val today = LocalDate.now()
-        val words = describe(resources, entry, accountNames(resources, book.accounts), today)
+        val words = describe(resources, entry, accountNames(resources, book.accounts, book.settings.names), today)
 
         Text(words.title, style = MaterialTheme.typography.titleLarge)
         Text(words.amount, style = MaterialTheme.typography.headlineMedium, color = words.way.color())

@@ -63,12 +63,18 @@ enum class EntryType(@StringRes val label: Int, val person: AccountKind? = null)
     val hasAccount: Boolean
         get() = this != LOAN && this != GIVE_UP && this != OWED_BY_ME && this != OWED_TO_ME
 
+    /** Money handed to someone who will give it back. */
+    val lends: Boolean get() = this == LEND || this == CARD_FOR
+
     companion object {
-        /** The ones picked in the form itself, beside "Loan". */
+        /** The everyday ones. */
         val PICKED = listOf(EXPENSE, INCOME, TRANSFER, REFUND)
 
-        /** What can have happened with a loan. */
-        val LOANS: List<EntryType> get() = entries.filter { it.person != null }
+        /** What the form asks first. A refund is a switch in income. */
+        val ROW = listOf(EXPENSE, INCOME, TRANSFER, LOAN)
+
+        /** What can have happened with a loan. Lent with a credit card is [CARD_FOR], by the account picked. */
+        val LOANS = listOf(LEND, BORROW, REPAY, COLLECT)
     }
 }
 
@@ -82,6 +88,7 @@ data class EntryDraft(
     /** Null for a new entry. */
     val id: Long? = null,
     val type: EntryType = EntryType.EXPENSE,
+    /** For something paid in installments, the price. It may be left empty when [monthly] is typed. */
     val amount: String = "",
     /** Where the money comes from, or for income and refunds where it goes. */
     val accountId: Long? = null,
@@ -92,10 +99,18 @@ data class EntryDraft(
     /** Kept so that changing a transfer does not move its fee to another category. */
     val feeCategoryId: Long = SystemAccounts.FEES.id,
     val note: String = "",
-    /** An expense on a card that is paid in monthly shares. */
+    /** An expense on a card that is paid in more than one payment. */
     val installment: Boolean = false,
+    /**
+     * How many payments there are, the ones made included. For a purchase on pay later "1" is said too, as
+     * nothing is picked for the owner there.
+     */
     val months: String = "",
-    /** The month of the first share, such as 2027-01. Nothing is picked for the owner. */
+    /** What is paid each month. Left empty, it is an even part of [amount]. */
+    val monthly: String = "",
+    /** For a running installment: how many were paid before it was recorded. */
+    val paid: String = "",
+    /** The month of the first payment to make, such as 2027-01. For a purchase it is the next month until picked. */
     val firstMonth: String? = null,
     /** The day it was cancelled or paid off, as days since 1970-01-01. Only ever what the owner marked. */
     val endedOn: Long? = null,
@@ -160,9 +175,26 @@ data class EntryDraft(
         -> emptyList()
     }
 
+    /** [accountChoices], and the cards too for money lent: paying for someone with a card is lending it. */
+    fun accountOptions(accounts: List<AccountRow>): List<AccountRow> =
+        if (type.lends) copy(type = EntryType.LOAN).accountChoices(accounts) else accountChoices(accounts)
+
+    /** Another account or card. What was chosen for the one before goes with it. */
+    fun withAccount(id: Long, accounts: List<AccountRow>): EntryDraft {
+        val card = accounts.find { it.id == id }?.kind?.isCard == true
+        return copy(
+            type = if (!type.lends) type else if (card) EntryType.CARD_FOR else EntryType.LEND,
+            accountId = id,
+            // A transfer cannot go back to where it came from.
+            toId = toId.takeIf { it != id },
+            lowerOpening = lowerOpening && id == accountId,
+        )
+    }
+
     /** Another type, keeping only the choices that still fit it. */
     fun withType(type: EntryType, accounts: List<AccountRow>): EntryDraft {
-        val changed = copy(type = type)
+        val card = accounts.find { it.id == accountId }?.kind?.isCard == true
+        val changed = copy(type = if (type == EntryType.LEND && card) EntryType.CARD_FOR else type)
         return changed.copy(
             accountId = accountId?.takeIf { id -> changed.accountChoices(accounts).any { it.id == id } },
             categoryId = categoryId?.takeIf { id -> changed.categoryChoices(accounts).any { it.id == id } },
@@ -177,14 +209,36 @@ data class EntryDraft(
     fun onCard(accounts: List<AccountRow>): Boolean =
         type == EntryType.EXPENSE && accounts.find { it.id == accountId }?.kind?.isCard == true
 
-    /** What a month comes to, or null until both the amount and the months are typed properly. */
-    fun shares(): Shares? {
-        val cents = parseCentavos(amount)?.takeIf { it > 0 } ?: return null
-        val count = monthCount() ?: return null
-        return sharesOf(cents, count)
+    /** Whether it is still to be said how many payments something bought on a card is paid in. */
+    fun paymentsMissing(accounts: List<AccountRow>): Boolean = onCard(accounts) && if (installment) {
+        monthCount() == null
+    } else {
+        // A credit card is paid at once unless said otherwise. Pay later may be either.
+        months.isBlank() && accounts.find { it.id == accountId }?.kind == AccountKind.PAY_LATER
     }
 
+    /** What the payments still to make add up to, or null until enough is typed properly. */
+    fun total(): Long? {
+        val count = paymentsLeft() ?: return null
+        val price = parseCentavos(amount)?.takeIf { it > 0 }
+        if (monthly.isBlank()) return price
+        val each = parseCentavos(monthly)?.takeIf { it > 0 } ?: return null
+        // An even part of the price is the price, and the odd centavos are not lost.
+        return if (price != null && sharesOf(price, count).each == each) price else Math.multiplyExact(each, count.toLong())
+    }
+
+    /** What a month comes to, or null until enough is typed properly. */
+    fun shares(): Shares? = total()?.let { sharesOf(it, paymentsLeft() ?: return null) }
+
+    /** The month of the first payment to make. Only for a purchase is there one before the owner picks. */
+    fun firstPayment(): YearMonth? = firstMonth?.let(YearMonth::parse)
+        ?: YearMonth.from(LocalDate.ofEpochDay(date)).plusMonths(1).takeIf { type == EntryType.EXPENSE }
+
     private fun monthCount(): Int? = months.trim().toIntOrNull()?.takeIf { it in 1..MOST_MONTHS }
+
+    private fun paidCount(): Int? = if (type != EntryType.RUNNING || paid.isBlank()) 0 else paid.trim().toIntOrNull()
+
+    private fun paymentsLeft(): Int? = monthCount()?.let { it - (paidCount() ?: return null) }?.takeIf { it > 0 }
 
     /**
      * What to record. Throws [IllegalArgumentException] with a message to show. A repayment also needs
@@ -192,7 +246,9 @@ data class EntryDraft(
      */
     fun toEvent(accounts: List<AccountRow>, ledger: Ledger? = null): Event {
         require(type != EntryType.LOAN) { "Choose what happened with this loan." }
-        val cents = requireNotNull(parseCentavos(amount)) { "Type the amount like 1,250.50." }
+        val cents = requireNotNull(parseCentavos(amount)) {
+            if (installment || type == EntryType.RUNNING) "Type the price like 1,250.50." else "Type the amount like 1,250.50."
+        }
 
         fun find(id: Long?, missing: String): Account = when (id) {
             SystemAccounts.FEES.id -> SystemAccounts.FEES
@@ -204,7 +260,15 @@ data class EntryDraft(
         }
         fun account() = find(accountId, "Choose an account.")
         fun category() = find(categoryId, "Choose a category.")
-        fun count() = requireNotNull(monthCount()) { "Type the months, from 1 to $MOST_MONTHS." }
+        fun count(): Int {
+            requireNotNull(monthCount()) { "Type how many payments, from 1 to $MOST_MONTHS." }
+            return requireNotNull(paymentsLeft()) { "The payments already made must be fewer than all of them." }
+        }
+        fun totalOwed(): Long {
+            requireNotNull(parseCentavos(monthly)) { "Type what is paid each month like 1,250.50." }
+            require(monthly.isNotBlank() || cents > 0) { "Type what is paid each month." }
+            return requireNotNull(total()) { "What is paid each month must be more than zero." }
+        }
         fun ended() = endedOn?.let(LocalDate::ofEpochDay)?.also {
             require(it.toEpochDay() >= date) { "It cannot end before its date." }
         }
@@ -226,13 +290,15 @@ data class EntryDraft(
                 if (!from.kind.isCard) {
                     Event.Expense(from, category(), cents)
                 } else if (!installment) {
+                    require(!paymentsMissing(accounts)) { "Choose how many payments." }
                     Event.CardPurchase(from, category(), cents)
                 } else {
-                    val first = YearMonth.parse(requireNotNull(firstMonth) { "Choose the first payment month." })
+                    val first = checkNotNull(firstPayment())
                     require(first >= YearMonth.from(LocalDate.ofEpochDay(date))) {
                         "The first payment cannot be before the month of the purchase."
                     }
-                    Event.InstallmentPurchase(from, category(), cents, count(), first, ended())
+                    val count = count()
+                    Event.InstallmentPurchase(from, category(), totalOwed(), count, first, ended())
                 }
             }
             EntryType.INCOME -> Event.Income(account(), category(), cents)
@@ -249,14 +315,18 @@ data class EntryDraft(
             EntryType.REFUND -> Event.Refund(account(), category(), cents)
             EntryType.OPENING -> Event.OpeningBalance(account(), cents)
             EntryType.CHARGE -> Event.CardCharge(account(), find(categoryId, "Choose fee or interest."), cents)
-            EntryType.RUNNING -> Event.RunningInstallment(
-                account(),
-                category(),
-                cents,
-                count(),
-                YearMonth.parse(requireNotNull(firstMonth) { "Choose the first month not yet paid." }),
-                ended(),
-            )
+            EntryType.RUNNING -> {
+                val count = count()
+                Event.RunningInstallment(
+                    account(),
+                    category(),
+                    totalOwed(),
+                    count,
+                    requireNotNull(firstPayment()) { "Choose the month of the next payment." },
+                    ended(),
+                    paidCount() ?: 0,
+                )
+            }
             // Turned away above.
             EntryType.LOAN -> error("A loan with nothing chosen")
             EntryType.BORROW -> Event.Borrow(account(), person(), cents)
@@ -357,6 +427,7 @@ fun Entry.toDraft(): EntryDraft? {
     return when (val event = transaction.event) {
         is Event.Expense -> filled(EntryType.EXPENSE, event.amount, event.from, event.category)
         is Event.CardPurchase -> filled(EntryType.EXPENSE, event.amount, event.card, event.category)
+            ?.copy(months = if (event.card.kind == AccountKind.PAY_LATER) "1" else "")
         is Event.Income -> filled(EntryType.INCOME, event.amount, event.to, event.category)
         is Event.Refund -> filled(EntryType.REFUND, event.amount, event.to, event.category)
         is Event.Transfer -> filled(EntryType.TRANSFER, event.amount, event.from)?.copy(
@@ -371,12 +442,15 @@ fun Entry.toDraft(): EntryDraft? {
             filled(EntryType.EXPENSE, event.total, event.card, event.category)?.copy(
                 installment = true,
                 months = event.months.toString(),
+                monthly = plainAmount(sharesOf(event.total, event.months).each),
                 firstMonth = event.firstShareMonth(transaction.date).toString(),
                 endedOn = event.endedOn?.toEpochDay(),
             )
         is Event.RunningInstallment ->
             filled(EntryType.RUNNING, event.amountLeft, event.card, event.category)?.copy(
-                months = event.monthsLeft.toString(),
+                months = (event.monthsPaid + event.monthsLeft).toString(),
+                paid = event.monthsPaid.toString(),
+                monthly = plainAmount(sharesOf(event.amountLeft, event.monthsLeft).each),
                 firstMonth = event.firstMonth.toString(),
                 endedOn = event.endedOn?.toEpochDay(),
             )

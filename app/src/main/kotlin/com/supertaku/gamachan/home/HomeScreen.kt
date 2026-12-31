@@ -154,7 +154,7 @@ private fun Contents(
 
     FloatingCard(Modifier.rise(2)) {
         val resources = LocalResources.current
-        val names = remember(book, resources) { accountNames(resources, book.accounts) }
+        val names = remember(book, resources) { accountNames(resources, book.accounts, book.settings.names) }
         CardHeading(stringResource(R.string.today), home.total?.let(::signedPesos), "today_total")
         if (home.entries.isEmpty()) {
             Text(stringResource(R.string.today_empty), Modifier.padding(bottom = 8.dp).testTag("today_empty"))

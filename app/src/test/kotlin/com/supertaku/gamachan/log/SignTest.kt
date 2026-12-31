@@ -7,7 +7,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** A + or - at the start: added to, or taken off, the last thing named. */
+/** A + is money in and a - is money out, whatever the order of the words. */
 class SignTest {
 
     private fun check(line: String, type: EntryType, note: String, account: AccountRow? = null, category: AccountRow? = null) {
@@ -19,51 +19,52 @@ class SignTest {
     }
 
     @Test
-    fun plusAddsToWhatWasSpent() {
-        check("+ 200 Jollibee Food", EntryType.EXPENSE, "Jollibee Food", category = FOOD)
-        check("+ Jollibee 200 Food", EntryType.EXPENSE, "Jollibee Food", category = FOOD)
-        // The kind of spending is guessed, and "Expenses" is not in the note.
-        check("+ 200 Jollibee Expenses", EntryType.EXPENSE, "Jollibee", category = FOOD)
-        check("+ 200 Jollibee Cash Food", EntryType.EXPENSE, "Jollibee Food", CASH, FOOD)
+    fun noSignIsSpending() {
+        check("200 Jollibee Food", EntryType.EXPENSE, "Jollibee Food", category = FOOD)
     }
 
     @Test
-    fun minusTakesOutOfAnAccount() {
+    fun plusForSomethingBoughtIsMoneyThatCameBack() {
+        check("+ 200 Jollibee Food", EntryType.REFUND, "Jollibee Food", category = FOOD)
+        check("+ Jollibee 200 Food", EntryType.REFUND, "Jollibee Food", category = FOOD)
+        check("+ 200 Jollibee Food Cash", EntryType.REFUND, "Jollibee Food", CASH, FOOD)
+        check("+ 200 Jollibee Cash Food", EntryType.REFUND, "Jollibee Food", CASH, FOOD)
+    }
+
+    @Test
+    fun minusIsSpending() {
+        check("- 200 Jollibee Food", EntryType.EXPENSE, "Jollibee Food", category = FOOD)
+        // The kind of spending is guessed, and "Expenses" is not in the note.
+        check("- 200 Jollibee Expenses", EntryType.EXPENSE, "Jollibee", category = FOOD)
         check("- 200 Jollibee Cash", EntryType.EXPENSE, "Jollibee", CASH, FOOD)
         check("- 200 Jollibee Food Cash", EntryType.EXPENSE, "Jollibee Food", CASH, FOOD)
         check("\u2212 200 Jollibee GCash", EntryType.EXPENSE, "Jollibee", GCASH, FOOD)
     }
 
     @Test
-    fun plusAddsToAnAccount() {
+    fun plusIsMoneyReceived() {
+        check("+ 500 GCash", EntryType.INCOME, "", GCASH)
         check("+ 18000 Salary BDO", EntryType.INCOME, "", BDO, SALARY)
         check("+ 500 Raffle GCash", EntryType.INCOME, "Raffle", GCASH)
         check("+ 5000 Income", EntryType.INCOME, "")
-        // Something bought, put back into the cash.
-        check("+ 200 Jollibee Food Cash", EntryType.REFUND, "Jollibee Food", CASH, FOOD)
+        check("+ 200 Jollibee", EntryType.INCOME, "Jollibee")
     }
 
     @Test
-    fun minusTakesOffWhatWasSpent() {
-        check("- 200 Jollibee Food", EntryType.REFUND, "Jollibee Food", category = FOOD)
-    }
-
-    @Test
-    fun aCardIsAlwaysSpentWith() {
-        check("+ 200 Jollibee Visa", EntryType.EXPENSE, "Jollibee", VISA, FOOD)
+    fun moneyBackOnACardIsNoIncome() {
+        check("+ 200 Jollibee Visa", EntryType.REFUND, "Jollibee", VISA, FOOD)
         check("- 200 Jollibee Visa", EntryType.EXPENSE, "Jollibee", VISA, FOOD)
     }
 
     @Test
     fun theSignMayTouchTheNextWord() {
-        check("+200 Jollibee Food", EntryType.EXPENSE, "Jollibee Food", category = FOOD)
+        check("+200 Jollibee Food", EntryType.REFUND, "Jollibee Food", category = FOOD)
         check("-Jollibee 200 Cash", EntryType.EXPENSE, "Jollibee", CASH, FOOD)
         check("Jollibee -200 Cash", EntryType.EXPENSE, "Jollibee", CASH, FOOD)
     }
 
     @Test
-    fun withNothingNamedItIsReadAsWithoutTheSign() {
-        check("+ 200 Jollibee", EntryType.EXPENSE, "Jollibee", category = FOOD)
+    fun aMinusNeedsNothingNamed() {
         check("- 200 Jollibee", EntryType.EXPENSE, "Jollibee", category = FOOD)
     }
 

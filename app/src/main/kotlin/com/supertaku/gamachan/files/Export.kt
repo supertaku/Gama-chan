@@ -70,7 +70,8 @@ fun Contents.toCsv(): ByteArray {
             name(row["accountId"]),
             name(row["otherId"]),
             csvAmount(row["amount"] as Long),
-            csvAmount(row["extra"] as Long?),
+            // Of a running installment it is a count and not money, and has no category.
+            csvAmount((row["extra"] as Long?).takeIf { row["extraCategoryId"] != null }),
             // Only a fee or interest has a category of its own.
             name(row["extraCategoryId"].takeIf { (row["extra"] as Long? ?: 0L) != 0L }),
             (row["months"] as Long?)?.toString().orEmpty(),

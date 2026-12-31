@@ -179,7 +179,7 @@ private val FEE_WORDS = setOf("fee", "charge")
 private val SPENT_WORDS = setOf("spent", "spend", "gastos", "gumastos", "nagastos", "ginastos")
 private val SALARY_WORDS = setOf("salary", "sweldo", "suweldo", "sahod")
 
-// After a + or -, these say what the amount is added to or taken off, as a category or account does.
+// After a + or -, these say what the money is, as a category does.
 private val EXPENSE_NAMES = setOf("expense", "expenses", "gastos", "gastusin")
 private val INCOME_NAMES = setOf("income", "kita")
 
@@ -240,7 +240,7 @@ fun readLine(
         .filter { it.second.isNotEmpty() }
     val date = takeDate(words, today, marks)
     val card = named.any { it.account.kind.isCard }
-    val signed = takeSign(words, named, categories, marks)
+    val signed = takeSign(words, card, categories.map { it.first }, marks)
     val (said, salary) = takeAction(words, card, cashIn, cashOut, marks)
     // Words such as "paid" or "salary" say more than a sign does.
     val action = said ?: signed
@@ -272,14 +272,14 @@ fun readLine(
 }
 
 /**
- * What a + or - means: it adds the amount to, or takes it off, the last thing named. "+ 200 Jollibee Food" adds
- * to what was spent on food, and "- 200 Jollibee Cash" takes it out of the cash: both are spending. Null
- * without a sign, or with nothing named for it to be about.
+ * What a + or - means, whatever the order of the words: a plus is money in and a minus is money out. Money in
+ * for something that is spent on, as in "+ 200 Jollibee Food", or back onto a [card], is money that came back.
+ * Null without a sign.
  */
 private fun takeSign(
     words: List<Word>,
-    named: List<NamedAccount>,
-    categories: List<Pair<AccountRow, List<IntRange>>>,
+    card: Boolean,
+    categories: List<AccountRow>,
     marks: MutableList<Mark>,
 ): Action? {
     val at = words.indices.firstOrNull { index ->
@@ -292,26 +292,19 @@ private fun takeSign(
     words[at].used = true
     marks += mark(words, at..at, Meaning.ACTION)
 
-    val spending = categories.any { it.first.kind == AccountKind.EXPENSE }
-    val account = named.lastOrNull()?.let { last ->
-        marks.filter { it.meaning == Meaning.ACCOUNT }.maxOf { it.span.start } to when {
-            // Whatever is bought with a card is added to its debt.
-            last.account.kind.isCard || !plus -> Action.SPENT
-            spending -> Action.REFUND
-            else -> Action.INCOME
-        }
-    }
-    fun category(income: Boolean) = if (income) Action.INCOME.takeIf { plus } else if (plus) Action.SPENT else Action.REFUND
-    val grouped = categories.map { (row, places) ->
-        words[places.last().first].span.start to category(row.kind == AccountKind.INCOME)
-    }
     // "Expenses" and "income" leave the note: they are no part of what was bought.
-    val general = words.lastOrNull { it.free && (it.plain in EXPENSE_NAMES || it.plain in INCOME_NAMES) }?.let {
+    val general = words.lastOrNull { it.free && (it.plain in EXPENSE_NAMES || it.plain in INCOME_NAMES) }?.also {
         it.used = true
         marks += Mark(it.span, Meaning.ACTION)
-        it.span.start to category(it.plain in INCOME_NAMES)
     }
-    return (grouped + listOfNotNull(account, general)).maxByOrNull { it.first }?.second
+    val earned = general?.plain in INCOME_NAMES || categories.any { it.kind == AccountKind.INCOME }
+    val bought = general?.plain in EXPENSE_NAMES || categories.any { it.kind == AccountKind.EXPENSE }
+    return when {
+        !plus -> Action.SPENT
+        // A card takes no income.
+        card || bought && !earned -> Action.REFUND
+        else -> Action.INCOME
+    }
 }
 
 /** Where [name] is written among the words that are still free. */

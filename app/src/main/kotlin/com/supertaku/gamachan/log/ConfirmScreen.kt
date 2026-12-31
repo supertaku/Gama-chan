@@ -17,8 +17,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.height
@@ -64,9 +62,17 @@ import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.CorrectionOffer
 import com.supertaku.gamachan.entry.EntryFields
 import com.supertaku.gamachan.entry.EntryType
+import com.supertaku.gamachan.entry.PaymentsFields
 import com.supertaku.gamachan.entry.accountLabel
-import com.supertaku.gamachan.plan.Confirms
-import com.supertaku.gamachan.plan.offers
+import com.supertaku.gamachan.plan.BillOffers
+import com.supertaku.gamachan.plan.confirming
+import com.supertaku.gamachan.plan.fits
+import com.supertaku.gamachan.ui.TapText
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.supertaku.gamachan.receipt.PhotoNotes
 import com.supertaku.gamachan.receipt.pickDate
 import com.supertaku.gamachan.setup.parseCentavos
@@ -75,8 +81,6 @@ import com.supertaku.gamachan.ui.Sheet
 import com.supertaku.gamachan.ui.PillChip
 import com.supertaku.gamachan.ui.formatDay
 import com.supertaku.gamachan.ui.formatTypedPesos
-import com.supertaku.gamachan.ui.plainAmount
-import com.supertaku.gamachan.ui.shortDay
 import java.time.LocalDate
 
 /** What was typed, one card to an entry. Nothing is saved until Save, which saves them all or none. */
@@ -99,6 +103,7 @@ fun ConfirmScreen(
                 Missing.AMOUNT -> R.string.needed_amount
                 Missing.PERSON -> R.string.needed_person
                 Missing.ACCOUNT -> R.string.needed_account
+                Missing.PAYMENTS -> R.string.needed_payments
                 Missing.DESTINATION -> R.string.needed_destination
                 Missing.CATEGORY -> R.string.needed_category
                 Missing.DATE -> R.string.needed_date
@@ -108,9 +113,7 @@ fun ConfirmScreen(
 
     fun replace(index: Int, card: LogCard) {
         // A bill or payday picked for this entry is dropped once the entry no longer fits it.
-        val fits = card.confirms == null ||
-            book.offers(card.draft, LocalDate.now()).any { it.confirms == card.confirms }
-        val next = if (fits) card else card.copy(confirms = null)
+        val next = card.copy(confirms = card.confirms?.takeIf { book.fits(card.draft, it, LocalDate.now()) })
         onChange(form.copy(cards = cards.mapIndexed { i, old -> if (i == index) next else old }))
     }
 
@@ -149,7 +152,9 @@ fun ConfirmScreen(
                     } else {
                         Glance(card, book, index, onChange = { replace(index, it) }, onOpen = change)
                     }
-                    Offers(card, book, index, onPick = { replace(index, card.confirming(it, book)) })
+                    BillOffers(card.draft, card.confirms, book, "offer_${index}_") {
+                        replace(index, card.copy(draft = card.draft.confirming(card.confirms, it, book), confirms = it))
+                    }
                     // An open card has it among its fields.
                     if (!open) {
                         CorrectionOffer(
@@ -179,46 +184,6 @@ fun ConfirmScreen(
                     }
                 }
             }
-        }
-    }
-}
-
-// A planned repayment brings the interest it was planned with, unless some was typed already. Picking
-// something else takes it away again.
-private fun LogCard.confirming(picked: Confirms?, book: Book): LogCard {
-    fun planned(target: Confirms?): String = (target as? Confirms.Bill)
-        ?.let { bill -> book.plans.planned.find { it.id == bill.plannedId }?.interest }
-        ?.let(::plainAmount).orEmpty()
-
-    val typed = if (draft.interest == planned(confirms)) "" else draft.interest
-    return copy(confirms = picked, draft = draft.copy(interest = typed.ifBlank { planned(picked) }))
-}
-
-/** The bills and paydays this entry may be confirming. None is picked until the owner picks it. */
-@Composable
-private fun Offers(card: LogCard, book: Book, cardIndex: Int, onPick: (Confirms?) -> Unit) {
-    val today = LocalDate.now()
-    val offers = book.offers(card.draft, today)
-    if (offers.isEmpty()) return
-    FieldLabel(stringResource(R.string.offer_title))
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        offers.forEachIndexed { index, offer ->
-            val selected = offer.confirms == card.confirms
-            val day = shortDay(offer.date, today)
-            val label = when (offer.confirms) {
-                is Confirms.Pay -> stringResource(R.string.offer_payday, day)
-                is Confirms.Bill -> stringResource(R.string.offer_bill, offer.name, day)
-            }
-            PillChip(
-                label,
-                selected = selected,
-                // A second tap takes it off again.
-                onClick = { onPick(offer.confirms.takeUnless { selected }) },
-                modifier = Modifier.testTag("offer_${cardIndex}_$index"),
-            )
         }
     }
 }
@@ -275,7 +240,6 @@ private fun Glance(card: LogCard, book: Book, index: Int, onChange: (LogCard) ->
 
     val paysCard = draft.type == EntryType.TRANSFER &&
         accounts.find { it.id == draft.toId }?.kind?.isCard == true
-    val type = stringResource(if (paysCard) R.string.kind_card_payment else draft.type.label)
     // While a photo's date could be either of two, neither is shown as the answer.
     val dated = draft.date != today.toEpochDay() || card.photo != null
     val day = if (dated && card.photo?.dateOpen != true) {
@@ -283,25 +247,15 @@ private fun Glance(card: LogCard, book: Book, index: Int, onChange: (LogCard) ->
     } else {
         null
     }
-    // A loan with nothing chosen says so where the type goes.
-    val kind = when {
-        draft.type == EntryType.LOAN -> null
-        draft.type == EntryType.EXPENSE && draft.note.isNotBlank() -> null
-        else -> type
-    }
     val soft = MaterialTheme.colorScheme.onSurfaceVariant
 
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                listOfNotNull(draft.note.capitalized().ifBlank { null }, kind, day).joinToString(", "),
-                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, fontWeight = FontWeight.SemiBold),
-                color = soft,
-                modifier = Modifier.weight(1f).testTag("${tag}title"),
-            )
+            Box(Modifier.weight(1f)) {
+                Happened(draft.type, paysCard, "${tag}type") { pick(draft.withType(it, accounts)) }
+            }
             val touch = remember { MutableInteractionSource() }
-            // As high as the words, and to be tapped a little beyond them.
-            Box(Modifier.offset(x = 10.dp).width(48.dp).height(20.dp).wrapContentHeight(unbounded = true)) {
+            Box(Modifier.offset(x = 10.dp)) {
                 IconButton(onOpen, Modifier.size(48.dp).testTag("change_$index"), interactionSource = touch) {
                     LiveIcon(LiveIcons.Form, playedByPress(touch), soft, description = stringResource(R.string.change))
                 }
@@ -329,6 +283,15 @@ private fun Glance(card: LogCard, book: Book, index: Int, onChange: (LogCard) ->
                     .testTag("${tag}amount"),
             )
         }
+        val about = listOfNotNull(draft.note.capitalized().ifBlank { null }, day).joinToString(", ")
+        if (about.isNotEmpty()) {
+            Text(
+                about,
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, fontWeight = FontWeight.SemiBold),
+                color = soft,
+                modifier = Modifier.testTag("${tag}title"),
+            )
+        }
     }
     AmountPicks(card, onChange)
     PhotoNotes(card, accounts, onDate = { onChange(card.pickDate(it)) })
@@ -336,7 +299,6 @@ private fun Glance(card: LogCard, book: Book, index: Int, onChange: (LogCard) ->
         val who = draft.personName(accounts)
         val new = draft.type.addsPerson && who.isNotEmpty() &&
             accounts.none { it.kind.isLoan && it.name.trim().equals(who, ignoreCase = true) }
-        if (draft.type == EntryType.LOAN) Line(R.string.field_type, null, "${tag}type")
         Line(
             R.string.field_who,
             who.ifEmpty { null },
@@ -355,11 +317,12 @@ private fun Glance(card: LogCard, book: Book, index: Int, onChange: (LogCard) ->
         }
     }
     if (draft.type.hasAccount) {
-        AccountPills(accountLabel(draft.type), draft.accountChoices(accounts), draft.accountId, "${tag}account") {
-            pick(draft.copy(accountId = it))
+        AccountPills(accountLabel(draft.type), draft.accountOptions(accounts), draft.accountId, "${tag}account") {
+            pick(draft.withAccount(it, accounts))
         }
         if (card.accountSuggested && draft.accountId != null) Suggested("${tag}account_suggested")
     }
+    if (draft.onCard(accounts)) PaymentsFields(draft, accounts, ::pick)
     if (draft.type == EntryType.REPAY && draft.interest.isNotBlank()) {
         val interest = parseCentavos(draft.interest)?.let(::formatTypedPesos) ?: draft.interest
         Line(R.string.field_interest, interest, "${tag}interest")
@@ -372,6 +335,52 @@ private fun Glance(card: LogCard, book: Book, index: Int, onChange: (LogCard) ->
         Line(R.string.fee, parseCentavos(draft.fee)?.let(::formatTypedPesos) ?: draft.fee, "${tag}fee")
     }
 }
+
+/** What the entry says happened, in the owner's words. A tap offers the others. */
+@Composable
+private fun Happened(type: EntryType, paysCard: Boolean, tag: String, onPick: (EntryType) -> Unit) {
+    var choosing by remember { mutableStateOf(false) }
+    Box {
+        TapText(
+            stringResource(if (paysCard) R.string.said_card_payment else type.said),
+            { choosing = true },
+            Modifier.testTag(tag),
+            style = MaterialTheme.typography.headlineSmall,
+            color = if (type == EntryType.LOAN) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+        )
+        DropdownMenu(expanded = choosing, onDismissRequest = { choosing = false }) {
+            (if (type.isLoan) EntryType.LOANS else EntryType.PICKED).forEach { other ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(other.said)) },
+                    onClick = {
+                        choosing = false
+                        if (other != type) onPick(other)
+                    },
+                    modifier = Modifier.testTag("${tag}_${other.name}"),
+                )
+            }
+        }
+    }
+}
+
+/** "You spent" and the like, to stand over the amount. */
+@get:StringRes
+private val EntryType.said: Int
+    get() = when (this) {
+        EntryType.EXPENSE -> R.string.said_spent
+        EntryType.INCOME -> R.string.said_received
+        EntryType.REFUND -> R.string.said_got_back
+        EntryType.TRANSFER -> R.string.said_moved
+        EntryType.BORROW -> R.string.said_borrowed
+        EntryType.REPAY -> R.string.said_repaid
+        EntryType.LEND -> R.string.said_lent
+        EntryType.COLLECT -> R.string.said_collected
+        EntryType.CARD_FOR -> R.string.said_card_for
+        EntryType.LOAN -> R.string.loan_what
+        EntryType.OPENING, EntryType.CHARGE, EntryType.RUNNING, EntryType.GIVE_UP, EntryType.OWED_BY_ME,
+        EntryType.OWED_TO_ME,
+        -> label
+    }
 
 /** The accounts side by side, three to a row. */
 @Composable

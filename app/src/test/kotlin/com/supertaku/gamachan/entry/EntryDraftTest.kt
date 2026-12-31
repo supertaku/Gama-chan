@@ -141,9 +141,10 @@ class EntryDraftTest {
         assertEquals(Event.Expense(cash, food, 100_00), event(typed.copy(accountId = 5)))
 
         assertNull(typed.copy(months = "0").shares())
-        assertEquals("Type the months, from 1 to 120.", refusal(typed.copy(months = "")))
-        assertEquals("Type the months, from 1 to 120.", refusal(typed.copy(months = "121")))
-        assertEquals("Choose the first payment month.", refusal(typed.copy(firstMonth = null)))
+        assertEquals("Type how many payments, from 1 to 120.", refusal(typed.copy(months = "")))
+        assertEquals("Type how many payments, from 1 to 120.", refusal(typed.copy(months = "121")))
+        // The month after the purchase, until another is picked.
+        assertEquals(event(typed), event(typed.copy(firstMonth = null)))
         assertEquals(
             "The first payment cannot be before the month of the purchase.",
             refusal(typed.copy(firstMonth = "2026-11")),
@@ -166,12 +167,70 @@ class EntryDraftTest {
 
         assertEquals(listOf(3L), running.accountChoices(accounts).map { it.id })
         assertEquals(Event.RunningInstallment(card, food, 900_00, 3, YearMonth.of(2026, 11)), event(running))
-        assertEquals("Choose the first month not yet paid.", refusal(running.copy(firstMonth = null)))
+        assertEquals("Choose the month of the next payment.", refusal(running.copy(firstMonth = null)))
         assertEquals("Choose fee or interest.", refusal(charge))
         assertEquals(
             Event.CardCharge(card, SystemAccounts.INTEREST, 1_250_50),
             event(charge.copy(categoryId = SystemAccounts.INTEREST.id)),
         )
+    }
+
+    @Test
+    fun whatIsPaidEachMonthSaysWhatTheFeesAre() {
+        val typed = draft.copy(
+            amount = "12000", accountId = 3, categoryId = 1, installment = true, months = "3", monthly = "4,200",
+        )
+
+        assertEquals(12_600_00L, typed.total())
+        assertEquals(12_600_00L, (event(typed) as Event.InstallmentPurchase).total)
+        // An even part of the price is the price, odd centavos included.
+        assertEquals(100_00L, typed.copy(amount = "100", monthly = "33.33").total())
+        // The price is needed only when the monthly amount is not typed.
+        assertEquals(12_600_00L, typed.copy(amount = "").total())
+        assertEquals("Type what is paid each month.", refusal(typed.copy(amount = "", monthly = "")))
+        assertEquals("Type what is paid each month like 1,250.50.", refusal(typed.copy(monthly = "4.200,0")))
+        assertEquals("What is paid each month must be more than zero.", refusal(typed.copy(monthly = "0")))
+    }
+
+    @Test
+    fun payLaterAsksHowManyPayments() {
+        val later = Account(9, AccountKind.PAY_LATER)
+        val with = accounts + AccountRow(9, AccountKind.PAY_LATER, "SPayLater")
+        val typed = draft.copy(accountId = 9, categoryId = 1)
+
+        assertEquals(true, typed.paymentsMissing(with))
+        assertEquals(
+            "Choose how many payments.",
+            assertThrows(IllegalArgumentException::class.java) { typed.toEvent(with) }.message,
+        )
+        assertEquals(Event.CardPurchase(later, food, 1_250_50), typed.copy(months = "1").toEvent(with))
+        assertEquals(true, typed.copy(installment = true).paymentsMissing(with))
+        assertEquals(false, typed.copy(installment = true, months = "3").paymentsMissing(with))
+        // A credit card is paid at once until said otherwise.
+        assertEquals(false, typed.copy(accountId = 3).paymentsMissing(with))
+    }
+
+    @Test
+    fun aRunningInstallmentCountsOnlyWhatIsLeft() {
+        val running = draft.copy(
+            type = EntryType.RUNNING, amount = "", accountId = 3, categoryId = 1, months = "12", monthly = "1000",
+            paid = "4", firstMonth = "2027-01",
+        )
+
+        assertEquals(
+            Event.RunningInstallment(card, food, 8_000_00, 8, YearMonth.of(2027, 1), monthsPaid = 4),
+            event(running),
+        )
+        assertEquals("The payments already made must be fewer than all of them.", refusal(running.copy(paid = "12")))
+    }
+
+    @Test
+    fun lendingFromACardIsPayingForSomeone() {
+        val lent = draft.copy(type = EntryType.LEND, personId = 8)
+
+        assertEquals(listOf("Cash", "Bank", "Wallet", "Card"), lent.accountOptions(accounts).map { it.name })
+        assertEquals(EntryType.CARD_FOR, lent.withAccount(3, accounts).type)
+        assertEquals(EntryType.LEND, lent.withAccount(3, accounts).withAccount(5, accounts).type)
     }
 
     private fun entry(event: Event, note: String = "n") = Entry(Transaction(7, day, event), note)
@@ -194,6 +253,7 @@ class EntryDraftTest {
             Event.InstallmentPurchase(card, food, 1_000_00, 3, YearMonth.of(2027, 1)),
             Event.InstallmentPurchase(card, food, 1_000_00, 3, YearMonth.of(2027, 1), endedOn = day),
             Event.RunningInstallment(card, food, 500_00, 2, YearMonth.of(2026, 11), endedOn = day),
+            Event.RunningInstallment(card, food, 100_00, 3, YearMonth.of(2027, 1), monthsPaid = 9),
         )
 
         for (event in events) {
