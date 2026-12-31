@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import com.supertaku.gamachan.budgets.open
 import com.supertaku.gamachan.cards.cardSum
 import com.supertaku.gamachan.count.CashCount
 import com.supertaku.gamachan.count.CountDraft
@@ -46,6 +47,7 @@ import com.supertaku.gamachan.data.renamePerson
 import com.supertaku.gamachan.data.reopenAccount
 import com.supertaku.gamachan.data.saveGoal
 import com.supertaku.gamachan.data.savePlanned
+import com.supertaku.gamachan.data.setBillAmount
 import com.supertaku.gamachan.data.setSetupStep
 import com.supertaku.gamachan.data.settleWith
 import com.supertaku.gamachan.data.skipGap
@@ -62,13 +64,14 @@ import com.supertaku.gamachan.entry.toDraft
 import com.supertaku.gamachan.goals.GoalDue
 import com.supertaku.gamachan.goals.GoalState
 import com.supertaku.gamachan.goals.GoalWay
+import com.supertaku.gamachan.goals.SAVINGS
 import com.supertaku.gamachan.goals.goalMoneyDraft
 import com.supertaku.gamachan.loans.loanDraft
 import com.supertaku.gamachan.log.LogCard
 import com.supertaku.gamachan.log.Logged
 import com.supertaku.gamachan.log.Span
 import com.supertaku.gamachan.log.Typed
-import com.supertaku.gamachan.log.isClear
+import com.supertaku.gamachan.log.areClear
 import com.supertaku.gamachan.log.logged
 import com.supertaku.gamachan.log.needsFields
 import com.supertaku.gamachan.log.readLog
@@ -87,6 +90,7 @@ import com.supertaku.gamachan.plan.Settled
 import com.supertaku.gamachan.plan.billMoneyDraft
 import com.supertaku.gamachan.plan.cardDraft
 import com.supertaku.gamachan.plan.cardPayment
+import com.supertaku.gamachan.plan.centavos
 import com.supertaku.gamachan.plan.expectedPay
 import com.supertaku.gamachan.plan.newInstallment
 import com.supertaku.gamachan.plan.newPlanned
@@ -99,6 +103,7 @@ import com.supertaku.gamachan.plan.savePay
 import com.supertaku.gamachan.plan.settled
 import com.supertaku.gamachan.plan.toPlannedDraft
 import com.supertaku.gamachan.plan.typed
+import com.supertaku.gamachan.plan.unusedFor
 import com.supertaku.gamachan.receipt.ReadPicture
 import com.supertaku.gamachan.receipt.receiptCard
 import com.supertaku.gamachan.settings.saveCushion
@@ -269,9 +274,9 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
      */
     fun read(today: LocalDate = LocalDate.now(), quiet: Boolean = false) {
         val book = book.value ?: return
-        val result = readLog(typed.text, book.accounts, book.entries, today, typed.plain, book.plans.budgets)
+        val result = readLog(typed.text, book.accounts, book.entries, today, typed.plain, book.plans.budgets.open(today))
         if (result.cards.isEmpty()) return
-        if (result.cards.all { it.isClear(book, today, quiet) }) return saveTyped(result.cards, today)
+        if (result.cards.areClear(book, today, quiet)) return saveTyped(result.cards, today)
         if (quiet) return show(Form.Confirm(result.cards))
         // The first card that needs more than a tap or two starts open.
         val incomplete = result.cards.indexOfFirst { it.needsFields(book.accounts) }
@@ -365,6 +370,12 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         show(Form.BillMoney(checkNotNull(book.value).billMoneyDraft(due)))
     }
 
+    /** Keeps what the bill in the open sheet says, in place of the estimate. It is not paid yet. */
+    fun saveBillAmount(amount: Long) {
+        val bill = (form as? Form.Money)?.bill ?: return
+        write({ change: Undoable -> offerUndo(listOf(change)) }) { it.setBillAmount(BillDue(bill.plannedId, bill.due), amount) }
+    }
+
     /** Frees what is set aside for the bill in the open sheet. */
     fun freeBillMoney() {
         val bill = when (val open = form) {
@@ -427,7 +438,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         val today = LocalDate.now()
         val draft = book.payDraft(today)
         val shares = book.payShares(book.expectedPay(), payday.scheduled, today)
-        show(Form.Sweldo(payday.scheduled.toEpochDay(), draft, shares.goals, shares.bills))
+        val unused = book.unusedFor(draft, payday.scheduled, shares.goals.centavos(), today, shares.bills.centavos()).orEmpty()
+        show(Form.Sweldo(payday.scheduled.toEpochDay(), draft, shares.goals, shares.bills, unused = unused))
     }
 
     /** Marks an installment as paid off today, which puts all that is left in the next bill, and opens that bill. */
@@ -725,6 +737,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                 typed.paySchedule(),
                 LocalDate.now(),
                 step = SetupStep.PAYDAY.ordinal,
+                savings = SAVINGS,
             )
         }
     }

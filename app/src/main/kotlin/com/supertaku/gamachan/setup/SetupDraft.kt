@@ -35,6 +35,8 @@ data class SetupDraft(
     val weekday: DayOfWeek = DayOfWeek.FRIDAY,
     /** What a payday usually brings. Empty when it is not said. */
     val usualPay: String = "",
+    /** What goes to Savings each payday. It is asked for in the first setup only, and null anywhere else. */
+    val savings: String? = null,
 ) : Serializable {
 
     fun addAccount() = copy(accounts = accounts + AccountDraft(key = accounts.maxOf { it.key } + 1))

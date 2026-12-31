@@ -3,6 +3,7 @@ package com.supertaku.gamachan.budgets
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.supertaku.gamachan.data.BudgetRow
 import com.supertaku.gamachan.data.GamachanDatabase
 import com.supertaku.gamachan.data.NO_BUDGET
 import com.supertaku.gamachan.data.NewAccount
@@ -13,12 +14,15 @@ import com.supertaku.gamachan.data.confirmPlanned
 import com.supertaku.gamachan.data.finishSetup
 import com.supertaku.gamachan.data.hideCategory
 import com.supertaku.gamachan.data.removeBudget
+import com.supertaku.gamachan.data.saveBudget
 import com.supertaku.gamachan.data.savePlanned
 import com.supertaku.gamachan.data.setBudget
 import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.engine.PaySchedule
+import com.supertaku.gamachan.entry.EntryDraft
+import com.supertaku.gamachan.ui.plainAmount
 import java.time.LocalDate
 import java.time.YearMonth
 import org.junit.After
@@ -66,6 +70,80 @@ class BudgetsTest {
         store.add(date, Event.Expense(account("Cash"), account(category), amount), today = later)
 
     private fun spent(today: LocalDate) = store.snapshot().budgets(today).rows.map { it.category.name to it.spent }
+
+    @Test
+    fun budgetsNeverComeToMoreThanIsSafeToSpend() {
+        val today = date(1, 5)
+        val safe = 14_000_00L - store.settings().cushion
+        fun budget(name: String, amount: Long, id: Long = 0) =
+            BudgetDraft(id, account(name).id, amount = plainAmount(amount), eachPayday = true)
+        fun id(name: String) = store.snapshot().plans.budgets.first { it.categoryId == account(name).id }.id
+
+        budget("Food", 5_000_00).save(store, today)
+        assertEquals(safe - 5_000_00, store.snapshot().roomFor(budget("Shopping", 1), today)?.free)
+        assertThrows(IllegalArgumentException::class.java) { budget("Shopping", safe - 5_000_00 + 1).save(store, today) }
+        budget("Shopping", safe - 5_000_00).save(store, today)
+
+        // Spending from a budget lowers both, so nothing is over.
+        store.add(today, Event.Expense(account("Cash"), account("Food"), 1_000_00), today = today)
+        assertEquals(0L, store.snapshot().budgets(today).slice(safe - 1_000_00)?.rest)
+        assertEquals(false, store.snapshot().roomFor(budget("Food", 5_000_00, id("Food")), today)?.over)
+
+        // With less money than before, a budget can be lowered but not raised.
+        store.add(today, Event.Expense(account("Cash"), account("Bills"), 3_000_00), today = today)
+        assertThrows(IllegalArgumentException::class.java) { budget("Food", 5_000_01, id("Food")).save(store, today) }
+        budget("Food", 4_000_00, id("Food")).save(store, today)
+    }
+
+    private fun setDays(name: String, from: LocalDate, to: LocalDate, today: LocalDate) = store.saveBudget(
+        BudgetRow(
+            categoryId = account("Food").id,
+            name = name,
+            amount = 1_000_00,
+            startsOn = from.toEpochDay(),
+            endsOn = to.toEpochDay(),
+        ),
+        today,
+    ).id
+
+    @Test
+    fun aBudgetForSomeDaysCountsOnlyThemAndIsGoneAfter() {
+        setDays("", date(2, 10), date(2, 12), today = date(2, 1))
+        spend(date(2, 9), 1_00)
+        spend(date(2, 10), 20_00)
+        spend(date(2, 12), 300_00)
+        spend(date(2, 13), 4_000_00)
+
+        fun some(day: Int) = store.snapshot().budgets(date(2, day)).someDays.map { it.spent }
+        assertEquals(listOf(0L), some(9))
+        assertEquals(listOf(20_00L), some(11))
+        assertEquals(listOf(320_00L), some(12))
+        assertEquals(emptyList<Long>(), some(13))
+        // It is no part of safe to spend until it starts.
+        assertEquals(null, store.snapshot().budgets(date(2, 9)).slice(5_000_00))
+        assertEquals(4_000_00L, store.snapshot().budgets(date(2, 10)).slice(5_000_00)?.rest?.minus(20_00))
+    }
+
+    @Test
+    fun spendingOutsideTheDaysGoesToTheBudgetOfTheCategory() {
+        val all = store.setBudget(account("Food").id, 3_000_00)
+        val trip = setDays("Trip", date(2, 10), date(2, 12), today = date(2, 1))
+        spend(date(2, 5), 50_00)
+
+        val book = store.snapshot()
+        assertEquals(50_00L, book.budgets(date(2, 11)).rows.first { it.budget.id == all }.spent)
+        fun choices(day: Int) = book.plans.budgets.choicesFor(EntryDraft(date = date(2, day).toEpochDay(), categoryId = account("Food").id)).map { it.id }
+        assertEquals(listOf(all, trip), choices(11))
+        assertEquals(emptyList<Long>(), choices(13))
+    }
+
+    @Test
+    fun theNameOfABudgetThatIsOverCanBeUsedAgain() {
+        setDays("Trip", date(2, 10), date(2, 12), today = date(2, 1))
+        assertThrows(IllegalArgumentException::class.java) { setDays("Trip", date(2, 11), date(2, 20), today = date(2, 11)) }
+        setDays("Trip", date(3, 1), date(3, 3), today = date(2, 13))
+        assertThrows(IllegalArgumentException::class.java) { setDays("Old", date(1, 1), date(1, 3), today = date(2, 13)) }
+    }
 
     @Test
     fun onlyTheMonthItselfCounts() {
@@ -217,10 +295,10 @@ class BudgetsTest {
         val food = account("Food").id
         fun amount() = store.plans().budgets.singleOrNull()?.amount
 
-        val set = BudgetDraft(categoryId = food, amount = "1,000").save(store)
+        val set = BudgetDraft(categoryId = food, amount = "1,000").save(store, date(1, 5))
         assertEquals(1_000_00L, amount())
         val id = store.plans().budgets.single().id
-        val changed = BudgetDraft(id, food, amount = "2,000").save(store)
+        val changed = BudgetDraft(id, food, amount = "2,000").save(store, date(1, 5))
         assertEquals(2_000_00L, amount())
         val removed = store.removeBudget(id)
         assertEquals(null, amount())
@@ -236,7 +314,7 @@ class BudgetsTest {
     @Test
     fun aBudgetNeedsASpendingCategoryAndAnAmount() {
         fun refused(draft: BudgetDraft) =
-            assertThrows(IllegalArgumentException::class.java) { draft.save(store) }.message
+            assertThrows(IllegalArgumentException::class.java) { draft.save(store, date(1, 5)) }.message
 
         assertEquals("Choose a category.", refused(BudgetDraft(amount = "100")))
         assertEquals("Type the amount like 1,250.50.", refused(BudgetDraft(categoryId = account("Food").id, amount = "abc")))

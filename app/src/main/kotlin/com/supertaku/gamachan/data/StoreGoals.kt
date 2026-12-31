@@ -148,15 +148,16 @@ internal fun Store.held(goalId: Long, accountId: Long, except: Long?): Long = da
     }
 
 // A move saved with an entry, after that entry was changed. It may not become another kind of entry, or
-// Undo could not put the goal's money back.
-internal fun Store.followed(move: GoalMoveRow, transaction: Transaction): GoalMoveRow {
+// Undo could not put the goal's money back. [paidInto] is where the entry was paid into before.
+internal fun Store.followed(move: GoalMoveRow, transaction: Transaction, paidInto: Long?): GoalMoveRow {
     val event = transaction.event
     val date = transaction.date.toEpochDay()
     if (move.fromId == null) {
         require(event is Event.Income) {
             "Savings from this pay are set aside for a goal, so it has to stay income."
         }
-        return move.copy(date = date, toId = event.to.id)
+        // What was unused before the pay is in other accounts, and stays there.
+        return move.copy(date = date, toId = if (move.toId == paidInto) event.to.id else move.toId)
     }
     require(event is Event.Transfer) { "This transfer moved money of a goal, so it has to stay a transfer." }
     val held = maxOf(0L, held(move.goalId, event.from.id, except = move.id))

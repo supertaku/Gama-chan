@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.supertaku.gamachan.data.BACKUP_TABLES
+import com.supertaku.gamachan.data.BillDue
+import com.supertaku.gamachan.data.BudgetRow
 import com.supertaku.gamachan.data.Contents
 import com.supertaku.gamachan.data.GamachanDatabase
 import com.supertaku.gamachan.data.GoalRow
@@ -14,7 +16,6 @@ import com.supertaku.gamachan.data.Store
 import com.supertaku.gamachan.data.addAccount
 import com.supertaku.gamachan.data.changePayday
 import com.supertaku.gamachan.data.changeSchedule
-import com.supertaku.gamachan.data.BillDue
 import com.supertaku.gamachan.data.confirmPayday
 import com.supertaku.gamachan.data.confirmPlanned
 import com.supertaku.gamachan.data.contents
@@ -22,11 +23,13 @@ import com.supertaku.gamachan.data.deletePlanned
 import com.supertaku.gamachan.data.finishGoal
 import com.supertaku.gamachan.data.hideCategory
 import com.supertaku.gamachan.data.replaceAll
+import com.supertaku.gamachan.data.saveBudget
 import com.supertaku.gamachan.data.saveGoal
 import com.supertaku.gamachan.data.savePlanned
 import com.supertaku.gamachan.data.setAppLock
 import com.supertaku.gamachan.data.setAside
 import com.supertaku.gamachan.data.setAsideForBill
+import com.supertaku.gamachan.data.setBillAmount
 import com.supertaku.gamachan.data.setBudget
 import com.supertaku.gamachan.data.skipPlanned
 import com.supertaku.gamachan.data.takeFromGoal
@@ -125,6 +128,18 @@ class BackupRoundTripTest {
         val budget = store.setBudget(food.id, 3_000_00, eachPayday = true)
         store.add(today, Event.Expense(cash, food, 2), today = today, budgetId = budget)
         store.setAsideForBill(BillDue(bill, today.plusMonths(2).toEpochDay()), bank.id, 40_00, from = cash.id, today = today)
+        val power = store.savePlanned(planned("Electricity", cash, categoryId = food.id).copy(estimated = true))
+        store.setBillAmount(BillDue(power, today.toEpochDay()), 123_00)
+        store.saveBudget(
+            BudgetRow(
+                categoryId = food.id,
+                name = "Trip food",
+                amount = 500_00,
+                startsOn = today.toEpochDay(),
+                endsOn = today.plusDays(3).toEpochDay(),
+            ),
+            today,
+        )
         store.savePlanned(planned("Course", cash, categoryId = food.id).copy(payments = 12))
 
         val goal = store.saveGoal(GoalRow(name = "Trip", target = 5_000_00, perPayday = 500_00), today)
@@ -352,8 +367,10 @@ class BackupRoundTripTest {
         tables.remove("bill_money")
         each("settings") { remove("usualPay") }
         each("transactions") { remove("budgetId") }
-        each("planned") { listOf("payments", "installment", "paidBefore").forEach { remove(it) } }
-        each("budgets") { listOf("id", "name", "eachPayday").forEach { remove(it) } }
+        each("planned") { listOf("payments", "installment", "paidBefore", "estimated", "actualDue", "actualAmount").forEach { remove(it) } }
+        // There was one to a category, for the month.
+        tables.getJSONArray("budgets").let { while (it.length() > 1) it.remove(1) }
+        each("budgets") { listOf("id", "name", "eachPayday", "startsOn", "endsOn").forEach { remove(it) } }
         each("goals") {
             put("plannedAmount", get("perPayday"))
             put("plannedDate", if (isNull("perPayday")) JSONObject.NULL else today.toEpochDay())

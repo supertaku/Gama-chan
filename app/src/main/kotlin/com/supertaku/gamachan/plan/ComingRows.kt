@@ -61,6 +61,7 @@ internal fun ComingRows(
                 inDays -> resources.getQuantityString(R.plurals.in_days, days, days)
                 else -> null
             },
+            if (coming is Coming.Pay && coming.due.item.estimated) resources.getString(R.string.bill_estimate) else null,
         )
         val kept = if (book != null && coming is Coming.Pay) {
             asideText(book, coming.due.item, money[coming.due.bill].orEmpty().aside(coming.amount))

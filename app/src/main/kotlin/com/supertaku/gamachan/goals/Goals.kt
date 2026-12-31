@@ -68,6 +68,13 @@ fun Book.goals(): List<GoalState> {
     return plans.goals.map { goal -> GoalState(goal, balances(moves[goal.id].orEmpty()).filterValues { it > 0 }) }
 }
 
+/** What the savings every new owner starts with are called. */
+const val SAVINGS = "Savings"
+
+/** Where unused money goes: the open goal without an end, and of several the one called [SAVINGS] or else the oldest. */
+fun Book.savingsGoal(): GoalState? = goals().filter { it.open && it.goal.target == 0L }
+    .let { all -> all.find { it.goal.name.equals(SAVINGS, ignoreCase = true) } ?: all.firstOrNull() }
+
 /**
  * The share of every open goal on each payday up to [last], earliest first. Paydays that have come and were
  * not dealt with are one share together, so that a missed one never piles up: with a date the rest is spread

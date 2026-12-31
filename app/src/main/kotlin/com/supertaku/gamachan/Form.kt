@@ -92,9 +92,12 @@ sealed interface Form : Serializable {
         val goals: Map<Long, String> = emptyMap(),
         val bills: Map<BillDue, String> = emptyMap(),
         val move: SpendingMove = SpendingMove(),
+        /** What is left of the last pay and goes to Savings, as typed. */
+        val unused: String = "",
         val start: EntryDraft = draft,
         val startGoals: Map<Long, String> = goals,
         val startBills: Map<BillDue, String> = bills,
+        val startUnused: String = unused,
     ) : Form {
         override val sheet: Boolean get() = true
     }

@@ -3,6 +3,7 @@ package com.supertaku.gamachan.data
 import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.engine.Transaction
+import com.supertaku.gamachan.plan.on
 import com.supertaku.gamachan.plan.setAsideFor
 import com.supertaku.gamachan.ui.formatPesos
 import java.time.LocalDate
@@ -30,6 +31,16 @@ fun Store.setAsideForBill(
     Change(transfer.id)
 }
 
+/** What the bill of this due date says, in place of the estimate. It pays nothing. */
+fun Store.setBillAmount(bill: BillDue, amount: Long): BillAmountChange = database.runInTransaction<BillAmountChange> {
+    val item = requireNotNull(dao.plannedItem(bill.plannedId)) { "That bill is not saved" }
+    require(item.estimated) { "This bill is the same amount each time. Change the bill itself." }
+    require(!isSettled(bill.plannedId, LocalDate.ofEpochDay(bill.due))) { "That one is already paid." }
+    demand(amount > 0, Spot.AMOUNT) { "Type an amount more than zero." }
+    dao.update(item.copy(actualDue = bill.due, actualAmount = amount))
+    BillAmountChange(item.id, item.actualDue, item.actualAmount)
+}
+
 /** Frees all that is set aside for this due date. It moves no money. */
 fun Store.freeBillMoney(bill: BillDue): BillMoneyTaken = database.runInTransaction<BillMoneyTaken> {
     val rows = readBook().setAsideFor(bill)
@@ -44,7 +55,7 @@ internal fun Store.saveBillMoney(
     date: LocalDate,
     transactionId: Long?,
 ): Long {
-    val item = requireNotNull(dao.plannedItem(bill.plannedId)) { "That bill is not saved" }
+    val item = requireNotNull(dao.plannedItem(bill.plannedId)) { "That bill is not saved" }.on(bill.due)
     require(item.cardId == null && item.lenderId == null) { "Money can only be set aside for a bill." }
     require(!isSettled(bill.plannedId, LocalDate.ofEpochDay(bill.due))) { "That one is already paid." }
     demand(amount > 0, Spot.AMOUNT) { "Type an amount more than zero." }

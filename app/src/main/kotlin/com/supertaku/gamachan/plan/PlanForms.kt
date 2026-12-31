@@ -130,7 +130,18 @@ fun PlannedScreen(
             isError = troubled(Spot.NAME),
             modifier = Modifier.spot(Spot.NAME).fillMaxWidth().testTag("planned_name"),
         )
-        MoneyField(draft.amount, R.string.field_amount, "planned_amount") { change(draft.copy(amount = it)) }
+        MoneyField(draft.amount, if (draft.estimated) R.string.amount_about else R.string.field_amount, "planned_amount") {
+            change(draft.copy(amount = it))
+        }
+        if (draft.kind == PlannedKind.BILL) {
+            SwitchRow(
+                title = stringResource(R.string.bill_varies),
+                note = stringResource(R.string.bill_varies_note),
+                checked = draft.estimated,
+                onChange = { change(draft.copy(estimated = it)) },
+                modifier = Modifier.testTag("planned_estimated"),
+            )
+        }
         if (draft.repayment) {
             MoneyField(draft.interest, R.string.planned_interest, "planned_interest", Spot.INTEREST) {
                 change(draft.copy(interest = it))

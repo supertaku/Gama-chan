@@ -44,6 +44,9 @@ data class GoalRemoval(
 /** Money set aside for a bill, with no entry of its own. */
 data class BillMoneyChange(val id: Long) : Undoable
 
+/** What the bill says was typed in place of an estimate. [due] and [amount] are what was there before. */
+data class BillAmountChange(val plannedId: Long, val due: Long?, val amount: Long?) : Undoable
+
 /** Money of a bill that is no longer set aside. */
 data class BillMoneyTaken(val rows: List<BillMoneyRow>) : Undoable
 

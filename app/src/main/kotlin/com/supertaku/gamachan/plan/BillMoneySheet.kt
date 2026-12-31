@@ -44,7 +44,7 @@ fun BillMoneySheet(
 ) {
     val draft = form.draft
     val today = LocalDate.now()
-    val item = book.plans.planned.find { it.id == draft.bill.plannedId } ?: return
+    val item = book.plans.planned.find { it.id == draft.bill.plannedId }?.on(draft.bill.due) ?: return
     val aside = remember(book, draft.bill) { book.setAsideFor(draft.bill).aside(item.amount) }
     val accounts = book.accounts.filter { it.kind.isMoney && !it.hidden }
     val others = accounts.filter { it.id != draft.accountId }

@@ -87,7 +87,7 @@ import com.supertaku.gamachan.mascot.Clip
 import com.supertaku.gamachan.mascot.MascotPlayer
 import com.supertaku.gamachan.mascot.MascotSays
 import com.supertaku.gamachan.mascot.MascotSize
-import com.supertaku.gamachan.settings.toPayDraft
+import com.supertaku.gamachan.settings.toSetupPay
 import com.supertaku.gamachan.ui.Button
 import com.supertaku.gamachan.ui.CloseButton
 import com.supertaku.gamachan.ui.LiveIcons
@@ -241,7 +241,7 @@ fun StartScreen(
             return@LaunchedEffect
         }
         when (step) {
-            SetupStep.PAYDAY -> model.open(Form.PaySetting(saved.settings.toPayDraft(), fromPlan = true))
+            SetupStep.PAYDAY -> model.open(Form.PaySetting(saved.toSetupPay(), fromPlan = true))
             SetupStep.BILLS -> if (!has(step)) model.openPlanned()
             SetupStep.BUDGET -> if (!has(step)) model.open(Form.Budget(saved.newBudget(LocalDate.now())))
             else -> Unit

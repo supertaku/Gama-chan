@@ -156,10 +156,14 @@ class HomeFlowTest {
         test.field("category_$food").performClick()
         test.field("budget_amount").performTextInput("1000")
         test.click("save")
+        // More than there is to spend.
+        compose.waitUntil(10_000) { compose.onAllNodes(hasText("is not in a budget yet", substring = true)).fetchSemanticsNodes().size > 1 }
+        test.field("budget_amount").performTextReplacement("200")
+        test.click("save")
 
         test.waitFor("budget_1")
-        test.node("budget_1").assertTextContains("₱1,000 left")
-        test.node("budget_1").assertTextContains("₱0 spent of ₱1,000")
+        test.node("budget_1").assertTextContains("₱200 left")
+        test.node("budget_1").assertTextContains("₱0 spent of ₱200")
 
         test.click("undo")
         test.waitFor("budgets_empty")
@@ -182,6 +186,7 @@ class HomeFlowTest {
         test.waitFor("screen_GoalMoney")
         test.field("goal_amount").performTextInput("150")
         test.field("account_${test.id("Cash")}").performClick()
+        test.field("goal_safe_after")
         test.click("save")
         waitForText("₱150 set aside")
         // Only the goal knows about it: no entry was made.
@@ -199,14 +204,32 @@ class HomeFlowTest {
         test.waitFor("screen_Budget")
         test.field("category_$food").performClick()
         test.field("budget_each_payday").performClick()
-        test.field("budget_amount").performTextInput("1000")
+        test.field("budget_amount").performTextInput("200")
         test.waitFor("budget_a_month")
-        test.field("budget_a_month").assertTextContains("₱2,000", substring = true)
+        test.field("budget_a_month").assertTextContains("₱400", substring = true)
         test.click("save")
 
         test.waitFor("budgets_left_payday")
-        test.node("budget_$food").assertTextContains("₱1,000 left")
+        test.node("budget_$food").assertTextContains("₱200 left")
         test.node("budgets_left").assertDoesNotExist()
+    }
+
+    @Test
+    fun aBudgetForCertainDaysSaysWhich() {
+        openSection("BUDGETS")
+        test.press("add_budget")
+        test.waitFor("screen_Budget")
+        test.field("category_${test.id("Food")}").performClick()
+        test.field("budget_days").performClick()
+        test.field("budget_from")
+        test.field("budget_to")
+        test.field("budget_amount").performTextInput("150")
+        test.click("save")
+
+        test.waitFor("budgets_left_days")
+        test.node("budget_1").assertTextContains("₱150 left")
+        val saved = test.book().plans.budgets.single()
+        assertEquals(LocalDate.now().toEpochDay() to LocalDate.now().plusDays(6).toEpochDay(), saved.startsOn to saved.endsOn)
     }
 
     @Test

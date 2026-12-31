@@ -130,9 +130,14 @@ private fun JSONObject.toVersion4(today: LocalDate) {
 private fun JSONObject.toVersion5() {
     rows("transactions").forEach { it.put("budgetId", JSONObject.NULL) }
     rows("settings").forEach { it.put("usualPay", JSONObject.NULL) }
-    rows("planned").forEach { it.put("installment", 0).put("paidBefore", 0) }
+    rows("planned").forEach { row ->
+        listOf("installment", "paidBefore", "estimated").forEach { row.put(it, 0) }
+        listOf("actualDue", "actualAmount").forEach { row.put(it, JSONObject.NULL) }
+    }
     put("bill_money", JSONArray())
-    rows("budgets").sortedBy { it.getLong("categoryId") }.forEachIndexed { index, row -> row.put("id", index + 1).put("name", "") }
+    rows("budgets").sortedBy { it.getLong("categoryId") }.forEachIndexed { index, row ->
+        row.put("id", index + 1).put("name", "").put("startsOn", JSONObject.NULL).put("endsOn", JSONObject.NULL)
+    }
 }
 
 private fun JSONObject.rows(table: String): List<JSONObject> =

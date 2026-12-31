@@ -83,7 +83,11 @@ private fun BillRow(bill: BillState, book: Book, today: LocalDate, onClick: () -
     val kept = asideText(book, due.item, bill.aside)
     ItemRow(
         name = bill.item.name,
-        note = listOfNotNull(if (due.date <= today) dueWords(due.date, today) else null, kept).joinToString(" · "),
+        note = listOfNotNull(
+            if (due.date <= today) dueWords(due.date, today) else null,
+            if (due.item.estimated) stringResource(R.string.bill_estimate) else null,
+            kept,
+        ).joinToString(" · "),
         amount = formatPesos(-bill.item.amount),
         onClick = onClick,
         modifier = Modifier.testTag("bill_${bill.item.id}"),

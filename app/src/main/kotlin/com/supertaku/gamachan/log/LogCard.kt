@@ -1,6 +1,7 @@
 package com.supertaku.gamachan.log
 
 import com.supertaku.gamachan.budgets.choicesFor
+import com.supertaku.gamachan.budgets.covers
 import com.supertaku.gamachan.budgets.unclearFor
 import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
@@ -22,8 +23,10 @@ import com.supertaku.gamachan.plan.centavos
 import com.supertaku.gamachan.plan.goalShares
 import com.supertaku.gamachan.plan.takesGoals
 import com.supertaku.gamachan.plan.typed
+import com.supertaku.gamachan.plan.unusedFor
 import com.supertaku.gamachan.receipt.PhotoRead
 import com.supertaku.gamachan.receipt.afterChange
+import com.supertaku.gamachan.setup.parseCentavos
 import com.supertaku.gamachan.ui.plainAmount
 import java.io.Serializable
 import java.time.LocalDate
@@ -53,6 +56,8 @@ data class LogCard(
     val photo: PhotoRead? = null,
     /** With pay: what goes to each goal, by goal id and as typed. Null when none is offered with this entry. */
     val goals: Map<Long, String>? = null,
+    /** With pay for a payday: what is left of the last one and goes to Savings, as typed. */
+    val unused: String? = null,
 ) : Serializable
 
 /** What a typed text turns into. */
@@ -211,7 +216,9 @@ private fun card(
     val salary = categories.find { line.salary && it.isStarter("Salary") }
     draft = draft.copy(
         categoryId = last?.category?.id ?: salary?.id,
-        budgetId = named.lastOrNull { it.budget != null && it.category == last?.category }?.budget?.id,
+        budgetId = named.lastOrNull { it.budget != null && it.category == last?.category }?.budget?.id
+            // The category by its own name is the budget for all of it, where there is one.
+            ?: budgets.find { it.categoryId == last?.category?.id && it.name.isEmpty() && it.covers(line.date ?: today) }?.id,
     )
 
     val amounts = if (line.amounts.size > 1) {
@@ -363,9 +370,12 @@ private fun LogCard.guessedAgain(next: EntryDraft, accounts: List<AccountRow>, e
 fun LogCard.withGoals(book: Book, today: LocalDate): LogCard {
     val payday = (confirms as? Confirms.Pay)?.let { LocalDate.ofEpochDay(it.scheduled) }
     return when {
-        !book.takesGoals(draft, confirms) -> if (goals == null) this else copy(goals = null)
+        !book.takesGoals(draft, confirms) -> if (goals == null) this else copy(goals = null, unused = null)
         goals != null -> this
-        else -> copy(goals = book.goalShares(today, payday).typed())
+        else -> {
+            val shares = book.goalShares(today, payday).typed()
+            copy(goals = shares, unused = book.unusedFor(draft, payday, shares.centavos(), today))
+        }
     }
 }
 
@@ -429,6 +439,7 @@ internal fun LogCard.save(store: Store, today: LocalDate): Change {
     val target = confirms
     if (target == null && goals == null) return draft.saveEntry(store, today).single()
     val shares = goals.orEmpty().centavos()
+    val left = requireNotNull(parseCentavos(unused.orEmpty())) { "Type each amount like 1,250.50." }
     // Already inside one change, so a person added here goes too if the save is refused.
     val event = draft.eventIn(store)
     val date = LocalDate.ofEpochDay(draft.date)
@@ -436,7 +447,7 @@ internal fun LogCard.save(store: Store, today: LocalDate): Change {
         is Confirms.Bill ->
             store.confirmPlanned(target.plannedId, LocalDate.ofEpochDay(target.due), date, event, draft.note, today)
         is Confirms.Pay ->
-            store.confirmPayday(LocalDate.ofEpochDay(target.scheduled), date, event, draft.note, today, shares)
+            store.confirmPayday(LocalDate.ofEpochDay(target.scheduled), date, event, draft.note, today, shares, unused = left)
         // Irregular pay with no payday to confirm.
         null -> store.confirmPayday(null, date, event, draft.note, today, shares)
     }

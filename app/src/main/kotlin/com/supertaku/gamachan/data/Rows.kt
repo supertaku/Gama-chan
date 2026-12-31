@@ -146,6 +146,11 @@ data class PlannedRow(
     @ColumnInfo(defaultValue = "0") val installment: Boolean = false,
     /** How many payments of an [installment] were made before it was put in the app. */
     @ColumnInfo(defaultValue = "0") val paidBefore: Int = 0,
+    /** The bill is another amount each time, as for electricity. [amount] is then only about what it comes to. */
+    @ColumnInfo(defaultValue = "0") val estimated: Boolean = false,
+    /** The due date whose bill came, by the date it is settled by, and what it says. Null while there is none. */
+    val actualDue: Long? = null,
+    val actualAmount: Long? = null,
 )
 
 /**
@@ -201,6 +206,9 @@ data class BudgetRow(
     val amount: Long,
     /** From one payday to the day before the next, instead of a month. */
     @ColumnInfo(defaultValue = "0") val eachPayday: Boolean = false,
+    /** For a budget of some days only, its first and last one, as days since 1970-01-01. After them it is gone. */
+    val startsOn: Long? = null,
+    val endsOn: Long? = null,
 )
 
 /** Something the owner saves for. What is set aside for it is worked out from its [GoalMoveRow]s. */

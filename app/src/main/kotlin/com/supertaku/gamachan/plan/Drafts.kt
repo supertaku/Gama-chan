@@ -52,6 +52,8 @@ data class PlannedDraft(
     val installment: Boolean = false,
     /** For an installment: how many are paid already. */
     val paid: String = "",
+    /** The bill is another amount each time, and [amount] an estimate. */
+    val estimated: Boolean = false,
 ) : Serializable {
 
     val kind: PlannedKind
@@ -123,6 +125,7 @@ data class PlannedDraft(
             payments = count?.minus(before),
             installment = installment,
             paidBefore = before,
+            estimated = estimated && kind == PlannedKind.BILL && !installment,
         )
     }
 
@@ -196,6 +199,7 @@ fun PlannedRow.toPlannedDraft(next: LocalDate?): PlannedDraft {
         payments = payments?.plus(paidBefore)?.toString().orEmpty(),
         installment = installment,
         paid = paidBefore.takeIf { it > 0 }?.toString().orEmpty(),
+        estimated = estimated,
     )
 }
 

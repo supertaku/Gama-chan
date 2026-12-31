@@ -67,8 +67,8 @@ Per day = safe to spend / days from today up to the day before payday. If negati
 |---|---|
 | Home | Date and settings gear, frog and one line, safe to spend with per-day amount, "lasts until", next 3 dues, today's entries |
 | Accounts | Net worth, then cash, bank, e-wallet, cards, pay later. Cards show amount due first, not credit left. A tap opens the account's own page |
-| Plan | Four sections, one shown at a time: Budgets, Upcoming, Goals, Loans |
-| History | Search, filters, entries by day or as a month calendar; Statistics opens from here |
+| Plan | Four sections, one shown at a time: Bills, Budgets, Goals, Loans |
+| Calendar | Two views. Calendar: what happened and what is ahead, by day. Transactions: search, filters, entries by day; Statistics opens from here |
 
 What Home and Plan hold: [design/home-and-plan.html](design/home-and-plan.html). How every screen looks and moves: section 5 and [design/new-look/Main.dc.html](design/new-look/Main.dc.html), which wins where the two differ. The amounts in both are made up.
 
@@ -80,17 +80,17 @@ What Home and Plan hold: [design/home-and-plan.html](design/home-and-plan.html).
 - The gear opens Settings: payday, cushion, categories, sounds, jokes, shaking, setting up again, lock and backup.
 - Starting balances are never listed in Today or History, only as the last line on the account's or person's own page.
 
-**Budgets** are each for a month or for a payday period, which runs from one payday to the day before the next, by date. A card for each period, with its own total. Nothing carries over. They show what is left first, and say "over" in words as well as in brick.
+**Budgets** are each for a month, for a payday period, which runs from one payday to the day before the next, by date, or for certain days, after which they are gone. What is left in all of them is never more than safe to spend when one is saved. A card for each period, with its own total. Nothing carries over. They show what is left first, and say "over" in words as well as in brick.
 
-**Upcoming** has a month calendar on top: bills, card and pay later payments, repayments and goals as dots, and the closest payday in gold. A tapped day lists what is due then. Under it Before payday, Payday, After payday (up to the day before the payday after) and Later. A total is always the sum of all that is listed under it, cards included; After payday says how much of it is already set aside. A card or pay later account with a due day shows its payment by itself, once.
+**The Calendar tab** has a month on top: bills, card and pay later payments, repayments and goals as dots, and the closest payday in gold. A tapped day lists what is due then. Under it Before payday, Payday, After payday (up to the day before the payday after) and Later. A total is always the sum of all that is listed under it, cards included; After payday says how much of it is already set aside. A card or pay later account with a due day shows its payment by itself, once.
 
-**Bills** repeat once, every payday, every month or every year. A saved weekly one keeps working. A bill can have a number of payments and stops after the last.
+**Bills** repeat once, every payday, every month or every year. A saved weekly one keeps working. A bill can have a number of payments and stops after the last. One whose amount changes is an estimate until the real amount is typed for that date.
 
-**Goals** have an amount for each payday, worked out from what is needed and by when, both optional. What was missed is spread over the paydays to come.
+**Goals** have an amount for each payday, worked out from what is needed and by when, both optional. What was missed is spread over the paydays to come. New owners start with one called Savings, without an end.
 
 **Sheets.** A tapped bill, goal, person or installment opens a sheet from below: the amount, its progress, the latest movements, one main button and two icons with a word under each. The amount, account and day can be tapped to change, for this one time. Edit always changes the thing itself, never the payment.
 
-**Confirming pay** is one sheet: the amount, account and day, each open goal with its amount filled in, and what is safe to spend after it.
+**Confirming pay** is one sheet: the amount, account and day, what was unused and goes to Savings, each bill, installment and open goal with its amount filled in, what cards and loans need, and what is safe to spend after it.
 
 **Installments** are listed under Loans. Anything bought with a card or pay later asks "How many payments?", with 1 picked on a card and none on pay later. More than 1 asks what is paid each month and shows the total and the fees.
 
@@ -98,17 +98,17 @@ What Home and Plan hold: [design/home-and-plan.html](design/home-and-plan.html).
 
 **Categories** can be hidden or deleted. When one that is used is deleted, the owner chooses where its records go: Random or another category.
 
-**Widget.** A tap opens only a typing bar over the home screen. It saves without unlocking and shows no balance, budget, bill or older entry.
+**Widget.** Only Gama-chan. A tap on him opens a typing bar over the home screen. It saves without unlocking. With the app lock on, the bar offers names and shows no balance, budget, bill or older entry.
 
-**Balance ahead.** Opens from Upcoming: a line of the money for spending from today to the day before the payday after next, from planned items and usual daily spending, with its lowest day marked. Always called a guess. Hidden until there are 14 days of records. Pay is guessed to be like the last confirmed one, and left out when that is not known. The cushion stays in the line. Both are said on the screen.
+**Balance ahead.** Opens from Calendar: a line of the money for spending from today to the day before the payday after next, from planned items and usual daily spending, with its lowest day marked. Always called a guess. Hidden until there are 14 days of records. Pay is guessed to be like the last confirmed one, and left out when that is not known. The cushion stays in the line. Both are said on the screen.
 
-- First run is six steps on the owner's own data: accounts, payday, bills, budget, first entry, extras. Each has a short demo first. Only one account is required. It opens from Settings again at any time.
+- First run is seven steps on the owner's own data: accounts, payday with what to save, bills, what is safe to spend, budget, first entry, extras. Each has a demo first, which plays until the owner goes on, and there is a way back. Only one account is required. It opens from Settings again at any time.
 - No screen shows more than one mascot message.
 - A plus or minus sign always accompanies colour for money in and out.
 
 **Language.** English, on every screen and for Gama-chan, except his "Aray ko po!". His Taglish lines in section 4 show the tone; what he says now is in `mascot.xml`. Tagalog words typed in the log bar are still understood.
 
-**Log anything bar.** Rules only, then always a card to confirm.
+**Log anything bar.** Rules only. A clear line is saved at once; anything that has to be asked opens a card to confirm. An entry is sign, amount, what it was, budget, account, such as `- 200 Jollibee Food Cash`. Budgets and accounts are offered while they are typed.
 
 - Amounts: `250`, `1,250.50`, `P250`, `30k`, `1.5k`. "80 coffee" and "coffee 80" both work. "7-eleven 85" is 85.
 - Dates: today, yesterday, kahapon, kanina, weekday names, "Sep 5".
@@ -120,7 +120,7 @@ What Home and Plan hold: [design/home-and-plan.html](design/home-and-plan.html).
 - Category guess: count words from past confirmed entries; fall back to a small starter list.
 - Words it understood are highlighted while typing. Each can be tapped to make it plain text again.
 - Usual entries: with the bar open and empty, up to 4 buttons for what is logged most often. A tap opens the filled confirm card. They are never shown on Home itself.
-- After saving: "Saved. Undo" for a few seconds. Deleting still asks first.
+- After saving: what was saved and where, with Undo, for a few seconds. It can be swiped away. Deleting still asks first.
 
 **Receipt reader.** Take a photo; the text is read on the phone and fills in the entry form. Always confirmed before saving. The photo is not kept. Two possible totals or an unclear date are asked, never guessed.
 
@@ -128,7 +128,7 @@ What Home and Plan hold: [design/home-and-plan.html](design/home-and-plan.html).
 
 **After missed days.** When the last entry is 4 or more days old: one screen to retype balances, then continue. No backfilling and no guilt. An expense typed later that a correction already counted can be taken out of it, with a switch that starts off.
 
-**Statistics** counts an installment's monthly share, with fees and interest, as Budgets does. The calendar in History counts it in full on the day bought. Each says so.
+**Statistics** counts an installment's monthly share, with fees and interest, as Budgets does. The calendar counts it in full on the day bought. Each says so.
 
 ## 4. Gama-chan
 
@@ -193,7 +193,7 @@ Test phone: POCO F9 Pro (6.59 inch, 1156 x 2510, HyperOS 3 on Android 16). Keep 
 - Backup: one file encrypted with a password, saved where the user chooses. Reminder when older than 7 days. Restore checks the file before replacing anything, and can turn the app lock on but never off. A forgotten password cannot be recovered; say so.
 - Export CSV and JSON.
 - Never ask for card numbers, PINs or CVVs.
-- Quick-add widget and its typing bar show no amounts but the one being typed.
+- The widget shows no amounts. Over a locked app its typing bar shows none but the one being typed.
 
 ## 7. Tasks
 

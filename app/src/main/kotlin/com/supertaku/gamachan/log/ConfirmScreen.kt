@@ -58,10 +58,13 @@ import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryFields
 import com.supertaku.gamachan.entry.EntryType
 import com.supertaku.gamachan.entry.PaymentsFields
+import com.supertaku.gamachan.entry.ShortageNote
 import com.supertaku.gamachan.entry.accountLabel
+import com.supertaku.gamachan.goals.savingsGoal
 import com.supertaku.gamachan.plan.BillOffers
 import com.supertaku.gamachan.plan.Confirms
 import com.supertaku.gamachan.plan.GoalAmounts
+import com.supertaku.gamachan.plan.UnusedAmount
 import com.supertaku.gamachan.plan.confirming
 import com.supertaku.gamachan.plan.fits
 import com.supertaku.gamachan.plan.goalShares
@@ -175,6 +178,11 @@ fun ConfirmScreen(
                     if (goals != null) {
                         val today = LocalDate.now()
                         val shares = remember(book, today) { book.goalShares(today) }
+                        val savings = remember(book) { book.savingsGoal() }
+                        val left = card.unused
+                        if (savings != null && left != null) {
+                            UnusedAmount(savings, left, "card_${index}_unused") { replace(index, card.copy(unused = it)) }
+                        }
                         GoalAmounts(shares, goals, "card_${index}_") { replace(index, card.copy(goals = it)) }
                     }
                     // An open card has it among its fields.
@@ -361,6 +369,7 @@ private fun Glance(
             pick(draft.withAccount(it, accounts))
         }
         if (card.accountSuggested && draft.accountId != null) Suggested("${tag}account_suggested")
+        ShortageNote(book, draft, "${tag}shortage", quiet)
     }
     if (draft.onCard(accounts)) PaymentsFields(draft, accounts, ::pick)
     if (draft.type == EntryType.REPAY && draft.interest.isNotBlank()) {

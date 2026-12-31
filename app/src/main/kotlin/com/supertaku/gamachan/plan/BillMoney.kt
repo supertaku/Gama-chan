@@ -1,5 +1,6 @@
 package com.supertaku.gamachan.plan
 
+import com.supertaku.gamachan.cards.cardBillsUntil
 import com.supertaku.gamachan.data.BillDue
 import com.supertaku.gamachan.data.BillMoneyRow
 import com.supertaku.gamachan.data.Book
@@ -84,14 +85,25 @@ data class BillShare(val due: Due, val missing: Long)
  * the next one, and any that is still open before it. One with all of its money there is left out.
  */
 fun Book.billShares(payday: LocalDate, today: LocalDate): List<BillShare> {
-    val following = paydays().between(maxOf(payday, today).plusDays(1), maxOf(payday, today).plusDays(FAR_DAYS))
-        .firstOrNull()?.date
-    val last = following?.minusDays(1) ?: maxOf(payday, today).plusDays(30)
     val money = billMoney()
-    return openDues(last)
+    return openDues(lastBeforeNextPay(payday, today))
         .filter { takesMoney(it.item) }
         .map { BillShare(it, money[it.bill].orEmpty().aside(it.item.amount).missing) }
         .filter { it.missing > 0 }
+}
+
+/**
+ * What else the pay of [payday] has to cover, and safe to spend leaves out by itself: what is due on the cards, with
+ * their installments, and loans to pay back.
+ */
+fun Book.keptShares(payday: LocalDate, today: LocalDate): List<Due> {
+    val last = lastBeforeNextPay(payday, today)
+    return (openDues(last).filter { !takesMoney(it.item) } + cardBillsUntil(today, last).map { it.due() }).sortedBy { it.date }
+}
+
+private fun Book.lastBeforeNextPay(payday: LocalDate, today: LocalDate): LocalDate {
+    val from = maxOf(payday, today)
+    return paydays().between(from.plusDays(1), from.plusDays(FAR_DAYS)).firstOrNull()?.date?.minusDays(1) ?: from.plusDays(30)
 }
 
 /** Where the money of a payment is, such as "BDO" or "BDO and Cash". */
@@ -113,7 +125,8 @@ fun Book.bills(today: LocalDate): List<BillState> {
         .filter { it.lenderId == null && !it.installment }
         .map { item ->
             val next = dues[item.id]?.first()
-            BillState(item, next, next?.let { money[it.bill] }.orEmpty().aside(item.amount))
+            val now = next?.item ?: item
+            BillState(now, next, next?.let { money[it.bill] }.orEmpty().aside(now.amount))
         }
         .sortedWith(compareBy<BillState> { it.next?.date?.toEpochDay() ?: Long.MAX_VALUE }.thenBy { it.item.id })
 }

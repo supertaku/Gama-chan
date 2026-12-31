@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 5,
-    "identityHash": "824707e69b12b1c5888b2c83dc7b9621",
+    "identityHash": "65dd7229ab0e1e1e6ce0511ffda5d89c",
     "entities": [
       {
         "tableName": "accounts",
@@ -275,7 +275,7 @@
       },
       {
         "tableName": "planned",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `amount` INTEGER NOT NULL, `firstDue` INTEGER NOT NULL, `repeats` TEXT NOT NULL, `accountId` INTEGER NOT NULL, `categoryId` INTEGER, `cardId` INTEGER, `lenderId` INTEGER, `interest` INTEGER, `payments` INTEGER, `installment` INTEGER NOT NULL DEFAULT 0, `paidBefore` INTEGER NOT NULL DEFAULT 0)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `amount` INTEGER NOT NULL, `firstDue` INTEGER NOT NULL, `repeats` TEXT NOT NULL, `accountId` INTEGER NOT NULL, `categoryId` INTEGER, `cardId` INTEGER, `lenderId` INTEGER, `interest` INTEGER, `payments` INTEGER, `installment` INTEGER NOT NULL DEFAULT 0, `paidBefore` INTEGER NOT NULL DEFAULT 0, `estimated` INTEGER NOT NULL DEFAULT 0, `actualDue` INTEGER, `actualAmount` INTEGER)",
         "fields": [
           {
             "fieldPath": "id",
@@ -351,6 +351,23 @@
             "affinity": "INTEGER",
             "notNull": true,
             "defaultValue": "0"
+          },
+          {
+            "fieldPath": "estimated",
+            "columnName": "estimated",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "actualDue",
+            "columnName": "actualDue",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "actualAmount",
+            "columnName": "actualAmount",
+            "affinity": "INTEGER"
           }
         ],
         "primaryKey": {
@@ -473,7 +490,7 @@
       },
       {
         "tableName": "budgets",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `categoryId` INTEGER NOT NULL, `name` TEXT NOT NULL, `amount` INTEGER NOT NULL, `eachPayday` INTEGER NOT NULL DEFAULT 0)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `categoryId` INTEGER NOT NULL, `name` TEXT NOT NULL, `amount` INTEGER NOT NULL, `eachPayday` INTEGER NOT NULL DEFAULT 0, `startsOn` INTEGER, `endsOn` INTEGER)",
         "fields": [
           {
             "fieldPath": "id",
@@ -505,6 +522,16 @@
             "affinity": "INTEGER",
             "notNull": true,
             "defaultValue": "0"
+          },
+          {
+            "fieldPath": "startsOn",
+            "columnName": "startsOn",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "endsOn",
+            "columnName": "endsOn",
+            "affinity": "INTEGER"
           }
         ],
         "primaryKey": {
@@ -654,7 +681,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '824707e69b12b1c5888b2c83dc7b9621')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '65dd7229ab0e1e1e6ce0511ffda5d89c')"
     ]
   }
 }

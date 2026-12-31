@@ -108,7 +108,14 @@ fun Store.updateMascot(today: LocalDate = LocalDate.now()) {
  * Saves everything first-run setup asked for, or nothing. Does nothing if setup is already finished,
  * so a second tap cannot add the accounts twice. [step] is the step of the setup that comes next, if any.
  */
-fun Store.finishSetup(accounts: List<NewAccount>, paySchedule: PaySchedule, today: LocalDate, step: Int? = null) {
+fun Store.finishSetup(
+    accounts: List<NewAccount>,
+    paySchedule: PaySchedule,
+    today: LocalDate,
+    step: Int? = null,
+    /** The name of a goal without an end to start with. */
+    savings: String? = null,
+) {
     database.runInTransaction {
         if (row().setupFinished) return@runInTransaction
         STARTING_CATEGORIES.forEach {
@@ -126,5 +133,6 @@ fun Store.finishSetup(accounts: List<NewAccount>, paySchedule: PaySchedule, toda
                 setupStep = step,
             ),
         )
+        if (savings != null) saveGoal(GoalRow(name = savings, target = 0), today)
     }
 }

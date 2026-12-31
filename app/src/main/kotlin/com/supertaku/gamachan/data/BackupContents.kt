@@ -55,7 +55,8 @@ internal val BACKUP_TABLES = listOf(
         listOf(
             number("id"), text("name"), number("amount"), number("firstDue"), text("repeats"), number("accountId"),
             numberOrNone("categoryId"), numberOrNone("cardId"), numberOrNone("lenderId"), numberOrNone("interest"),
-            numberOrNone("payments"), number("installment"), number("paidBefore"),
+            numberOrNone("payments"), number("installment"), number("paidBefore"), number("estimated"),
+            numberOrNone("actualDue"), numberOrNone("actualAmount"),
         ),
     ),
     Table("settled", listOf(number("plannedId"), number("due"), numberOrNone("transactionId"))),
@@ -69,7 +70,10 @@ internal val BACKUP_TABLES = listOf(
     Table("paydays", listOf(number("scheduled"), numberOrNone("changedTo"), numberOrNone("transactionId"))),
     Table(
         "budgets",
-        listOf(number("id"), number("categoryId"), text("name"), number("amount"), number("eachPayday")),
+        listOf(
+            number("id"), number("categoryId"), text("name"), number("amount"), number("eachPayday"),
+            numberOrNone("startsOn"), numberOrNone("endsOn"),
+        ),
     ),
     Table(
         "goals",

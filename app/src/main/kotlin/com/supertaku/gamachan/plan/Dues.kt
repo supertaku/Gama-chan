@@ -72,6 +72,12 @@ data class Due(
     val key: LocalDate = date,
 )
 
+/** The item as it is for the date settled by [due]: with what the bill says, once that is typed for an estimate. */
+fun PlannedRow.on(due: Long): PlannedRow {
+    val actual = actualAmount?.takeIf { estimated && actualDue == due } ?: return this
+    return copy(amount = actual, estimated = false)
+}
+
 /**
  * Every planned payment still to make that is due up to [last], overdue ones included, earliest first. A
  * loan repayment is among them only while something is owed, and never for more than is left.
@@ -97,7 +103,7 @@ internal fun Book.unsettledDues(last: LocalDate): List<Due> {
                 val first = dates.firstOrNull()?.key?.toEpochDay() ?: return@flatMap emptyList()
                 maxOf(0, all - settled.count { (id, due) -> id == item.id && due < first })
             }
-            dates.take(left ?: Int.MAX_VALUE).map { Due(item, it.date, key = it.key) }
+            dates.take(left ?: Int.MAX_VALUE).map { Due(item.on(it.key.toEpochDay()), it.date, key = it.key) }
         }
         .filter { (it.item.id to it.key.toEpochDay()) !in settled }
         .sortedWith(compareBy<Due> { it.date }.thenBy { it.item.id })

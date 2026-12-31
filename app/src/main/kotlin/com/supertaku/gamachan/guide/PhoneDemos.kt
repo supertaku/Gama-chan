@@ -34,12 +34,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.R
-import com.supertaku.gamachan.ui.LiveIcon
-import com.supertaku.gamachan.ui.LiveIcons
 import com.supertaku.gamachan.ui.floating
 import com.supertaku.gamachan.ui.rimmed
 import com.supertaku.gamachan.ui.theme.PopEasing
@@ -64,33 +61,10 @@ private fun PhoneScreen(high: Dp, content: @Composable BoxScope.() -> Unit) {
     )
 }
 
-/** The widget as it looks on the home screen. */
+/** The widget as it looks on the home screen: only him. */
 @Composable
 private fun WidgetPicture(modifier: Modifier = Modifier) {
-    val card = Color(0xFFFBFAF5)
-    Box(modifier.fillMaxWidth().height(64.dp).background(card, RoundedCornerShape(24.dp))) {
-        Image(
-            painterResource(R.drawable.gama_idle_normal_still),
-            contentDescription = null,
-            Modifier.align(Alignment.BottomStart).padding(start = 6.dp).size(66.dp),
-        )
-        Text(
-            stringResource(R.string.widget_label),
-            Modifier.align(Alignment.CenterStart).padding(start = 78.dp, end = 60.dp),
-            style = MaterialTheme.typography.titleMedium,
-            color = Color(0xFF16302A),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Box(
-            Modifier
-                .align(Alignment.CenterEnd)
-                .padding(end = 11.dp)
-                .size(42.dp)
-                .background(Color(0xFF14614A), RoundedCornerShape(15.dp)),
-            Alignment.Center,
-        ) { LiveIcon(LiveIcons.Plus, { 1f }, Color.White, size = 22.dp) }
-    }
+    Image(painterResource(R.drawable.gama_idle_normal_still), contentDescription = null, modifier.size(88.dp))
 }
 
 /** How the widget is put on the home screen, and what a tap on it does. The steps under it light up in time. */
@@ -128,14 +102,14 @@ internal fun WidgetDemo(playing: Boolean) {
                 style = MaterialTheme.typography.titleSmall,
                 color = Color(0xFF16302A),
             )
-            WidgetPicture(Modifier.alpha(0.55f))
+            WidgetPicture(Modifier.align(Alignment.CenterHorizontally).alpha(0.55f))
         }
         // 3: it is dragged to its place.
         WidgetPicture(
-            Modifier.padding(horizontal = 20.dp).align(Alignment.BottomCenter).graphicsLayer {
+            Modifier.align(Alignment.BottomCenter).graphicsLayer {
                 val move = clock.settled(3.5f, 4.6f)
                 alpha = clock.part(3.1f, 3.2f)
-                translationY = -16.dp.toPx() - 102.dp.toPx() * move
+                translationY = -16.dp.toPx() - 96.dp.toPx() * move
                 val lift = clock.part(3.1f, 3.3f) * (1f - clock.part(4.5f, 4.8f))
                 scaleX = 1f + 0.05f * lift - 0.04f * clock.tap(6f)
                 scaleY = scaleX
@@ -145,8 +119,8 @@ internal fun WidgetDemo(playing: Boolean) {
         Finger(
             { clock.part(2.9f, 3.1f) * (1f - clock.part(4.6f, 4.8f)) + clock.tap(6f) },
             Modifier.align(Alignment.BottomCenter).graphicsLayer {
-                translationY = -26.dp.toPx() - 102.dp.toPx() * clock.settled(3.5f, 4.6f)
-                translationX = 40.dp.toPx()
+                translationY = -26.dp.toPx() - 96.dp.toPx() * clock.settled(3.5f, 4.6f)
+                translationX = 14.dp.toPx()
             },
         )
         // 4: a tap brings up the bar to type in, right over the home screen.

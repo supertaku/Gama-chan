@@ -20,7 +20,9 @@ import com.supertaku.gamachan.engine.Transaction
 import com.supertaku.gamachan.engine.safeToSpend
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryType
+import com.supertaku.gamachan.goals.GoalMoneyDraft
 import com.supertaku.gamachan.goals.GoalState
+import com.supertaku.gamachan.goals.GoalWay
 import com.supertaku.gamachan.goals.goalDues
 import com.supertaku.gamachan.goals.goals
 import com.supertaku.gamachan.goals.outlook
@@ -124,6 +126,7 @@ fun Book.safeAfterPay(
     today: LocalDate,
     move: SpendingMove = SpendingMove(),
     bills: Map<BillDue, Long> = emptyMap(),
+    unused: Long = 0,
 ): SafeToSpend? {
     val event = try {
         draft.toEvent(accounts) as? Event.Income
@@ -152,6 +155,10 @@ fun Book.safeAfterPay(
         .flatMap { due -> due.covers.map { GoalPaydayRow(due.goal.goal.id, it.toEpochDay(), transactionId = id) } }
     val moves = goals.filterValues { it > 0 }.map { (goalId, amount) ->
         GoalMoveRow(goalId = goalId, date = draft.date, amount = amount, toId = event.to.id, transactionId = id)
+    } + try {
+        unusedMoves(unused, draft.date, id)
+    } catch (_: IllegalArgumentException) {
+        return null
     }
     val kept = bills.filterValues { it > 0 }.map { (bill, amount) ->
         BillMoneyRow(
@@ -175,6 +182,19 @@ fun Book.safeAfterPay(
     return after.ledger.safeToSpend(after.budget(today), today)
 }
 
+/** Safe to spend with this money set aside for a goal, or null while something is missing. */
+fun Book.safeAfter(draft: GoalMoneyDraft, today: LocalDate): SafeToSpend? {
+    val amount = parseCentavos(draft.amount)?.takeIf { it > 0 && draft.way == GoalWay.SET_ASIDE } ?: return null
+    val account = draft.accountId ?: return null
+    // Saving it deals with the paydays that have come, so their share is not waiting any more.
+    val dealt = goalDues(today, today.plusDays(FAR_DAYS))
+        .filter { it.goal.goal.id == draft.goalId && (it.ready || it.date <= today) }
+        .flatMap { due -> due.covers.map { GoalPaydayRow(draft.goalId, it.toEpochDay()) } }
+    val move = GoalMoveRow(goalId = draft.goalId, date = today.toEpochDay(), amount = amount, toId = account)
+    val after = trying(plans.copy(goalMoves = plans.goalMoves + move, goalPaydays = plans.goalPaydays + dealt))
+    return after.ledger.safeToSpend(after.budget(today), today)
+}
+
 /** Saves the pay of [form], and what of it moves on for spending. Nothing when that payday was confirmed already. */
 internal fun savePay(store: Store, form: Form.Sweldo, today: LocalDate = LocalDate.now()): List<Change> {
     val date = LocalDate.ofEpochDay(form.draft.date)
@@ -187,6 +207,7 @@ internal fun savePay(store: Store, form: Form.Sweldo, today: LocalDate = LocalDa
         today,
         goals = form.goals.centavos(),
         bills = form.bills.centavos(),
+        unused = requireNotNull(parseCentavos(form.unused)) { "Type each amount like 1,250.50." },
     ) ?: return emptyList()
     val on = (pay as? Event.Income)?.let { store.snapshot().moveAfterPay(it, form.move) }
     return listOfNotNull(change, on?.let { Change(store.add(date, it, today = today).id) })

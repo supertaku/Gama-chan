@@ -11,6 +11,7 @@ import com.supertaku.gamachan.data.GamachanDatabase
 import com.supertaku.gamachan.data.NewAccount
 import com.supertaku.gamachan.data.PlannedRow
 import com.supertaku.gamachan.data.Store
+import com.supertaku.gamachan.data.changeAccount
 import com.supertaku.gamachan.data.changeCushion
 import com.supertaku.gamachan.data.changeUsualPay
 import com.supertaku.gamachan.data.confirmPayday
@@ -20,12 +21,14 @@ import com.supertaku.gamachan.data.finishSetup
 import com.supertaku.gamachan.data.freeBillMoney
 import com.supertaku.gamachan.data.savePlanned
 import com.supertaku.gamachan.data.setAsideForBill
+import com.supertaku.gamachan.data.setBillAmount
 import com.supertaku.gamachan.data.skipPlanned
 import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.engine.PaySchedule
 import com.supertaku.gamachan.engine.SafeToSpend
+import com.supertaku.gamachan.engine.safeToSpend
 import com.supertaku.gamachan.engine.safeToSpendParts
 import com.supertaku.gamachan.remind.Kept
 import com.supertaku.gamachan.remind.reminding
@@ -72,6 +75,39 @@ class BillMoneyTest {
     fun close() = database.close()
 
     private fun date(month: Int, day: Int) = LocalDate.of(2027, month, day)
+
+    @Test
+    fun anEstimateGivesWayToWhatTheBillSaysForThatDateOnly() {
+        val cash = store.accounts().first { it.name == "Cash" }.id
+        val bills = store.accounts().first { it.name == "Bills" }.id
+        val id = store.savePlanned(
+            PlannedRow(
+                name = "Electricity",
+                amount = 2_500_00,
+                firstDue = date(1, 12).toEpochDay(),
+                repeats = "monthly",
+                accountId = cash,
+                categoryId = bills,
+                estimated = true,
+            ),
+        )
+        fun safe() = (store.snapshot().let { it.ledger.safeToSpend(it.budget(today), today) } as SafeToSpend.Enough).amount
+        fun dues() = store.snapshot().openDues(date(2, 28)).map { it.item.amount to it.item.estimated }
+        assertEquals(17_500_00L, safe())
+
+        val change = store.setBillAmount(BillDue(id, date(1, 12).toEpochDay()), 3_100_00)
+        assertEquals(16_900_00L, safe())
+        assertEquals(listOf(3_100_00L to false, 2_500_00L to true), dues())
+        assertEquals(3_100_00L, store.snapshot().bills(today).single().aside.needed)
+
+        // Changing the bill keeps what the last one said.
+        val saved = store.snapshot().plans.planned.single()
+        store.savePlanned(saved.toPlannedDraft(date(1, 12)).copy(name = "Meralco").toRow())
+        assertEquals(3_100_00L, dues().first().first)
+
+        store.takeBack(listOf(change))
+        assertEquals(17_500_00L, safe())
+    }
 
     private fun row(name: String) = store.accounts().first { it.name == name }
 
@@ -273,6 +309,40 @@ class BillMoneyTest {
         // Listed with the loans and not twice.
         assertEquals(emptyList<Any>(), store.snapshot().bills(today))
         assertEquals(8, store.snapshot().openDues(date(12, 31).plusYears(2)).size)
+    }
+
+    @Test
+    fun anInstallmentOfEachPaydayIsOnThePaydaySheet() {
+        val draft = store.snapshot().newInstallment(today).copy(
+            name = "Phone",
+            amount = "1,500",
+            payments = "12",
+            repeat = Repeat.PAYDAY,
+            due = today.toEpochDay(),
+            accountId = row("Cash").id,
+            categoryId = row("Shopping").id,
+        )
+        store.savePlanned(draft.toRow())
+        val payday = date(1, 15)
+        // Only the one of this payday, not that of the next.
+        val share = store.snapshot().billShares(payday, payday).single()
+        assertEquals(Triple("Phone", payday, 1_500_00L), Triple(share.due.item.name, share.due.date, share.missing))
+        assertEquals(listOf("1,500.00"), store.snapshot().payShares(20_000_00, payday, payday).bills.values.toList())
+    }
+
+    @Test
+    fun whatIsDueOnACardIsShownWithThePayButNotAskedFor() {
+        val visa = row("Visa")
+        val shop = row("Shopping")
+        store.changeAccount(visa.id, "Visa", false, 20)
+        store.add(
+            today,
+            Event.InstallmentPurchase(Account(visa.id, visa.kind), Account(shop.id, shop.kind), 6_000_00, 6),
+            today = today,
+        )
+        val book = store.snapshot()
+        assertEquals(emptyList<Any>(), book.billShares(date(1, 15), today))
+        assertEquals(listOf(Triple("Visa", date(1, 20), 1_000_00L)), book.keptShares(date(1, 15), today).map { Triple(it.item.name, it.date, it.item.amount) })
     }
 
     @Test

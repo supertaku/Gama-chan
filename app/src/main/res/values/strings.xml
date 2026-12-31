@@ -356,6 +356,8 @@
     <string name="pay_counts">Counts once you confirm it</string>
     <string name="pay_expected_only">Expected</string>
     <string name="usual_pay">Usual pay each payday (optional)</string>
+    <string name="savings_each">Save each payday (optional)</string>
+    <string name="savings_each_note">It goes to your Savings goal, with whatever you did not use by payday. You can change this in Plan, Goals.</string>
     <string name="usual_pay_note">Shown as expected in the calendar. It counts once you confirm that it arrived.</string>
     <string name="pay_late">Late. Confirm it when it arrives</string>
     <string name="pay_due_today">Due today. Confirm it when it arrives</string>
@@ -373,6 +375,9 @@
     <string name="safe_stays_taken">Safe to spend stays the same: this bill is taken off already.</string>
     <string name="safe_stays_elsewhere">Safe to spend stays the same: this account is not counted in it.</string>
     <string name="bill_amounts_title">Set aside for bills</string>
+    <string name="bill_amounts_both">Set aside for bills and installments</string>
+    <string name="kept_title">Kept for cards and loans</string>
+    <string name="kept_note">Safe to spend already leaves these out, so there is nothing to type.</string>
     <string name="bill_amounts_note">These are not paid yet. Mark each one as paid when you pay it.</string>
     <string name="bill_not_paid">Not paid yet</string>
     <string name="bill_paid_on">Paid %1$s from %2$s</string>
@@ -735,7 +740,7 @@
     <string name="amounts_show">Show amounts</string>
 
     <string name="widget_label">Add entry</string>
-    <string name="widget_description">A button to type an entry right on your home screen. It shows no amounts.</string>
+    <string name="widget_description">Gama-chan on your home screen. Tap him to type an entry. He shows no amounts.</string>
 
     <!-- The camera button at the log bar, for a screen reader, and its two choices. -->
     <string name="receipt_add">Read a receipt</string>
@@ -785,8 +790,8 @@
     <string name="guide_plan_bill">Electricity</string>
     <string name="guide_widget_hold">Hold an empty spot on your home screen</string>
     <string name="guide_widget_find">Tap Widgets and look for Gama-chan</string>
-    <string name="guide_widget_drag">Drag it to where you want it</string>
-    <string name="guide_widget_tap">Tap it any time to start typing</string>
+    <string name="guide_widget_drag">Drag him to where you want him</string>
+    <string name="guide_widget_tap">Tap him any time to start typing</string>
     <string name="guide_widget_add">Add the widget now</string>
     <string name="guide_widget_by_hand">Your home screen only takes it by hand, in the steps above.</string>
 
@@ -803,6 +808,16 @@
     <string name="goal_due_row">Set aside</string>
     <string name="repeat_payday">Every payday</string>
     <string name="planned_from">Starting from</string>
+    <string name="amount_about">About how much</string>
+    <string name="bill_varies">The amount changes</string>
+    <string name="bill_varies_note">For electricity or water. Type your best guess, and the real amount when the bill comes.</string>
+    <string name="bill_estimate">Estimate</string>
+    <string name="bill_estimate_note">This is an estimate. Type what the bill says.</string>
+    <string name="bill_actual_note">This is what the bill says.</string>
+    <string name="bill_amount_save">Save this amount, pay later</string>
+    <!-- An account, what is in it, and how much is missing. -->
+    <string name="shortage">%1$s has only %2$s, %3$s short.</string>
+    <string name="shortage_quiet">%1$s may not have enough.</string>
     <string name="payments_limited">It ends after some payments</string>
     <string name="payments_limited_note">For something paid only a number of times.</string>
     <string name="amount_left">%1$s left</string>
@@ -825,6 +840,10 @@
     </plurals>
 
     <!-- Pay, and what of it goes to goals. -->
+    <string name="unused_title">Unused from last payday</string>
+    <string name="unused_to">To %1$s</string>
+    <string name="unused_note">All that was still safe to spend</string>
+    <string name="unused_over">Only %1$s was still safe to spend.</string>
     <string name="goal_amounts_title">Set aside for goals</string>
     <string name="goal_amounts_note">It stays in the account your pay goes into. Leave one empty to skip it.</string>
     <string name="goal_amounts_bad">Type each amount like 1,250.50.</string>
@@ -839,6 +858,12 @@
 
     <!-- Budgets by month or by payday. -->
     <string name="budget_month">Each month</string>
+    <string name="budget_room">%1$s of safe to spend is not in a budget yet.</string>
+    <string name="budget_days">Certain days</string>
+    <string name="budget_first_day">First day</string>
+    <string name="budget_last_day">Last day</string>
+    <string name="budget_already_days">Already spent %1$s on these days</string>
+    <string name="budgets_note_days">For a trip or an event. It goes away after the last day, and what you spent stays in your records.</string>
     <string name="budget_payday">Each payday</string>
     <string name="budget_a_month">About %1$s each month</string>
     <string name="budget_period">%1$s to %2$s</string>

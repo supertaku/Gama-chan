@@ -5,9 +5,4 @@
     <color name="pine">#0B5C43</color>
 
     <!-- The widget, which is drawn by the phone's home screen and not by Compose. -->
-    <color name="widget_card">#FFFFFF</color>
-    <color name="widget_rim">#A9B7B2</color>
-    <color name="widget_ink">#10201A</color>
-    <color name="widget_button">#0B5C43</color>
-    <color name="widget_on_button">#FFFFFF</color>
 </resources>

@@ -1,24 +1,34 @@
 package com.supertaku.gamachan.data
 
+import com.supertaku.gamachan.budgets.open
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.PaySchedule
+import java.time.LocalDate
 
 // What the store saves: budgets.
 
 /**
- * Adds a budget, or changes the one with the same id: for each month, or for each payday. A category can have more
+ * Adds a budget, or changes the one with the same id: for each month, for each payday, or for some days only. A category can have more
  * than one, each with a name of its own.
  */
-fun Store.saveBudget(budget: BudgetRow): BudgetChange = database.runInTransaction<BudgetChange> {
+fun Store.saveBudget(budget: BudgetRow, today: LocalDate = LocalDate.now()): BudgetChange = database.runInTransaction<BudgetChange> {
     require(category(budget.categoryId).kind == AccountKind.EXPENSE) { "Only spending has a budget." }
     demand(budget.amount > 0, Spot.AMOUNT) { "Type an amount more than zero." }
     val schedule = settings().paySchedule
     require(!budget.eachPayday || schedule !is PaySchedule.Irregular || schedule.dates.isNotEmpty()) {
         "Add your next pay date first, in the calendar."
     }
-    val all = dao.budgets()
-    val before = all.find { it.id == budget.id }
+    val first = budget.startsOn
+    val last = budget.endsOn
+    if (first != null && last != null) {
+        require(last >= first) { "The last day has to be after the first." }
+        require(last >= today.toEpochDay()) { "Pick a last day that is still to come." }
+    }
+    val saved = dao.budgets()
+    val before = saved.find { it.id == budget.id }
     require(budget.id == 0L || before != null) { "That budget is not saved" }
+    // The name of one that is over can be used again.
+    val all = saved.open(today)
     val row = budget.copy(name = usedName(budget))
     demand(all.none { it.id != row.id && it.categoryId == row.categoryId && it.name.equals(row.name, ignoreCase = true) }, Spot.NAME) {
         if (row.name.isEmpty()) "This category has a budget already. Give this one a name." else "Another budget here has that name."

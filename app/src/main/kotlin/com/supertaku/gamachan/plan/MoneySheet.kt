@@ -2,6 +2,7 @@ package com.supertaku.gamachan.plan
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,6 +30,7 @@ import com.supertaku.gamachan.entry.DateField
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryType
 import com.supertaku.gamachan.entry.PaymentsFields
+import com.supertaku.gamachan.entry.ShortageNote
 import com.supertaku.gamachan.entry.accountLabel
 import com.supertaku.gamachan.loans.left
 import com.supertaku.gamachan.setup.parseCentavos
@@ -70,13 +72,16 @@ fun MoneySheet(
     onSetAside: () -> Unit,
     /** Frees the money set aside for it. */
     onFree: () -> Unit,
+    /** Keeps what the bill says, in place of the estimate, without paying it. */
+    onAmount: (Long) -> Unit,
     onEdit: () -> Unit,
     onClose: () -> Unit,
 ) {
     val draft = form.draft
     val today = LocalDate.now()
     val accounts = book.accounts
-    val item = book.plans.planned.find { it.id == form.bill?.plannedId }
+    val saved = book.plans.planned.find { it.id == form.bill?.plannedId }
+    val item = form.bill?.let { saved?.on(it.due) }
     val card = accounts.find { it.id == draft.toId && it.kind.isCard }
     val person = draft.personRow(accounts)
     val due = form.due?.let(LocalDate::ofEpochDay)
@@ -143,7 +148,24 @@ fun MoneySheet(
             }
         }
         BigAmount(draft.amount, { change(draft.copy(amount = it)) }, "amount", focus = form.start.amount.isBlank())
+        if (saved?.estimated == true) {
+            // The bill came, and is paid another day: what it says is worth knowing now.
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    stringResource(if (item?.estimated == true) R.string.bill_estimate_note else R.string.bill_actual_note),
+                    Modifier.testTag("bill_estimate"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = softer(),
+                )
+                if (cents != null && cents > 0 && cents != item?.amount) {
+                    TextButton({ onAmount(cents) }, Modifier.heightIn(min = 48.dp).testTag("bill_amount_save")) {
+                        Text(stringResource(R.string.bill_amount_save))
+                    }
+                }
+            }
+        }
         WhereAndWhen(draft, book, ::change)
+        ShortageNote(book, draft)
         if (draft.type == EntryType.REPAY && left != null && cents != null && cents > left) {
             Text(
                 stringResource(R.string.left_repay, formatPesos(left)),

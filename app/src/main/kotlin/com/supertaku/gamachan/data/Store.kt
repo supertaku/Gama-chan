@@ -82,6 +82,9 @@ class Store(internal val database: GamachanDatabase) {
                     change.paydays.forEach { dao.save(it) }
                 }
                 is BillMoneyChange -> dao.deleteBillMoney(change.id)
+                is BillAmountChange -> dao.plannedItem(change.plannedId)?.let {
+                    dao.update(it.copy(actualDue = change.due, actualAmount = change.amount))
+                }
                 is BillMoneyTaken -> change.rows.forEach { dao.insert(it) }
                 is PlannedSkipped -> dao.deleteSkip(change.plannedId, change.due)
                 is PlannedRemoval -> {
@@ -163,9 +166,10 @@ class Store(internal val database: GamachanDatabase) {
         budgetId: Long? = null,
     ): Transaction = database.runInTransaction<Transaction> {
         requireNotLater(date, today)
+        val paidInto = (entry(id).transaction.event as? Event.Income)?.to?.id
         val transaction = load().edit(id, date, event)
         dao.update(savableRow(transaction, note, budgetId))
-        dao.goalMoves().filter { it.transactionId == id }.forEach { dao.update(followed(it, transaction)) }
+        dao.goalMoves().filter { it.transactionId == id }.forEach { dao.update(followed(it, transaction, paidInto)) }
         dao.billMoney().filter { it.transactionId == id }.forEach { dao.update(followed(it, transaction)) }
         requireGoalsHold()
         transaction

@@ -101,9 +101,9 @@ fun Ledger.safeToSpend(budget: Budget, today: LocalDate): SafeToSpend {
     return SafeToSpend.Enough(parts.left, parts.left / days, days, parts.payday)
 }
 
-/** Null when there is no payday ahead to count up to. */
-fun Ledger.safeToSpendParts(budget: Budget, today: LocalDate): SafeToSpendParts? {
-    val payday = budget.paydays.next(this, today)?.date ?: return null
+/** Null when there is no payday ahead to count up to. With [until] it counts up to that day instead. */
+fun Ledger.safeToSpendParts(budget: Budget, today: LocalDate, until: LocalDate? = null): SafeToSpendParts? {
+    val payday = until ?: budget.paydays.next(this, today)?.date ?: return null
     // Anything dated after today has not happened yet.
     val soFar = transactions.filter { it.date <= today }
 

@@ -505,6 +505,7 @@ private fun FormOf(
                 onSkip = model::skip,
                 onSetAside = model::openBillMoney,
                 onFree = model::freeBillMoney,
+                onAmount = model::saveBillAmount,
                 onEdit = {
                     // What pays a card is not a bill of its own: it is the card that can be changed.
                     val card = it.accounts.find { row -> row.id == form.draft.toId && row.kind.isCard }

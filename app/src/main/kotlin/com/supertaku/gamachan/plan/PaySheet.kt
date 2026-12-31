@@ -36,6 +36,8 @@ import com.supertaku.gamachan.data.BillDue
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.engine.SafeToSpend
 import com.supertaku.gamachan.entry.AccountChoice
+import com.supertaku.gamachan.goals.GoalState
+import com.supertaku.gamachan.goals.savingsGoal
 import com.supertaku.gamachan.setup.parseCentavos
 import com.supertaku.gamachan.ui.BankTile
 import com.supertaku.gamachan.ui.BigAmount
@@ -83,11 +85,15 @@ fun PaySheet(
     val moved = if (spending.isEmpty()) 0L else parseCentavos(form.move.amount)
     val gone = if (aside == null || moved == null) null else aside + moved
     val over = pay != null && gone != null && gone > pay
-    val after = remember(book, draft, form.goals, form.bills, form.move, today) {
-        if (pay == null || gone == null || over) {
+    val savings = remember(book) { book.savingsGoal() }
+    val unused = parseCentavos(form.unused)
+    val there = remember(book, today) { book.unusedBefore(scheduled, today) }
+    val tooMuch = unused != null && unused > there
+    val after = remember(book, draft, form.goals, form.bills, form.move, form.unused, today) {
+        if (pay == null || gone == null || over || unused == null || tooMuch) {
             null
         } else {
-            book.safeAfterPay(draft, scheduled, form.goals.centavos(), today, form.move, form.bills.centavos())
+            book.safeAfterPay(draft, scheduled, form.goals.centavos(), today, form.move, form.bills.centavos(), unused)
         }
     }
 
@@ -95,15 +101,17 @@ fun PaySheet(
         title = stringResource(R.string.pay_arrived_title),
         tag = "screen_Sweldo",
         message = message ?: when {
-            gone == null -> stringResource(R.string.goal_amounts_bad)
+            gone == null || unused == null -> stringResource(R.string.goal_amounts_bad)
+            tooMuch -> stringResource(R.string.unused_over, formatPesos(there))
             over -> stringResource(R.string.goal_amounts_over, formatTypedPesos(checkNotNull(gone) - checkNotNull(pay)))
             else -> null
         },
         action = stringResource(R.string.save),
         onClose = onClose,
         onSave = onSave,
-        unsaved = draft != form.start || form.goals != form.startGoals || form.bills != form.startBills || form.move.amount.isNotBlank(),
-        canSave = pay != null && gone != null && !over && draft.accountId != null,
+        unsaved = draft != form.start || form.goals != form.startGoals || form.bills != form.startBills ||
+            form.move.amount.isNotBlank() || form.unused != form.startUnused,
+        canSave = pay != null && gone != null && !over && unused != null && !tooMuch && draft.accountId != null,
     ) {
         SheetHead(
             stringResource(R.string.pay_arrived_title),
@@ -115,7 +123,11 @@ fun PaySheet(
             val usual = remember(book, saving) { book.usualSpending(saving.id) }
             MoveOn(saving, spending, form.move.toId ?: usual?.id, form.move) { onChange(form.copy(move = it)) }
         }
+        if (savings != null && there > 0) {
+            UnusedAmount(savings, form.unused, "unused") { onChange(form.copy(unused = it)) }
+        }
         BillAmounts(bills, form.bills, today) { onChange(form.copy(bills = it)) }
+        KeptAmounts(remember(book, today) { book.keptShares(date, today) }, today)
         GoalAmounts(shares, form.goals) { onChange(form.copy(goals = it)) }
         SafeAfter(after)
     }
@@ -189,6 +201,25 @@ private fun AmountRow(
     }
 }
 
+/** What is left of the last pay, and goes to Savings unless it is typed over. */
+@Composable
+internal fun UnusedAmount(savings: GoalState, typed: String, tag: String, onChange: (String) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(stringResource(R.string.unused_title), style = MaterialTheme.typography.titleSmall)
+        val name = stringResource(R.string.unused_to, savings.goal.name)
+        AmountRow(
+            tile = { CategoryTile(goalLook(savings.goal.name)) },
+            value = typed,
+            spoken = name,
+            tag = tag,
+            onChange = onChange,
+        ) {
+            Text(name, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.unused_note), style = MaterialTheme.typography.bodySmall, color = softer())
+        }
+    }
+}
+
 /** An amount for each bill that has to be paid from this pay, to be typed over. They are only set aside, not paid. */
 @Composable
 private fun BillAmounts(
@@ -199,7 +230,8 @@ private fun BillAmounts(
 ) {
     if (shares.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(stringResource(R.string.bill_amounts_title), style = MaterialTheme.typography.titleSmall)
+        val title = if (shares.any { it.due.item.installment }) R.string.bill_amounts_both else R.string.bill_amounts_title
+        Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
         shares.forEach { share ->
             val item = share.due.item
             AmountRow(
@@ -214,6 +246,30 @@ private fun BillAmounts(
             }
         }
         Text(stringResource(R.string.bill_amounts_note), style = MaterialTheme.typography.bodySmall, color = softer())
+    }
+}
+
+/** What the cards and loans need from this pay. There is nothing to type, as it is never safe to spend. */
+@Composable
+private fun KeptAmounts(dues: List<Due>, today: LocalDate) {
+    if (dues.isEmpty()) return
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(stringResource(R.string.kept_title), style = MaterialTheme.typography.titleSmall)
+        dues.forEach { due ->
+            Row(
+                Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.testTag("kept_${due.item.id}_${due.date.toEpochDay()}"),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CategoryTile(CategoryLook.BILLS)
+                Column(Modifier.weight(1f)) {
+                    Text(due.item.name, fontWeight = FontWeight.SemiBold)
+                    Text(dueWords(due.date, today), style = MaterialTheme.typography.bodySmall, color = softer())
+                }
+                Text(formatPesos(due.item.amount), fontWeight = FontWeight.SemiBold)
+            }
+        }
+        Text(stringResource(R.string.kept_note), style = MaterialTheme.typography.bodySmall, color = softer())
     }
 }
 

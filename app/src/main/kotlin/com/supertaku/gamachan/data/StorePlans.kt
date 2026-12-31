@@ -2,6 +2,7 @@ package com.supertaku.gamachan.data
 
 import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.engine.PaySchedule
+import com.supertaku.gamachan.plan.unusedMoves
 import com.supertaku.gamachan.ui.formatPesos
 import java.time.LocalDate
 
@@ -20,7 +21,8 @@ fun Store.savePlanned(item: PlannedRow): Long = database.runInTransaction<Long> 
         dao.insert(row)
     } else {
         val old = requireNotNull(dao.plannedItem(row.id)) { "That bill is not saved" }
-        dao.update(row)
+        // What the last bill said stays, unless it no longer is an estimate.
+        dao.update(if (row.estimated) row.copy(actualDue = old.actualDue, actualAmount = old.actualAmount) else row)
         // With a new date it starts over, so skips from then on no longer mean anything.
         if (old.firstDue != row.firstDue) dao.deleteSkips(row.id, row.firstDue)
         row.id
@@ -128,6 +130,7 @@ fun Store.confirmPayday(
     today: LocalDate = LocalDate.now(),
     goals: Map<Long, Long> = emptyMap(),
     bills: Map<BillDue, Long> = emptyMap(),
+    unused: Long = 0,
 ): Change? = database.runInTransaction<Change?> {
     require(event is Event.Income) { "A payday is confirmed with money received" }
     val amounts = goals.values + bills.values
@@ -137,7 +140,10 @@ fun Store.confirmPayday(
     val old = scheduled?.let { dao.payday(it.toEpochDay()) }
     val confirmedBy = old?.transactionId
     if (confirmedBy != null && dao.transaction(confirmedBy) != null) return@runInTransaction null
+    // Looked for before the pay is in, as it is what was there already.
+    val before = readBook()
     val transaction = add(date, event, note, today)
+    before.unusedMoves(unused, date.toEpochDay(), transaction.id).forEach { saveGoalMove(it) }
     if (scheduled != null) {
         dao.save((old ?: PaydayRow(scheduled.toEpochDay())).copy(transactionId = transaction.id))
     }

@@ -26,12 +26,14 @@ import com.supertaku.gamachan.Form
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Spot
+import com.supertaku.gamachan.engine.SafeToSpend
 import com.supertaku.gamachan.entry.AccountChoice
 import com.supertaku.gamachan.entry.DeleteButton
 import com.supertaku.gamachan.plan.DateButton
 import com.supertaku.gamachan.plan.FAR_DAYS
 import com.supertaku.gamachan.plan.MoneyField
 import com.supertaku.gamachan.plan.dueWords
+import com.supertaku.gamachan.plan.safeAfter
 import com.supertaku.gamachan.setup.parseCentavos
 import com.supertaku.gamachan.ui.BigAmount
 import com.supertaku.gamachan.ui.CategoryTile
@@ -381,6 +383,20 @@ fun GoalMoneySheet(
                 style = MaterialTheme.typography.bodySmall,
                 color = softer(),
             )
+            when (val after = remember(book, draft, today) { book.safeAfter(draft, today) }) {
+                is SafeToSpend.Enough -> Text(
+                    stringResource(R.string.safe_after, formatPesos(after.amount)),
+                    Modifier.testTag("goal_safe_after"),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                is SafeToSpend.Short -> Text(
+                    stringResource(R.string.short_after, formatPesos(after.amount)),
+                    Modifier.testTag("goal_safe_after"),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+                null, SafeToSpend.NoPayday -> Unit
+            }
         }
     }
 }

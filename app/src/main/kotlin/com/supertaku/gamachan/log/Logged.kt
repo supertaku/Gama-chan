@@ -8,11 +8,12 @@ import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Change
 import com.supertaku.gamachan.entry.EntryType
 import com.supertaku.gamachan.entry.correctionAfter
+import com.supertaku.gamachan.entry.shortage
 import com.supertaku.gamachan.entry.toDraft
 import com.supertaku.gamachan.plan.offers
+import com.supertaku.gamachan.setup.parseCentavos
 import com.supertaku.gamachan.ui.capitalized
 import com.supertaku.gamachan.ui.formatPesos
-import com.supertaku.gamachan.setup.parseCentavos
 import java.time.LocalDate
 import kotlin.math.abs
 
@@ -29,6 +30,10 @@ fun LogCard.isClear(book: Book, today: LocalDate, quiet: Boolean = false): Boole
     if (draft.type.isLoan && draft.personRow(book.accounts) == null) return false
     return quiet || withGoals(book, today).goals == null && book.offers(draft, today).isEmpty() && book.correctionAfter(draft) == null
 }
+
+/** The same for all of them together, which may take more out of an account than there is. */
+fun List<LogCard>.areClear(book: Book, today: LocalDate, quiet: Boolean = false): Boolean =
+    all { it.isClear(book, today, quiet) } && book.shortage(map { it.draft }) == null
 
 /** What was saved of one line, to be said back. */
 data class Logged(
@@ -53,7 +58,7 @@ fun Book.logged(changes: List<Change>, today: LocalDate): Logged? {
     val draft = entry.toDraft() ?: return null
     fun name(id: Long?) = accounts.find { it.id == id }?.name.orEmpty()
     val spends = draft.type == EntryType.EXPENSE || draft.type == EntryType.REFUND
-    val budget = draft.categoryId?.let { plans.budgets.of(it, entry.budgetId) }
+    val budget = draft.categoryId?.let { plans.budgets.of(it, entry.budgetId, entry.transaction.date) }
     val state = budgets(today).rows.find { it.budget.id == budget?.id }
     return Logged(
         type = draft.type,

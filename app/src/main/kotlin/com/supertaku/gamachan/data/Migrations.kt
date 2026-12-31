@@ -127,6 +127,9 @@ internal val ADD_ROUND_9 = object : Migration(4, 5) {
         db.execSQL("ALTER TABLE `settings` ADD COLUMN `usualPay` INTEGER")
         db.execSQL("ALTER TABLE `planned` ADD COLUMN `installment` INTEGER NOT NULL DEFAULT 0")
         db.execSQL("ALTER TABLE `planned` ADD COLUMN `paidBefore` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE `planned` ADD COLUMN `estimated` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE `planned` ADD COLUMN `actualDue` INTEGER")
+        db.execSQL("ALTER TABLE `planned` ADD COLUMN `actualAmount` INTEGER")
         db.execSQL(
             "CREATE TABLE IF NOT EXISTS `bill_money` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
                 "`plannedId` INTEGER NOT NULL, `due` INTEGER NOT NULL, `accountId` INTEGER NOT NULL, " +
@@ -136,7 +139,7 @@ internal val ADD_ROUND_9 = object : Migration(4, 5) {
         db.execSQL(
             "CREATE TABLE `budgets_new` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
                 "`categoryId` INTEGER NOT NULL, `name` TEXT NOT NULL, `amount` INTEGER NOT NULL, " +
-                "`eachPayday` INTEGER NOT NULL DEFAULT 0)",
+                "`eachPayday` INTEGER NOT NULL DEFAULT 0, `startsOn` INTEGER, `endsOn` INTEGER)",
         )
         db.execSQL(
             "INSERT INTO `budgets_new` (`categoryId`, `name`, `amount`, `eachPayday`) " +

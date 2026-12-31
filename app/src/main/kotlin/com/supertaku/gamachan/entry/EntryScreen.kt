@@ -240,6 +240,7 @@ fun EntryFields(
             onPick = { onChange(draft.withAccount(it, accounts)) },
         )
         if (accountHint != null) Hint(accountHint, "account_hint")
+        ShortageNote(book, draft)
     }
     if (draft.type == EntryType.TRANSFER) {
         AccountChoice(

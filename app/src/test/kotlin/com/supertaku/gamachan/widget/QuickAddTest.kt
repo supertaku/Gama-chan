@@ -3,7 +3,6 @@ package com.supertaku.gamachan.widget
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.view.View
-import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import com.supertaku.gamachan.GamachanApplication
 import com.supertaku.gamachan.R
@@ -25,7 +24,7 @@ class QuickAddTest {
         val id = widgets.createWidget(QuickAddWidget::class.java, R.layout.widget_quick_add)
         val widget = widgets.getViewFor(id)
         val button = widget.findViewById<View>(R.id.widget_add)
-        assertEquals("Add entry", widget.findViewById<TextView>(R.id.widget_text).text.toString())
+        assertEquals("Add entry", button.contentDescription.toString())
 
         button.performClick()
 

@@ -2,6 +2,7 @@ package com.supertaku.gamachan.log
 
 import com.supertaku.gamachan.budgets.BudgetState
 import com.supertaku.gamachan.budgets.budgets
+import com.supertaku.gamachan.budgets.open
 import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.entry.EntryDraft
@@ -52,7 +53,7 @@ fun Book.suggestions(typed: Typed, today: LocalDate): List<Suggestion> {
     // The next line has been started, and nothing is in it yet.
     if (line.any { it == '\n' || it == ';' }) return emptyList()
 
-    val read = readLine(line, accounts, today, typed.plain, start, plans.budgets)
+    val read = readLine(line, accounts, today, typed.plain, start, plans.budgets.open(today))
     val draft = EntryDraft(date = today.toEpochDay(), type = typeOf(read))
     val named = read.accounts.map { it.account.id }.toSet()
     val places = (draft.accountChoices(accounts) + if (draft.type == EntryType.TRANSFER) draft.toChoices(accounts) else emptyList())

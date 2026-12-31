@@ -159,6 +159,17 @@ The goal of the round, in the owner's words: enter the fixed costs, enter the in
 12. **Taking back:** a paid bill stays in the calendar with "Not paid yet", and confirmed pay has "Pay didn't arrive". Skipping, and deleting an entry, a bill or a goal, have Undo. Finishing a goal has none, as it can be opened again, and deleting a category keeps its warning.
 13. **Installments need no card.** "New installment" is always there in Plan, Loans. One paid straight to a store or a person is paid from cash, a bank or an e-wallet, and behaves like a bill that stops after its last payment. For one on a card or pay later, that account can be added from the same form.
 14. **The code** is put in better order in the same round, in steps that change nothing the owner sees.
+15. **The first run** acts each thing out with sample data that can be followed, says what is in safe to spend and what is not, and has a way back. A demo plays until the owner goes on.
+16. **A line has five terms:** sign, amount, where it went or came from, budget, account. The last two are offered while they are typed. This takes the place of the last sentence but one of 10 where a budget is named.
+17. **A clear line is saved at once,** with what was saved said back and an Undo that can be swiped away. The card to check comes only when something has to be asked: the amount, the account, a new person, two budgets that fit, a bill or payday it may be, or an account that is short. Without a budget it is normal spending. The same in the widget, where with the app lock on only names are offered.
+18. **Not enough money** in the account an entry takes from is said by name, with how much is missing. It can still be saved, as it may be the balance that is out of date.
+19. **Budgets for certain days** have a first and a last day, and are gone after it. The spending stays on record.
+20. **Budgets never come to more than safe to spend.** What is left in all of them is compared, and one that asks for more is not saved. When safe to spend drops later they stay as they are, and Home says by how much they are over.
+21. **Bills that change,** such as electricity, are an estimate until the real amount is typed, for that one date.
+22. **Savings** is a goal without an end that every new owner starts with. The first run asks what to save each payday.
+23. **Unused money** goes to Savings on payday: what was still safe to spend is filled in on the payday sheet, and can be lowered. It is only marked as saved, in the account it is in. It never leaves the new pay short.
+24. **The payday sheet** also lists what cards and loans need from the pay, with nothing to type, as safe to spend leaves it out already.
+25. **The widget is only Gama-chan,** in place of the button with words.
 
 ## Working style
 

@@ -2,6 +2,7 @@ package com.supertaku.gamachan.mascot
 
 import com.supertaku.gamachan.budgets.budgets
 import com.supertaku.gamachan.budgets.of
+import com.supertaku.gamachan.budgets.someDays
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Change
 import com.supertaku.gamachan.data.GoalChange
@@ -151,10 +152,10 @@ private fun Book.logged(entries: List<Transaction>, today: LocalDate): Reaction.
     }
     val budgets = budgets(today)
     // Only when the budget of now is the one it counts in.
-    val budget = plans.budgets.of(category.id, this.entries.find { it.transaction.id == only.id }?.budgetId)
+    val budget = plans.budgets.of(category.id, this.entries.find { it.transaction.id == only.id }?.budgetId, only.date)
     val left = budgets.rows.find { it.budget == budget }?.takeIf {
         val from = budgets.period?.from
-        if (it.eachPayday && from != null) only.date >= from else YearMonth.from(only.date) == budgets.month
+        if (it.budget.someDays) true else if (it.eachPayday && from != null) only.date >= from else YearMonth.from(only.date) == budgets.month
     }?.left
     return Reaction.Logged(1, amount, budget?.takeIf { left != null }?.name?.ifEmpty { null } ?: accounts.find { it.id == category.id }?.name, left)
 }

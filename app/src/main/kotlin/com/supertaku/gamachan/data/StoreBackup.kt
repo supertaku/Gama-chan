@@ -60,5 +60,6 @@ private fun Store.requireSensible(contents: Contents) {
     require(book.plans.goalPaydays.all { it.goalId in goals }) { "A payday without a goal" }
     book.plans.budgets.forEach {
         require(accounts[it.categoryId]?.kind == AccountKind.EXPENSE) { "A budget without a category" }
+        require((it.startsOn == null) == (it.endsOn == null)) { "A budget with half of its days" }
     }
 }
