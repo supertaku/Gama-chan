@@ -78,6 +78,7 @@ import com.supertaku.gamachan.ui.rise
 import com.supertaku.gamachan.ui.theme.CategoryLook
 import com.supertaku.gamachan.ui.theme.LocalMotion
 import com.supertaku.gamachan.ui.theme.SettleEasing
+import com.supertaku.gamachan.ui.monthName
 import java.time.YearMonth
 
 /** The colour that goes with a sign. */
@@ -308,6 +309,12 @@ private fun Filters(book: Book, names: Map<Long, String>, filter: HistoryFilter,
             types.map { it to resources.getString(it.label) },
             filter.type,
         ) { onFilter(filter.copy(type = it)) }
+        // Only what was asked for in Statistics has one.
+        filter.month?.let { month ->
+            Picker(R.string.filter_month, "filter_month", listOf(month to monthName(YearMonth.parse(month))), month) {
+                onFilter(filter.copy(month = it))
+            }
+        }
         if (!filter.isEmpty) {
             TextButton({ onFilter(HistoryFilter()) }, Modifier.heightIn(min = 48.dp).testTag("filter_clear")) {
                 Text(stringResource(R.string.filter_clear))

@@ -41,8 +41,10 @@ import com.supertaku.gamachan.loans.InstallmentSheet
 import com.supertaku.gamachan.loans.PersonScreen
 import com.supertaku.gamachan.loans.PersonSheet
 import com.supertaku.gamachan.loans.loans
+import com.supertaku.gamachan.history.HistoryFilter
 import com.supertaku.gamachan.log.ConfirmScreen
 import com.supertaku.gamachan.log.TypeScreen
+import com.supertaku.gamachan.log.askText
 import com.supertaku.gamachan.mascot.IdScreen
 import com.supertaku.gamachan.plan.BillMoneySheet
 import com.supertaku.gamachan.plan.MoneySheet
@@ -77,7 +79,7 @@ internal fun OpenForm(
     app: GamachanApplication,
     onLock: (Boolean) -> Unit,
     /** Shows everything recorded with an account, in Transactions. */
-    onTransactions: (Long) -> Unit = {},
+    onTransactions: (HistoryFilter) -> Unit = {},
 ) = CompositionLocalProvider(LocalProblem provides model.problem) {
     FormOf(form, book, model, app, onLock, onTransactions)
 }
@@ -89,7 +91,7 @@ private fun FormOf(
     model: AppViewModel,
     app: GamachanApplication,
     onLock: (Boolean) -> Unit,
-    onTransactions: (Long) -> Unit,
+    onTransactions: (HistoryFilter) -> Unit,
 ) {
     when (form) {
         null -> Unit
@@ -101,14 +103,13 @@ private fun FormOf(
                 onChange = model::change,
                 onSave = model::save,
                 onDelete = model::delete,
-                onPerson = { person -> model.open(Form.Record(Form.Record.Of.PERSON, person.id)) },
                 onClose = model::close,
                 onWay = model::openInstallment,
                 onAddAccount = { kind -> model.open(Form.Account(AccountDetails(kind = kind), under = form)) },
             )
         }
         is Form.Typing -> book?.let {
-            TypeScreen(form, it, model.message, onChange = model::change, onSave = model::save, onClose = model::close)
+            TypeScreen(form, it, model.message ?: model.asking?.let { asking -> askText(asking) }, onChange = model::change, onSave = model::save, onClose = model::close)
         }
         is Form.Confirm -> book?.let {
             ConfirmScreen(
@@ -134,7 +135,7 @@ private fun FormOf(
             onCloseAccount = model::closeAccount,
             onClose = model::close,
         )
-        is Form.AccountPage -> AccountPage(form, book, model, onAll = onTransactions)
+        is Form.AccountPage -> AccountPage(form, book, model, onAll = { onTransactions(HistoryFilter(accountId = it)) })
         is Form.Money -> book?.let {
             MoneySheet(
                 form = form,
@@ -262,7 +263,16 @@ private fun FormOf(
             )
         }
         is Form.Statistics -> book?.let {
-            StatisticsScreen(form, it, onChange = model::change, onClose = model::close)
+            StatisticsScreen(
+                form,
+                it,
+                onChange = model::change,
+                onEntries = { category, month ->
+                    model.close()
+                    onTransactions(HistoryFilter(categoryId = category, month = month.toString()))
+                },
+                onClose = model::close,
+            )
         }
         is Form.Ahead -> book?.let { AheadScreen(it, onClose = model::close) }
         is Form.Count -> book?.let {

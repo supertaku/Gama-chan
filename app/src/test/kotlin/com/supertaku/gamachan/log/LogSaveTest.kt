@@ -57,7 +57,7 @@ class LogSaveTest {
 
     @Test
     fun severalEntriesAreSavedInTheOrderTyped() {
-        cards("food 80 Cash; paid Visa 200 from BDO\nlipat 500 BDO sa Cash").save(store, TODAY)
+        cards("food 80 Cash; transfer 200 Visa from BDO\ntransfer 500 BDO sa Cash").save(store, TODAY)
 
         val events = added().map { it.event }
         assertEquals(3, events.size)
@@ -93,7 +93,7 @@ class LogSaveTest {
     @Test
     fun undoRemovesEverythingJustSaved() {
         val before = store.ledger().transactions
-        val saved = cards("food 80 Cash; paid Visa 200 from BDO\nlipat 500 BDO sa Cash").save(store, TODAY)
+        val saved = cards("food 80 Cash; transfer 200 Visa from BDO\ntransfer 500 BDO sa Cash").save(store, TODAY)
         assertEquals(3, saved.size)
 
         store.takeBack(saved, TODAY)

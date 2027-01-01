@@ -99,6 +99,90 @@
         <item>Next is %1$s, on %2$s.</item>
     </string-array>
 
+    <!-- What he noticed in the records. A tap on his bubble says the next. 1: a budget. 2: how many days it is still for. 3: what is left. -->
+    <plurals name="gama_budget_half">
+        <item quantity="one">Half of %1$s is gone, with %2$d day to go. Be careful!</item>
+        <item quantity="other">Half of %1$s is gone, with %2$d days to go. Be careful!</item>
+    </plurals>
+    <plurals name="gama_budget_low">
+        <item quantity="one">%1$s is almost used up: %3$s for %2$d more day.</item>
+        <item quantity="other">%1$s is almost used up: %3$s for %2$d more days.</item>
+    </plurals>
+    <string-array name="gama_budget_last_day">
+        <item>Last day for %1$s, with %2$s left. We can do it!</item>
+    </string-array>
+    <string-array name="gama_budget_over">
+        <item>%1$s is %2$s over. Let\'s take it slow.</item>
+    </string-array>
+    <!-- 2: a day. -->
+    <string-array name="gama_budget_pace">
+        <item>If we go on like this, %1$s runs out around %2$s.</item>
+    </string-array>
+    <!-- 1: what was bought. 2: an amount. -->
+    <string-array name="gama_yesterday">
+        <item>I saw %1$s yesterday, %2$s. Was it fun?</item>
+        <item>%1$s yesterday, %2$s. Was it worth it?</item>
+    </string-array>
+    <string-array name="gama_yesterday_plain">
+        <item>The most yesterday went to %1$s: %2$s.</item>
+    </string-array>
+    <string-array name="gama_turns">
+        <item>Third</item>
+        <item>Fourth</item>
+        <item>Fifth</item>
+        <item>Sixth</item>
+        <item>Seventh</item>
+    </string-array>
+    <!-- 1: Third, Fourth and so on. 2: what was bought. 3: an amount. -->
+    <string-array name="gama_habit">
+        <item>%1$s %2$s this week! That\'s %3$s so far.</item>
+    </string-array>
+    <!-- 1: what was bought. 2: how many times. 3: an amount. -->
+    <string-array name="gama_habit_many">
+        <item>%1$s, %2$d times this week! That\'s %3$s so far.</item>
+    </string-array>
+    <!-- 1: a weekday. 2: an amount. -->
+    <string-array name="gama_weekday">
+        <item>We usually spend more on a %1$s, about %2$s.</item>
+    </string-array>
+    <!-- 1: how many days, at least 2. -->
+    <string-array name="gama_no_spending">
+        <item>%1$d days with no spending! Or did we forget one?</item>
+    </string-array>
+    <string-array name="gama_no_spending_plain">
+        <item>No spending for %1$d days.</item>
+    </string-array>
+    <!-- 1: a goal. By how many paydays are left. -->
+    <string-array name="gama_goal_paydays">
+        <item>One more payday and your %1$s is complete!</item>
+        <item>Two more paydays and your %1$s is complete!</item>
+        <item>Three more paydays and your %1$s is complete!</item>
+    </string-array>
+    <string-array name="gama_goal_near">
+        <item>Your %1$s is almost there. Only %2$s to go!</item>
+    </string-array>
+    <!-- 1: an amount. 2: what was bought. -->
+    <string-array name="gama_in_random">
+        <item>%1$s is in Random so far. Most of it is %2$s.</item>
+    </string-array>
+    <!-- 1: a bill. 2: what was paid. 3: how much more or less. -->
+    <string-array name="gama_bill_more">
+        <item>%1$s was %2$s, %3$s more than last time.</item>
+    </string-array>
+    <string-array name="gama_bill_less">
+        <item>%1$s was %2$s, %3$s less than last time.</item>
+    </string-array>
+    <!-- 1: a name. 2: an amount. -->
+    <string-array name="gama_loan_theirs">
+        <item>%1$s still has %2$s of ours.</item>
+    </string-array>
+    <string-array name="gama_loan_mine">
+        <item>We still owe %1$s %2$s. A planned date can help.</item>
+    </string-array>
+    <string-array name="gama_all_for_today">
+        <item>That\'s all for today!</item>
+    </string-array>
+
     <!-- Why he is this size, after a tap. 1: the payday. 2: a percentage. -->
     <string-array name="gama_size_round">
         <item>I\'m round because our money lasts until %1$s at your usual spending.</item>

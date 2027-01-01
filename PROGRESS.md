@@ -51,6 +51,8 @@ Covered by tests but not tried by hand yet: Undo of an edit or of several entrie
 
 ## Next
 
+0. **Next: the money factory** (round 14, part 2 of [DECISIONS.md](DECISIONS.md)). It is drawn in [design/round-14-part-2.html](design/round-14-part-2.html) and not built. Everything needed is in [notes/round-14-factory-handover.md](notes/round-14-factory-handover.md).
+0. **Version 0.8.0** has part 1 of round 14: typing step by step with `-`, `+` or Transfer, None called Random, Gama-chan who tells what he notices, and a new Statistics. What to know is in [notes/round-14-typing-notices-statistics.md](notes/round-14-typing-notices-statistics.md). The database is version 7.
 0. **Version 0.7.0** has round 13 of [DECISIONS.md](DECISIONS.md): a livelier Gama-chan, leather, coin and jar made in Blender, the type of an account that can be changed, and a simple page for a receipt that cannot be read. What to know, and what was not tried, is in [notes/round-13-livelier-gama.md](notes/round-13-livelier-gama.md). The database is still version 6.
 0. **Version 0.6.1** makes a minus always money out and a plus always money in, to the budget, goal or account that is named, or else to safe to spend. Money of a goal can be transferred to an account or another goal, and everything to pay says which account pays it. What is in no budget is in one called None, which can have a limit (round 12, points 6 to 8, of [DECISIONS.md](DECISIONS.md)).
 0. **Version 0.6.0** has rounds 11 and 12 of [DECISIONS.md](DECISIONS.md): the bank cards, the ID that hangs from a strap, net worth without what others owe, and a new welcome and Help. What to know, and what was not tried, is in [notes/round-12-help-and-welcome.md](notes/round-12-help-and-welcome.md). The database is still version 6.

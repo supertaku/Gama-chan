@@ -1,6 +1,6 @@
 package com.supertaku.gamachan.data
 
-import com.supertaku.gamachan.budgets.NONE
+import com.supertaku.gamachan.budgets.RANDOM
 import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.AccountKind
 
@@ -20,10 +20,10 @@ sealed interface MoveTo {
 }
 
 /**
- * How the category for what has none is known. For spending it is called None, as its budget is, and was called Random
- * before. The one for income has a name of its own, as every category does.
+ * What the category for what has none, known as [RANDOM], was called in 0.6.1 and 0.7.0. The one for income has a name
+ * of its own, as every category does.
  */
-private const val RANDOM = "Random"
+private const val OLD_RANDOM = "None"
 private const val RANDOM_INCOME = "Random income"
 
 internal val AccountKind.isCategory: Boolean get() = this == AccountKind.EXPENSE || this == AccountKind.INCOME
@@ -119,12 +119,12 @@ fun Store.deleteCategory(id: Long, to: MoveTo?) {
 internal fun Store.randomCategory(kind: AccountKind): AccountRow {
     val rows = dao.accounts()
     rows.find { it.kind == kind && it.isStarter(RANDOM) }?.let { random ->
-        val old = kind == AccountKind.EXPENSE && random.name == RANDOM && rows.none { it.kind.isCategory && it.isNamed(NONE) }
-        val now = random.copy(hidden = false, name = if (old) NONE else random.name)
+        val old = kind == AccountKind.EXPENSE && random.name == OLD_RANDOM && rows.none { it.kind.isCategory && it.isNamed(RANDOM) }
+        val now = random.copy(hidden = false, name = if (old) RANDOM else random.name)
         if (now != random) dao.update(now)
         return now
     }
-    val usual = if (kind == AccountKind.INCOME) RANDOM_INCOME else NONE
+    val usual = if (kind == AccountKind.INCOME) RANDOM_INCOME else RANDOM
     val name = generateSequence(1) { it + 1 }
         .map { if (it == 1) usual else "$usual $it" }
         .first { name -> rows.none { it.kind.isCategory && it.isNamed(name) } }

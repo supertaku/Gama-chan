@@ -64,7 +64,7 @@ import java.time.LocalDate
 
 private const val DAY_MILLIS = 86_400_000L
 
-/** An entry by hand: any new one, a new loan, a new installment, or a saved one being changed. */
+/** An entry by hand: a new loan, a new installment, a transfer from an account, or a saved one being changed. */
 @Composable
 fun EntryScreen(
     form: Form.Entry,
@@ -73,8 +73,6 @@ fun EntryScreen(
     onChange: (Form.Entry) -> Unit,
     onSave: () -> Unit,
     onDelete: (Long) -> Unit,
-    /** Someone there is a loan with was picked. */
-    onPerson: (AccountRow) -> Unit,
     onClose: () -> Unit,
     /** For a new installment: it is paid another way. */
     onWay: (PayWay) -> Unit = {},
@@ -85,8 +83,6 @@ fun EntryScreen(
     val id = draft.id
     val today = currentDay()
     val installment = draft.type == EntryType.RUNNING || draft.installment && draft.onCard(book.accounts)
-    // Loan is only a way to someone's own sheet, or to the form for a new one.
-    val picking = id == null && form.door == Door.ENTRY && draft.type == EntryType.LOAN
 
     fun change(next: EntryDraft) {
         // A bill picked for this entry is dropped once the entry no longer fits it.
@@ -108,9 +104,8 @@ fun EntryScreen(
         tag = "screen_Entry",
         message = message,
         onClose = onClose,
-        onSave = onSave.takeUnless { picking },
-        // Looking at another type is not typing anything.
-        unsaved = draft != form.start && (id != null || draft != form.start.withType(draft.type, book.accounts)),
+        onSave = onSave,
+        unsaved = draft != form.start,
     ) {
         when {
             form.door == Door.LOAN -> LoanForm(draft, book, ::change)
@@ -123,13 +118,6 @@ fun EntryScreen(
                 onWay,
                 onAddAccount,
             )
-            picking -> {
-                TypeRow(draft, book.accounts, ::change)
-                LoanPeople(book, onPerson) {
-                    val loan = EntryDraft(date = today.toEpochDay(), type = EntryType.LOAN, amount = draft.amount)
-                    onChange(Form.Entry(loan, door = Door.LOAN))
-                }
-            }
             else -> {
                 // Opened from the page of an account, it is a transfer out of that one and nothing else.
                 val transfer = form.door == Door.TRANSFER
@@ -149,27 +137,6 @@ fun EntryScreen(
             DeleteButton(text = text) { onDelete(id) }
         }
     }
-}
-
-/** Expense, income, transfer or loan. */
-@Composable
-private fun TypeRow(draft: EntryDraft, accounts: List<AccountRow>, onChange: (EntryDraft) -> Unit) {
-    SectionSwitch(
-        options = EntryType.ROW,
-        selected = when {
-            draft.type.isLoan -> EntryType.LOAN
-            draft.type == EntryType.REFUND -> EntryType.INCOME
-            else -> draft.type
-        },
-        name = { stringResource(it.label) },
-        tag = { "type_${it.name}" },
-        onPick = {
-            // A second tap keeps what was said to have happened with a loan, and that income was a refund.
-            val same = it == EntryType.LOAN && draft.type.isLoan || it == EntryType.INCOME && draft.type == EntryType.REFUND
-            if (!same) onChange(draft.withType(it, accounts))
-        },
-        inset = true,
-    )
 }
 
 /** Offered when the card has an opening balance that the new installment may already be part of. */
@@ -221,7 +188,6 @@ fun EntryFields(
         // A new one has it as the title already.
         if (draft.id != null) Text(stringResource(draft.type.label), style = MaterialTheme.typography.titleMedium)
     } else if (!fixedType) {
-        TypeRow(draft, accounts, onChange)
         if (draft.type.isLoan) LoanChoice(draft, accounts, onChange)
     }
 

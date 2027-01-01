@@ -2,7 +2,7 @@ package com.supertaku.gamachan.log
 
 import android.content.res.Resources
 import com.supertaku.gamachan.R
-import com.supertaku.gamachan.budgets.NONE
+import com.supertaku.gamachan.budgets.RANDOM
 import com.supertaku.gamachan.budgets.budgets
 import com.supertaku.gamachan.budgets.isNone
 import com.supertaku.gamachan.budgets.of
@@ -29,7 +29,7 @@ import kotlin.math.abs
  * would be counted twice. [quiet] is over a locked phone, where the app asks about bills once it is unlocked.
  */
 fun LogCard.isClear(book: Book, today: LocalDate, quiet: Boolean = false): Boolean {
-    if (photo != null || typeSuggested || missing(book.accounts, book.plans.budgets).isNotEmpty()) return false
+    if (photo != null || missing(book.accounts, book.plans.budgets).isNotEmpty()) return false
     if ((parseCentavos(draft.amount) ?: 0L) <= 0L) return false
     // Someone new may be a word that was misread.
     if (draft.type.isLoan && draft.personRow(book.accounts) == null) return false
@@ -58,16 +58,20 @@ data class Logged(
     /** What it counts in, when money was spent or came back. */
     val counted: Counted?,
     val added: Added? = null,
+    /** No account was typed, and it went by the usual one. */
+    val usual: Boolean = false,
+    /** Money that came in and can be spent. */
+    val spendable: Boolean = false,
 ) {
     /** [budget] is null when it is in none, and that has no limit. */
     data class Counted(val budget: String?, val left: Long)
 
-    /** The goal it was added to, with what that has now. */
-    data class Added(val goal: String, val saved: Long)
+    /** The goal it was added to. */
+    data class Added(val goal: String)
 }
 
 /** The one entry that was just saved, as it is in the records now. */
-fun Book.logged(changes: List<Change>, today: LocalDate): Logged? {
+fun Book.logged(changes: List<Change>, today: LocalDate, usual: Boolean = false): Logged? {
     val id = changes.filter { it.isNew }.singleOrNull()?.id ?: return null
     val entry = entries.find { it.transaction.id == id } ?: return null
     val draft = entry.toDraft() ?: return null
@@ -85,7 +89,9 @@ fun Book.logged(changes: List<Change>, today: LocalDate): Logged? {
         account = name(draft.accountId),
         to = draft.toId?.let(::name)?.takeIf { draft.type == EntryType.TRANSFER },
         counted = if (spends) Logged.Counted(state?.name, state?.left ?: 0) else null,
-        added = goal?.let { Logged.Added(it.goal.name, it.saved) },
+        added = goal?.let { Logged.Added(it.goal.name) },
+        usual = usual,
+        spendable = draft.type == EntryType.INCOME && accounts.find { it.id == draft.accountId }?.forSpending == true,
     )
 }
 
@@ -97,21 +103,16 @@ fun Logged.said(resources: Resources, quiet: Boolean = false): String {
     val pesos = formatPesos(amount)
     val first = when {
         to != null -> resources.getString(R.string.saved_moved, pesos, account, to)
-        else -> resources.getString(if (type in INTO) R.string.saved_into else R.string.saved_from, pesos, item, account)
+        type in INTO -> resources.getString(if (usual) R.string.saved_into_usual else R.string.saved_into, pesos, item, account)
+        else -> resources.getString(if (usual) R.string.saved_from_usual else R.string.saved_from, pesos, item, account)
     }
-    if (added != null) {
-        val then = if (quiet) {
-            resources.getString(R.string.saved_added, added.goal)
-        } else {
-            resources.getString(R.string.saved_goal, added.goal, formatPesos(added.saved))
-        }
-        return "$first $then"
-    }
+    if (added != null) return "$first ${resources.getString(R.string.saved_added, added.goal)}"
+    if (spendable) return "$first ${resources.getString(R.string.saved_safe)}"
     val budget = counted?.budget
     val then = when {
         counted == null -> return first
-        budget == null || quiet && budget == NONE -> resources.getString(R.string.saved_no_budget)
-        budget == NONE -> resources.getString(
+        budget == null || quiet && budget == RANDOM -> resources.getString(R.string.saved_no_budget)
+        budget == RANDOM -> resources.getString(
             if (counted.left < 0) R.string.saved_none_over else R.string.saved_none_left,
             formatPesos(abs(counted.left)),
         )

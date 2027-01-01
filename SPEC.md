@@ -92,7 +92,7 @@ What Home and Plan hold: [design/home-and-plan.html](design/home-and-plan.html).
 
 **Goals** have an amount for each payday, worked out from what is needed and by when, both optional. What was missed is spread over the paydays to come. A goal starts on one of the coming paydays, picked from a list; without a payday, that is set first. The list shows the mark of its bank, what is saved, what is to go, and "0 of 18 paydays". Each has an account it is kept in. New owners start with one called Savings, without an end. Its money is used by transferring it, like between accounts: to an account, where it is no longer saved, or to another goal. When that goal is kept in another account, the transfer between the two accounts is recorded too.
 
-**None** is always in Budgets, for all that is bought in no other budget. It has no limit until the owner sets one. What has no budget typed goes there, as in `- 500 Genshin`, and "None" can be typed too. Bills, installments, loans and corrected balances are not in it.
+**Random** is always in Budgets, for all that is bought in no other budget. It has no limit until the owner sets one. What has no budget typed goes there, as in `- 500 Genshin`, and "Random" can be typed too. Bills, installments, loans and corrected balances are not in it.
 
 **Who pays.** Every bill, installment, card and planned repayment says which account pays it, so the owner knows where to transfer money to. Nothing is paid from a goal: its money goes to that account first.
 
@@ -116,24 +116,25 @@ A bill, an installment or a goal cannot be saved without an account. One that lo
 
 - First run asks for nothing. Gama-chan says who he is, tells how the app handles money with a picture that fills in bit by bit, shows the widget and the reminders, and points to Help. The app then opens with nothing in it. Home offers the steps for setting up until the owner hides them, and everything to record asks for a first account. The salary goes into the first account with money, and Savings into the first that is not for spending.
 - Help, in Settings, has two pages. "How to set up Gama-chan" has 13 steps in order: each says first what to tap, then what it is for, what to do, what to remember, and a tip for the owner's money. It opens at the step that was open last. "Where your money goes" is the picture of how money goes through the app, with what each part means under it.
-- No screen shows more than one mascot message.
+- No screen shows more than one mascot message. On Home, a tap on his bubble shows the next thing he noticed, with dots for how many there are. They come from plain rules over the records: budgets at 50%, 80% and over, yesterday, habits, goals, loans, bills that changed. Pay and bills that need attention come first, and the same thing is not said two days in a row. No jokes about family, health or debt.
 - A plus or minus sign always accompanies colour for money in and out.
 
 **Language.** English, on every screen and for Gama-chan, except his "Aray ko po!". His Taglish lines in section 4 show the tone; what he says now is in `mascot.xml`. Tagalog words typed in the log bar are still understood.
 
-**Log anything bar.** Rules only. A clear line is saved at once; anything that has to be asked opens a card to confirm. An entry is sign, amount, what it was, budget, account, such as `- 200 Jollibee Food Cash`. Budgets and accounts are offered while they are typed, and after a `+` only goals and accounts.
+**Log anything bar.** Rules only. A clear line is saved at once; what is missing is asked in the bar, which stays open with the text. Only a possible bill, overspending and several entries open a card. A hint over the text says what comes next and which part it is, as in "2 of 4". An entry is sign, amount, what it was, budget, account, such as `- 200 Jollibee Food Cash`. Budgets and accounts are offered while they are typed, and after a `+` only goals and accounts.
 
-- Amounts: `250`, `1,250.50`, `P250`, `30k`, `1.5k`. "80 coffee" and "coffee 80" both work. "7-eleven 85" is 85.
+- A line starts with `-`, `+` or `Transfer`. Anything else is not read, and the bar says so.
+- Amounts: `250`, `1,250.50`, `P250`, `30k`, `1.5k`. A number right after the start is the amount, so "- 85 7-eleven" is 85.
 - Dates: today, yesterday, kahapon, kanina, weekday names, "Sep 5".
-- Signs: `+` is money in and `−` money out, whatever the order of the words. No sign is spending. The sign wins over the other words.
+- Signs: `+` is money in and `−` money out. The sign wins over the other words.
 - `+` goes to the goal that is named, set aside in the account it is kept in, or only to an account. A budget is only spent from, so its name after a `+` is a plain word. With none of them it goes into an account for spending, which is guessed or asked, and raises safe to spend. On a credit card it lowers what is owed.
-- Actions: spent; salary/sweldo/received; transfer/lipat; paid/bayad; lent/pahiram; borrowed/umutang.
+- A refund is `+ 200 Jollibee refund`, and goes back into its budget. Withdrawing, cashing in and paying a card are all `Transfer`. Loans are added in Plan: a line that starts with "lent" or "borrowed" offers New loan.
 - Accounts match by the longest name first, so "MariBank Credit" never becomes "MariBank".
 - Several entries: one per line or separated by `;`.
-- Account not mentioned: suggest the one usually used for that item, otherwise require a choice. Never silently use the last one. That is for what is typed in the bar: the full form and a new bill open with the last used account picked, in plain sight.
-- The category and budget of something bought are never guessed: what was bought is only a word, and without one it is in None. Past entries and a small starter list only decide which is offered first, and the kind of money that comes in.
+- Account not mentioned: the one usually used for that item, said back "as usual" with Undo. When that is not known it is asked in the bar. Never silently the last one. A new bill opens with the last used account picked, in plain sight.
+- The category and budget of something bought are never guessed: what was bought is only a word, and without one it is in Random. Past entries and a small starter list only decide which is offered first, and the kind of money that comes in.
 - Words it understood are highlighted while typing. Each can be tapped to make it plain text again.
-- Usual entries: with the bar open and empty, up to 4 buttons for what is logged most often. A tap opens the filled confirm card. They are never shown on Home itself.
+- With the bar open and empty, the three starts come first, then up to 4 usual entries. A tap on one types its whole line. They are never shown on Home itself.
 - After saving: what was saved and where, with Undo, for a few seconds. It can be swiped away. Deleting still asks first.
 
 **Receipt reader.** Take a photo; the text is read on the phone and fills in the entry form. Always confirmed before saving. The photo is not kept. Two possible totals or an unclear date are asked, never guessed.
@@ -142,7 +143,7 @@ A bill, an installment or a goal cannot be saved without an account. One that lo
 
 **After missed days.** When the last entry is 4 or more days old: one screen to retype balances, then continue. No backfilling and no guilt. An expense typed later that a correction already counted can be taken out of it, with a switch that starts off.
 
-**Statistics** counts an installment's monthly share, with fees and interest, as Budgets does. The calendar counts it in full on the day bought. Each says so.
+**Statistics** starts with one line of what was spent up to each day, against the month before, and a finger slides along it. Below it: categories with their change from the month before up to the same day, what is in Random, where money came from, and six months of money in beside money out. A month that records do not cover from its first day is not compared with. It counts an installment's monthly share, with fees and interest, as Budgets does. The calendar counts it in full on the day bought. Each says so.
 
 ## 4. Gama-chan
 

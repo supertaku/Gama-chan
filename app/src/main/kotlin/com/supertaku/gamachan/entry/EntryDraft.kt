@@ -83,9 +83,6 @@ enum class EntryType(@StringRes val label: Int, val person: AccountKind? = null)
         /** The everyday ones. */
         val PICKED = listOf(EXPENSE, INCOME, TRANSFER, REFUND)
 
-        /** What the form asks first. A refund is a switch in income. */
-        val ROW = listOf(EXPENSE, INCOME, TRANSFER, LOAN)
-
         /** What can have happened with a loan. Lent with a credit card is [CARD_FOR], by the account picked. */
         val LOANS = listOf(LEND, BORROW, REPAY, COLLECT)
     }
@@ -526,13 +523,4 @@ fun Book.lastUsed(choices: List<AccountRow>): Long? {
     val last = done.filter { it.toDraft()?.takeIf { draft -> draft.type == EntryType.EXPENSE }?.accountId in ids }
         .maxWithOrNull(compareBy({ it.transaction.date }, { it.transaction.id }))
     return last?.toDraft()?.accountId ?: choices.singleOrNull()?.id
-}
-
-/**
- * The full form as it opens. The account used last is picked there, in plain sight, unlike when a line is typed: that
- * one is only ever suggested by what was bought.
- */
-fun Book?.newEntry(today: LocalDate): EntryDraft {
-    val draft = EntryDraft(date = today.toEpochDay())
-    return if (this == null) draft else draft.copy(accountId = lastUsed(draft.accountChoices(accounts)))
 }

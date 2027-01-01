@@ -294,6 +294,22 @@ class MigrationTest {
 
     /** What the owner's phone holds before the update to round 10. */
     @Test
+    fun version6CallsNoneRandomUnlessThatNameIsTaken() {
+        fun names(vararg rows: String): List<String> {
+            context.deleteDatabase(GamachanDatabase.FILE)
+            makeVersion(6) { db ->
+                rows.forEachIndexed { index, row ->
+                    db.execSQL("INSERT INTO accounts (id, kind, name, forSpending, neverFlexible, starter) VALUES (${index + 1}, $row)")
+                }
+            }
+            val database = GamachanDatabase.open(context)
+            return runBlocking(Dispatchers.IO) { Store(database).accounts().sortedBy { it.id }.map { it.name } }.also { database.close() }
+        }
+        assertEquals(listOf("Food", "Random"), names("'EXPENSE', 'Food', 0, 0, 'Food'", "'EXPENSE', 'None', 0, 0, 'Random'"))
+        assertEquals(listOf("random", "None"), names("'EXPENSE', 'random', 0, 0, NULL", "'EXPENSE', 'None', 0, 0, 'Random'"))
+    }
+
+    @Test
     fun version5KeepsItsBillsAndWhatWasPaidAndSkipped() {
         makeVersion(5) {
             it.execSQL("INSERT INTO accounts (id, kind, name, forSpending, neverFlexible) VALUES (1, 'CASH', 'Cash', 1, 0)")

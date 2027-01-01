@@ -53,35 +53,6 @@ internal fun LoanChoice(draft: EntryDraft, accounts: List<AccountRow>, onChange:
     )
 }
 
-/** The people there are loans with, to open one, or someone new. */
-@Composable
-internal fun LoanPeople(book: Book, onPerson: (AccountRow) -> Unit, onNew: () -> Unit) {
-    val today = currentDay()
-    val loans = remember(book, today) { book.loans(today) }
-    if (loans.isEmpty) {
-        Text(
-            stringResource(R.string.loan_none_yet),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.testTag("loan_none"),
-        )
-    } else {
-        FieldLabel(stringResource(R.string.loan_with))
-        Column {
-            (loans.iOwe + loans.owedToMe).forEach { row ->
-                val owed = row.person.kind == AccountKind.I_OWE
-                ItemRow(
-                    name = row.person.name,
-                    note = stringResource(if (owed) R.string.loans_i_owe else R.string.loan_owes_me),
-                    amount = formatPesos(row.left),
-                    onClick = { onPerson(row.person) },
-                    modifier = Modifier.testTag("loan_person_${row.person.id}"),
-                ) { PersonTile(row.person) }
-            }
-        }
-    }
-    WideButton(stringResource(R.string.loan_someone_new), onNew, Modifier.testTag("loan_new"))
-}
-
 /** A new loan: lent or borrowed, with whom, how much and from where, or one from before the app was used. */
 @Composable
 internal fun LoanForm(draft: EntryDraft, book: Book, onChange: (EntryDraft) -> Unit) {

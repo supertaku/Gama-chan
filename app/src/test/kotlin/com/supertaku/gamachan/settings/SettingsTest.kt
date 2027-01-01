@@ -125,7 +125,7 @@ class SettingsTest {
         val parts = book.ledger.safeToSpendParts(book.budget(today), today)!!
         assertEquals(0L to 2_000_00L, parts.bills to parts.family)
         assertEquals(row("Utilities").id, newPlanned(book.accounts, today).categoryId)
-        assertEquals(row("Wages").id, typed("sweldo 15000 Cash").categoryId)
+        assertEquals(row("Wages").id, typed("+ 15000 salary Cash").categoryId)
     }
 
     @Test

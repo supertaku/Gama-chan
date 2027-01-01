@@ -159,3 +159,13 @@ internal val ADD_ROUND_9 = object : Migration(4, 5) {
         db.execSQL("ALTER TABLE `budgets_new` RENAME TO `budgets`")
     }
 }
+
+/** Version 7 is round 14: the category for what is in no budget is called Random, as its budget is. No table changes. */
+internal val NAME_RANDOM = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "UPDATE `accounts` SET `name` = 'Random' WHERE `kind` = 'EXPENSE' AND `name` = 'None' AND `starter` = 'Random' " +
+                "AND NOT EXISTS (SELECT 1 FROM `accounts` WHERE `kind` IN ('EXPENSE', 'INCOME') AND lower(trim(`name`)) = 'random')",
+        )
+    }
+}

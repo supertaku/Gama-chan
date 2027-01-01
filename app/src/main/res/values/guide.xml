@@ -75,13 +75,15 @@
     <string name="guide_entry_why">An entry is a record of money that came in, went out or moved. Each one changes your account and your safe to spend, so the app always matches your real money.</string>
     <string-array name="guide_entry_do">
         <item>Tap the big add button at the bottom of the screen.</item>
+        <item>Every line starts with -, + or Transfer. Gama-chan says over the box what to type next.</item>
         <item>Money went out? Start with a minus (-), such as: - 200 Jollibee Food Cash</item>
         <item>After the minus, type the amount, what it was, the budget or category, and the account you paid with.</item>
-        <item>No budget after what you bought? It goes to None: - 500 Genshin</item>
+        <item>No budget after what you bought? It goes to Random: - 500 Genshin</item>
         <item>Money came in? Start with a plus (+). Name a goal to save it there: + 500 Raffle Savings. It goes to the account that goal is kept in.</item>
         <item>Name only an account to just add it there: + 500 Raffle GCash</item>
         <item>Name none of them, and it is added to your safe to spend: + 500 Raffle</item>
-        <item>Tap the arrow to save. Made a mistake? Tap Undo.</item>
+        <item>Moved money between your accounts? Start with Transfer: Transfer 500 BDO Cash</item>
+        <item>Tap the arrow to save. If something is missing, Gama-chan tells you what to add. No account? The one you usually use is picked. Made a mistake? Tap Undo.</item>
         <item>Have a receipt? Tap the camera, and the app reads it for you.</item>
     </string-array>
     <string name="guide_entry_remember">Paying a bill? Tap the bill in Plan and use Mark as paid. Do not add it as an entry too, or it is counted twice.</string>
@@ -121,10 +123,11 @@
     <string name="guide_arrived_tip">Split your pay on the day it arrives. Needs first, then savings, then spend what is left.</string>
 
     <string name="guide_statistics">Your statistics</string>
-    <string name="guide_statistics_why">Statistics shows where your money went each month.</string>
+    <string name="guide_statistics_why">Statistics shows where your money went and where it came from, one month at a time.</string>
     <string-array name="guide_statistics_do">
-        <item>Look at Money in and Spent. Spending less than what came in is the goal.</item>
-        <item>Look at Spending by category to see what takes the most.</item>
+        <item>The line is what you spent so far this month. The dotted line is the month before. Slide your finger along it to see each day.</item>
+        <item>Where it went shows what takes the most. Tap a category to see its entries, or Random to see what is in it.</item>
+        <item>Last six months has money in beside money out. Money out being the smaller one is the goal.</item>
         <item>Use the arrows at the top to look at other months.</item>
     </string-array>
     <string name="guide_statistics_remember">An installment counts only its share for the month. Transfers and loans are not counted as spending.</string>
@@ -148,7 +151,7 @@
         <item>Pick the category and type the limit.</item>
         <item>Pick how long it is for: each payday, each month or certain days.</item>
         <item>Tap Save. The bar gets shorter as you spend.</item>
-        <item>None holds all you buy that is in no other budget. Tap it to set a limit for that too.</item>
+        <item>Random holds all you buy that is in no other budget. Tap it to set a limit for that too.</item>
     </string-array>
     <string name="guide_budgets_remember">You do not need a budget for bills. Their money is taken off already.</string>
     <string name="guide_budgets_tip">Start with one or two budgets, for what you often overspend on. It is fine to leave some money in no budget.</string>

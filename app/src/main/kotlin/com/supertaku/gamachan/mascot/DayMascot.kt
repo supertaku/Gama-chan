@@ -44,7 +44,7 @@ internal class Pokes {
 }
 
 /**
- * Gama-chan on Home. He talks about the day, answers what was just saved, and says why he is this size when
+ * Gama-chan on Home. He talks about the day and what he noticed, one thing for each tap on his bubble, answers what was just saved, and says why he is this size when
  * tapped. One line at a time: the last thing asked of him wins. With [back] the owner has been away, and that
  * is what he says about the day.
  */
@@ -58,6 +58,9 @@ fun DayMascot(
     back: Boolean = false,
     /** Something is being typed below. He watches it. */
     typing: Boolean = false,
+    /** The day each thing he noticed was said last, and where that is kept. */
+    noticed: () -> Map<String, Long> = { emptyMap() },
+    onNoticed: (String, LocalDate) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
 ) {
     val resources = LocalResources.current
@@ -77,6 +80,23 @@ fun DayMascot(
     val lines = remember(resources, today, jokes) { Lines(resources, today, jokes) }
     // A line with an amount in it is written again when amounts are hidden or shown.
     val day = remember(lines, mood, back, amountsHidden) { if (back) lines.say(Reaction.BackAfterGap) else lines.say(mood) }
+    val notices = remember(book, today) { book.notices(today, noticed()) }
+    // Pay and bills that need the owner come before what he noticed, and a calm day after it.
+    val first = if (back || mood.needsYou) 0 else notices.size
+    var turn by remember(today, notices.map { it.key }, first) { mutableIntStateOf(0) }
+    val all = notices.size + 2
+    val notice = when {
+        turn == all - 1 || turn == first -> null
+        else -> notices[if (turn > first) turn - 1 else turn]
+    }
+    val now = remember(lines, notice, day, turn, all) {
+        when {
+            notice != null -> lines.say(notice)
+            turn == all - 1 -> lines.end()
+            else -> day.line
+        }
+    }
+    LaunchedEffect(notice?.key) { notice?.let { onNoticed(it.key, today) } }
     val fresh = answer?.takeIf { it.day == today }
     // The clip of the day plays when the tab is opened, and when he has something else to say about the day.
     // It does not play again when Home is seen again after a form, and an answer comes with a clip of its own.
@@ -90,6 +110,7 @@ fun DayMascot(
     LaunchedEffect(typing) { if (typing) player.play(Clip.WATCH) }
 
     var why by remember(amountsHidden) { mutableStateOf<Speech?>(null) }
+    var asked by remember { mutableIntStateOf(0) }
     var taps by remember { mutableIntStateOf(0) }
     val pokes = remember { Pokes() }
     val accessibility = LocalAccessibilityManager.current
@@ -120,10 +141,18 @@ fun DayMascot(
     val aside = why ?: said
     MascotSays(
         player = player,
-        line = (aside ?: day).line,
+        line = aside?.line ?: now,
+        dots = Dots(turn, all - 1).takeIf { aside == null && notices.isNotEmpty() },
+        onNext = {
+            sounds.play(Sound.MASCOT)
+            // After an answer comes what he was saying.
+            if (why == null) turn = (turn + 1) % all
+            why = null
+            asked++
+        },
         modifier = modifier,
         seated = true,
-        aloud = aside != null,
+        aloud = aside != null || asked > 0,
         onTap = {
             sounds.play(Sound.MASCOT)
             val many = pokes.add(SystemClock.uptimeMillis())

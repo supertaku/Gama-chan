@@ -16,8 +16,8 @@ android {
         applicationId = "com.supertaku.gamachan"
         minSdk = 29
         targetSdk = 36
-        versionCode = 9
-        versionName = "0.7.0"
+        versionCode = 10
+        versionName = "0.8.0"
 
         // The text reader brings native code. Only the phones and the emulator of this project need it,
         // and leaving out the other kinds keeps the app small.
@@ -102,6 +102,8 @@ val mascotResources = tasks.register<MascotResources>("mascotResources") {
     listOf("idle", "bill_due", "payday").forEach { clip ->
         clips.from("../art/mascot/export/gama_${clip}_normal.webp", "../art/mascot/export/gama_${clip}_normal_still.webp")
     }
+    // Beside what is missing in the typing bar.
+    clips.from("../art/mascot/export/gama_careful_normal_still.webp")
 }
 
 androidComponents {

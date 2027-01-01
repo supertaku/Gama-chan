@@ -51,8 +51,6 @@ data class LogCard(
     val plainWords: List<String> = emptyList(),
     /** The bill or payday the owner picked for this entry to confirm. Never filled in by the app. */
     val confirms: Confirms? = null,
-    /** The line said paid or received, and it is offered as a repayment or a collection: the card says so. */
-    val typeSuggested: Boolean = false,
     /** Set when the card was filled in from a photo of a receipt. */
     val photo: PhotoRead? = null,
     /** With pay: what goes to each goal, by goal id and as typed. Null when none is offered with this entry. */
@@ -116,50 +114,10 @@ fun highlights(
     }
 
 internal fun typeOf(line: ReadLine): EntryType = when (line.action) {
-    Action.TRANSFER, Action.WITHDRAW, Action.CASH_IN -> EntryType.TRANSFER
-    Action.PAID ->
-        if (line.accounts.any { it.account.kind.isCard }) EntryType.TRANSFER else EntryType.EXPENSE
+    Action.TRANSFER -> EntryType.TRANSFER
     Action.INCOME -> EntryType.INCOME
     Action.REFUND -> EntryType.REFUND
-    Action.LEND ->
-        if (line.accounts.any { it.account.kind.isCard }) EntryType.CARD_FOR else EntryType.LEND
-    Action.BORROW -> EntryType.BORROW
-    Action.LOAN -> EntryType.LOAN
-    Action.REPAY -> EntryType.REPAY
-    Action.COLLECT -> EntryType.COLLECT
     Action.SPENT, null -> EntryType.EXPENSE
-}
-
-/**
- * "Paid" or "received" with someone on a loan named: paying them back, or them paying me, when something is
- * left that way. Null for anything else.
- */
-private fun settling(
-    line: ReadLine,
-    type: EntryType,
-    accounts: List<AccountRow>,
-    entries: List<Entry>,
-): EntryType? {
-    val name = line.person?.name?.trim() ?: return null
-    // Something bought, or a salary, is not a loan being paid.
-    if (line.salary || line.categories.isNotEmpty() || splitWords(line.note).any { plainWord(it).startsWith("down") }) {
-        return null
-    }
-    fun owing(kind: AccountKind) = accounts.any {
-        it.kind == kind && it.name.trim().equals(name, ignoreCase = true) && leftOn(it, entries) > 0
-    }
-    val paid = line.action == Action.PAID && type == EntryType.EXPENSE
-    return when {
-        paid && !line.theyActed && owing(AccountKind.I_OWE) -> EntryType.REPAY
-        (paid && line.theyActed || line.action == Action.INCOME) && owing(AccountKind.OWES_ME) -> EntryType.COLLECT
-        else -> null
-    }
-}
-
-// The note of a repayment or collection need not say again who it was.
-private fun withoutName(note: String, name: String): String {
-    val gone = splitWords(name).map(::plainWord).toSet() + setOf("kay", "si", "ni", "to", "from", "me", "ako", "ko")
-    return splitWords(note).filterNot { plainWord(it) in gone }.joinToString(" ")
 }
 
 /**
@@ -180,38 +138,23 @@ private fun card(
     budgets: List<BudgetRow>,
     goals: List<GoalRow>,
 ): LogCard {
-    val read = typeOf(line)
-    val settles = settling(line, read, accounts, entries)
-    val type = settles ?: read
-    val person = line.person?.takeIf { type.isLoan }
+    val type = typeOf(line)
     val day = line.date ?: today
-    fun said(note: String) = when {
-        settles != null && person != null -> withoutName(note, person.name)
-        else -> line.item(note)
-    }.take(NOTE_LIMIT)
+    fun said(note: String) = line.item(note).take(NOTE_LIMIT)
     val single = line.amounts.singleOrNull()
     var draft = EntryDraft(
         date = (line.date ?: today).toEpochDay(),
         type = type,
         amount = single?.let { plainAmount(it.centavos) }.orEmpty(),
         note = said(line.note),
-        personId = person?.id,
-        newName = if (person != null && person.id == null) person.name else "",
     )
 
     // Whether an account the money could come from was typed, whether or not it can be used.
     val typed: Boolean
-    var toSuggested = false
     if (type == EntryType.TRANSFER) {
         val (from, to) = sides(line)
         draft = draft.copy(accountId = from, toId = to)
         typed = line.accounts.any { it.account.id != to }
-        // Money withdrawn is now cash in hand, which needs no asking when there is one cash account.
-        if (line.action == Action.WITHDRAW && to == null) {
-            val cash = accounts.singleOrNull { it.kind == AccountKind.CASH }?.id?.takeIf { it != from }
-            draft = draft.copy(toId = cash)
-            toSuggested = cash != null
-        }
     } else {
         // The account is the last part of a line, so of two the last one written is meant.
         val fits = draft.accountChoices(accounts)
@@ -241,9 +184,7 @@ private fun card(
         draft,
         amounts = amounts,
         fullNote = draft.note,
-        toSuggested = toSuggested,
         plainWords = line.plainWords,
-        typeSuggested = settles != null,
     )
     if (type == EntryType.INCOME) {
         val sorted = card.guessed(accounts, entries, account = false, category = named.isEmpty())
@@ -268,13 +209,11 @@ private fun sides(line: ReadLine): Pair<Long?, Long?> {
     val named = line.accounts.distinctBy { it.account.id }
     val cards = named.filter { it.account.kind.isCard }
     val money = named.filter { it.account.kind.isMoney }
-    if (line.action == Action.WITHDRAW) return withdrawal(money)
-    if (line.action == Action.CASH_IN) return cashIn(money)
 
     // Money cannot be moved out of a card. Turning it round would be a card payment nobody typed, so
-    // where it comes from is left to the owner. "Paid" with a card's name is a payment whatever the order.
+    // where it comes from is left to the owner.
     val card = cards.firstOrNull()
-    if (line.action == Action.TRANSFER && card != null && comesFromCard(card, named)) {
+    if (card != null && comesFromCard(card, named)) {
         val to = named.firstOrNull { it != card && it.side == Side.TO } ?: money.firstOrNull()
         return null to to?.account?.id
     }
@@ -284,26 +223,6 @@ private fun sides(line: ReadLine): Pair<Long?, Long?> {
     // With no word to say which is which, the first written is where it comes from.
     if (from == null) from = money.firstOrNull { it != to }
     if (to == null) to = money.firstOrNull { it != from }
-    return from?.account?.id to to?.account?.id
-}
-
-// Cash named is where it ends up. A word beside the bank, as in "sa BDO", says where it was taken out.
-private fun withdrawal(money: List<NamedAccount>): Pair<Long?, Long?> {
-    val cash = money.firstOrNull { it.account.kind == AccountKind.CASH && it.side != Side.FROM }
-    val rest = money.filter { it != cash }
-    val from = rest.firstOrNull { it.side == Side.FROM } ?: rest.firstOrNull()
-    val to = cash ?: rest.firstOrNull { it != from && it.side == Side.TO }
-    return from?.account?.id to to?.account?.id
-}
-
-// The e-wallet named is where it goes, unless a word such as "from" says otherwise.
-private fun cashIn(money: List<NamedAccount>): Pair<Long?, Long?> {
-    val open = money.filter { it.side != Side.FROM }
-    val to = open.firstOrNull { it.side == Side.TO }
-        ?: open.firstOrNull { it.account.kind == AccountKind.EWALLET }
-        ?: open.firstOrNull { it.account.kind == AccountKind.BANK }
-    val rest = money.filter { it != to }
-    val from = rest.firstOrNull { it.side == Side.FROM } ?: rest.firstOrNull()
     return from?.account?.id to to?.account?.id
 }
 
@@ -374,7 +293,6 @@ private fun LogCard.guessedAgain(next: EntryDraft, accounts: List<AccountRow>, e
         accountSuggested = accountSuggested && next.accountId == draft.accountId,
         categorySuggested = categorySuggested && next.categoryId == draft.categoryId,
         toSuggested = toSuggested && next.toId == draft.toId,
-        typeSuggested = typeSuggested && next.type == draft.type,
     )
     if (next.type == draft.type && next.toId == draft.toId && next.personName(accounts) == draft.personName(accounts)) {
         // Choosing where it comes from can leave one place for it to go.

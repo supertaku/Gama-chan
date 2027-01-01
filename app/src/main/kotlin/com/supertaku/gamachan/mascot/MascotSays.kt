@@ -1,5 +1,12 @@
 package com.supertaku.gamachan.mascot
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.indication
@@ -111,7 +118,13 @@ class MascotPlayer(size: MascotSize, rest: Clip = Clip.IDLE) {
     }
 }
 
-/** Gama-chan with [line] in a bubble beside him. A screen has at most one of these. */
+/** Which of [all] the things he has to say this is, from 0. Past the last one he has said them all. */
+data class Dots(val at: Int, val all: Int)
+
+/**
+ * Gama-chan with [line] in a bubble beside him. A screen has at most one of these. With [onNext] the bubble is a button
+ * of its own, for the next thing he has to say, and [dots] under the line show how many there are.
+ */
 @Composable
 fun MascotSays(
     player: MascotPlayer,
@@ -125,6 +138,8 @@ fun MascotSays(
     /** For moving him, or his bubble, from somewhere else to their places here. */
     figure: Modifier = Modifier,
     bubble: Modifier = Modifier,
+    dots: Dots? = null,
+    onNext: (() -> Unit)? = null,
     onTap: (() -> Unit)? = null,
     onHold: (() -> Unit)? = null,
 ) {
@@ -138,32 +153,41 @@ fun MascotSays(
     }
 
     val touch = remember { MutableInteractionSource() }
-    // Read as one thing: his line, and what a tap does. The picture says nothing by itself.
-    val whole = modifier
-        .fillMaxWidth()
-        .then(
-            if (onTap == null) {
-                Modifier.semantics(mergeDescendants = true) {}
-            } else {
-                Modifier.combinedClickable(
-                    interactionSource = touch,
-                    indication = null,
-                    onClickLabel = stringResource(R.string.mascot_why),
-                    role = Role.Button,
-                    onLongClickLabel = onHold?.let { stringResource(R.string.mascot_squeeze) },
-                    onLongClick = onHold,
-                    onClick = heard(Sound.OPEN, onTap),
-                )
-            },
+    val tap = if (onTap == null) {
+        Modifier
+    } else {
+        Modifier.combinedClickable(
+            interactionSource = remember { MutableInteractionSource() },
+            indication = null,
+            onClickLabel = stringResource(R.string.mascot_why),
+            role = Role.Button,
+            onLongClickLabel = onHold?.let { stringResource(R.string.mascot_squeeze) },
+            onLongClick = onHold,
+            onClick = heard(Sound.OPEN, onTap),
         )
-        .semantics { if (aloud) liveRegion = LiveRegionMode.Polite }
-        .testTag("mascot")
+    }
+    val heardAloud = Modifier.semantics { if (aloud) liveRegion = LiveRegionMode.Polite }
+    // Read as one thing, unless there are two to tap: him, and his bubble.
+    val whole = if (onNext == null) {
+        modifier.fillMaxWidth().then(tap).semantics(mergeDescendants = true) {}.then(heardAloud).testTag("mascot")
+    } else {
+        modifier.fillMaxWidth()
+    }
+    val name = stringResource(R.string.app_name)
+    val him = if (onNext == null) figure else figure.then(tap).semantics { contentDescription = name }.testTag("mascot")
+    val next = if (onNext == null) {
+        Modifier
+    } else {
+        Modifier.clickable(touch, null, onClickLabel = stringResource(R.string.mascot_next), role = Role.Button, onClick = onNext)
+            .then(heardAloud)
+            .testTag("mascot_bubble")
+    }
 
     if (largeLetters()) {
         // The line gets the whole width, over his head.
         Column(whole) {
-            Bubble(line, color, touch, BubbleShape, bubble.fillMaxWidth())
-            Figure(player, seated, figure)
+            Bubble(line, dots, color, touch, BubbleShape, bubble.fillMaxWidth().then(next))
+            Figure(player, seated, him)
         }
     } else {
         Row(
@@ -171,8 +195,8 @@ fun MascotSays(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Figure(player, seated, Modifier.align(Alignment.Bottom).then(figure))
-            Bubble(line, color, touch, BubbleShape, Modifier.weight(1f).padding(bottom = 12.dp).then(bubble))
+            Figure(player, seated, Modifier.align(Alignment.Bottom).then(him))
+            Bubble(line, dots, color, touch, BubbleShape, Modifier.weight(1f).padding(bottom = 12.dp).then(bubble).then(next))
         }
     }
 }
@@ -199,6 +223,7 @@ private val BubbleShape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, b
 @Composable
 private fun Bubble(
     line: String,
+    dots: Dots?,
     color: Color,
     touch: MutableInteractionSource,
     shape: RoundedCornerShape,
@@ -210,9 +235,30 @@ private fun Bubble(
             .floating(shape, color)
             .clip(shape)
             .indication(touch, LocalIndication.current)
-            .padding(horizontal = 16.dp, vertical = 13.dp),
+            .heightIn(min = 48.dp)
+            .padding(start = 16.dp, top = 13.dp, end = 16.dp, bottom = if (dots == null) 13.dp else 11.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
-        Text(line, style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 21.6.sp), color = contentColorFor(color))
+        Column {
+            Text(line, style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 21.6.sp), color = contentColorFor(color))
+            if (dots != null) DotRow(dots)
+        }
+    }
+}
+
+/** One for each thing he has to say, the one he is saying longer than the others. */
+@Composable
+private fun DotRow(dots: Dots) {
+    val place = if (dots.at < dots.all) stringResource(R.string.mascot_place, dots.at + 1, dots.all) else ""
+    Row(
+        Modifier.padding(top = 8.dp).clearAndSetSemantics { if (place.isNotEmpty()) contentDescription = place },
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        repeat(dots.all) { at ->
+            val on = at == dots.at
+            val wide by animateDpAsState(if (on) 16.dp else 6.dp, label = "dot")
+            val color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+            Box(Modifier.size(wide, 6.dp).background(color, CircleShape))
+        }
     }
 }

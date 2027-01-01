@@ -82,7 +82,7 @@ class PlanFlowTest {
             next.scheduled to goal
         }
         test.openBar()
-        test.node("log_bar").performTextInput("sweldo 15000 BDO")
+        test.node("log_bar").performTextInput("+ 15000 salary BDO")
         test.click("log_send")
         test.waitFor("screen_Confirm")
         test.waitFor("offer_0_0")

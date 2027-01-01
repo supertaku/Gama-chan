@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.Form
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.Book
+import com.supertaku.gamachan.ui.currentDay
 import com.supertaku.gamachan.receipt.PhotoNote
 import com.supertaku.gamachan.ui.FormScreen
 import com.supertaku.gamachan.ui.LiveIcons
@@ -103,6 +104,8 @@ private fun TypeBox(typed: Typed, book: Book, tag: String, onChange: (Typed) -> 
     var field by remember { mutableStateOf(TextFieldValue(typed.text, TextRange(typed.text.length))) }
     val shown = if (field.text == typed.text) field else TextFieldValue(typed.text, TextRange(typed.text.length))
     val understood = understood(typed, book, atEnd = shown.selection.end == shown.text.length)
+    val today = currentDay()
+    val guide = remember(typed, book, today) { book.guide(typed, today) }
     val focus = remember { FocusRequester() }
     var focused by remember { mutableStateOf(false) }
     LaunchedEffect(focus) { if (typed.text.isEmpty()) focus.requestFocus() }
@@ -127,6 +130,7 @@ private fun TypeBox(typed: Typed, book: Book, tag: String, onChange: (Typed) -> 
             trailingIcon = onRemove?.let {
                 { RoundIcon(LiveIcons.Cross, stringResource(R.string.remove), Sound.CLOSE, it, Modifier.testTag("${tag}_remove")) }
             },
+            supportingText = if (focused) ({ Text(guideText(guide)) }) else null,
             visualTransformation = understood.highlight(),
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
@@ -137,7 +141,9 @@ private fun TypeBox(typed: Typed, book: Book, tag: String, onChange: (Typed) -> 
                 .semantics { if (typed.text.isEmpty()) contentDescription = label }
                 .testTag(tag),
         )
-        if (focused && understood.any) {
+        if (focused && guide.step == Step.START) {
+            ChipRow(onCard = true) { StartChips(typed, guide) { onChange(typed.edit(it)) } }
+        } else if (focused && understood.any) {
             WordRow(understood, typed, book, { onChange(typed.edit(it)) }, { onChange(typed.toggle(it)) }, onCard = true)
         }
     }

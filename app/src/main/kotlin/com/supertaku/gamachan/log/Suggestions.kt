@@ -1,7 +1,7 @@
 package com.supertaku.gamachan.log
 
 import com.supertaku.gamachan.budgets.BudgetState
-import com.supertaku.gamachan.budgets.NONE
+import com.supertaku.gamachan.budgets.RANDOM
 import com.supertaku.gamachan.budgets.budgets
 import com.supertaku.gamachan.budgets.isNone
 import com.supertaku.gamachan.budgets.open
@@ -36,7 +36,7 @@ sealed interface Suggestion {
 
     /** For what is in no other budget. [left] is null while that has no limit. */
     data class None(val left: Long?, override val typed: Int) : Suggestion {
-        override val name get() = NONE
+        override val name get() = RANDOM
     }
 
     /** One that money which comes in can be added to. */
@@ -62,9 +62,9 @@ private const val LONGEST_NAME = 3
 /**
  * What to offer for the last line of [typed]. A name that is begun comes first, and after a whole word the part that
  * is still to come: the budget or category once it is said what it was, and then the account. Money that comes in can
- * go to a goal or only to an account, so both are offered right after the amount.
+ * go to a goal or only to an account, so both are offered together. With [placesOnly] only the accounts are.
  */
-fun Book.suggestions(typed: Typed, today: LocalDate): List<Suggestion> {
+fun Book.suggestions(typed: Typed, today: LocalDate, placesOnly: Boolean = false): List<Suggestion> {
     val (start, _) = segments(typed.text).lastOrNull() ?: return emptyList()
     val line = typed.text.substring(start)
     // The next line has been started, and nothing is in it yet.
@@ -75,12 +75,12 @@ fun Book.suggestions(typed: Typed, today: LocalDate): List<Suggestion> {
     val named = read.accounts.map { it.account.id }.toSet()
     val places = (draft.accountChoices(accounts) + if (draft.type == EntryType.TRANSFER) draft.toChoices(accounts) else emptyList())
         .distinct().filter { it.id !in named }
-    val uses = if (read.plus && draft.type != EntryType.INCOME) emptyList() else usesOf(draft, today)
+    val uses = if (placesOnly || read.plus && draft.type != EntryType.INCOME) emptyList() else usesOf(draft, today)
 
     val begun = begun(line, uses + places.map { Suggestion.Account(it, 0) })
     val lastWord = typed.text.trimEnd().length
     val wholeWord = line.last().isWhitespace() || read.marks.any { it.span.end == lastWord && it.meaning in NAMES }
-    if (!wholeWord || read.amounts.isEmpty()) return begun
+    if (!placesOnly && (!wholeWord || read.amounts.isEmpty())) return begun
     return (begun + toCome(read, draft, uses, places)).distinctBy { it.name.lowercase() }
 }
 
@@ -139,6 +139,7 @@ private fun Book.toCome(
         val usual = read.goal?.let { goal -> goalsToAdd().find { it.id == goal.id }?.accountId }
             ?: guessAccount(draft.type, read.note, null, null, places, entries)
         val added = read.goal != null || read.salary
+        if (!added && itemWords(read.note).isEmpty()) return emptyList()
         return (if (added) emptyList() else uses) +
             places.sortedWith(compareBy({ it.id != usual }, { !it.forSpending })).map { Suggestion.Account(it, 0) }
     }
@@ -150,6 +151,8 @@ private fun Book.toCome(
     } else {
         emptyList()
     }
+    // One thing at a time: the account comes after the budget.
+    if (use.isNotEmpty() && read.accounts.isEmpty()) return use
     val needed = if (draft.type == EntryType.TRANSFER) 2 else 1
     if (!draft.type.hasAccount || read.accounts.size >= needed || !said && read.categories.isEmpty() && !read.salary && needed == 1) {
         return use

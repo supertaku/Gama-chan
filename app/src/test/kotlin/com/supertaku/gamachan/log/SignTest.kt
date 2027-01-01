@@ -19,27 +19,11 @@ class SignTest {
     }
 
     @Test
-    fun noSignIsSpending() {
-        check("200 Jollibee Food", EntryType.EXPENSE, "Jollibee", category = FOOD)
-    }
-
-    @Test
     fun plusIsMoneyReceivedWhateverIsNamed() {
         // A budget is only spent from, so Food is only a word.
         check("+ 200 Jollibee Food", EntryType.INCOME, "Jollibee Food")
         check("+ 200 Jollibee Food Cash", EntryType.INCOME, "Jollibee Food", CASH)
-        check("refund 200 Jollibee Food Cash", EntryType.REFUND, "Jollibee", CASH, FOOD)
-    }
-
-    @Test
-    fun theSignWinsOverTheWords() {
-        fun type(line: String) = readLog(line, ACCOUNTS, emptyList(), TODAY).cards.single().draft.type
-        assertEquals(EntryType.EXPENSE, type("- 5000 salary Yaya Cash"))
-        assertEquals(EntryType.EXPENSE, type("- 200 received Cash"))
-        assertEquals(EntryType.INCOME, type("+ 500 paid Cash"))
-        assertEquals(EntryType.INCOME, type("+ 500 bought Cash"))
-        assertEquals(EntryType.BORROW, type("+ 500 lent Ben Cash"))
-        assertEquals(EntryType.LEND, type("- 500 borrowed Ben Cash"))
+        check("+ 200 Jollibee refund Food Cash", EntryType.REFUND, "Jollibee", CASH, FOOD)
     }
 
     @Test
@@ -71,7 +55,6 @@ class SignTest {
     fun theSignMayTouchTheNextWord() {
         check("+200 Jollibee Cash", EntryType.INCOME, "Jollibee", CASH)
         check("-Jollibee 200 Cash", EntryType.EXPENSE, "Jollibee", CASH)
-        check("Jollibee -200 Cash", EntryType.EXPENSE, "Jollibee", CASH)
     }
 
     @Test
@@ -80,20 +63,30 @@ class SignTest {
     }
 
     @Test
-    fun wordsThatSayMoreAreKept() {
-        check("- 500 withdraw BDO", EntryType.TRANSFER, "", BDO)
-    }
-
-    @Test
-    fun aDashInsideALineIsNoSign() {
-        check("7-eleven 85 Food", EntryType.EXPENSE, "7-eleven", category = FOOD)
-        check("Jollibee - 200 Food", EntryType.EXPENSE, "Jollibee -", category = FOOD)
-    }
-
-    @Test
     fun theSignIsMarkedAndCanBeMadePlainText() {
         val sign = Span(0, 1)
         assertTrue(readLine("+ 500 Raffle GCash", ACCOUNTS, TODAY).marks.any { it.span == sign && it.meaning == Meaning.ACTION })
         assertNull(readLine("+ 500 Raffle GCash", ACCOUNTS, TODAY, listOf(sign)).action)
+    }
+
+    @Test
+    fun aRefundThatIsSaidToBeOneGoesBackIntoItsBudget() {
+        assertTrue(readLine("+ 200 Jollibee refund Food", ACCOUNTS, TODAY).categories.isNotEmpty())
+        assertTrue(readLine("+ 200 Jollibee Food", ACCOUNTS, TODAY).categories.isEmpty())
+    }
+
+    @Test
+    fun theSignWinsOverTheWords() {
+        fun type(line: String) = readLog(line, ACCOUNTS, emptyList(), TODAY).cards.single().draft.type
+        assertEquals(EntryType.EXPENSE, type("- 5000 salary Yaya Cash"))
+        assertEquals(EntryType.EXPENSE, type("- 200 received Cash"))
+        assertEquals(EntryType.EXPENSE, type("- 500 withdraw BDO"))
+        assertEquals(EntryType.INCOME, type("+ 500 paid Cash"))
+        assertEquals(EntryType.INCOME, type("+ 500 lent Ben Cash"))
+    }
+
+    @Test
+    fun aDashInsideALineIsPartOfTheWord() {
+        check("- 85 7-eleven Food", EntryType.EXPENSE, "7-eleven", category = FOOD)
     }
 }

@@ -65,6 +65,7 @@ fun readBackupBytes(bytes: ByteArray): Backup {
         if (database < 4) tables.toVersion4(LocalDate.now())
         if (database < 5) tables.toVersion5()
         if (database < 6) tables.rows("settled").forEach { it.put("paidAmount", JSONObject.NULL) }
+        if (database < 7) tables.nameRandom()
         require(tables.keyNames() == BACKUP_TABLES.map { it.name }.toSet())
         val read = BACKUP_TABLES.associate { table ->
             val rows = tables.getJSONArray(table.name)
@@ -140,6 +141,15 @@ private fun JSONObject.toVersion5() {
     rows("budgets").sortedBy { it.getLong("categoryId") }.forEachIndexed { index, row ->
         row.put("id", index + 1).put("name", "").put("startsOn", JSONObject.NULL).put("endsOn", JSONObject.NULL)
     }
+}
+
+// The same as the migration of the database from version 6 to 7 does.
+private fun JSONObject.nameRandom() {
+    val rows = rows("accounts")
+    val categories = rows.filter { it.getString("kind") in setOf("EXPENSE", "INCOME") }
+    if (categories.any { it.getString("name").trim().equals("Random", ignoreCase = true) }) return
+    categories.filter { it.getString("kind") == "EXPENSE" && it.getString("name") == "None" && it.optString("starter") == "Random" }
+        .forEach { it.put("name", "Random") }
 }
 
 private fun JSONObject.rows(table: String): List<JSONObject> =

@@ -39,7 +39,7 @@ class MascotFlowTest {
     private fun waitForLine(part: String) = waitForLine(listOf(part))
 
     private fun waitForLine(parts: List<String>) {
-        fun said() = compose.onAllNodes(hasTestTag("mascot")).fetchSemanticsNodes()
+        fun said() = compose.onAllNodes(hasTestTag("mascot_bubble")).fetchSemanticsNodes()
             .flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.joinToString { it.text }
         try {
             compose.waitUntil(10_000) { parts.any { it in said() } }
@@ -58,9 +58,8 @@ class MascotFlowTest {
     @Test
     fun aTapSaysWhyHeIsThisSize() {
         val config = test.node("mascot").fetchSemanticsNode().config
-        // One line and one action, and nothing about the picture.
-        assertEquals(1, config[SemanticsProperties.Text].size)
-        assertEquals(null, config.getOrNull(SemanticsProperties.ContentDescription))
+        // He is one button and his bubble is another.
+        assertEquals(listOf("Gama-chan"), config[SemanticsProperties.ContentDescription])
         assertEquals("hear why he is this size", config[SemanticsActions.OnClick].label)
 
         test.press("mascot")
@@ -70,7 +69,7 @@ class MascotFlowTest {
 
     @Test
     fun anEntryIsAnsweredAndUndoTakesTheAnswerBack() {
-        log("coffee 80 Cash")
+        log("- 80 coffee Cash")
         waitForLine("₱80 on Coffee")
 
         test.click("undo")
@@ -90,6 +89,15 @@ class MascotFlowTest {
         // He still has something useful to say.
         test.click("close")
         test.waitFor("screen_Home")
+        waitForLine(NOTHING_SPENT)
+    }
+
+    @Test
+    fun aTapOnHisBubbleSaysTheNextThing() {
+        // With nothing noticed yet, the day is all there is.
+        test.press("mascot_bubble")
+        waitForLine("That's all for today!")
+        test.press("mascot_bubble")
         waitForLine(NOTHING_SPENT)
     }
 

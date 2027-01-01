@@ -102,6 +102,9 @@ fun HomeScreen(
     onAnswered: (Int) -> Unit,
     /** The bar for typing entries is open. */
     typing: Boolean,
+    /** What Gama-chan noticed and when he said it last, by key. */
+    noticed: () -> Map<String, Long>,
+    onNoticed: (String, LocalDate) -> Unit,
     onCount: () -> Unit,
     onSkipCount: () -> Unit,
     onRetype: () -> Unit,
@@ -145,7 +148,7 @@ fun HomeScreen(
                 )
             }
             if (book != null && home != null) {
-                DayMascot(book, home, today, answer, onAnswered, back, typing, Modifier.zIndex(1f))
+                DayMascot(book, home, today, answer, onAnswered, back, typing, noticed, onNoticed, Modifier.zIndex(1f))
                 SafeToSpendCard(home, today, onAddPayDate, Modifier.rise(0))
             }
         }

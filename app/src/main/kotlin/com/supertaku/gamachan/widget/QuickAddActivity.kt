@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.AddButton
 import com.supertaku.gamachan.AppViewModel
 import com.supertaku.gamachan.accounts.AccountDetails
+import com.supertaku.gamachan.Door
 import com.supertaku.gamachan.Form
 import com.supertaku.gamachan.GamachanApplication
 import com.supertaku.gamachan.MainActivity
@@ -55,7 +56,8 @@ import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.hasMoneyAccount
 import com.supertaku.gamachan.data.Change
 import com.supertaku.gamachan.data.hideAmounts
-import com.supertaku.gamachan.entry.newEntry
+import com.supertaku.gamachan.entry.EntryDraft
+import com.supertaku.gamachan.entry.EntryType
 import com.supertaku.gamachan.lock.blankPreview
 import com.supertaku.gamachan.log.ConfirmScreen
 import com.supertaku.gamachan.log.LogBar
@@ -231,9 +233,13 @@ class QuickAddActivity : ComponentActivity() {
                     book = book,
                     onType = model::type,
                     onToggle = model::toggle,
-                    onUsual = {},
-                    onSend = { model.read(quiet = locked) },
-                    onForm = { openApp(Asked.Open(Form.Entry(book.newEntry(LocalDate.now())))) },
+                    onSend = { model.read(quiet = locked); model.asking == null },
+                    onLoan = {
+                        // Forgotten here, or the line would still be there the next time.
+                        model.type("")
+                        openApp(Asked.Open(Form.Entry(EntryDraft(date = LocalDate.now().toEpochDay(), type = EntryType.LOAN), door = Door.LOAN)))
+                    },
+                    asking = model.asking,
                     onClose = ::finish,
                     unfolded = unfolded,
                     ready = typing,

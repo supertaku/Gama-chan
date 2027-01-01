@@ -21,16 +21,15 @@ class HighlightTest {
     fun eachKindOfWordIsMarkedWhereItIs() {
         assertEquals(
             listOf(
-                "kahapon" to Meaning.DATE,
-                "spent" to Meaning.ACTION,
-                "food" to Meaning.CATEGORY,
+                "-" to Meaning.ACTION,
                 "P 250" to Meaning.AMOUNT,
+                "food" to Meaning.CATEGORY,
+                "kahapon" to Meaning.DATE,
                 "MariBank Credit" to Meaning.ACCOUNT,
             ),
-            marks("kahapon spent food P 250 gamit MariBank Credit"),
+            marks("- P 250 food kahapon gamit MariBank Credit"),
         )
         assertEquals(listOf("Sep 5" to Meaning.DATE, "80 pesos" to Meaning.AMOUNT), marks("Sep 5 kape 80 pesos"))
-        assertEquals(listOf("cash in" to Meaning.ACTION, "500" to Meaning.AMOUNT), marks("cash in 500"))
     }
 
     @Test
@@ -45,7 +44,7 @@ class HighlightTest {
 
     @Test
     fun aWordThatIsTheActionAndACategoryIsMarkedOnce() {
-        assertEquals(listOf("salary" to Meaning.ACTION, "15000" to Meaning.AMOUNT), marks("salary 15000"))
+        assertEquals(listOf("+" to Meaning.ACTION, "15000" to Meaning.AMOUNT, "salary" to Meaning.ACTION), marks("+ 15000 salary"))
     }
 
     @Test
@@ -54,24 +53,16 @@ class HighlightTest {
     }
 
     @Test
-    fun loanWordsAndTheNameAreMarked() {
-        assertEquals(
-            listOf("pahiram" to Meaning.ACTION, "Ben" to Meaning.PERSON, "500" to Meaning.AMOUNT),
-            marks("pahiram kay Ben 500"),
-        )
-    }
-
-    @Test
     fun aPlainWordMeansNothingAndStaysInTheNote() {
-        val text = "bayad lunch 150 visa"
+        val text = "transfer lunch 150 visa"
         assertEquals(EntryType.TRANSFER, card(text).draft.type)
 
-        val plain = card(text, "bayad")
+        val plain = card(text, "transfer")
 
         assertEquals(EntryType.EXPENSE, plain.draft.type)
         assertEquals(VISA.id, plain.draft.accountId)
-        assertEquals("bayad lunch", plain.draft.note)
-        assertEquals(listOf("150" to Meaning.AMOUNT, "visa" to Meaning.ACCOUNT), marks(text, listOf(place(text, "bayad"))))
+        assertEquals("transfer lunch", plain.draft.note)
+        assertEquals(listOf("150" to Meaning.AMOUNT, "visa" to Meaning.ACCOUNT), marks(text, listOf(place(text, "transfer"))))
     }
 
     @Test
@@ -117,14 +108,6 @@ class HighlightTest {
         // Nor again when the card is changed.
         val changed = card.changed(card.draft.withType(EntryType.REFUND, ACCOUNTS), ACCOUNTS, emptyList())
         assertNull(changed.draft.categoryId)
-    }
-
-    @Test
-    fun aPlainUtangWordMakesAnEntry() {
-        val card = card("hiram na libro 50", "hiram")
-
-        assertEquals(EntryType.EXPENSE, card.draft.type)
-        assertEquals("hiram na libro", card.draft.note)
     }
 
     @Test

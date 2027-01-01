@@ -45,7 +45,6 @@ import com.supertaku.gamachan.data.Change
 import com.supertaku.gamachan.data.Entry
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryType
-import com.supertaku.gamachan.entry.newEntry
 import com.supertaku.gamachan.entry.toDraft
 import com.supertaku.gamachan.files.FilesPage
 import com.supertaku.gamachan.goals.newGoal
@@ -229,9 +228,9 @@ fun GamachanApp(
                         book = book,
                         onType = model::type,
                         onToggle = model::toggle,
-                        onUsual = model::openUsual,
-                        onSend = { model.read() },
-                        onForm = { model.open(Form.Entry(book.newEntry(LocalDate.now()))) },
+                        onSend = { model.read(); model.asking == null },
+                        onLoan = { model.open(Form.Entry(EntryDraft(date = LocalDate.now().toEpochDay(), type = EntryType.LOAN), door = Door.LOAN)) },
+                        asking = model.asking,
                         onClose = { add(false) },
                         unfolded = unfolded,
                         ready = typing,
@@ -342,6 +341,8 @@ fun GamachanApp(
                             answer = model.answer.takeUnless { coming },
                             coming = coming,
                             onAnswered = model::answered,
+                            noticed = app.preferences::noticed,
+                            onNoticed = app.preferences::notice,
                             onCount = model::openCount,
                             onSkipCount = model::skipCount,
                             onRetype = model::openRetype,
@@ -370,8 +371,8 @@ fun GamachanApp(
     val before = remember(form?.javaClass) { behind.sheet }
     SideEffect { behind.sheet = form?.sheet == true }
     CompositionLocalProvider(LocalSheetBefore provides before) {
-        OpenForm(form, book, model, app, onLock) { accountId ->
-            filter = HistoryFilter(accountId = accountId)
+        OpenForm(form, book, model, app, onLock) { asked ->
+            filter = asked
             calendar = calendar.copy(part = CalendarPart.TRANSACTIONS)
             selected = Tab.Calendar
         }

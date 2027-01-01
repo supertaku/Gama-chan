@@ -435,8 +435,8 @@ class PlanTest {
         fun offered(line: String) = readLog(line, book.accounts, book.entries, today).cards.single()
             .let { card -> book.offers(card.draft, today).map { it.name to it.date } }
 
-        assertEquals(listOf("Electricity" to date(1, 10)), offered("bayad kuryente 500"))
-        assertEquals(listOf("Visa payment" to date(1, 13)), offered("paid Visa 1500 from Cash"))
+        assertEquals(listOf("Electricity" to date(1, 10)), offered("- 500 kuryente"))
+        assertEquals(listOf("Visa payment" to date(1, 13)), offered("transfer 1500 Cash Visa"))
         assertEquals(emptyList<Any>(), offered("kape 80"))
     }
 
@@ -448,7 +448,7 @@ class PlanTest {
         fun offered(line: String) = readLog(line, book.accounts, book.entries, payday).cards.single()
             .let { card -> book.offers(card.draft, payday).map { it.confirms } }
 
-        assertEquals(listOf(Confirms.Pay(date(1, 15).toEpochDay())), offered("sweldo 15000"))
+        assertEquals(listOf(Confirms.Pay(date(1, 15).toEpochDay())), offered("+ 15000 salary"))
         assertEquals(emptyList<Any>(), offered("kape 80"))
     }
 
@@ -456,7 +456,7 @@ class PlanTest {
     fun aCardThatConfirmsABillSavesTheEntryAndMarksItPaid() {
         bill("Electricity", 2_000_00, date(1, 10))
         val book = store.snapshot()
-        val typed = readLog("bayad kuryente 500 Cash", book.accounts, book.entries, today).cards.single()
+        val typed = readLog("- 500 kuryente Cash", book.accounts, book.entries, today).cards.single()
         val card = typed.copy(
             draft = typed.draft.copy(categoryId = row("Bills").id),
             confirms = book.offers(typed.draft, today).single().confirms,

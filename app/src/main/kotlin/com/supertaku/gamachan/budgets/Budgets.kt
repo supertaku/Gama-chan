@@ -44,10 +44,10 @@ data class BudgetState(val budget: BudgetRow, val category: AccountRow, val spen
 }
 
 /** What the budget for all that is in no other one is called. */
-const val NONE = "None"
+const val RANDOM = "Random"
 
-/** Stands where the category of a budget does, for [NONE]. It is never saved. */
-val NONE_CATEGORY = AccountRow(id = NO_BUDGET, kind = AccountKind.EXPENSE, name = NONE)
+/** Stands where the category of a budget does, for [RANDOM]. It is never saved. */
+val NONE_CATEGORY = AccountRow(id = NO_BUDGET, kind = AccountKind.EXPENSE, name = RANDOM)
 
 val BudgetRow.isNone: Boolean get() = categoryId == NO_BUDGET
 
@@ -246,7 +246,7 @@ fun Book.roomFor(draft: BudgetDraft, today: LocalDate): BudgetRoom? {
     return BudgetRoom(free, takes, over = takes > maxOf(free, before))
 }
 
-/** The categories a budget can be for. Bills are paid before there is anything to budget, so not that one. What has no category is in [NONE]. */
+/** The categories a budget can be for. Bills are paid before there is anything to budget, so not that one. What has no category is in [RANDOM]. */
 fun Book.budgetCategories(): List<AccountRow> =
     accounts.filter { it.kind == AccountKind.EXPENSE && !it.hidden && !it.isStarter("Bills") && !it.isRandom }
 

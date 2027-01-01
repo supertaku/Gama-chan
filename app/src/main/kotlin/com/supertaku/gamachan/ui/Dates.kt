@@ -37,6 +37,11 @@ private val FULL_MONTH = DateTimeFormatter.ofPattern("MMMM", Locale.ENGLISH)
 /** "January", for a month that is plainly the current one. */
 fun fullMonth(month: YearMonth): String = month.format(FULL_MONTH)
 
+private val SHORT_MONTH = DateTimeFormatter.ofPattern("MMM", Locale.ENGLISH)
+
+/** "Jan". */
+fun shortMonth(month: YearMonth): String = month.format(SHORT_MONTH)
+
 private val LONG_DAY = DateTimeFormatter.ofPattern("EEEE, MMMM d", Locale.ENGLISH)
 
 /** "Thursday, January 7", for today's own date. */

@@ -17,7 +17,11 @@ import com.supertaku.gamachan.engine.SystemAccounts
 import java.time.LocalDate
 import java.time.YearMonth
 import org.junit.After
+import com.supertaku.gamachan.log.readLog
+import com.supertaku.gamachan.log.save
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,7 +36,9 @@ class StatisticsTest {
     private val later = LocalDate.of(2027, 12, 31)
 
     @Before
-    fun setUp() {
+    fun setUp() = begin(date(1, 1))
+
+    private fun begin(since: LocalDate) {
         val context = ApplicationProvider.getApplicationContext<Context>()
         database = Room.inMemoryDatabaseBuilder(context, GamachanDatabase::class.java)
             .allowMainThreadQueries()
@@ -45,7 +51,7 @@ class StatisticsTest {
                 NewAccount("Visa", AccountKind.CREDIT_CARD, 500_00, forSpending = false),
             ),
             PaySchedule.DEFAULT,
-            date(1, 1),
+            since,
         )
     }
 
@@ -175,5 +181,55 @@ class StatisticsTest {
 
         assertEquals(YearMonth.of(2026, 12), statistics(1).first)
         assertEquals(300_00L, store.snapshot().statistics(YearMonth.of(2026, 12), date(1, 31)).spent)
+    }
+
+    @Test
+    fun theLineAddsUpDayByDayAndIsComparedByTheSameDay() {
+        spend(date(1, 5), 100_00)
+        spend(date(1, 25), 300_00)
+        spend(date(2, 3), 50_00)
+        spend(date(2, 10), 200_00, "Transport")
+
+        val now = statistics(2, today = date(2, 10))
+
+        assertEquals(10, now.line.days.size)
+        assertEquals(listOf(0L, 50_00L, 250_00L), listOf(1, 3, 10).map { now.line.by(it) })
+        assertEquals(now.spent, now.line.days.last())
+        val before = checkNotNull(now.before)
+        assertEquals(31, before.days.size)
+        assertEquals(listOf(100_00L, 400_00L), listOf(10, 31).map { before.by(it) })
+        // By the tenth, January had 100 in Food and nothing in Transport.
+        assertEquals(listOf(0L, 100_00L), now.categories.map { it.before })
+        // A month that is over is compared whole.
+        assertEquals(400_00L, statistics(2, today = date(3, 1)).categories.last().before)
+    }
+
+    @Test
+    fun aMonthRecordsBeganInIsNotComparedWith() {
+        assertNull(statistics(1).before)
+        assertNotNull(statistics(2).before)
+        database.close()
+        begin(date(1, 9))
+        assertNull(statistics(2).before)
+        assertNotNull(statistics(3).before)
+    }
+
+    @Test
+    fun anInstallmentIsInTheLineOfEachOfItsMonths() {
+        aBusyJanuary()
+        for (month in 1..3) assertEquals(statistics(month).spent, statistics(month).line.days.last())
+    }
+
+    @Test
+    fun whatIsInRandomAndWhereMoneyCameFromAreNamed() {
+        fun log(line: String) = readLog(line, store.accounts(), emptyList(), date(1, 8)).cards.save(store, date(1, 8))
+        log("- 300 Genshin Cash; - 200 genshin Cash; - 90 coffee Cash")
+        log("+ 18000 Salary BDO; + 500 Raffle Cash")
+
+        val january = statistics(1)
+
+        assertEquals(listOf(ItemSpending("Genshin", 2, 500_00), ItemSpending("Coffee", 1, 90_00)), january.inRandom)
+        assertEquals(listOf(null to 18_000_00L, "Raffle" to 500_00L), january.sources.map { it.name to it.amount })
+        assertEquals(january.income, january.sources.sumOf { it.amount })
     }
 }

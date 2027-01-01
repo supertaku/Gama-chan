@@ -159,33 +159,13 @@ class LogCardTest {
     }
 
     @Test
-    fun paidWithACardNameIsACardPayment() {
-        for (line in listOf("paid Visa 2000 from BDO", "bayad 2000 BDO sa Visa", "bayad Visa 2000 BDO")) {
-            val draft = card(line).draft
-            assertEquals(line, EntryType.TRANSFER, draft.type)
-            assertEquals(line, BDO.id, draft.accountId)
-            assertEquals(line, VISA.id, draft.toId)
-            assertNull(draft.categoryId)
-        }
-    }
-
-    @Test
-    fun paidWithoutACardNameIsAnExpense() {
-        val draft = card("bayad kuryente 500 GCash").draft
-
-        assertEquals(EntryType.EXPENSE, draft.type)
-        assertEquals(GCASH.id, draft.accountId)
-        assertNull(draft.categoryId)
-    }
-
-    @Test
     fun aCardPaymentSuggestsWhereItUsuallyComesFrom() {
         val past = listOf(entry("", Event.CardPayment(BDO.account(), VISA.account(), 100_00)))
-        val card = card("paid Visa 500", past)
+        val card = card("transfer 500 Visa", past)
 
         assertEquals(BDO.id, card.draft.accountId)
         assertTrue(card.accountSuggested)
-        assertNull(card("paid MariBank Credit 500", past).draft.accountId)
+        assertNull(card("transfer 500 MariBank Credit", past).draft.accountId)
     }
 
     @Test
@@ -193,8 +173,8 @@ class LogCardTest {
         fun sides(line: String) = card(line).draft.let { it.accountId to it.toId }
 
         assertEquals(BDO.id to GCASH.id, sides("transfer 500 BDO GCash"))
-        assertEquals(BDO.id to GCASH.id, sides("lipat 500 sa GCash galing BDO"))
-        assertEquals(null to GCASH.id, sides("lipat 500 sa GCash"))
+        assertEquals(BDO.id to GCASH.id, sides("transfer 500 sa GCash galing BDO"))
+        assertEquals(null to GCASH.id, sides("transfer 500 sa GCash"))
         assertEquals(BDO.id to null, sides("transfer 500 BDO"))
         assertEquals(null to VISA.id, sides("transfer 500 to Visa"))
     }
@@ -204,7 +184,7 @@ class LogCardTest {
         val past = listOf(entry("", Event.Transfer(BDO.account(), CASH.account(), 100_00)))
         for ((line, to) in listOf(
             "transfer 500 from Visa to Cash" to CASH,
-            "lipat 500 galing Visa sa GCash" to GCASH,
+            "transfer 500 galing Visa sa GCash" to GCASH,
             "transfer 500 from Visa Cash" to CASH,
             "transfer 500 Visa to Cash" to CASH,
             "transfer 500 Visa Cash" to CASH,
@@ -233,96 +213,13 @@ class LogCardTest {
     @Test
     fun sweldoIsSalaryAndSuggestsTheUsualAccount() {
         val past = listOf(entry("", Event.Income(BDO.account(), SALARY.account(), 100_00)))
-        val card = card("sweldo 15k", past)
+        val card = card("+ 15k salary", past)
 
         assertEquals(EntryType.INCOME, card.draft.type)
         assertEquals("15,000", card.draft.amount)
         assertEquals(SALARY.id, card.draft.categoryId)
         assertEquals(BDO.id, card.draft.accountId)
         assertTrue(card.accountSuggested)
-    }
-
-    @Test
-    fun incomeNeverGoesIntoACard() {
-        val card = card("received 500 Visa")
-
-        assertNull(card.draft.accountId)
-        assertFalse(card.accountSuggested)
-        assertNull(card.draft.categoryId)
-    }
-
-    private val ben = AccountRow(30, AccountKind.OWES_ME, "Ben")
-    private val ana = AccountRow(31, AccountKind.I_OWE, "Ana")
-    private val withPeople = ACCOUNTS + ben + ana
-
-    private fun loanCard(line: String, vararg past: Event) =
-        readLog(line, withPeople, past.map { entry("", it) }, TODAY).cards.single()
-
-    @Test
-    fun loanLinesBecomeCardsThatAskForWhatIsMissing() {
-        val cards = readLog("coffee 80; lent Ben 500\numutang 200", ACCOUNTS, emptyList(), TODAY).cards
-
-        assertEquals(listOf(EntryType.EXPENSE, EntryType.LEND, EntryType.BORROW), cards.map { it.draft.type })
-        assertEquals("Ben", cards[1].draft.newName)
-        assertEquals(listOf(Missing.ACCOUNT), cards[1].missing(ACCOUNTS))
-        assertEquals(listOf(Missing.PERSON, Missing.ACCOUNT), cards[2].missing(ACCOUNTS))
-    }
-
-    @Test
-    fun anUnclearLoanAsksWhatHappened() {
-        val card = card("utang kay Ben 200 Cash")
-        assertEquals(EntryType.LOAN, card.draft.type)
-        assertEquals(listOf(Missing.DIRECTION), card.missing(ACCOUNTS))
-
-        val chosen = card.changed(card.draft.withType(EntryType.BORROW, ACCOUNTS), ACCOUNTS, emptyList())
-
-        assertEquals(emptyList<Missing>(), chosen.missing(ACCOUNTS))
-        assertEquals(CASH.id, chosen.draft.accountId)
-    }
-
-    @Test
-    fun payingSomeoneOwedIsOfferedAsARepayment() {
-        val card = loanCard("paid Ana 200 Cash", Event.Borrow(CASH.account(), ana.account(), 500_00))
-
-        assertEquals(EntryType.REPAY, card.draft.type)
-        assertTrue(card.typeSuggested)
-        assertEquals(ana.id, card.draft.personId)
-        assertEquals("", card.draft.note)
-        assertEquals(emptyList<Missing>(), card.missing(withPeople))
-
-        val spent = card.changed(card.draft.withType(EntryType.EXPENSE, withPeople), withPeople, emptyList())
-        assertFalse(spent.typeSuggested)
-
-        // With nothing owed it is only something paid for.
-        assertEquals(EntryType.EXPENSE, loanCard("paid Ana 200 Cash").draft.type)
-    }
-
-    @Test
-    fun moneyFromSomeoneWhoOwesIsOfferedAsACollection() {
-        val lent = Event.Lend(CASH.account(), ben.account(), 500_00)
-
-        for (line in listOf("received 200 from Ben Cash", "Ben paid 200 Cash")) {
-            val card = loanCard(line, lent)
-            assertEquals(line, EntryType.COLLECT, card.draft.type)
-            assertEquals(line, ben.id, card.draft.personId)
-            assertTrue(line, card.typeSuggested)
-        }
-    }
-
-    @Test
-    fun theAccountUsualForThatPersonIsSuggested() {
-        val card = loanCard("lent Ben 100", Event.Lend(BDO.account(), ben.account(), 500_00))
-
-        assertEquals(BDO.id, card.draft.accountId)
-        assertTrue(card.accountSuggested)
-    }
-
-    @Test
-    fun lendingOnACardIsBuyingForSomeone() {
-        val card = card("lent Ben 500 Visa")
-
-        assertEquals(EntryType.CARD_FOR, card.draft.type)
-        assertEquals(VISA.id, card.draft.accountId)
     }
 
     @Test

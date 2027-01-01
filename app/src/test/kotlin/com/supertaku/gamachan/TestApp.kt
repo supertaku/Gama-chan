@@ -17,9 +17,12 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.NewAccount
+import com.supertaku.gamachan.widget.Asked
 import com.supertaku.gamachan.data.finishSetup
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.PaySchedule
+import com.supertaku.gamachan.entry.EntryDraft
+import com.supertaku.gamachan.entry.EntryType
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -98,10 +101,11 @@ class TestApp(private val compose: ComposeTestRule) {
         waitFor("log_bar")
     }
 
-    /** Opens the full form from the log bar. */
-    fun openForm() {
-        openBar()
-        click("open_form")
+    /** Opens the form of an entry, which only a saved entry, a loan or an installment has. */
+    fun openForm(type: EntryType = EntryType.EXPENSE, door: Door = Door.ENTRY) {
+        compose.runOnUiThread {
+            app.asked = Asked.Open(Form.Entry(EntryDraft(date = LocalDate.now().toEpochDay(), type = type), door = door))
+        }
         waitFor("screen_Entry")
     }
 

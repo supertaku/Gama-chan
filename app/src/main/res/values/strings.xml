@@ -127,10 +127,6 @@
     <string name="before_app_installment">Only what is left counts, and nothing is new spending.</string>
     <string name="before_app_lent">I lent before I used this app</string>
     <string name="before_app_borrowed">I borrowed before I used this app</string>
-    <string name="loan_none_yet">No loans yet.</string>
-    <string name="loan_with">Who is it with?</string>
-    <string name="loan_owes_me">Owes me</string>
-    <string name="loan_someone_new">Someone new</string>
     <!-- Over the amount, on the card to check. -->
     <string name="said_spent">You spent</string>
     <string name="said_received">You received</string>
@@ -161,6 +157,7 @@
 
     <string name="search">Search</string>
     <string name="search_close">Close search</string>
+    <string name="filter_month">Month</string>
     <string name="filter_account">Account</string>
     <string name="filter_category">Category</string>
     <string name="filter_type">Type</string>
@@ -204,19 +201,43 @@
     <string name="statistics">Statistics</string>
     <string name="month_previous">Previous month</string>
     <string name="month_next">Next month</string>
-    <string name="stats_money">Money in and out</string>
     <string name="stats_in">Money in</string>
-    <string name="stats_out">Spent</string>
-    <string name="stats_categories">Spending by category</string>
+    <string name="stats_out">Money out</string>
+    <!-- Over the line chart. The amount stands under it. -->
+    <string name="stats_spent_in">Spent in %1$s</string>
+    <string name="stats_spent_by">Spent by %1$s</string>
+    <!-- 1: an amount. 2: a month. -->
+    <string name="stats_less_by_day">%1$s less than %2$s by this day</string>
+    <string name="stats_more_by_day">%1$s more than %2$s by this day</string>
+    <string name="stats_same_by_day">Same as %1$s by this day</string>
+    <string name="stats_no_before">Next month you can compare.</string>
+    <!-- The chart for a screen reader. 1: a month, as in "Spent in January". 2: an amount. 3: how it compares. -->
+    <string name="stats_chart">Spending day by day. %1$s: %2$s. %3$s</string>
+    <string name="stats_next_day">Next day</string>
+    <string name="stats_previous_day">Previous day</string>
+    <string name="stats_less">%1$s less than %2$s</string>
+    <string name="stats_more">%1$s more than %2$s</string>
+    <string name="stats_same">Same as %1$s</string>
+    <string name="stats_new">Nothing in %1$s</string>
+    <string name="stats_categories">Where it went</string>
     <string name="stats_nothing">Nothing spent in %1$s.</string>
-    <string name="stats_share">%1$d%% of spending</string>
     <string name="stats_back">More came back than was spent</string>
     <string name="stats_hidden">Hidden category</string>
-    <string name="stats_months">Last months</string>
-    <!-- The month being looked at, in the list of months. -->
-    <string name="stats_shown">%1$s, shown above</string>
-    <string name="stats_month_in">Money in %1$s</string>
-    <string name="stats_note">Monthly view: an installment counts only that month\'s share, and refunds are taken off. Transfers, loans, card payments and balance corrections are left out. Fees and interest count.</string>
+    <string name="stats_see_inside">see what is in it</string>
+    <string name="stats_see_entries">see the entries</string>
+    <plurals name="stats_item">
+        <item quantity="one">%1$s</item>
+        <item quantity="other">%1$s, %2$d times</item>
+    </plurals>
+    <string name="stats_item_other">Other</string>
+    <string name="stats_all_entries">See all entries</string>
+    <string name="stats_sources">Where it came from</string>
+    <string name="stats_no_income">No money in yet in %1$s.</string>
+    <string name="stats_share">%1$d%% of money in</string>
+    <string name="stats_months">Last six months</string>
+    <!-- Two bars for a screen reader. 1: a month. 2 and 3: amounts. -->
+    <string name="stats_month_said">%1$s: money in %2$s, money out %3$s</string>
+    <string name="stats_note">This month is compared with the month before up to the same day. Monthly view: an installment counts only that month\'s share, and refunds are taken off. Transfers, loans, card payments and balance corrections are left out. Fees and interest count.</string>
 
     <string name="kind_card_purchase">Card purchase</string>
     <string name="kind_card_payment">Card payment</string>
@@ -281,24 +302,53 @@
     <string name="detail_owed">owed</string>
     <string name="log_label">Log anything</string>
     <!-- What can be typed: a sign, the amount, what it was, a budget or category, and an account. -->
-    <string name="log_example">- 200 Jollibee Food Cash</string>
+    <string name="log_example">- 200 Jollibee Food</string>
     <string name="log_send">Save this entry</string>
-    <string name="log_form">Open the full form</string>
+    <!-- The ways a line can start, beside their sign. -->
+    <string name="start_out">Money out</string>
+    <string name="start_in">Money in</string>
+    <!-- Over the typing bar: what to type next. -->
+    <!-- Under Random among the budgets. -->
+    <string name="if_none">if you pick none</string>
+    <string name="goal_saved">%1$s saved</string>
+    <string name="next_start">Start with one of these</string>
+    <string name="next_amount">Put an amount</string>
+    <string name="next_what">What is it?</string>
+    <string name="next_budget">Which budget? Or leave it: Random</string>
+    <string name="next_goal">For a goal? Or leave it: safe to spend</string>
+    <string name="next_from">From which account?</string>
+    <string name="next_to">To which account?</string>
+    <string name="next_account">Which account?</string>
+    <string name="next_account_usual">Which account? Or leave it: %1$s, as usual</string>
+    <string name="next_ready">Ready to save</string>
+    <string name="guide_place">%1$d of %2$d</string>
+    <!-- From Gama-chan, when a line was sent with something missing. 1: -, + or Transfer. -->
+    <string name="ask_start">Start with -, + or Transfer</string>
+    <string name="ask_loan">Loans are added in Plan. Tap New loan.</string>
+    <string name="ask_no_account">Add an account first, in Accounts</string>
+    <string name="ask_amount">How much? Put an amount after %1$s</string>
+    <string name="ask_which_amount">Which number is the amount? Put it right after %1$s</string>
+    <string name="ask_what">What is it? Add a word or two</string>
+    <string name="ask_account">Which account? Pick one</string>
+    <string name="ask_from">Which accounts? Pick where it is from</string>
+    <string name="ask_to">Where does it go? Pick an account</string>
+    <string name="ask_line">Entry %1$d: %2$s</string>
     <string name="saved">Saved.</string>
     <!-- After a line is saved as typed: the amount, what it was, and the account. -->
     <string name="saved_from">Saved %1$s, %2$s, from %3$s.</string>
     <string name="saved_into">Saved %1$s, %2$s, to %3$s.</string>
+    <!-- The same, when no account was typed and the usual one was taken. -->
+    <string name="saved_from_usual">Saved %1$s, %2$s, from %3$s, as usual.</string>
+    <string name="saved_into_usual">Saved %1$s, %2$s, to %3$s, as usual.</string>
     <string name="saved_moved">Moved %1$s from %2$s to %3$s.</string>
     <string name="saved_left">%1$s has %2$s left.</string>
     <string name="saved_over">%1$s is %2$s over.</string>
     <string name="saved_counted">Counted in %1$s.</string>
     <string name="saved_added">Added to %1$s.</string>
-    <string name="saved_goal">%1$s now has %2$s.</string>
-    <!-- Under the name of a goal, while an entry is typed. -->
-    <string name="goal_has">%1$s saved</string>
-    <string name="saved_no_budget">Budget: None.</string>
-    <string name="saved_none_left">Budget: None. %1$s left.</string>
-    <string name="saved_none_over">Budget: None. %1$s over.</string>
+    <string name="saved_safe">Added to safe to spend.</string>
+    <string name="saved_no_budget">Budget: Random.</string>
+    <string name="saved_none_left">Budget: Random. %1$s left.</string>
+    <string name="saved_none_over">Budget: Random. %1$s over.</string>
     <string name="snack_hide">Hide this message</string>
     <string name="removed">Deleted.</string>
     <string name="skipped">Skipped.</string>
@@ -313,7 +363,6 @@
     <string name="meaning_date">date</string>
     <string name="meaning_action">type</string>
     <string name="meaning_account">account</string>
-    <string name="meaning_person">person</string>
     <string name="meaning_category">category</string>
     <string name="meaning_goal">goal</string>
     <string name="meaning_text">text</string>
@@ -321,7 +370,7 @@
     <string name="word_plain">Plain text. Tap to have it read.</string>
     <!-- A button for an entry logged often: what it was, the amount and the account. -->
     <string name="usual_entry">%1$s %2$s, %3$s</string>
-    <string name="category_none">Nothing picked. It goes to the None budget.</string>
+    <string name="category_none">Nothing picked. It goes to the Random budget.</string>
     <string name="usual_typed">%1$s: %2$s</string>
     <string name="usual_transfer">%1$s to %2$s</string>
     <plurals name="confirm_title">
@@ -501,6 +550,9 @@
     </string-array>
     <!-- Read out by a screen reader: "Double tap to…" -->
     <string name="mascot_squeeze">squeeze him</string>
+    <string name="mascot_next">hear the next thing</string>
+    <!-- Under his line. 1: which one this is. 2: how many there are. -->
+    <string name="mascot_place">%1$d of %2$d</string>
     <string name="mascot_why">hear why he is this size</string>
     <string name="see_how">See how</string>
     <string name="sum_open">Showing how it was worked out</string>
@@ -552,10 +604,9 @@
     <!-- Over the budgets and goals that money which came in can be added to. -->
     <string name="adds_to">Add it to</string>
     <string name="adds_to_account">Only the account</string>
-    <string name="budget_none">None</string>
-    <!-- Under a category that has no budget, and under None while it has no limit. -->
-    <string name="budget_chip_none">Budget: None</string>
-    <string name="budget_no_limit">No limit</string>
+    <string name="budget_none">Random</string>
+    <!-- Under a category that has no budget, and under Random while it has no limit. -->
+    <string name="budget_chip_none">Budget: Random</string>
     <string name="budget_none_unset">All that is in no other budget. Tap to set a limit.</string>
     <string name="budget_none_spent">%1$s spent</string>
     <string name="budget_none_note">For everything you buy that is in no other budget.</string>
@@ -686,7 +737,7 @@
         <item quantity="other">%1$d bills use it</item>
     </plurals>
     <string name="category_move_to">Where should they go?</string>
-    <string name="category_random">None</string>
+    <string name="category_random">Random</string>
     <string name="category_move_note">Nothing is deleted from Transactions. What moves shows only its new category, so this cannot be taken apart again.</string>
     <string name="category_move_budget">Its budget is removed.</string>
     <string name="category_move_delete">Move and delete</string>

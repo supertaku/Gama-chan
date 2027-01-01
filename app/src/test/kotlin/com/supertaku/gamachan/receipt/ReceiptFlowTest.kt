@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTextInput
 import com.supertaku.gamachan.MainActivity
 import com.supertaku.gamachan.TestApp
@@ -61,7 +62,7 @@ class ReceiptFlowTest {
     @Test
     fun aPictureOpensACardToCheckThenSaves() {
         test.openBar()
-        test.node("log_bar").performTextInput("lunch 50")
+        test.node("log_bar").performTextInput("- 50 lunch")
         choose("Acme Grocery", "TOTAL 125.00")
         test.waitFor("screen_Confirm")
 
@@ -77,13 +78,13 @@ class ReceiptFlowTest {
         assertEquals("Acme Grocery", added().single().note)
         // What was typed in the log bar was no part of the receipt.
         test.openBar()
-        test.node("log_bar").assertTextContains("lunch 50")
+        test.node("log_bar").assertTextContains("- 50 lunch")
     }
 
     @Test
     fun closingThePhotoCardAsksFirstAndSavesNothing() {
         test.openBar()
-        test.node("log_bar").performTextInput("lunch 50")
+        test.node("log_bar").performTextInput("- 50 lunch")
         choose("Acme Grocery", "TOTAL 125.00")
         test.waitFor("screen_Confirm")
 
@@ -93,7 +94,7 @@ class ReceiptFlowTest {
 
         assertEquals(emptyList<Any>(), added())
         test.openBar()
-        test.node("log_bar").assertTextContains("lunch 50")
+        test.node("log_bar").assertTextContains("- 50 lunch")
     }
 
     @Test
@@ -123,18 +124,18 @@ class ReceiptFlowTest {
     @Test
     fun whatCannotBeReadIsTypedInBoxesAsInTheLogBar() {
         test.openBar()
-        test.node("log_bar").performTextInput("lunch 50")
+        test.node("log_bar").performTextInput("- 50 lunch")
         read { throw IOException("not a picture") }
         test.waitFor("screen_Typing")
         test.node("type_EXPENSE").assertDoesNotExist()
         test.node("save").assertIsNotEnabled()
         test.node("type_another").assertIsNotEnabled()
 
-        test.node("type_box_0").performTextInput("80 coffee Food Ca")
+        test.node("type_box_0").performTextInput("- 80 coffee Food Ca")
         test.node("offer_name_Cash").performClick()
         test.node("type_box_0").assertTextContains("80 coffee Food Cash", substring = true)
         test.field("type_another").performClick()
-        test.node("type_box_1").performTextInput("120 rice Food Cash")
+        test.node("type_box_1").performTextInput("- 120 rice Food Cash")
         test.field("type_another").performClick()
         // One left empty is no entry, and one can be taken away again.
         test.node("type_box_2").assertExists()
@@ -143,16 +144,17 @@ class ReceiptFlowTest {
 
         assertEquals(listOf(80_00L, 120_00L), added().map { (it.transaction.event as Event.Expense).amount })
         test.openBar()
-        test.node("log_bar").assertTextContains("lunch 50")
+        test.node("log_bar").assertTextContains("- 50 lunch")
     }
 
     @Test
-    fun whatIsNotClearInABoxIsAskedOnTheCard() {
+    fun whatIsMissingInABoxIsAskedThere() {
         read { throw IOException("not a picture") }
         test.waitFor("screen_Typing")
-        test.node("type_box_0").performTextInput("125 groceries")
+        test.node("type_box_0").performTextInput("- 125 groceries")
         test.click("save")
-        test.waitFor("screen_Confirm")
+        test.waitFor("message")
+        compose.onNodeWithText("Which account? Pick one").assertExists()
         assertEquals(emptyList<Any>(), added())
     }
 

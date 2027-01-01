@@ -222,7 +222,7 @@ fun BudgetScreen(
     ) {
         if (draft.isNone) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(NONE, style = MaterialTheme.typography.titleMedium)
+                Text(RANDOM, style = MaterialTheme.typography.titleMedium)
                 Text(
                     stringResource(R.string.budget_none_note),
                     Modifier.testTag("budget_none_note"),

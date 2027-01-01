@@ -23,7 +23,7 @@ import com.supertaku.gamachan.engine.safeToSpend
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryType
 import com.supertaku.gamachan.entry.toDraft
-import com.supertaku.gamachan.log.readLog
+import com.supertaku.gamachan.log.LogCard
 import com.supertaku.gamachan.log.save
 import com.supertaku.gamachan.plan.Confirms
 import com.supertaku.gamachan.plan.Repeat
@@ -317,28 +317,11 @@ class LoansTest {
     }
 
     @Test
-    fun aTypedLoanIsSavedAndUndone() {
-        val book = store.snapshot()
-        val cards = readLog("lent Ben 500 Cash; borrowed 200 from Ana Cash", book.accounts, book.entries, today).cards
-
-        val changes = cards.save(store, today)
-
-        assertEquals(500_00L, left("Ben", AccountKind.OWES_ME))
-        assertEquals(200_00L, left("Ana"))
-
-        store.takeBack(changes, today)
-
-        assertTrue(store.snapshot().loans(today).isEmpty)
-        assertEquals(emptyList<Any>(), store.snapshot().knownPeople())
-    }
-
-    @Test
-    fun aTypedPaymentToALenderConfirmsThePlannedRepayment() {
+    fun aPaymentToALenderConfirmsThePlannedRepayment() {
         save(draft(EntryType.BORROW, "500"))
         val id = planRepayment(200_00, date(1, 10))
         val book = store.snapshot()
-        val typed = readLog("paid Ben 200 Cash", book.accounts, book.entries, today).cards.single()
-        assertEquals(EntryType.REPAY, typed.draft.type)
+        val typed = LogCard(draft(EntryType.REPAY, "200"))
 
         val offer = book.offers(typed.draft, today).single()
         assertEquals(Confirms.Bill(id, date(1, 10).toEpochDay()), offer.confirms)

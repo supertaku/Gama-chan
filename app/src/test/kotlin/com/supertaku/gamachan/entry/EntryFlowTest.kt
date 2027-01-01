@@ -18,6 +18,7 @@ import com.supertaku.gamachan.AppViewModel
 import com.supertaku.gamachan.Form
 import com.supertaku.gamachan.MainActivity
 import com.supertaku.gamachan.TestApp
+import com.supertaku.gamachan.Door
 import com.supertaku.gamachan.data.addAccount
 import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.AccountKind
@@ -204,7 +205,6 @@ class EntryFlowTest {
         test.field("started_with").performClick()
         test.waitFor("screen_Entry")
 
-        test.node("type_EXPENSE").assertDoesNotExist()
         test.node("note").assertDoesNotExist()
         test.field("amount").performTextReplacement("1,200")
         test.click("save")
@@ -215,8 +215,7 @@ class EntryFlowTest {
 
     @Test
     fun moneyBackIsASwitchInIncome() {
-        test.openForm()
-        test.field("type_INCOME").performClick()
+        test.openForm(EntryType.INCOME)
         test.field("refund").performClick()
         test.field("amount").performTextInput("80")
         test.field("account_${test.id("Cash")}").performClick()
@@ -229,12 +228,7 @@ class EntryFlowTest {
 
     @Test
     fun aLoanWithSomeoneNewHasItsOwnForm() {
-        test.openForm()
-        test.field("type_LOAN").performClick()
-        test.waitFor("loan_none")
-        test.node("save").assertDoesNotExist()
-
-        test.field("loan_new").performClick()
+        test.openForm(EntryType.LOAN, Door.LOAN)
         test.field("loan_LEND").performClick()
         test.field("amount").performTextInput("500")
         test.field("new_person").performTextInput("Ana")

@@ -4,6 +4,11 @@ import com.supertaku.gamachan.data.Entry
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryType
 import com.supertaku.gamachan.entry.toDraft
+import com.supertaku.gamachan.budgets.open
+import com.supertaku.gamachan.data.Book
+import com.supertaku.gamachan.data.isRandom
+import com.supertaku.gamachan.goals.goalsToAdd
+import com.supertaku.gamachan.setup.parseCentavos
 import java.time.LocalDate
 
 private const val DAYS = 60L
@@ -38,4 +43,28 @@ fun usualEntries(entries: List<Entry>, today: LocalDate, addedTo: Map<Long, Long
             val category = same.groupingBy { it.categoryId }.eachCount().maxByOrNull { it.value }?.key
             same.first().copy(id = null, date = today.toEpochDay(), categoryId = category)
         }
+}
+
+/** The line that says this entry, or null when a line cannot say all of it. */
+fun Book.lineFor(draft: EntryDraft, today: LocalDate): String? {
+    fun name(id: Long?) = accounts.find { it.id == id && !it.hidden }?.name
+    val category = accounts.find { it.id == draft.categoryId }
+    val budget = plans.budgets.find { it.id == draft.budgetId }?.name?.ifEmpty { null }
+    val parts = when (draft.type) {
+        EntryType.EXPENSE -> listOf("-", draft.amount, draft.note, budget ?: category?.name?.takeIf { !category.isRandom }, name(draft.accountId))
+        EntryType.INCOME -> {
+            val goal = plans.goals.find { it.id == draft.goalId }?.name
+            val pay = "Salary".takeIf { draft.note.isBlank() && category?.isStarter("Salary") == true }
+            listOf("+", draft.amount, pay ?: draft.note, goal, name(draft.accountId))
+        }
+        EntryType.TRANSFER -> listOf("Transfer", draft.amount, name(draft.accountId), name(draft.toId))
+        else -> return null
+    }
+    val line = parts.mapNotNull { it?.trim()?.ifEmpty { null } }.joinToString(" ") + " "
+    // Read again it has to be the same: a note can have the name of an account in it, or a transfer a fee.
+    val read = readLog(line, accounts, entries, today, budgets = plans.budgets.open(today), goals = goalsToAdd()).cards.singleOrNull()?.draft
+    val same = read != null && parseCentavos(read.amount) == parseCentavos(draft.amount) && read.type == draft.type &&
+        read.accountId == draft.accountId && read.toId == draft.toId && read.goalId == draft.goalId &&
+        read.fee.isBlank() == draft.fee.isBlank() && read.note.equals(draft.note.trim(), ignoreCase = true)
+    return line.takeIf { same }
 }

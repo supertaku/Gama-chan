@@ -6,6 +6,7 @@ import com.supertaku.gamachan.data.Entry
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
 import java.io.Serializable
+import java.time.YearMonth
 
 /** The groups History can be narrowed to. */
 enum class TypeGroup(@StringRes val label: Int) {
@@ -41,6 +42,8 @@ data class HistoryFilter(
     val accountId: Long? = null,
     val categoryId: Long? = null,
     val type: TypeGroup? = null,
+    /** Like "2027-01". */
+    val month: String? = null,
 ) : Serializable {
 
     val isEmpty: Boolean get() = this == HistoryFilter()
@@ -52,6 +55,7 @@ data class HistoryFilter(
         if (accountId != null && named.none { it.id == accountId }) return false
         if (categoryId != null && named.none { it.id == categoryId }) return false
         if (type != null && event.group() != type) return false
+        if (month != null && YearMonth.from(entry.transaction.date).toString() != month) return false
         val wanted = query.trim()
         return wanted.isEmpty() ||
             (listOf(entry.note) + named.map { names[it.id].orEmpty() })

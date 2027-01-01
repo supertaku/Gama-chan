@@ -123,6 +123,60 @@ class Lines(
         }
     }
 
+    /** What he noticed in the records. */
+    fun say(notice: Notice): String = when (notice) {
+        is Notice.BudgetUsed -> when {
+            notice.left < 0 -> say(R.array.gama_budget_over, notice.name, formatPesos(-notice.left))
+            notice.daysLeft <= 0 -> say(R.array.gama_budget_last_day, notice.name, formatPesos(notice.left))
+            else -> resources.getQuantityString(
+                if (notice.level == HALF_GONE) R.plurals.gama_budget_half else R.plurals.gama_budget_low,
+                notice.daysLeft, notice.name, notice.daysLeft, formatPesos(notice.left),
+            )
+        }
+        is Notice.BudgetPace -> say(R.array.gama_budget_pace, notice.name, shortDay(notice.on, today))
+        is Notice.Yesterday -> say(
+            if (jokes && notice.treat) R.array.gama_yesterday else R.array.gama_yesterday_plain,
+            notice.item,
+            formatPesos(notice.amount),
+        )
+        is Notice.Habit -> {
+            val turns = resources.getStringArray(R.array.gama_turns)
+            val turn = turns.getOrNull(notice.times - FIRST_TURN)
+            if (turn == null) {
+                say(R.array.gama_habit_many, notice.item, notice.times, formatPesos(notice.total))
+            } else {
+                say(R.array.gama_habit, turn, notice.item, formatPesos(notice.total))
+            }
+        }
+        is Notice.Weekday ->
+            say(R.array.gama_weekday, notice.day.getDisplayName(TextStyle.FULL, Locale.ENGLISH), formatPesos(notice.usual))
+        is Notice.NoSpending -> say(if (jokes) R.array.gama_no_spending else R.array.gama_no_spending_plain, notice.days)
+        is Notice.GoalNear -> when (notice.paydays) {
+            null -> say(R.array.gama_goal_near, notice.name, formatPesos(notice.left))
+            else -> String.format(
+                Locale.ENGLISH,
+                resources.getStringArray(R.array.gama_goal_paydays).let { it[(notice.paydays - 1).coerceIn(it.indices)] },
+                notice.name,
+            )
+        }
+        is Notice.InRandom -> say(R.array.gama_in_random, formatPesos(notice.total), notice.most)
+        is Notice.BillChanged -> say(
+            if (notice.change > 0) R.array.gama_bill_more else R.array.gama_bill_less,
+            notice.name,
+            formatPesos(notice.amount),
+            formatPesos(abs(notice.change)),
+        )
+        is Notice.LoanOpen -> say(if (notice.mine) R.array.gama_loan_mine else R.array.gama_loan_theirs, notice.name, formatPesos(notice.left))
+    }
+
+    /** After the last thing of the day. */
+    fun end(): String = say(R.array.gama_all_for_today)
+
+    private companion object {
+        const val HALF_GONE = 50
+        const val FIRST_TURN = 3
+    }
+
     /** Poked too many times in a row. */
     fun dizzy(): Speech = Speech(say(if (jokes) R.array.gama_dizzy else R.array.gama_dizzy_plain), Clip.DIZZY)
 

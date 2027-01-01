@@ -222,6 +222,23 @@ The whole list is in `notes/round-10-review.md`. All of it is in 0.5.0, except t
 4. **The type of an account can be changed** in Edit. Money stays money and a card stays a card once there are entries, as those depend on it.
 5. **A receipt that cannot be read** opens a simple page: Gama-chan says he could not read it, and there is one box to type in, as in the typing bar, with "+ Add another entry". The tabs for income, transfer and loan are not there.
 
+## Round 14 (agreed 2 January 2027): typing step by step, a Gama-chan who notices, and the money factory
+
+Everything but the Blender art is built first. Part 1 is numbers 1 to 6, and part 2 is the factory.
+
+1. **None is called Random,** everywhere and for old entries too. This changes the name in round 12, number 8.
+2. **A line starts with `-`, `+` or Transfer, and nothing else.** With nothing typed these three are offered first, then the usual entries. Lines without a sign, and words such as "paid", "lent" and "withdraw" as the first one, are no longer read. This takes the place of round 8, number 15.
+3. **A hint over the bar says what is next.** After `-`: amount, what it is, budget (or Random), account. After `+`: amount, what it is, goal (or safe to spend), account. After Transfer: amount, from, to. The arrow saves as soon as the needed parts are there. When something is missing the bar stays as it is, and Gama-chan says what to add.
+4. **No account picked:** the one usually used for that item, said back with Undo. Only when that is not known is it asked, in the bar.
+5. **The screen with the tabs goes away,** and so does the button for the full form. A saved entry is still changed on a page of its own, without the tabs. Loans are added only in Plan. What is no typing mistake is still asked: a bill it may be, and not enough money.
+6. **Gama-chan tells what he notices** in the records, by plain rules on the phone and with no AI model: yesterday, habits, budgets at 50%, 80% and over, goals, loans, bills that changed. Pay and bills that need attention come first. A tap on his bubble shows the next thing. He does not say the same thing two days in a row, does not joke about family, health or debt, and the eye hides amounts here too.
+7. **Statistics** starts with one large chart, this month against last month. Below it: categories with their change and their entries after a tap, what is in Random, where money came from, and six months of money in and out.
+8. **The money factory** is one page, "How your money flows", in place of both pages of Help. It opens from Plan and from Help. The welcome keeps its example picture.
+9. **It is a little bigger than the screen.** The main parts show without dragging, and accounts that still do not fit are grouped.
+10. **Each container shows the full balance,** split into Kept and Free. A belt goes from Free to safe to spend.
+11. **Collectors** wait from the due date and take the coins only after "Mark as paid". What is left is offered to Savings on payday, never moved by itself.
+12. **The simulation** plays one full month of the owner's own setup, always says that it is one, changes no records, and stops where money runs short.
+
 ## Working style
 
 Sonnet 5.6 by default. Opus 5.6 for planning, everything about look and feel, the Blender mascot, and one review of everything before the build.

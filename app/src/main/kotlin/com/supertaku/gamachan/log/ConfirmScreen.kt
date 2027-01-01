@@ -350,7 +350,6 @@ private fun Glance(
             note = stringResource(R.string.person_new).takeIf { new && !quiet },
         )
     }
-    if (card.typeSuggested) Suggested("${tag}type_suggested")
     val categories = draft.categoryChoices(accounts)
     if (categories.isNotEmpty()) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

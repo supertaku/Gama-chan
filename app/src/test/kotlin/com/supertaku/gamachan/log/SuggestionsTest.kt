@@ -3,7 +3,7 @@ package com.supertaku.gamachan.log
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import com.supertaku.gamachan.budgets.NONE
+import com.supertaku.gamachan.budgets.RANDOM
 import com.supertaku.gamachan.data.GamachanDatabase
 import com.supertaku.gamachan.data.GoalRow
 import com.supertaku.gamachan.data.NewAccount
@@ -81,9 +81,9 @@ class SuggestionsTest {
     @Test
     fun whatComesNextIsOfferedAfterAWholeWord() {
         assertEquals("Food", offered("- 200 Jollibee ").first())
-        assertTrue(NONE in offered("- 200 Jollibee "))
-        assertEquals("- 500 Genshin None ", tapped("- 500 Genshin no", NONE))
-        assertEquals(setOf("Cash", "GCash", "BDO"), offered("- 500 Genshin None ").toSet())
+        assertTrue(RANDOM in offered("- 200 Jollibee "))
+        assertEquals("- 500 Genshin Random ", tapped("- 500 Genshin ra", RANDOM))
+        assertEquals(setOf("Cash", "GCash", "BDO"), offered("- 500 Genshin Random ").toSet())
         assertEquals(listOf("Cash", "BDO", "GCash").sorted(), offered("- 200 Jollibee Food ").filter { it != "Food delivery" }.sorted())
         assertEquals(emptyList<String>(), offered("- 200 Jollibee Food Cash "))
         assertEquals(emptyList<String>(), offered("- 200 "))
@@ -98,8 +98,8 @@ class SuggestionsTest {
         val all = offered("+ 500 raffle ")
         assertEquals(goals, all.take(goals.size))
         assertEquals(setOf("Cash", "GCash", "BDO"), all.drop(goals.size).toSet())
-        // Nothing has to be said before a place is.
-        assertEquals(all.toSet(), offered("+ 500 ").toSet())
+        // First it is said what it was.
+        assertEquals(emptyList<String>(), offered("+ 500 "))
         assertEquals("+ 500 raffle Laptop ", tapped("+ 500 raffle la", "Laptop"))
         // The account the goal is kept in comes first.
         assertEquals("BDO", offered("+ 500 raffle Laptop ").first())
@@ -138,9 +138,11 @@ class SuggestionsTest {
         assertTrue(clear("- 150 zzz Cash"))
         assertTrue(clear("+ 500 raffle Cash"))
         assertFalse(clear("- Jollibee Food Cash"))
-        assertFalse(clear("- 200 3 Jollibee Food Cash"))
+        // The number after the sign is the amount, so the other is only a word.
+        assertTrue(clear("- 200 3 Jollibee Food Cash"))
+        assertFalse(clear("- Jollibee 200 3 Food Cash"))
         assertFalse(clear("- 200 Jollibee Food"))
-        // No budget is named, so it is in None and nothing is asked.
+        // No budget is named, so it is in Random and nothing is asked.
         assertTrue(clear("- 200 Jollibee Cash"))
     }
 

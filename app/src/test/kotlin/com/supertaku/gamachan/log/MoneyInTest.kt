@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.supertaku.gamachan.budgets.BudgetDraft
-import com.supertaku.gamachan.budgets.NONE
+import com.supertaku.gamachan.budgets.RANDOM
 import com.supertaku.gamachan.budgets.budgetCategories
 import com.supertaku.gamachan.budgets.budgets
 import com.supertaku.gamachan.budgets.isNone
@@ -94,7 +94,7 @@ class MoneyInTest {
 
     @Test
     fun aBudgetIsNeverAddedTo() {
-        assertEquals("Saved \u20B1200, Jollibee Food, to Cash.", log("+ 200 Jollibee Food Cash"))
+        assertEquals("Saved \u20B1200, Jollibee Food, to Cash. Added to safe to spend.", log("+ 200 Jollibee Food Cash"))
         assertEquals(1_000_00L to 1_200_00L, food() to balance("Cash"))
         assertNull(store.snapshot().entries.maxBy { it.transaction.id }.budgetId)
         assertEquals(0L, none().spent)
@@ -104,15 +104,15 @@ class MoneyInTest {
 
     @Test
     fun aGoalThatIsNamedGetsItWhereItIsKept() {
-        assertEquals("Saved \u20B1500, Raffle, to GCash. iPhone 17 now has \u20B1500.", log("+ 500 Raffle iPhone 17"))
+        assertEquals("Saved \u20B1500, Raffle, to GCash. Added to iPhone 17.", log("+ 500 Raffle iPhone 17"))
         assertEquals(500_00L to 800_00L, saved("iPhone 17") to balance("GCash"))
         // An account that is typed is where it is.
-        assertEquals("Saved \u20B1500, IPhone 17, to Cash. iPhone 17 now has \u20B11,000.", log("+ 500 iPhone 17 Cash"))
+        assertEquals("Saved \u20B1500, IPhone 17, to Cash. Added to iPhone 17.", log("+ 500 iPhone 17 Cash"))
     }
 
     @Test
     fun anAccountThatIsNamedGetsItAndNothingElseDoes() {
-        assertEquals("Saved \u20B1500, Raffle, to GCash.", log("+ 500 Raffle GCash"))
+        assertEquals("Saved \u20B1500, Raffle, to GCash. Added to safe to spend.", log("+ 500 Raffle GCash"))
         assertEquals(listOf(0L, 0L, 1_000_00L), listOf(saved("Savings"), saved("iPhone 17"), food()))
     }
 
@@ -133,7 +133,7 @@ class MoneyInTest {
 
     @Test
     fun savingsGetsItWhenItIsNamed() {
-        assertEquals("Saved \u20B1500, Raffle, to BDO. Savings now has \u20B1500.", log("+ 500 Raffle Savings"))
+        assertEquals("Saved \u20B1500, Raffle, to BDO. Added to Savings.", log("+ 500 Raffle Savings"))
         assertEquals(5_500_00L, balance("BDO"))
 
         // The goal follows the entry.
@@ -152,10 +152,10 @@ class MoneyInTest {
     private fun none() = store.snapshot().budgets(today).let { all -> all.none ?: all.rows.first { it.budget.isNone } }
 
     @Test
-    fun whatIsInNoOtherBudgetIsInNone() {
+    fun whatIsInNoOtherBudgetIsInRandom() {
         // There before anything is set, with what was spent and no limit.
         assertEquals(0L to 0L, none().spent to none().amount)
-        assertEquals("Saved \u20B1500, Genshin, from Cash. Budget: None.", log("- Genshin 500 Cash"))
+        assertEquals("Saved \u20B1500, Genshin, from Cash. Budget: Random.", log("- Genshin 500 Cash"))
         assertEquals(500_00L, none().spent)
         assertEquals(1_000_00L, food())
 
@@ -165,12 +165,12 @@ class MoneyInTest {
         // What was bought is only a word, also when it was in Food before.
         log("- 10 Jollibee Food Cash")
         assertEquals(990_00L, store.snapshot().budgets(today).rows.first { !it.budget.isNone }.left)
-        assertEquals("Saved \u20B1100, Genshin, from Cash. Budget: None. \u20B1200 left.", log("- Genshin 100 None Cash"))
-        // None is there once.
+        assertEquals("Saved \u20B1100, Genshin, from Cash. Budget: Random. \u20B1200 left.", log("- Genshin 100 Random Cash"))
+        // Random is there once.
         assertThrows(IllegalArgumentException::class.java) { BudgetDraft(categoryId = NO_BUDGET, amount = "5").save(store, today) }
 
         // Said for something that has a budget, it stays out of that one.
-        assertEquals("Saved \u20B150, Jollibee, from Cash. Budget: None. \u20B1150 left.", log("- 50 Jollibee Cash"))
+        assertEquals("Saved \u20B150, Jollibee, from Cash. Budget: Random. \u20B1150 left.", log("- 50 Jollibee Cash"))
         val left = store.snapshot().budgets(today).rows.first { !it.budget.isNone }.left
         assertEquals(990_00L, left)
 
@@ -179,22 +179,37 @@ class MoneyInTest {
     }
 
     @Test
-    fun theCategoryOfNoneIsCalledThatToo() {
-        // Made by an earlier version, which called it Random.
+    fun theCategoryOfRandomIsCalledThatToo() {
+        // Made by an earlier version, which called it None.
         val old = store.randomCategory(AccountKind.EXPENSE)
-        store.changeCategory(old.id, "Random", fixed = false)
+        store.changeCategory(old.id, "None", fixed = false)
         log("- 20 Genshin Cash")
-        assertEquals("None", store.accounts().first { it.id == old.id }.name)
+        assertEquals("Random", store.accounts().first { it.id == old.id }.name)
         // It is offered once, and is no category to make a budget for.
-        assertEquals(1, store.snapshot().suggestions(Typed("- 20 Genshin "), today).count { it.name == NONE })
-        assertFalse(store.snapshot().budgetCategories().any { it.name == NONE })
+        assertEquals(1, store.snapshot().suggestions(Typed("- 20 Genshin "), today).count { it.name == RANDOM })
+        assertFalse(store.snapshot().budgetCategories().any { it.name == RANDOM })
     }
 
     @Test
-    fun aBalanceSetRightIsNotSpentInNone() {
+    fun randomBeforeWhatWasBoughtIsOnlyAWord() {
+        assertEquals("Saved \u20B150, Random snacks, from Cash. Budget: Random.", log("- 50 random snacks Cash"))
+    }
+
+    @Test
+    fun aBalanceSetRightIsNotSpentInRandom() {
         store.add(today, Event.BalanceCorrection(store.accounts().first { it.name == "Cash" }.account(), -100_00), today = today)
         assertEquals(0L, none().spent)
     }
 
     private fun AccountRow.account() = Account(id, kind)
+
+    @Test
+    fun theUsualAccountIsSaidBackAsUsual() {
+        log("- 50 coffee Cash")
+        val card = card("- 60 coffee")
+        assertTrue(card.accountSuggested)
+        val changes = listOf(card).save(store, today)
+        val said = checkNotNull(store.snapshot().logged(changes, today, usual = true)).said(context.resources)
+        assertEquals("Saved \u20B160, Coffee, from Cash, as usual. Budget: Random.", said)
+    }
 }

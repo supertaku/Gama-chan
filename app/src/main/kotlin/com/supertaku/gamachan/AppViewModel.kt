@@ -68,7 +68,6 @@ import com.supertaku.gamachan.engine.Payday
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryType
 import com.supertaku.gamachan.entry.countedAlready
-import com.supertaku.gamachan.entry.newEntry
 import com.supertaku.gamachan.entry.toDraft
 import com.supertaku.gamachan.goals.GoalDue
 import com.supertaku.gamachan.goals.GoalState
@@ -81,7 +80,10 @@ import com.supertaku.gamachan.log.LogCard
 import com.supertaku.gamachan.log.Logged
 import com.supertaku.gamachan.log.Span
 import com.supertaku.gamachan.log.Typed
+import com.supertaku.gamachan.log.Asking
 import com.supertaku.gamachan.log.areClear
+import com.supertaku.gamachan.log.asking
+import com.supertaku.gamachan.log.readLines
 import com.supertaku.gamachan.log.joined
 import com.supertaku.gamachan.log.logged
 import com.supertaku.gamachan.log.needsFields
@@ -285,8 +287,13 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     private fun keep(next: Typed) {
         typed = next
+        asking = null
         saved[TYPED] = next
     }
+
+    /** What is missing from the line that was sent. It is asked where it was typed, and is over with the next letter. */
+    var asking by mutableStateOf<Asking?>(null)
+        private set
 
     /**
      * Saves what is in the log bar, or turns it into a confirm card when something about it has to be asked. With
@@ -299,8 +306,12 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     /** With [elsewhere] it was not typed in the log bar, which is left as it is. */
     private fun read(typed: Typed, today: LocalDate, quiet: Boolean, elsewhere: Boolean) {
         val book = book.value ?: return
-        val result = readLog(typed.text, book.accounts, book.entries, today, typed.plain, book.plans.budgets.open(today), book.goalsToAdd())
+        val budgets = book.plans.budgets.open(today)
+        val goals = book.goalsToAdd()
+        val result = readLog(typed.text, book.accounts, book.entries, today, typed.plain, budgets, goals)
         if (result.cards.isEmpty()) return
+        asking = book.asking(readLines(typed.text, book.accounts, today, typed.plain, budgets, goals), result.cards)
+        if (asking != null) return
         if (result.cards.areClear(book, today, quiet)) return saveTyped(result.cards, today, elsewhere)
         if (quiet) return show(Form.Confirm(result.cards))
         // The first card that needs more than a tap or two starts open.
@@ -321,7 +332,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                 show(card)
                 refused(it, card)
             },
-        ) { store -> Form.Confirm(cards).saveChecked(store, today).also { logged = store.snapshot().logged(it, today) } }
+        ) { store -> Form.Confirm(cards).saveChecked(store, today).also { logged = store.snapshot().logged(it, today, usual = cards.singleOrNull()?.accountSuggested == true) } }
     }
 
     /**
@@ -366,13 +377,6 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     fun nothingToAsk(book: Book) {
         val newest = book.entries.maxOfOrNull { it.transaction.id } ?: 0
         app.preferences.toAsk = app.preferences.toAsk.filter { it > newest }.toSet()
-    }
-
-    /** The confirm card for a usual entry. Nothing is saved without it. */
-    fun openUsual(draft: EntryDraft) {
-        val card = LogCard(draft)
-        val cards = listOf(book.value?.let { card.withGoals(it, LocalDate.now()) } ?: card)
-        show(Form.Confirm(cards, start = cards))
     }
 
     /** The sheet that pays this date of a planned item, or of a card shown by itself. */
@@ -573,6 +577,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             // Why the last save was refused may no longer be true.
             message = null
             problem = null
+            asking = null
         }
     }
 

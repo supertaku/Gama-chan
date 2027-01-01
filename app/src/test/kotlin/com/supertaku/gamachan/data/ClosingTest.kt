@@ -12,7 +12,6 @@ import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.engine.PaySchedule
 import com.supertaku.gamachan.engine.SystemAccounts
 import com.supertaku.gamachan.entry.EntryDraft
-import com.supertaku.gamachan.entry.newEntry
 import com.supertaku.gamachan.goals.goals
 import com.supertaku.gamachan.plan.newPlanned
 import java.time.LocalDate
@@ -167,7 +166,7 @@ class ClosingTest {
         store.addCategory(AccountKind.INCOME, "Side job", fixed = false)
 
         store.deleteCategory(row("Fun").id, MoveTo.Random)
-        store.changeCategory(row("None").id, "Whatever", fixed = false)
+        store.changeCategory(row("Random").id, "Whatever", fixed = false)
         store.deleteCategory(row("Home").id, MoveTo.Random)
         assertEquals(250_00L, store.ledger().balance(account("Whatever")))
 
@@ -216,12 +215,11 @@ class ClosingTest {
     }
 
     @Test
-    fun aNewFormStartsWithTheAccountUsedLast() {
+    fun aNewBillStartsWithTheAccountUsedLast() {
         // Nothing to go by yet, and more than one to pick from.
-        assertEquals(null, store.snapshot().newEntry(today).accountId)
+        assertEquals(null, store.snapshot().newPlanned(today).accountId)
         store.add(today, Event.Expense(account("BDO"), account("Food"), 80_00), today = today)
         store.add(today, Event.Income(account("Cash"), account("Salary"), 80_00), today = today)
-        assertEquals(row("BDO").id, store.snapshot().newEntry(today).accountId)
         assertEquals(row("BDO").id, store.snapshot().newPlanned(today).accountId)
 
         // A bill goes by the bill before it.

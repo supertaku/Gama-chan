@@ -2,7 +2,9 @@ package com.supertaku.gamachan.widget
 
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeRight
 import androidx.test.core.app.ActivityScenario
@@ -57,7 +59,7 @@ class QuickAddBarTest {
     @Test
     fun whatIsTypedIsSavedAndCanBeUndone() {
         pressWidget()
-        type("coffee 80 cash food")
+        type("- 80 coffee cash food")
 
         test.waitFor("snack")
         assertEquals(80_00L, (test.book().entries.last().transaction.event as Event.Expense).amount)
@@ -90,8 +92,13 @@ class QuickAddBarTest {
         pressWidget(locked = true)
         // What was bought before is not shown on the home screen.
         assertFalse(test.shown("usual_0"))
-        // No account is said, so it has to be asked.
-        type("coffee 80 food")
+        // No account is said, which is asked for right there.
+        type("- 80 coffee food")
+        test.node("log_guide").assertTextEquals("Which account? Pick one")
+        assertTrue(test.shown("log_bar"))
+        // More than there is, so it has to be checked.
+        test.node("log_bar").performTextReplacement("Transfer 6000 BDO Cash")
+        test.click("log_send")
         test.waitFor("screen_Confirm")
         assertFalse(test.app.lock.unlocked)
 
@@ -99,7 +106,7 @@ class QuickAddBarTest {
 
         gone()
         val asked = test.app.asked as Asked.Open
-        assertEquals("80", (asked.form as Form.Confirm).cards.single().draft.amount)
+        assertEquals("6,000", (asked.form as Form.Confirm).cards.single().draft.amount)
         assertEquals(3, test.book().entries.size)
     }
 
@@ -114,7 +121,7 @@ class QuickAddBarTest {
     @Test
     fun aSwipePutsTheMessageAway() {
         pressWidget()
-        type("coffee 80 cash food")
+        type("- 80 coffee cash food")
         test.waitFor("snack")
         test.node("snack").performTouchInput { swipeRight() }
         gone()
@@ -124,7 +131,7 @@ class QuickAddBarTest {
     @Test
     fun moreThanIsSafeAsksForTheBalanceRightThere() {
         pressWidget()
-        type("party 700 cash food")
+        type("- 700 party cash food")
         test.waitFor("screen_Overspending")
         test.field("real_balance_${test.id("Cash")}").performTextInput("300")
         test.click("save")
@@ -135,7 +142,7 @@ class QuickAddBarTest {
     @Test
     fun overALockedPhoneTheBalanceIsTypedInTheApp() {
         pressWidget(locked = true)
-        type("party 700 cash food")
+        type("- 700 party cash food")
         test.waitForGone("log_bar")
         gone()
         val step = (test.app.asked as Asked.Open).form as Form.Overspending
@@ -148,7 +155,7 @@ class QuickAddBarTest {
     @Test
     fun whatALockedPhoneSavesIsKeptForHomeToAskAbout() {
         pressWidget(locked = true)
-        type("internet 150 cash food")
+        type("- 150 internet cash food")
 
         test.waitFor("snack")
         val id = test.book().entries.maxOf { it.transaction.id }

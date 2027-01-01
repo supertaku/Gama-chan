@@ -107,94 +107,6 @@ class LineReaderTest {
     }
 
     @Test
-    fun theActions() {
-        fun action(line: String) = read(line).action
-        assertEquals(Action.SPENT, action("spent 80 coffee"))
-        for (word in listOf("salary", "sweldo", "received")) assertEquals(Action.INCOME, action("$word 15000"))
-        for (word in listOf("transfer", "lipat")) assertEquals(Action.TRANSFER, action("$word 500"))
-        for (word in listOf("paid", "bayad")) assertEquals(Action.PAID, action("$word 500"))
-        assertNull(action("coffee 80"))
-        // The action is not part of the note.
-        assertEquals("coffee", read("spent 80 coffee").note)
-        assertEquals("kuryente", read("bayad sa kuryente 500").note)
-    }
-
-    @Test
-    fun loanWordsSayWhichWayTheyGo() {
-        val expected = mapOf(
-            "lent Ben 500" to Action.LEND,
-            "pahiram kay Ana 500" to Action.LEND,
-            "nagpahiram ako 200 sa kanya" to Action.LEND,
-            "nag-pahiram 200" to Action.LEND,
-            "borrowed 1k from Ben" to Action.BORROW,
-            "umutang ako ng 500" to Action.BORROW,
-            "bayad utang 500" to Action.REPAY,
-            "repaid Ana 200" to Action.REPAY,
-            "Ben repaid me 200" to Action.COLLECT,
-            "collected 300" to Action.COLLECT,
-        )
-        for ((line, action) in expected) assertEquals(line, action, read(line).action)
-    }
-
-    @Test
-    fun anUnclearDirectionIsLeftToTheOwner() {
-        val lines = listOf(
-            "utang kay Ben 200",
-            "hiram 50",
-            "may utang sakin si Ben 100",
-            "Ben borrowed 500",
-            "Ben lent me 500",
-            "pinahiram ako ni Ben 500",
-            "nagpahiram si Ben 500",
-            "lent 500 from Ben",
-            "borrowed 500 to Ben",
-        )
-        for (line in lines) assertEquals(line, Action.LOAN, read(line).action)
-    }
-
-    @Test
-    fun theNameOnALoanLineIsReadAndLeavesTheNote() {
-        val line = read("lent Ben 500 for load")
-        assertEquals(NamedPerson("Ben"), line.person)
-        assertEquals("load", line.note)
-
-        assertEquals(NamedPerson("Tita Rose"), read("lent 500 kay tita Rose").person)
-        for (unnamed in listOf("lent 500", "umutang ako ng 500", "nagpahiram ako 200 sa kanya")) {
-            assertNull(unnamed, read(unnamed).person)
-            assertEquals(unnamed, "", read(unnamed).note)
-        }
-    }
-
-    @Test
-    fun aSavedPersonIsFoundWithWhoDidIt() {
-        val accounts = ACCOUNTS + AccountRow(30, AccountKind.OWES_ME, "Ben Cruz")
-        fun read(line: String) = readLine(line, accounts, TODAY)
-
-        for (line in listOf("Ben Cruz paid 500", "binayaran ako ni Ben Cruz 500", "nagbayad si Ben Cruz 500")) {
-            assertEquals(line, NamedPerson("Ben Cruz", 30), read(line).person)
-            assertTrue(line, read(line).theyActed)
-        }
-        for (line in listOf("paid Ben Cruz 500", "binayaran ko si Ben Cruz 500")) {
-            assertEquals(line, NamedPerson("Ben Cruz", 30), read(line).person)
-            assertFalse(line, read(line).theyActed)
-        }
-        assertEquals(Action.COLLECT, read("Ben Cruz paid back 500").action)
-        assertEquals(Action.REPAY, read("paid back Ben Cruz 500").action)
-    }
-
-    @Test
-    fun payingACardDebtByNameIsACardPayment() {
-        assertEquals(Action.PAID, read("bayad utang Visa 500").action)
-    }
-
-    @Test
-    fun aSalaryBeingPaidOutIsNotIncome() {
-        assertEquals(Action.PAID, read("bayad sweldo ng kasambahay 5000").action)
-        assertEquals(Action.INCOME, read("received salary 15000").action)
-        assertEquals("", read("received salary 15000").note)
-    }
-
-    @Test
     fun theLongestAccountNameWins() {
         assertEquals(listOf("MariBank Credit"), names("MariBank Credit 500"))
         assertEquals(listOf("MariBank"), names("MariBank 500"))
@@ -215,7 +127,7 @@ class LineReaderTest {
 
     @Test
     fun wordsBesideAnAccountSayTheSideAndLeaveTheNote() {
-        val line = read("lipat 500 galing sa BDO papunta sa GCash")
+        val line = read("transfer 500 galing sa BDO papunta sa GCash")
 
         assertEquals(listOf(Side.FROM, Side.TO), line.accounts.map { it.side })
         assertEquals("", line.note)
@@ -239,34 +151,40 @@ class LineReaderTest {
     }
 
     @Test
-    fun mixedTagalogAndEnglish() {
-        val line = read("kahapon bayad ng lunch with officemates P1,250 gamit GCash")
-
-        assertEquals(TODAY.minusDays(1), line.date)
-        assertEquals(Action.PAID, line.action)
-        assertEquals(listOf(1_250_00L), line.amounts.map { it.centavos })
-        assertEquals(listOf("GCash"), line.accounts.map { it.account.name })
-        assertEquals("lunch with officemates", line.note)
-    }
-
-    @Test
     fun pesosAfterTheNumberLeavesWithIt() {
         assertEquals("kape", read("80 pesos kape").note)
     }
 
     @Test
-    fun cashOutIsAWithdrawalButItsFeeIsNot() {
-        assertEquals(Action.WITHDRAW, read("cash out 500 gcash").action)
-        assertEquals(listOf("GCash"), names("cash out 500 gcash"))
-
-        assertNotEquals(Action.WITHDRAW, read("cash out fee 15 gcash").action)
+    fun onlyASignOrTransferStartsALine() {
+        fun action(line: String) = read(line).action
+        assertEquals(Action.SPENT, action("- 80 coffee"))
+        assertEquals(Action.INCOME, action("+ 80 raffle"))
+        assertEquals(Action.TRANSFER, action("Transfer 500"))
+        assertEquals(Action.REFUND, action("+ 200 Jollibee refund"))
+        for (word in listOf("paid", "bayad", "spent", "lent", "borrowed", "withdraw", "salary", "lipat", "coffee", "refund", "Jollibee -")) {
+            assertNull(word, action("$word 500 BDO"))
+        }
+        // After the start such a word is only a word.
+        assertEquals("paid lunch", read("- 500 paid lunch Cash").note)
+        assertEquals("transfer fee", read("- 15 transfer fee BDO").note)
     }
 
     @Test
-    fun aDownPaymentOnACardIsSpendingNotPayingTheCard() {
-        assertNotEquals(Action.PAID, read("down payment 5000 visa").action)
-        assertNotEquals(Action.PAID, read("downpayment 5000 visa").action)
-        assertEquals(Action.SPENT, read("paid down payment 5000 visa").action)
-        assertEquals(Action.PAID, read("visa payment 5000").action)
+    fun theNumberAfterTheStartIsTheAmount() {
+        for (line in listOf("- 160 2 coffee", "-160 2 coffee", "- \u20B1160 2 coffee")) {
+            assertEquals(line, listOf(160_00L), amounts(line))
+            assertEquals(line, "2 coffee", read(line).note)
+        }
+        // With a word first there is nothing to go by.
+        assertEquals(2, amounts("- coffee 160 2").size)
+    }
+
+    @Test
+    fun aDateCanStandAnywhereAfterTheStart() {
+        val line = read("- 1250 lunch with officemates yesterday gamit GCash")
+        assertEquals(TODAY.minusDays(1), line.date)
+        assertEquals(listOf("GCash"), line.accounts.map { it.account.name })
+        assertEquals("lunch with officemates", line.note)
     }
 }
