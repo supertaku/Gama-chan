@@ -238,6 +238,9 @@ Everything but the Blender art is built first. Part 1 is numbers 1 to 6, and par
 10. **Each container shows the full balance,** split into Kept and Free. A belt goes from Free to safe to spend.
 11. **Collectors** wait from the due date and take the coins only after "Mark as paid". What is left is offered to Savings on payday, never moved by itself.
 12. **The simulation** plays one full month of the owner's own setup, always says that it is one, changes no records, and stops where money runs short.
+13. **The factory has two halves** (drawing approved on 2 January 2027, `design/round-14-part-2.html`). Salary is at the top in the middle with the accounts below it. Left is "Set aside first": goals above, then bills, then installments and loans in one box with their own amounts, and the collectors at the left edge. Right is "Yours to spend": safe to spend, and below it a belt for each budget.
+14. **Each budget has a scanner** that shows what is left. It turns amber from 80% used and red when it is over, always with the word "left" or "over". Coins still pass, because the app records spending and does not stop it. Random only counts, as it has no limit.
+15. **Unused money** goes up a belt to the Savings jar if the owner says so on payday. If not, it stays in safe to spend.
 
 ## Working style
 
