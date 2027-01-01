@@ -1,6 +1,6 @@
 # Round 12: the hanging ID, Help and the welcome
 
-Made on 1 January 2027, version 0.6.0. What was agreed is in round 12 of [DECISIONS.md](../DECISIONS.md).
+Made on 1 January 2027, versions 0.6.0 and 0.6.1. What was agreed is in round 12 of [DECISIONS.md](../DECISIONS.md).
 
 ## The ID
 
@@ -31,7 +31,21 @@ Made on 1 January 2027, version 0.6.0. What was agreed is in round 12 of [DECISI
   why (`AppViewModel.needsAccount`). The widget opens the app for it.
 - The payday can be saved before there is an account.
 
-## What was tried
+## Version 0.6.1
+
+- **The sign.** `log/LineReader.kt`: a minus is money out and a plus is money in, whatever the other words say. After a plus
+  the name of a goal is looked for, and a category of spending is only a word.
+- **Nothing is guessed from what was bought.** `guessCategory` only orders what is offered, and finds the kind of money that
+  came in. Spending without a category is saved with `NO_BUDGET`.
+- **None** is a budget without a category (`BudgetRow.categoryId == NO_BUDGET`), so the database did not change. Without a
+  limit it is not saved at all: `Budgets.none` has what was spent. Only what was bought counts in it. The category for it was
+  called Random, and gets its new name the next time it is used.
+- **Goal money** is moved by `Store.transferFromGoal`, to an account or to another goal. Nothing is paid straight from a goal.
+- **Who pays.** Bills, installments, cards and loans say which account pays them.
+- **Shaking** copies the screen with `PixelCopy` (`ui/theme/ThemeChange.kt`). Before, it was drawn a second time, and the owner's
+  phone closed the app in the welcome. That was never seen on the emulator, so only a phone can show that it is gone.
+
+## What was tried in 0.6.0
 
 - All 919 tests (164 money engine, 755 app).
 - On the emulator: the welcome from start to end, the empty Home, both pages in Help, a new loan with "+ I lent" tapped on
@@ -40,3 +54,5 @@ Made on 1 January 2027, version 0.6.0. What was agreed is in round 12 of [DECISI
 
 Not tried: a real phone, a screen reader, a tablet or a phone on its side, and letters larger than 1.5 times. The lint check
 was skipped, as before.
+
+In 0.6.1: all tests, and on the emulator only the screens that changed.

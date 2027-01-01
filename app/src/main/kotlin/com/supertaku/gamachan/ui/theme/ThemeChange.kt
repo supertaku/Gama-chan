@@ -1,5 +1,10 @@
 package com.supertaku.gamachan.ui.theme
 
+import android.os.Handler
+import android.os.Looper
+import android.view.PixelCopy
+import android.view.Window
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.keyframes
@@ -14,20 +19,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.createBitmap
+import kotlin.coroutines.resume
 import kotlin.math.hypot
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** Most of the screen turns in the first part. The corner that is left takes the rest, so that it is seen. */
@@ -39,6 +45,19 @@ private val AwayEasing = CubicBezierEasing(0.4f, 0f, 0.7f, 0.75f)
 private val LastEasing = CubicBezierEasing(0.12f, 0.42f, 0.35f, 1f)
 
 /**
+ * What is on screen now, copied by Android, or null when it cannot be. Drawing the screen a second time for it, with
+ * Gama-chan moving in it, closed the app on a phone.
+ */
+private suspend fun Window.picture(): ImageBitmap? {
+    val picture = createBitmap(decorView.width, decorView.height)
+    return suspendCancellableCoroutine { waiting ->
+        PixelCopy.request(this, picture, { result ->
+            if (waiting.isActive) waiting.resume(if (result == PixelCopy.SUCCESS) picture.asImageBitmap() else null)
+        }, Handler(Looper.getMainLooper()))
+    }
+}
+
+/**
  * Turns the app between light and dark. The new look spreads as a circle from the upper right corner over a
  * picture of the old one: fast over most of the screen, then slowly into the last corner.
  */
@@ -46,10 +65,9 @@ private val LastEasing = CubicBezierEasing(0.12f, 0.42f, 0.35f, 1f)
 fun ThemeChange(dark: Boolean, content: @Composable (dark: Boolean) -> Unit) {
     val motion = motionIsOn()
     var shown by remember { mutableStateOf(dark) }
-    var taking by remember { mutableStateOf(false) }
     var before by remember { mutableStateOf<ImageBitmap?>(null) }
     val spread = remember { Animatable(0f) }
-    val layer = rememberGraphicsLayer()
+    val window = LocalActivity.current?.window
 
     LaunchedEffect(dark) {
         if (dark == shown) return@LaunchedEffect
@@ -57,18 +75,12 @@ fun ThemeChange(dark: Boolean, content: @Composable (dark: Boolean) -> Unit) {
             null
         } else {
             try {
-                taking = true
-                // Drawn once with the picture being taken.
-                withFrameNanos {}
-                withFrameNanos {}
-                withTimeoutOrNull(400) { layer.toImageBitmap() }
+                withTimeoutOrNull(400) { window?.picture() }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 // Without a picture the look changes at once.
                 null
-            } finally {
-                taking = false
             }
         }
         spread.snapTo(0f)
@@ -89,16 +101,7 @@ fun ThemeChange(dark: Boolean, content: @Composable (dark: Boolean) -> Unit) {
         }
     }
 
-    Box(
-        Modifier.fillMaxSize().drawWithContent {
-            if (taking) {
-                layer.record { this@drawWithContent.drawContent() }
-                drawLayer(layer)
-            } else {
-                drawContent()
-            }
-        },
-    ) {
+    Box(Modifier.fillMaxSize()) {
         content(shown)
         before?.let { picture ->
             Box(

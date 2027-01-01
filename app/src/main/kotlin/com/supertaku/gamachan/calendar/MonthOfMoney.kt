@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.plan.Mark
+import com.supertaku.gamachan.ui.MINUS
 import com.supertaku.gamachan.ui.MonthDay
 import com.supertaku.gamachan.ui.MonthGrid
 import com.supertaku.gamachan.ui.compactPesos
@@ -89,7 +90,7 @@ internal fun MonthOfMoney(
             val spent = day.spent
             if (spent != 0L && !narrow) {
                 Text(
-                    (if (spent < 0) "+" else "") + compactPesos(spent),
+                    (if (spent < 0) "+" else MINUS) + compactPesos(spent),
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                     color = ink,
                     maxLines = 1,

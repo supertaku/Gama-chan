@@ -167,7 +167,7 @@ class ClosingTest {
         store.addCategory(AccountKind.INCOME, "Side job", fixed = false)
 
         store.deleteCategory(row("Fun").id, MoveTo.Random)
-        store.changeCategory(row("Random").id, "Whatever", fixed = false)
+        store.changeCategory(row("None").id, "Whatever", fixed = false)
         store.deleteCategory(row("Home").id, MoveTo.Random)
         assertEquals(250_00L, store.ledger().balance(account("Whatever")))
 

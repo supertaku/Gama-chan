@@ -54,6 +54,7 @@ import com.supertaku.gamachan.budgets.BudgetChoice
 import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.BillDue
 import com.supertaku.gamachan.data.Book
+import com.supertaku.gamachan.entry.AddToChoice
 import com.supertaku.gamachan.entry.CorrectionOffer
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryFields
@@ -233,6 +234,8 @@ private fun OpenCard(card: LogCard, book: Book, onChange: (LogCard) -> Unit) {
         categoryHint = hint.takeIf { card.categorySuggested },
         toHint = hint.takeIf { card.toSuggested },
         paysBill = card.confirms is Confirms.Bill,
+        asksAddTo = card.asksAddTo,
+        accountOpen = card.accountSuggested,
     )
 }
 
@@ -355,7 +358,7 @@ private fun Glance(
                 pick(draft.withCategory(it))
             }
             if (card.categorySuggested && draft.categoryId != null) Suggested("${tag}category_suggested")
-            if (draft.categoryId == null) {
+            if (draft.categoryId == null && draft.type != EntryType.INCOME && card.confirms !is Confirms.Bill) {
                 Text(
                     stringResource(R.string.category_none),
                     Modifier.testTag("${tag}category_none"),
@@ -365,6 +368,7 @@ private fun Glance(
             }
         }
         if (card.confirms !is Confirms.Bill) BudgetChoice(draft, book, tag) { pick(draft.copy(budgetId = it)) }
+        if (card.asksAddTo) AddToChoice(draft, book, tag, card.accountSuggested, quiet, ::pick)
     }
     if (draft.type.hasAccount) {
         AccountPills(accountLabel(draft.type), draft.accountOptions(accounts), draft.accountId, "${tag}account") {

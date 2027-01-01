@@ -62,7 +62,7 @@ data class KeptUsed(val account: AccountRow, val amount: Long, val names: String
 fun Book.keptUsed(drafts: List<EntryDraft>, paying: Set<BillDue> = emptySet()): KeptUsed? {
     val takes = taken(drafts)
     if (takes.isEmpty()) return null
-    val theirs = drafts.mapNotNull { it.goalId }.toSet()
+    val theirs = drafts.filter { it.type == EntryType.TRANSFER }.mapNotNull { it.goalId }.toSet()
     val held = held().filter { it.bill !in paying && it.goalId !in theirs }.groupBy { it.accountId }
     return takes.firstNotNullOfOrNull { (account, wanted, has) ->
         val kept = held[account.id] ?: return@firstNotNullOfOrNull null

@@ -293,7 +293,13 @@
     <string name="saved_left">%1$s has %2$s left.</string>
     <string name="saved_over">%1$s is %2$s over.</string>
     <string name="saved_counted">Counted in %1$s.</string>
-    <string name="saved_no_budget">Not in a budget.</string>
+    <string name="saved_added">Added to %1$s.</string>
+    <string name="saved_goal">%1$s now has %2$s.</string>
+    <!-- Under the name of a goal, while an entry is typed. -->
+    <string name="goal_has">%1$s saved</string>
+    <string name="saved_no_budget">Budget: None.</string>
+    <string name="saved_none_left">Budget: None. %1$s left.</string>
+    <string name="saved_none_over">Budget: None. %1$s over.</string>
     <string name="snack_hide">Hide this message</string>
     <string name="removed">Deleted.</string>
     <string name="skipped">Skipped.</string>
@@ -310,12 +316,13 @@
     <string name="meaning_account">account</string>
     <string name="meaning_person">person</string>
     <string name="meaning_category">category</string>
+    <string name="meaning_goal">goal</string>
     <string name="meaning_text">text</string>
     <string name="word_read">Read. Tap to make it plain text.</string>
     <string name="word_plain">Plain text. Tap to have it read.</string>
     <!-- A button for an entry logged often: what it was, the amount and the account. -->
     <string name="usual_entry">%1$s %2$s, %3$s</string>
-    <string name="category_none">None picked. It is saved in no budget.</string>
+    <string name="category_none">Nothing picked. It goes to the None budget.</string>
     <string name="usual_typed">%1$s: %2$s</string>
     <string name="usual_transfer">%1$s to %2$s</string>
     <plurals name="confirm_title">
@@ -371,7 +378,8 @@
     <string name="bill_kept">Ready in %1$s</string>
     <string name="bill_short">%1$s no longer has enough for it</string>
     <string name="bill_partly_kept">%1$s ready in %2$s</string>
-    <string name="bill_not_kept">Not ready yet, from %1$s</string>
+    <string name="bill_not_kept">Paid from %1$s, not ready yet</string>
+    <string name="bill_paid_from">Paid from %1$s</string>
     <string name="bill_by_card">Paid with %1$s</string>
     <string name="bill_move_from">Move it from</string>
     <string name="bill_there_already">It is there already</string>
@@ -541,7 +549,17 @@
     <string name="budget_name_hint">Dates, Movies…</string>
     <string name="budget_limit">Limit</string>
     <string name="budget_which">Which budget?</string>
-    <string name="budget_none">No budget</string>
+    <!-- Over the budgets and goals that money which came in can be added to. -->
+    <string name="adds_to">Add it to</string>
+    <string name="adds_to_account">Only the account</string>
+    <string name="budget_none">None</string>
+    <!-- Under a category that has no budget, and under None while it has no limit. -->
+    <string name="budget_chip_none">Budget: None</string>
+    <string name="budget_no_limit">No limit</string>
+    <string name="budget_none_unset">All that is in no other budget. Tap to set a limit.</string>
+    <string name="budget_none_spent">%1$s spent</string>
+    <string name="budget_none_note">For everything you buy that is in no other budget.</string>
+    <string name="budget_none_remove">Remove the limit</string>
     <string name="budget_already_payday">Already spent %1$s since your last payday</string>
     <string name="budget_already_month">Already spent %1$s this month</string>
     <string name="budget_remove">Remove this budget</string>
@@ -569,16 +587,28 @@
     <string name="goal_delete_title">Delete this goal?</string>
     <string name="goal_delete_text">What was set aside for it is no longer held back. Your entries stay.</string>
     <string name="goal_set_aside">Set aside</string>
-    <string name="goal_take_back">Take back</string>
+    <string name="goal_transfer">Transfer</string>
     <string name="goal_account">Account</string>
     <string name="goal_take_from">Take it from</string>
     <string name="goal_part">%1$s · %2$s</string>
     <!-- An account, and what is set aside in it for this goal. -->
     <string name="goal_set_aside_note">It stays in the account and is taken off safe to spend. No money is moved.</string>
-    <string name="goal_take_back_note">It goes back into safe to spend. No money is moved.</string>
+    <string name="goal_transfer_to">Transfer to an account</string>
+    <!-- The account the money is in already. -->
+    <string name="goal_transfer_stay">Stay in %1$s</string>
+    <string name="goal_transfer_goal">Or to another goal</string>
+    <!-- Under the account or goal that is picked. %1$s is the goal it is from. -->
+    <string name="goal_transfer_spend">It leaves %1$s and is safe to spend.</string>
+    <string name="goal_transfer_kept">It leaves %1$s. %2$s is not for spending, so safe to spend stays the same.</string>
+    <string name="goal_transfer_saved">It will be saved for %1$s.</string>
+    <string name="goal_transfer_same">It stays in %1$s and will be saved for %2$s.</string>
+    <string name="goal_transfer_move">Move the money from %1$s to %2$s yourself. The app only keeps the record.</string>
     <string name="goal_not_spending">This account is not for spending, so safe to spend stays the same. No money is moved.</string>
-    <string name="transfer_goal">Is this money set aside for a goal?</string>
+    <string name="transfer_goal">Is this money from a goal?</string>
     <string name="transfer_no_goal">No</string>
+    <string name="transfer_keep">Keep saving it for %1$s</string>
+    <string name="transfer_keep_on">It will still be saved for %1$s in its new account.</string>
+    <string name="transfer_keep_off">%1$s goes down by this amount, and you can use the money.</string>
 
     <string name="owned">Owned %1$s</string>
 
@@ -598,7 +628,7 @@
     <string name="settings_reminders_on">On</string>
     <string name="settings_reminders_off">Off. Tap to turn them on.</string>
     <string name="settings_icon_sounds">Icon sounds</string>
-    <string name="settings_icon_sounds_note">The tabs, the + and other icons</string>
+    <string name="settings_icon_sounds_note">The tabs, the add button and other icons</string>
     <string name="settings_button_sounds">Button sounds</string>
     <string name="settings_button_sounds_note">Choices, switches, Save and other buttons</string>
     <string name="settings_sounds_note">Sounds are as loud as your ringtone, and quiet when the phone is on silent.</string>
@@ -656,7 +686,7 @@
         <item quantity="other">%1$d bills use it</item>
     </plurals>
     <string name="category_move_to">Where should they go?</string>
-    <string name="category_random">Random</string>
+    <string name="category_random">None</string>
     <string name="category_move_note">Nothing is deleted from Transactions. What moves shows only its new category, so this cannot be taken apart again.</string>
     <string name="category_move_budget">Its budget is removed.</string>
     <string name="category_move_delete">Move and delete</string>
@@ -920,9 +950,11 @@
     <string name="goal_set_aside_so_far">set aside so far</string>
     <string name="goal_moved_in">Set aside in %1$s, %2$s</string>
     <string name="goal_moved_out">Taken back from %1$s, %2$s</string>
+    <string name="goal_moved_from">From %1$s, %2$s</string>
+    <string name="goal_moved_to">To %1$s, %2$s</string>
     <string name="goal_moved_over">From %1$s to %2$s, %3$s</string>
     <string name="goal_set_aside_for">Set aside for %1$s</string>
-    <string name="goal_take_back_from">Take back from %1$s</string>
+    <string name="goal_transfer_from">Transfer from %1$s</string>
     <string name="no_account">No account picked yet</string>
     <plurals name="no_account_note">
         <item quantity="one">%1$s has no account, so your pay cannot get to it.</item>
@@ -1000,7 +1032,7 @@
     <string name="account_closed">Closed</string>
     <string name="account_reopen">Open it again</string>
     <string name="closed_accounts">Closed accounts</string>
-    <string name="today_first">Nothing yet. Tap + to add your first entry.</string>
+    <string name="today_first">Nothing yet. Tap the add button for your first entry.</string>
 
     <!-- Setting up, step by step -->
     <string name="start_hello">Hi! I\'m Gama-chan, your frog purse. I help you see how much of your money is safe to spend, so your bills are covered too.</string>
@@ -1012,7 +1044,7 @@
     <string name="start_money_pay">Here is an example. When your pay comes, it goes into one of your accounts, and I keep track of it.</string>
     <string name="start_money_first">Before you spend, I keep money apart for your bills, installments, loans and goals, and a little for surprises.</string>
     <string name="start_money_safe">What is left is safe to spend. Look at this number before you buy something.</string>
-    <string name="start_money_bought">Bought something? Add it with the + and the number goes down. You always know what is left.</string>
+    <string name="start_money_bought">Bought something? Type it with a minus (-) and the number goes down. Money came in? Use a plus (+) and it goes up.</string>
     <string name="start_money_next">Spent less? The rest can go to your savings. Then your next pay comes, and we start again.</string>
     <string name="start_help">Help is always here</string>
     <string name="start_help_said">Now let\'s set up your own money. Help shows you how, one step at a time.</string>

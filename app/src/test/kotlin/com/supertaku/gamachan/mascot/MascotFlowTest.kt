@@ -71,7 +71,7 @@ class MascotFlowTest {
     @Test
     fun anEntryIsAnsweredAndUndoTakesTheAnswerBack() {
         log("coffee 80 Cash")
-        waitForLine("₱80 on Food")
+        waitForLine("₱80 on Coffee")
 
         test.click("undo")
         waitForLine(NOTHING_SPENT)

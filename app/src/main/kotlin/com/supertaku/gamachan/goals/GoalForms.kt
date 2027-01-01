@@ -38,7 +38,9 @@ import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.Form
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.Book
+import com.supertaku.gamachan.data.GoalMoveRow
 import com.supertaku.gamachan.data.Spot
+import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.engine.Payday
 import com.supertaku.gamachan.engine.SafeToSpend
 import com.supertaku.gamachan.entry.AccountChoice
@@ -54,6 +56,7 @@ import com.supertaku.gamachan.plan.toReady
 import com.supertaku.gamachan.setup.parseCentavos
 import com.supertaku.gamachan.ui.BigAmount
 import com.supertaku.gamachan.ui.CategoryTile
+import com.supertaku.gamachan.ui.Choice
 import com.supertaku.gamachan.ui.FieldLabel
 import com.supertaku.gamachan.ui.FilledTonalButton
 import com.supertaku.gamachan.ui.FormScreen
@@ -79,6 +82,7 @@ import com.supertaku.gamachan.ui.spot
 import com.supertaku.gamachan.ui.theme.goalLook
 import com.supertaku.gamachan.ui.troubled
 import java.time.LocalDate
+import kotlin.math.abs
 
 /**
  * A goal, new or being changed, finished or removed. What it is for, how much is needed, and when it is wanted. With a
@@ -339,8 +343,8 @@ fun GoalSheet(
         canSave = true,
         foot = {
             if (goal.saved > 0) {
-                SideAction(LiveIcons.TakeBack, stringResource(R.string.goal_take_back), "goal_take_back") {
-                    onMoney(GoalWay.TAKE_BACK)
+                SideAction(LiveIcons.Transfer, stringResource(R.string.goal_transfer), "goal_transfer") {
+                    onMoney(GoalWay.TRANSFER)
                 }
             }
             SideAction(LiveIcons.Edit, stringResource(R.string.edit), "sheet_edit", onEdit)
@@ -369,7 +373,10 @@ fun GoalSheet(
                 val to = move.toId?.let { id -> book.accounts.find { it.id == id }?.name }
                 val from = move.fromId?.let { id -> book.accounts.find { it.id == id }?.name }
                 val day = shortDay(LocalDate.ofEpochDay(move.date), today)
+                val other = remember(book, move) { book.otherSide(move) }
                 val what = when {
+                    other != null && from == null -> stringResource(R.string.goal_moved_from, other, day)
+                    other != null -> stringResource(R.string.goal_moved_to, other, day)
                     from == null -> stringResource(R.string.goal_moved_in, to.orEmpty(), day)
                     to == null -> stringResource(R.string.goal_moved_out, from, day)
                     else -> stringResource(R.string.goal_moved_over, from, to, day)
@@ -396,7 +403,21 @@ internal fun goalPlan(goal: GoalState, due: GoalDue?, outlook: Outlook?, today: 
     return if (outlook == null) each else each + "\n" + outlookText(outlook, goal.wantedBy != null, today)
 }
 
-/** Setting money aside for a goal, or taking it back: the amount, and which account it is in. */
+/** What is on the other side of a transfer from a goal: the other goal, or the account it went to. */
+private fun Book.otherSide(move: GoalMoveRow): String? {
+    val other = plans.goalMoves.find {
+        it.goalId != move.goalId && it.amount == move.amount && (it.fromId == null) != (move.fromId == null) &&
+            (it.toId == null) != (move.toId == null) &&
+            if (move.transactionId != null) it.transactionId == move.transactionId
+            else it.transactionId == null && it.date == move.date && abs(it.id - move.id) == 1L && (it.toId ?: it.fromId) == (move.toId ?: move.fromId)
+    }
+    if (other != null) return plans.goals.find { it.id == other.goalId }?.name
+    if (move.toId != null) return null
+    val transfer = entries.find { it.transaction.id == move.transactionId }?.transaction?.event as? Event.Transfer
+    return transfer?.let { to -> accounts.find { it.id == to.to.id }?.name }
+}
+
+/** Setting money aside for a goal, or transferring it from there: the amount, which account it is in, and where it goes. */
 @Composable
 fun GoalMoneySheet(
     form: Form.GoalMoney,
@@ -425,7 +446,7 @@ fun GoalMoneySheet(
 
     val cents = parseCentavos(draft.amount)
     val problem = remember(book, draft) { account?.takeIf { aside }?.let { book.notFree(it.id, cents ?: 0L) } }
-    val title = stringResource(if (aside) R.string.goal_set_aside_for else R.string.goal_take_back_from, goal.goal.name)
+    val title = stringResource(if (aside) R.string.goal_set_aside_for else R.string.goal_transfer_from, goal.goal.name)
     Sheet(
         title = title,
         tag = "screen_GoalMoney",
@@ -434,7 +455,7 @@ fun GoalMoneySheet(
         onClose = onClose,
         onSave = onSave,
         unsaved = draft != form.start,
-        canSave = cents != null && cents > 0 && account != null && problem == null,
+        canSave = cents != null && cents > 0 && account != null && problem == null && (aside || draft.goesTo(book) != null),
         foot = if (aside && due != null) {
             { SideAction(LiveIcons.Skip, stringResource(R.string.skip), "sheet_skip", onSkip) }
         } else {
@@ -468,23 +489,17 @@ fun GoalMoneySheet(
                     selected = draft.accountId,
                     tag = "account",
                     name = { if (parts) stringResource(R.string.goal_part, it.name, formatPesos(goal.held[it.id] ?: 0L)) else it.name },
-                ) { id ->
-                    // Taking back starts from all there is in the account picked.
-                    val all = goal.held[id]?.takeIf { !aside }?.let(::plainAmount)
-                    change(draft.copy(accountId = id, amount = all ?: draft.amount))
-                }
+                ) { change(draft.copy(accountId = it)) }
             }
-            Text(
-                stringResource(
-                    when {
-                        account != null && !account.forSpending -> R.string.goal_not_spending
-                        aside -> R.string.goal_set_aside_note
-                        else -> R.string.goal_take_back_note
-                    },
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = softer(),
-            )
+            if (aside) {
+                Text(
+                    stringResource(if (account?.forSpending == false) R.string.goal_not_spending else R.string.goal_set_aside_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = softer(),
+                )
+            } else {
+                GoesTo(draft, goal, book, ::change)
+            }
             if (problem != null) {
                 Text(
                     problem,
@@ -509,4 +524,45 @@ fun GoalMoneySheet(
             }
         }
     }
+}
+
+/** Where money of a goal is transferred: any account, or another goal, with what that means under it. */
+@Composable
+private fun GoesTo(draft: GoalMoneyDraft, goal: GoalState, book: Book, onChange: (GoalMoneyDraft) -> Unit) {
+    val accounts = book.accounts.filter { it.kind.isMoney && (!it.hidden || it.id == draft.accountId) }
+    AccountChoice(
+        label = R.string.goal_transfer_to,
+        options = accounts,
+        selected = draft.toId,
+        tag = "to",
+        name = { if (it.id == draft.accountId) stringResource(R.string.goal_transfer_stay, it.name) else it.name },
+        spot = Spot.TO,
+    ) { onChange(draft.copy(toId = it, toGoalId = null)) }
+    val goals = book.goalsToAdd().filter { it.id != goal.goal.id }
+    if (goals.isNotEmpty()) {
+        Choice(
+            label = stringResource(R.string.goal_transfer_goal),
+            options = goals,
+            selected = goals.find { it.id == draft.toGoalId },
+            name = { it.name },
+            tag = { "to_goal_${it.id}" },
+            onPick = { onChange(draft.copy(toId = null, toGoalId = it.id)) },
+        )
+    }
+    val from = book.accounts.find { it.id == draft.accountId } ?: return
+    val to = book.accounts.find { it.id == draft.goesTo(book) } ?: return
+    val other = goals.find { it.id == draft.toGoalId }?.name
+    val moved = if (from.id == to.id) null else stringResource(R.string.goal_transfer_move, from.name, to.name)
+    val then = when {
+        other != null && moved == null -> stringResource(R.string.goal_transfer_same, from.name, other)
+        other != null -> stringResource(R.string.goal_transfer_saved, other)
+        to.forSpending -> stringResource(R.string.goal_transfer_spend, goal.goal.name)
+        else -> stringResource(R.string.goal_transfer_kept, goal.goal.name, to.name)
+    }
+    Text(
+        listOfNotNull(then, moved).joinToString(" "),
+        Modifier.testTag("goal_transfer_note"),
+        style = MaterialTheme.typography.bodySmall,
+        color = softer(),
+    )
 }

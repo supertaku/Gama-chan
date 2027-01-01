@@ -39,8 +39,7 @@ class ReceiptCardTest {
         assertEquals("125", card.draft.amount)
         assertEquals("Acme Grocery", card.draft.note)
         assertEquals(TODAY.minusDays(1).toEpochDay(), card.draft.date)
-        assertEquals(FOOD.id, card.draft.categoryId)
-        assertTrue(card.categorySuggested)
+        assertNull(card.draft.categoryId)
         // With several accounts and nothing saved to go by, the account is asked for.
         assertNull(card.draft.accountId)
         assertEquals(listOf(Missing.ACCOUNT), card.missing(ACCOUNTS))

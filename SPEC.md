@@ -25,7 +25,7 @@ A plain Kotlin module with no Android code, fully unit tested.
 | Installment purchase | Full debt and full expense today; the budget view spreads it monthly |
 | Installment already running at setup | Card or pay later debt up by what is left, as an opening balance; not new spending. The payments left count in the budget view. It is never also part of the account's own opening balance |
 | Installment ended early (cancelled or paid off) | The owner marks the date; never guessed. No postings. All remaining shares are due on that date and count in that month's budget view. A refund is its own entry |
-| Refund | Reduces the original category; returns to the account or lowers card debt |
+| Refund | Reduces the original category; returns to the account or lowers card debt. Said with the word "refund", never with a plus |
 | Borrow | Cash up, "I owe" up; not income |
 | Repay | Cash down, "I owe" down; any extra is an interest expense |
 | Lend | Cash down, "owes me" up; not spending |
@@ -90,7 +90,11 @@ What Home and Plan hold: [design/home-and-plan.html](design/home-and-plan.html).
 
 **Spending more than safe to spend.** Such an expense is not saved until the records are right again: the app asks what is left in the account after buying it, or what is owed on a card, and saves both together. The box starts empty, one Undo takes both back, and closing saves nothing and keeps what was typed. Bills, installments, goals and accounts that are not for spending never ask for it. Over a locked phone the widget hands this on to the app.
 
-**Goals** have an amount for each payday, worked out from what is needed and by when, both optional. What was missed is spread over the paydays to come. A goal starts on one of the coming paydays, picked from a list; without a payday, that is set first. The list shows the mark of its bank, what is saved, what is to go, and "0 of 18 paydays". Each has an account it is kept in. New owners start with one called Savings, without an end.
+**Goals** have an amount for each payday, worked out from what is needed and by when, both optional. What was missed is spread over the paydays to come. A goal starts on one of the coming paydays, picked from a list; without a payday, that is set first. The list shows the mark of its bank, what is saved, what is to go, and "0 of 18 paydays". Each has an account it is kept in. New owners start with one called Savings, without an end. Its money is used by transferring it, like between accounts: to an account, where it is no longer saved, or to another goal. When that goal is kept in another account, the transfer between the two accounts is recorded too.
+
+**None** is always in Budgets, for all that is bought in no other budget. It has no limit until the owner sets one. What has no budget typed goes there, as in `- 500 Genshin`, and "None" can be typed too. Bills, installments, loans and corrected balances are not in it.
+
+**Who pays.** Every bill, installment, card and planned repayment says which account pays it, so the owner knows where to transfer money to. Nothing is paid from a goal: its money goes to that account first.
 
 **Sheets.** A tapped bill, goal, person or installment opens a sheet from below: the amount, its progress, the latest movements, one main button and a few icons with a word under each. The amount, account and day can be tapped to change, for this one time. Edit always changes the thing itself, never the payment.
 
@@ -117,16 +121,17 @@ A bill, an installment or a goal cannot be saved without an account. One that lo
 
 **Language.** English, on every screen and for Gama-chan, except his "Aray ko po!". His Taglish lines in section 4 show the tone; what he says now is in `mascot.xml`. Tagalog words typed in the log bar are still understood.
 
-**Log anything bar.** Rules only. A clear line is saved at once; anything that has to be asked opens a card to confirm. An entry is sign, amount, what it was, budget, account, such as `- 200 Jollibee Food Cash`. Budgets and accounts are offered while they are typed.
+**Log anything bar.** Rules only. A clear line is saved at once; anything that has to be asked opens a card to confirm. An entry is sign, amount, what it was, budget, account, such as `- 200 Jollibee Food Cash`. Budgets and accounts are offered while they are typed, and after a `+` only goals and accounts.
 
 - Amounts: `250`, `1,250.50`, `P250`, `30k`, `1.5k`. "80 coffee" and "coffee 80" both work. "7-eleven 85" is 85.
 - Dates: today, yesterday, kahapon, kanina, weekday names, "Sep 5".
-- Signs: `+` is money in and `−` money out, whatever the order of the words. No sign is spending. `+` with a spending category is money back.
+- Signs: `+` is money in and `−` money out, whatever the order of the words. No sign is spending. The sign wins over the other words.
+- `+` goes to the goal that is named, set aside in the account it is kept in, or only to an account. A budget is only spent from, so its name after a `+` is a plain word. With none of them it goes into an account for spending, which is guessed or asked, and raises safe to spend. On a credit card it lowers what is owed.
 - Actions: spent; salary/sweldo/received; transfer/lipat; paid/bayad; lent/pahiram; borrowed/umutang.
 - Accounts match by the longest name first, so "MariBank Credit" never becomes "MariBank".
 - Several entries: one per line or separated by `;`.
 - Account not mentioned: suggest the one usually used for that item, otherwise require a choice. Never silently use the last one. That is for what is typed in the bar: the full form and a new bill open with the last used account picked, in plain sight.
-- Category guess: count words from past confirmed entries; fall back to a small starter list.
+- The category and budget of something bought are never guessed: what was bought is only a word, and without one it is in None. Past entries and a small starter list only decide which is offered first, and the kind of money that comes in.
 - Words it understood are highlighted while typing. Each can be tapped to make it plain text again.
 - Usual entries: with the bar open and empty, up to 4 buttons for what is logged most often. A tap opens the filled confirm card. They are never shown on Home itself.
 - After saving: what was saved and where, with Undo, for a few seconds. It can be swiped away. Deleting still asks first.

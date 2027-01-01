@@ -23,6 +23,8 @@ import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.engine.PaySchedule
 import com.supertaku.gamachan.engine.safeToSpendParts
 import com.supertaku.gamachan.entry.EntryDraft
+import com.supertaku.gamachan.entry.EntryType
+import com.supertaku.gamachan.log.guessCategory
 import com.supertaku.gamachan.log.readLog
 import com.supertaku.gamachan.plan.Repeat
 import com.supertaku.gamachan.plan.budget
@@ -86,6 +88,9 @@ class SettingsTest {
     private fun typed(line: String) = store.snapshot().let { readLog(line, it.accounts, it.entries, today) }
         .cards.single().draft
 
+    private fun usual(note: String) =
+        guessCategory(EntryType.EXPENSE, note, EntryDraft(date = 0).categoryChoices(store.accounts()), emptyList())
+
     @Test
     fun aRenamedCategoryKeepsItsEntriesItsLookAndTheWordsForIt() {
         val food = account("Food")
@@ -96,7 +101,7 @@ class SettingsTest {
         assertEquals("Meals", store.accounts().first { it.id == food.id }.name)
         assertEquals(entry, store.entry(entry.id).transaction)
         assertEquals(CategoryLook.FOOD, row("Meals").look)
-        assertEquals(food.id, typed("kape 80 Cash").categoryId)
+        assertEquals(food.id, usual("kape"))
         assertEquals(food.id, typed("80 Cash meals").categoryId)
     }
 
@@ -164,11 +169,11 @@ class SettingsTest {
         val old = EntryDraft(date = 0, categoryId = leisure.id)
         assertEquals(true, old.categoryChoices(accounts).any { it.id == leisure.id })
         assertEquals(entry, store.entry(entry.id).transaction)
-        assertNull(typed("netflix 80 Cash").categoryId)
+        assertNull(usual("netflix"))
         assertNull(typed("fun 80 Cash").categoryId)
 
         store.hideCategory(leisure.id, hidden = false)
-        assertEquals(leisure.id, typed("netflix 80 Cash").categoryId)
+        assertEquals(leisure.id, usual("netflix"))
     }
 
     @Test

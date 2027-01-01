@@ -73,7 +73,10 @@ data class TransactionRow(
     val paidWith: Long? = null,
 )
 
-/** Spending the owner keeps out of every budget. No budget has this id. */
+/**
+ * Spending that is in no other budget, as the budget of an entry. No budget has this id. The one called None, which sets
+ * a limit to it, has this in place of a category.
+ */
 const val NO_BUDGET = 0L
 
 /** The one row of settings. */

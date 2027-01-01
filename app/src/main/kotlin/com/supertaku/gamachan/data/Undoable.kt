@@ -36,6 +36,9 @@ data class BudgetChange(val id: Long, val before: BudgetRow?) : Undoable
 /** Goal money set aside or taken back, with no entry of its own. */
 data class GoalChange(val moveId: Long) : Undoable
 
+/** Money of one goal that is now for another, in the same account. */
+data class GoalMoved(val outId: Long, val intoId: Long) : Undoable
+
 /** The share of a goal on these paydays was passed over. */
 data class GoalSkipped(val goalId: Long, val scheduled: List<Long>) : Undoable
 

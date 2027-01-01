@@ -46,7 +46,7 @@
         <item>When its money is in that account, tap the bill, then Mark as ready.</item>
         <item>When you have paid it, tap Mark as paid. The next one is then set by itself.</item>
     </string-array>
-    <string name="guide_bills_remember">Ready is not the same as paid. Ready means the money is waiting in the account. Paid means you have paid it.</string>
+    <string name="guide_bills_remember">Under each bill you can see which account pays it. Is there not enough in it? Transfer money there first. Ready means the money is waiting in that account. Paid means you have paid it.</string>
     <string name="guide_bills_tip">Add every bill, even the small ones. Needs come first: food, rent, power, water, medicine and getting to work.</string>
 
     <string name="guide_installments">Your installments</string>
@@ -74,13 +74,17 @@
     <string name="guide_entry">Adding an entry</string>
     <string name="guide_entry_why">An entry is a record of money that came in, went out or moved. Each one changes your account and your safe to spend, so the app always matches your real money.</string>
     <string-array name="guide_entry_do">
-        <item>Tap the + at the bottom of the screen.</item>
-        <item>Type what happened in one line, such as: - 200 Jollibee Food Cash</item>
-        <item>Start with - for money out, or + for money in. Then the amount, what it was, the budget or category, and the account.</item>
+        <item>Tap the big add button at the bottom of the screen.</item>
+        <item>Money went out? Start with a minus (-), such as: - 200 Jollibee Food Cash</item>
+        <item>After the minus, type the amount, what it was, the budget or category, and the account you paid with.</item>
+        <item>No budget after what you bought? It goes to None: - 500 Genshin</item>
+        <item>Money came in? Start with a plus (+). Name a goal to save it there: + 500 Raffle Savings. It goes to the account that goal is kept in.</item>
+        <item>Name only an account to just add it there: + 500 Raffle GCash</item>
+        <item>Name none of them, and it is added to your safe to spend: + 500 Raffle</item>
         <item>Tap the arrow to save. Made a mistake? Tap Undo.</item>
         <item>Have a receipt? Tap the camera, and the app reads it for you.</item>
     </string-array>
-    <string name="guide_entry_remember">Paying a bill? Tap the bill in Plan and use Mark as paid. Do not add it with the + as well, or it is counted twice.</string>
+    <string name="guide_entry_remember">Paying a bill? Tap the bill in Plan and use Mark as paid. Do not add it as an entry too, or it is counted twice.</string>
     <string name="guide_entry_tip">Add it right after you pay. Small things like coffee and snacks are easy to forget, and they add up fast.</string>
 
     <string name="guide_loans">Your loans</string>
@@ -89,7 +93,7 @@
         <item>Tap I lent if someone has your money, or I borrowed if you have theirs.</item>
         <item>Type the amount and the name, and pick the account. Did it start before you had this app? Turn on the switch for that. Then tap Save.</item>
         <item>Do you owe it? Tap the person, then Plan payments. The app then keeps that money out of what you can spend.</item>
-        <item>When some of it is paid back, tap the person and record it there. Do not add it with the + as well.</item>
+        <item>When some of it is paid back, tap the person and record it there. Do not add it as an entry too.</item>
     </string-array>
     <string name="guide_loans_remember">Money you lent is not safe to spend until it is paid back. It is not in your net worth either. In Accounts, tap + I lent to add it.</string>
     <string name="guide_loans_tip">Lend only what you can live without for a while. If you have many loans, pay extra on the one with the highest interest first.</string>
@@ -132,6 +136,8 @@
         <item>Type its name, such as Emergency fund.</item>
         <item>Type how much you need. You can then pick a date, and the app works out how much to set aside each payday.</item>
         <item>Pick the account to keep it in, then tap Save.</item>
+        <item>Need some of it? Tap the goal, then Transfer. Type how much, and pick an account or another goal.</item>
+        <item>Got extra money? Add it with a plus and the name of the goal: + 500 Raffle Laptop</item>
     </string-array>
     <string name="guide_goals_remember">Money set aside for a goal is taken off safe to spend. It stays in your account.</string>
     <string name="guide_goals_tip">Make an emergency fund your first goal. Start small, even with a little each payday. Saving often matters more than saving big.</string>
@@ -142,6 +148,7 @@
         <item>Pick the category and type the limit.</item>
         <item>Pick how long it is for: each payday, each month or certain days.</item>
         <item>Tap Save. The bar gets shorter as you spend.</item>
+        <item>None holds all you buy that is in no other budget. Tap it to set a limit for that too.</item>
     </string-array>
     <string name="guide_budgets_remember">You do not need a budget for bills. Their money is taken off already.</string>
     <string name="guide_budgets_tip">Start with one or two budgets, for what you often overspend on. It is fine to leave some money in no budget.</string>
@@ -166,7 +173,7 @@
     <string name="map_first">Taken off first</string>
     <string name="map_first_kept">kept for when they are due</string>
     <string name="map_entries">What you buy</string>
-    <string name="map_entries_note">Add it with the + and the number goes down</string>
+    <string name="map_entries_note">Type it with a minus (-) and the number goes down</string>
     <string name="map_pay_note">Example of a payday</string>
     <string name="map_safe_yours">yours until next payday</string>
     <string name="map_food">Food</string>
@@ -180,7 +187,7 @@
     <string name="map_said_2">Your pay goes into the account you picked. The app keeps track of how much is in each one.</string>
     <string name="map_said_3">Before you spend, the app sets apart what you must pay or want to save: bills, installments, loans and goals. The cushion is a small amount kept for surprises.</string>
     <string name="map_said_4">This is what is left. You can use it until your next payday and your bills are still covered. Budgets only split it up. They do not add money.</string>
-    <string name="map_said_5">Each time you buy something, add it as an entry. It is taken from the account you paid with, from safe to spend, and from its budget if it has one.</string>
+    <string name="map_said_5">Each time you buy something, add an entry that starts with a minus (-). It is taken from the account you paid with, from safe to spend, and from its budget if it has one. Money that comes in starts with a plus (+). It is added to safe to spend, unless you name a goal: then it is saved for that.</string>
     <string name="map_said_6">What you did not spend is offered to your Savings goal. Then your new pay arrives and the same steps begin again.</string>
     <string name="map_outside">Not in safe to spend</string>
     <string name="map_outside_note">Your next pay, accounts that are not for spending, and money you lent. The app does not count on these for daily spending.</string>

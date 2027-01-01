@@ -7,8 +7,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import com.supertaku.gamachan.R
+import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.PlannedRow
+import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.mascot.Clip
 import com.supertaku.gamachan.mascot.EmptyNote
 import com.supertaku.gamachan.ui.CardHeading
@@ -96,9 +98,12 @@ private fun BillRow(bill: BillState, book: Book, today: LocalDate, onClick: () -
     ) { DateTile(due.date, today, look.tile(), look.onTile()) }
 }
 
-/** "Ready in BDO", "₱500 ready in BDO", "Not ready yet, from BDO", or the card that pays it. */
+/** The account that pays it, and whether the money is there: "Ready in BDO", "Paid from BDO, not ready yet". */
 @Composable
 internal fun asideText(book: Book, item: PlannedRow, aside: Aside): String? = when {
+    // The bill of a card: the account its last payment came from.
+    item.cardId != null && book.accounts.none { it.id == item.accountId } ->
+        book.cardPaidFrom(item.cardId)?.let { stringResource(R.string.bill_paid_from, it.name) } ?: stringResource(R.string.no_account)
     book.accounts.none { it.id == item.accountId && !it.hidden } -> stringResource(R.string.no_account)
     // Its money was spent on something else since.
     aside.amount > 0 && aside.places.keys.any(book::lacksKept) ->
@@ -107,5 +112,10 @@ internal fun asideText(book: Book, item: PlannedRow, aside: Aside): String? = wh
     aside.amount > 0 -> stringResource(R.string.bill_partly_kept, formatPesos(aside.amount), book.placesOf(aside))
     book.takesMoney(item) -> stringResource(R.string.bill_not_kept, book.accounts.first { it.id == item.accountId }.name)
     item.cardId == null -> book.accounts.find { it.id == item.accountId }?.let { stringResource(R.string.bill_by_card, it.name) }
-    else -> null
+    else -> book.accounts.find { it.id == item.accountId }?.let { stringResource(R.string.bill_paid_from, it.name) }
 }
+
+/** The account the last payment of this card came from. */
+private fun Book.cardPaidFrom(cardId: Long): AccountRow? = lastCardPayments(cardId)
+    .firstNotNullOfOrNull { (it.transaction.event as? Event.CardPayment)?.from?.id }
+    ?.let { id -> accounts.find { it.id == id && !it.hidden } }

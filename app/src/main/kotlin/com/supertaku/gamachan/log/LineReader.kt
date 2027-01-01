@@ -1,8 +1,11 @@
 package com.supertaku.gamachan.log
 
+import com.supertaku.gamachan.budgets.NONE
 import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.BudgetRow
+import com.supertaku.gamachan.data.GoalRow
 import com.supertaku.gamachan.data.isCategory
+import com.supertaku.gamachan.data.isRandom
 import com.supertaku.gamachan.data.person
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.setup.parseCentavos
@@ -31,7 +34,7 @@ data class Amount(val centavos: Long, val note: String)
 data class Span(val start: Int, val end: Int) : Serializable
 
 /** What some words were understood as. */
-enum class Meaning { AMOUNT, DATE, ACTION, ACCOUNT, CATEGORY, PERSON }
+enum class Meaning { AMOUNT, DATE, ACTION, ACCOUNT, CATEGORY, GOAL, PERSON }
 
 /** A category that was named, by itself or through one of its budgets. */
 data class NamedCategory(val category: AccountRow, val budget: BudgetRow? = null)
@@ -61,6 +64,12 @@ data class ReadLine(
     val person: NamedPerson? = null,
     /** The words say the other side did it, as in "Ben paid" or "binayaran ako ni Ben". */
     val theyActed: Boolean = false,
+    /** For money that came in, the goal it is for. Its name leaves the note, unless there is nothing else in it. */
+    val goal: GoalRow? = null,
+    /** A plus was typed. What comes in is in no budget, so a category of spending is then only a word. */
+    val plus: Boolean = false,
+    /** "None" was typed for the budget of something bought. */
+    val none: Boolean = false,
 )
 
 /** One entry to a line, or separated by ";". [plain] is where the owner made words plain text. */
@@ -70,7 +79,8 @@ fun readLines(
     today: LocalDate,
     plain: List<Span> = emptyList(),
     budgets: List<BudgetRow> = emptyList(),
-): List<ReadLine> = segments(text).map { (start, line) -> readLine(line, accounts, today, plain, start, budgets) }
+    goals: List<GoalRow> = emptyList(),
+): List<ReadLine> = segments(text).map { (start, line) -> readLine(line, accounts, today, plain, start, budgets, goals) }
 
 private val PARTS = Regex("[^\n;]+")
 
@@ -138,6 +148,7 @@ fun readLine(
     plain: List<Span> = emptyList(),
     start: Int = 0,
     budgets: List<BudgetRow> = emptyList(),
+    goals: List<GoalRow> = emptyList(),
 ): ReadLine {
     val words = placedWords(text).map { (place, raw) ->
         val span = Span(start + place.start, start + place.end)
@@ -150,21 +161,35 @@ fun readLine(
     val cashOut = !cashIn && takeCash(words, accounts, marks, way = "out")
     // Names before amounts, so that a number in one is never an amount.
     val named = takeAccounts(words, accounts, marks)
-    val categories = findCategories(words, accounts, budgets)
+    val found = findCategories(words, accounts, budgets)
     val date = takeDate(words, today, marks)
     val card = named.any { it.account.kind.isCard }
-    val signed = takeSign(words, card, categories.map { it.first.category }, marks)
-    val (said, salary) = takeAction(words, card, cashIn, cashOut, marks)
-    // Words such as "paid" or "salary" say more than a sign does.
-    val action = said ?: signed
-    val who = takeWho(words, accounts, action, marks)
+    val signed = takeSign(words, card, marks)
+    val (action, salary) = takeSigned(words, marks, signed, card) { takeAction(words, card, cashIn, cashOut, marks) }
+    val who = takeWho(words, accounts, action, marks).signed(signed, action)
+    val goal = if (who.action == Action.INCOME) findGoal(words, goals) else null
+    // Taken before the amounts, as a name may have a number in it.
+    goal?.second?.let { place ->
+        marks += mark(words, place, Meaning.GOAL)
+        place.forEach { words[it].used = true }
+    }
+    val plus = signed in MONEY_IN
+    val comesIn = plus || who.action == Action.INCOME
+    val categories = found.filter { (named, place) ->
+        (!comesIn || named.category.kind == AccountKind.INCOME) && (goal == null || place.none { it in goal.second })
+    }
+    val none = when (who.action) {
+        null, Action.SPENT, Action.REFUND -> !plus && takeNone(words, categories.map { it.second }, marks)
+        Action.PAID -> !card && takeNone(words, categories.map { it.second }, marks)
+        else -> false
+    }
     val (amounts, note) = takeAmounts(words, marks, loan = who.action in LOAN_ACTIONS)
 
     // Last, so that a word which is also the action, such as "salary", is marked once.
     // The longest first, so that a budget called "Food delivery" is not marked as Food.
     categories.sortedByDescending { it.second.count() }.forEach { (named, place) ->
-        val found = mark(words, place, Meaning.CATEGORY, named.category)
-        if (marks.none { it.span.start < found.span.end && found.span.start < it.span.end }) marks += found
+        val category = mark(words, place, Meaning.CATEGORY, named.category)
+        if (marks.none { it.span.start < category.span.end && category.span.start < it.span.end }) marks += category
     }
 
     return ReadLine(
@@ -174,12 +199,15 @@ fun readLine(
         amounts = amounts,
         accounts = named,
         categories = categories.map { it.first },
-        note = note,
+        note = note.ifBlank { goal?.first?.name.orEmpty() },
         salary = salary,
         marks = marks.sortedBy { it.span.start },
         plainWords = words.filter { it.asText }.map { it.raw },
         person = who.person,
         theyActed = who.theyActed,
+        goal = goal?.first,
+        plus = plus,
+        none = none,
     )
 }
 
@@ -192,7 +220,7 @@ private fun findCategories(
     accounts: List<AccountRow>,
     budgets: List<BudgetRow>,
 ): List<Pair<NamedCategory, IntRange>> {
-    val categories = accounts.filter { it.kind.isCategory && !it.hidden }
+    val categories = accounts.filter { it.kind.isCategory && !it.hidden && !(it.isRandom && it.name == NONE) }
     val named = budgets.filter { it.name.isNotEmpty() }.mapNotNull { budget ->
         categories.find { it.id == budget.categoryId }?.let { NamedCategory(it, budget) to budget.name }
     } + categories.map { NamedCategory(it) to it.name }
@@ -200,15 +228,29 @@ private fun findCategories(
         .sortedWith(compareBy({ it.second.last }, { it.second.count() }))
 }
 
+/** Whether "None" is said where a budget goes: after the sign and amount, and not as part of a name. */
+private fun takeNone(words: List<Word>, named: List<IntRange>, marks: MutableList<Mark>): Boolean {
+    val at = words.indices.lastOrNull { index -> words[index].free && words[index].plain == NONE_WORD && named.none { index in it } }
+    if (at == null || at == 0) return false
+    marks += mark(words, at..at, Meaning.CATEGORY)
+    words[at].used = true
+    return true
+}
+
+private const val NONE_WORD = "none"
+
+/** The goal named last, and where. Of two that end together the longer one. */
+private fun findGoal(words: List<Word>, goals: List<GoalRow>): Pair<GoalRow, IntRange>? =
+    goals.flatMap { goal -> places(words, goal.name).map { goal to it } }
+        .maxWithOrNull(compareBy({ it.second.last }, { it.second.count() }))
+
 /**
- * What a + or - means, whatever the order of the words: a plus is money in and a minus is money out. Money in
- * for something that is spent on, as in "+ 200 Jollibee Food", or back onto a [card], is money that came back.
- * Null without a sign.
+ * What a + or - means, whatever the other words say: a plus is money in and a minus is money out. A [card] holds no
+ * money, so what comes in there takes off what is owed on it. Null without a sign.
  */
 private fun takeSign(
     words: List<Word>,
     card: Boolean,
-    categories: List<AccountRow>,
     marks: MutableList<Mark>,
 ): Action? {
     val at = words.indices.firstOrNull { index ->
@@ -222,18 +264,58 @@ private fun takeSign(
     marks += mark(words, at..at, Meaning.ACTION)
 
     // "Expenses" and "income" leave the note: they are no part of what was bought.
-    val general = words.lastOrNull { it.free && (it.plain in EXPENSE_NAMES || it.plain in INCOME_NAMES) }?.also {
+    words.lastOrNull { it.free && (it.plain in EXPENSE_NAMES || it.plain in INCOME_NAMES) }?.also {
         it.used = true
         marks += Mark(it.span, Meaning.ACTION)
     }
-    val earned = general?.plain in INCOME_NAMES || categories.any { it.kind == AccountKind.INCOME }
-    val bought = general?.plain in EXPENSE_NAMES || categories.any { it.kind == AccountKind.EXPENSE }
-    return when {
-        !plus -> Action.SPENT
-        // A card takes no income.
-        card || bought && !earned -> Action.REFUND
-        else -> Action.INCOME
+    return if (!plus) Action.SPENT else if (card) Action.REFUND else Action.INCOME
+}
+
+/** What can only be money in, and what can only be money out. The others move money, or may be either. */
+private val MONEY_IN = setOf(Action.INCOME, Action.REFUND)
+private val MONEY_OUT = setOf(Action.SPENT, Action.PAID)
+
+/**
+ * The action the words say, unless it goes against the sign: "- 5000 salary Ana" is pay for Ana, and "+ 500 paid" is
+ * money that came in. Words that are no action then stay in the note.
+ */
+private fun takeSigned(
+    words: List<Word>,
+    marks: MutableList<Mark>,
+    signed: Action?,
+    card: Boolean,
+    read: () -> Pair<Action?, Boolean>,
+): Pair<Action?, Boolean> {
+    val used = words.map { it.used }
+    val marked = marks.toList()
+    val (said, salary) = read()
+    if (said == null) return signed to salary
+    // Paying a card with its name moves money between accounts of the owner.
+    val against = signed == Action.SPENT && said in MONEY_IN ||
+        signed in MONEY_IN && said in MONEY_OUT && !(card && said == Action.PAID)
+    if (!against) return said to salary
+    // "+ 500 paid by Ana" is Ana paying, so that word did say something.
+    if (said != Action.PAID) {
+        words.forEachIndexed { index, word -> word.used = used[index] }
+        marks.clear()
+        marks += marked
     }
+    return signed to false
+}
+
+/** With a sign, a loan goes the way the sign says: in is borrowed or paid back to me, and out is lent or paid back. */
+private fun Who.signed(sign: Action?, said: Action?): Who {
+    val inward = when (sign) {
+        null -> return this
+        Action.SPENT -> false
+        else -> true
+    }
+    val way = when {
+        said == Action.LEND || said == Action.BORROW -> if (inward) Action.BORROW else Action.LEND
+        action == Action.REPAY || action == Action.COLLECT -> if (inward) Action.COLLECT else Action.REPAY
+        else -> action
+    }
+    return Who(way, person, theyActed && inward)
 }
 
 /** Where [name] is written among the words that are still free. */

@@ -12,11 +12,14 @@ private const val MOST = 4
 
 /**
  * The entries logged most often lately, ready to be checked and saved again: the same note, amount, type and
- * accounts, at least three times in the last 60 days. Each is a new entry dated [today].
+ * accounts, at least three times in the last 60 days. Each is a new entry dated [today]. [addedTo] has the goal that
+ * the money of an entry was added to, by the id of the entry.
  */
-fun usualEntries(entries: List<Entry>, today: LocalDate): List<EntryDraft> {
+fun usualEntries(entries: List<Entry>, today: LocalDate, addedTo: Map<Long, Long> = emptyMap()): List<EntryDraft> {
     val window = today.minusDays(DAYS - 1).toEpochDay()..today.toEpochDay()
-    return entries.mapNotNull { it.toDraft() }
+    return entries.mapNotNull { entry ->
+        entry.toDraft()?.let { if (it.type == EntryType.INCOME) it.copy(goalId = addedTo[it.id]) else it }
+    }
         // Only what the confirm card can show in full.
         .filter { it.type in EntryType.PICKED && !it.installment && it.date in window }
         // A transfer to somewhere else, or with another fee, is another entry.

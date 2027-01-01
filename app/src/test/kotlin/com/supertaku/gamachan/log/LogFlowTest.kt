@@ -100,7 +100,7 @@ class LogFlowTest {
     fun aClearLineIsSavedAtOnceAndSaidBack() {
         save("- 80 coffee Food Cash")
 
-        said("Saved ₱80, Coffee, from Cash. Not in a budget.")
+        said("Saved ₱80, Coffee, from Cash. Budget: None.")
         val saved = added().single()
         assertEquals("coffee", saved.note)
         assertEquals(LocalDate.now(), saved.transaction.date)
@@ -157,7 +157,7 @@ class LogFlowTest {
         test.waitForGone("screen_Confirm")
 
         val event = added().single().transaction.event as Event.Expense
-        assertEquals("Random", test.book().accounts.first { it.id == event.category.id }.name)
+        assertEquals("None", test.book().accounts.first { it.id == event.category.id }.name)
     }
 
     @Test
@@ -248,7 +248,7 @@ class LogFlowTest {
         // Two numbers, so it is asked which is the amount.
         send("+ 200 7 Jollibee Food Cash")
         test.field("pick_0").performClick()
-        compose.onNodeWithText("You got back").assertIsDisplayed()
+        compose.onNodeWithText("You received").assertIsDisplayed()
 
         test.click("card_0_type")
         test.click("card_0_type_EXPENSE")
@@ -399,12 +399,12 @@ class LogFlowTest {
         test.node("log_bar").performTextInput("bayad lunch 150 Visa")
         test.waitFor("word_2")
 
-        test.click("word_0")
+        test.field("word_0").performClick()
         test.node("word_0").assertTextEquals("bayad · text").assertIsNotSelected()
         assertEquals(listOf("150", "Visa"), highlighted())
-        test.click("word_0")
+        test.field("word_0").performClick()
         test.node("word_0").assertTextEquals("bayad · type")
-        test.click("word_0")
+        test.field("word_0").performClick()
 
         test.click("log_send")
         test.waitFor("snack")

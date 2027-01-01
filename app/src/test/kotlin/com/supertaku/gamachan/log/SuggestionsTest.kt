@@ -3,15 +3,19 @@ package com.supertaku.gamachan.log
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.supertaku.gamachan.budgets.NONE
 import com.supertaku.gamachan.data.GamachanDatabase
+import com.supertaku.gamachan.data.GoalRow
 import com.supertaku.gamachan.data.NewAccount
 import com.supertaku.gamachan.data.Store
 import com.supertaku.gamachan.data.finishSetup
+import com.supertaku.gamachan.data.saveGoal
 import com.supertaku.gamachan.data.setBudget
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.PaySchedule
 import com.supertaku.gamachan.entry.EntryType
 import com.supertaku.gamachan.entry.shortage
+import com.supertaku.gamachan.goals.goalsToAdd
 import java.time.LocalDate
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -61,7 +65,7 @@ class SuggestionsTest {
 
     private fun cards(text: String): List<LogCard> {
         val book = store.snapshot()
-        return readLog(text, book.accounts, book.entries, today, budgets = book.plans.budgets).cards
+        return readLog(text, book.accounts, book.entries, today, budgets = book.plans.budgets, goals = book.goalsToAdd()).cards
     }
 
     private fun clear(text: String) = cards(text).areClear(store.snapshot(), today)
@@ -77,6 +81,9 @@ class SuggestionsTest {
     @Test
     fun whatComesNextIsOfferedAfterAWholeWord() {
         assertEquals("Food", offered("- 200 Jollibee ").first())
+        assertTrue(NONE in offered("- 200 Jollibee "))
+        assertEquals("- 500 Genshin None ", tapped("- 500 Genshin no", NONE))
+        assertEquals(setOf("Cash", "GCash", "BDO"), offered("- 500 Genshin None ").toSet())
         assertEquals(listOf("Cash", "BDO", "GCash").sorted(), offered("- 200 Jollibee Food ").filter { it != "Food delivery" }.sorted())
         assertEquals(emptyList<String>(), offered("- 200 Jollibee Food Cash "))
         assertEquals(emptyList<String>(), offered("- 200 "))
@@ -84,14 +91,31 @@ class SuggestionsTest {
     }
 
     @Test
-    fun moneyInOffersOnlyTheAccountItGoesTo() {
-        assertEquals(setOf("Cash", "GCash", "BDO"), offered("+ 500 raffle ").toSet())
+    fun moneyInOffersGoalsThenAccounts() {
+        store.saveGoal(GoalRow(name = "Laptop", target = 30_000_00, accountId = id("BDO")), today)
+        val goals = store.snapshot().goalsToAdd().map { it.name }
+        assertTrue("Laptop" in goals)
+        val all = offered("+ 500 raffle ")
+        assertEquals(goals, all.take(goals.size))
+        assertEquals(setOf("Cash", "GCash", "BDO"), all.drop(goals.size).toSet())
+        // Nothing has to be said before a place is.
+        assertEquals(all.toSet(), offered("+ 500 ").toSet())
+        assertEquals("+ 500 raffle Laptop ", tapped("+ 500 raffle la", "Laptop"))
+        // The account the goal is kept in comes first.
+        assertEquals("BDO", offered("+ 500 raffle Laptop ").first())
+        assertEquals(3, offered("+ 500 raffle Laptop ").size)
+        // Food is only a word here.
+        assertEquals(all.toSet(), offered("+ 500 raffle Food ").toSet())
         assertEquals(listOf("GCash"), offered("+ 500 raffle GC"))
+        // A budget is for spending, so it is not offered.
         assertEquals(emptyList<String>(), offered("+ 500 raffle Foo"))
+        // Money that goes out is not for a goal.
+        assertFalse("Laptop" in offered("- 200 Jollibee "))
         assertEquals("+ 500 raffle Cash ", tapped("+ 500 raffle Ca", "Cash"))
         assertEquals(emptyList<String>(), offered("+ 500 raffle Cash "))
-        // A category that is typed all the same is money back for it.
-        assertEquals(EntryType.REFUND, cards("+ 500 Food Cash").single().draft.type)
+        val food = cards("+ 500 Food Cash").single().draft
+        assertEquals(EntryType.INCOME, food.type)
+        assertNull(food.budgetId)
     }
 
     @Test
@@ -116,8 +140,8 @@ class SuggestionsTest {
         assertFalse(clear("- Jollibee Food Cash"))
         assertFalse(clear("- 200 3 Jollibee Food Cash"))
         assertFalse(clear("- 200 Jollibee Food"))
-        // Two budgets fit, and neither is named.
-        assertFalse(clear("- 200 Jollibee Cash"))
+        // No budget is named, so it is in None and nothing is asked.
+        assertTrue(clear("- 200 Jollibee Cash"))
     }
 
     @Test

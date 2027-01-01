@@ -24,21 +24,32 @@ class SignTest {
     }
 
     @Test
-    fun plusForSomethingBoughtIsMoneyThatCameBack() {
-        check("+ 200 Jollibee Food", EntryType.REFUND, "Jollibee", category = FOOD)
-        check("+ Jollibee 200 Food", EntryType.REFUND, "Jollibee", category = FOOD)
-        check("+ 200 Jollibee Food Cash", EntryType.REFUND, "Jollibee", CASH, FOOD)
-        check("+ 200 Jollibee Cash Food", EntryType.REFUND, "Jollibee", CASH, FOOD)
+    fun plusIsMoneyReceivedWhateverIsNamed() {
+        // A budget is only spent from, so Food is only a word.
+        check("+ 200 Jollibee Food", EntryType.INCOME, "Jollibee Food")
+        check("+ 200 Jollibee Food Cash", EntryType.INCOME, "Jollibee Food", CASH)
+        check("refund 200 Jollibee Food Cash", EntryType.REFUND, "Jollibee", CASH, FOOD)
+    }
+
+    @Test
+    fun theSignWinsOverTheWords() {
+        fun type(line: String) = readLog(line, ACCOUNTS, emptyList(), TODAY).cards.single().draft.type
+        assertEquals(EntryType.EXPENSE, type("- 5000 salary Yaya Cash"))
+        assertEquals(EntryType.EXPENSE, type("- 200 received Cash"))
+        assertEquals(EntryType.INCOME, type("+ 500 paid Cash"))
+        assertEquals(EntryType.INCOME, type("+ 500 bought Cash"))
+        assertEquals(EntryType.BORROW, type("+ 500 lent Ben Cash"))
+        assertEquals(EntryType.LEND, type("- 500 borrowed Ben Cash"))
     }
 
     @Test
     fun minusIsSpending() {
         check("- 200 Jollibee Food", EntryType.EXPENSE, "Jollibee", category = FOOD)
-        // The kind of spending is guessed, and "Expenses" is not in the note.
-        check("- 200 Jollibee Expenses", EntryType.EXPENSE, "Jollibee", category = FOOD)
-        check("- 200 Jollibee Cash", EntryType.EXPENSE, "Jollibee", CASH, FOOD)
+        // "Expenses" is not in the note, and no category is guessed.
+        check("- 200 Jollibee Expenses", EntryType.EXPENSE, "Jollibee")
+        check("- 200 Jollibee Cash", EntryType.EXPENSE, "Jollibee", CASH)
         check("- 200 Jollibee Food Cash", EntryType.EXPENSE, "Jollibee", CASH, FOOD)
-        check("\u2212 200 Jollibee GCash", EntryType.EXPENSE, "Jollibee", GCASH, FOOD)
+        check("\u2212 200 Jollibee GCash", EntryType.EXPENSE, "Jollibee", GCASH)
     }
 
     @Test
@@ -52,20 +63,20 @@ class SignTest {
 
     @Test
     fun moneyBackOnACardIsNoIncome() {
-        check("+ 200 Jollibee Visa", EntryType.REFUND, "Jollibee", VISA, FOOD)
-        check("- 200 Jollibee Visa", EntryType.EXPENSE, "Jollibee", VISA, FOOD)
+        check("+ 200 Jollibee Visa", EntryType.REFUND, "Jollibee", VISA)
+        check("- 200 Jollibee Visa", EntryType.EXPENSE, "Jollibee", VISA)
     }
 
     @Test
     fun theSignMayTouchTheNextWord() {
-        check("+200 Jollibee Food", EntryType.REFUND, "Jollibee", category = FOOD)
-        check("-Jollibee 200 Cash", EntryType.EXPENSE, "Jollibee", CASH, FOOD)
-        check("Jollibee -200 Cash", EntryType.EXPENSE, "Jollibee", CASH, FOOD)
+        check("+200 Jollibee Cash", EntryType.INCOME, "Jollibee", CASH)
+        check("-Jollibee 200 Cash", EntryType.EXPENSE, "Jollibee", CASH)
+        check("Jollibee -200 Cash", EntryType.EXPENSE, "Jollibee", CASH)
     }
 
     @Test
     fun aMinusNeedsNothingNamed() {
-        check("- 200 Jollibee", EntryType.EXPENSE, "Jollibee", category = FOOD)
+        check("- 200 Jollibee", EntryType.EXPENSE, "Jollibee")
     }
 
     @Test

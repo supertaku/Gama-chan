@@ -6,6 +6,7 @@ import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.engine.Transaction
+import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -28,20 +29,36 @@ class LogCardTest {
     private fun card(line: String, past: List<Entry> = emptyList()) =
         readLog(line, ACCOUNTS, past, TODAY).cards.single()
 
+    /** The category that is offered first for something bought. */
+    private fun usual(note: String, past: List<Entry> = emptyList()) =
+        guessCategory(EntryType.EXPENSE, note, EntryDraft(date = 0).categoryChoices(ACCOUNTS), past)
+
     @Test
-    fun withoutPastEntriesTheStarterListGuessesTheCategory() {
-        for ((line, category) in listOf(
-            "kape 80" to FOOD,
-            "7-eleven 85" to FOOD,
-            "jollibee 150" to FOOD,
-            "pamasahe 30" to TRANSPORT,
-            "meralco 2,000" to BILLS,
-            "shopee 300" to SHOPPING,
+    fun withoutPastEntriesTheStarterListSaysWhatIsOfferedFirst() {
+        for ((note, category) in listOf(
+            "kape" to FOOD,
+            "7-eleven" to FOOD,
+            "jollibee" to FOOD,
+            "milk tea" to FOOD,
+            "pamasahe" to TRANSPORT,
+            "meralco" to BILLS,
+            "shopee" to SHOPPING,
         )) {
-            val card = card(line)
-            assertEquals(line, category.id, card.draft.categoryId)
-            assertTrue(card.categorySuggested)
+            assertEquals(note, category.id, usual(note))
         }
+        assertNull(usual("grab jollibee"))
+    }
+
+    @Test
+    fun whatWasBoughtIsOnlyAWord() {
+        val past = listOf(spent("genshin", CASH, SHOPPING))
+        for (line in listOf("jollibee 150", "- 500 Genshin", "meralco 2,000", "milk tea 120")) {
+            val card = card(line, past)
+            assertNull(line, card.draft.categoryId)
+            assertFalse(line, card.categorySuggested)
+        }
+        // The account it is usually paid from is still offered.
+        assertEquals(CASH.id, card("- 500 Genshin", past).draft.accountId)
     }
 
     @Test
@@ -69,11 +86,6 @@ class LogCardTest {
     }
 
     @Test
-    fun twoDifferentStarterCategoriesAsk() {
-        assertNull(card("grab jollibee 300").draft.categoryId)
-    }
-
-    @Test
     fun theLastCategoryNamedIsTheOneMeant() {
         assertEquals(TRANSPORT.id, card("food transport 300").draft.categoryId)
         assertEquals(FOOD.id, card("jollibee transport food 300").draft.categoryId)
@@ -83,7 +95,7 @@ class LogCardTest {
     fun pastNotesBeatTheStarterList() {
         val past = listOf(spent("coffee beans", BDO, SHOPPING))
 
-        assertEquals(SHOPPING.id, card("coffee 80", past).draft.categoryId)
+        assertEquals(SHOPPING.id, usual("coffee", past))
     }
 
     @Test
@@ -94,14 +106,14 @@ class LogCardTest {
             spent("milk tea with friends", CASH, FOOD),
         )
 
-        assertEquals(FOOD.id, card("milk tea 120", past).draft.categoryId)
+        assertEquals(FOOD.id, usual("milk tea", past))
     }
 
     @Test
     fun aTieInThePastAsks() {
         val past = listOf(spent("coffee", CASH, FOOD), spent("coffee", CASH, SHOPPING))
 
-        assertNull(card("coffee 80", past).draft.categoryId)
+        assertNull(usual("coffee", past))
     }
 
     @Test
@@ -163,7 +175,7 @@ class LogCardTest {
 
         assertEquals(EntryType.EXPENSE, draft.type)
         assertEquals(GCASH.id, draft.accountId)
-        assertEquals(BILLS.id, draft.categoryId)
+        assertNull(draft.categoryId)
     }
 
     @Test
@@ -342,8 +354,8 @@ class LogCardTest {
         assertFalse(income.accountSuggested)
 
         val back = income.changed(income.draft.withType(EntryType.REFUND, ACCOUNTS), ACCOUNTS, past)
-        assertEquals(SHOPPING.id, back.draft.categoryId)
-        assertTrue(back.categorySuggested)
+        assertEquals(GCASH.id, back.draft.accountId)
+        assertNull(back.draft.categoryId)
     }
 
     @Test
@@ -367,6 +379,5 @@ class LogCardTest {
 
         assertEquals(CASH.id, chosen.draft.accountId)
         assertFalse(chosen.accountSuggested)
-        assertTrue(chosen.categorySuggested)
     }
 }

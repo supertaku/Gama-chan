@@ -30,7 +30,7 @@ class MoreWordsTest {
 
         assertEquals(EntryType.REFUND, draft.type)
         assertEquals("shopee", draft.note)
-        assertEquals(SHOPPING.id, draft.categoryId)
+        assertNull(draft.categoryId)
         assertEquals("500", draft.amount)
 
         assertEquals(EntryType.REFUND, card("received refund 500 to GCash").draft.type)
@@ -152,7 +152,7 @@ class MoreWordsTest {
 
         assertEquals(EntryType.EXPENSE, draft.type)
         assertEquals("merienda", draft.note)
-        assertEquals(FOOD.id, draft.categoryId)
+        assertNull(draft.categoryId)
     }
 
     @Test
@@ -162,14 +162,6 @@ class MoreWordsTest {
         assertEquals("250", draft.amount)
         assertEquals("lunch", draft.note)
         assertEquals("1,250", card("1,250PHP rent").draft.amount)
-    }
-
-    @Test
-    fun milkTeaIsFood() {
-        val card = card("milk tea 120")
-
-        assertEquals(FOOD.id, card.draft.categoryId)
-        assertTrue(card.categorySuggested)
     }
 
     @Test

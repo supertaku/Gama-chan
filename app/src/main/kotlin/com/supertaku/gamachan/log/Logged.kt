@@ -2,7 +2,9 @@ package com.supertaku.gamachan.log
 
 import android.content.res.Resources
 import com.supertaku.gamachan.R
+import com.supertaku.gamachan.budgets.NONE
 import com.supertaku.gamachan.budgets.budgets
+import com.supertaku.gamachan.budgets.isNone
 import com.supertaku.gamachan.budgets.of
 import com.supertaku.gamachan.count.overspent
 import com.supertaku.gamachan.data.Book
@@ -12,6 +14,7 @@ import com.supertaku.gamachan.entry.correctionAfter
 import com.supertaku.gamachan.entry.keptUsed
 import com.supertaku.gamachan.entry.shortage
 import com.supertaku.gamachan.entry.toDraft
+import com.supertaku.gamachan.goals.goals
 import com.supertaku.gamachan.plan.offers
 import com.supertaku.gamachan.setup.parseCentavos
 import com.supertaku.gamachan.ui.capitalized
@@ -54,9 +57,13 @@ data class Logged(
     val to: String?,
     /** What it counts in, when money was spent or came back. */
     val counted: Counted?,
+    val added: Added? = null,
 ) {
-    /** [budget] is null when it is in none. */
+    /** [budget] is null when it is in none, and that has no limit. */
     data class Counted(val budget: String?, val left: Long)
+
+    /** The goal it was added to, with what that has now. */
+    data class Added(val goal: String, val saved: Long)
 }
 
 /** The one entry that was just saved, as it is in the records now. */
@@ -67,7 +74,10 @@ fun Book.logged(changes: List<Change>, today: LocalDate): Logged? {
     fun name(id: Long?) = accounts.find { it.id == id }?.name.orEmpty()
     val spends = draft.type == EntryType.EXPENSE || draft.type == EntryType.REFUND
     val budget = draft.categoryId?.let { plans.budgets.of(it, entry.budgetId, entry.transaction.date) }
-    val state = budgets(today).rows.find { it.budget.id == budget?.id }
+    val rows = budgets(today).rows
+    val state = if (budget == null) rows.find { it.budget.isNone && spends } else rows.find { it.budget.id == budget.id }
+    val goal = plans.goalMoves.singleOrNull { it.transactionId == id && draft.type == EntryType.INCOME }
+        ?.let { move -> goals().find { it.goal.id == move.goalId } }
     return Logged(
         type = draft.type,
         amount = parseCentavos(draft.amount) ?: return null,
@@ -75,6 +85,7 @@ fun Book.logged(changes: List<Change>, today: LocalDate): Logged? {
         account = name(draft.accountId),
         to = draft.toId?.let(::name)?.takeIf { draft.type == EntryType.TRANSFER },
         counted = if (spends) Logged.Counted(state?.name, state?.left ?: 0) else null,
+        added = goal?.let { Logged.Added(it.goal.name, it.saved) },
     )
 }
 
@@ -88,10 +99,22 @@ fun Logged.said(resources: Resources, quiet: Boolean = false): String {
         to != null -> resources.getString(R.string.saved_moved, pesos, account, to)
         else -> resources.getString(if (type in INTO) R.string.saved_into else R.string.saved_from, pesos, item, account)
     }
+    if (added != null) {
+        val then = if (quiet) {
+            resources.getString(R.string.saved_added, added.goal)
+        } else {
+            resources.getString(R.string.saved_goal, added.goal, formatPesos(added.saved))
+        }
+        return "$first $then"
+    }
     val budget = counted?.budget
     val then = when {
         counted == null -> return first
-        budget == null -> resources.getString(R.string.saved_no_budget)
+        budget == null || quiet && budget == NONE -> resources.getString(R.string.saved_no_budget)
+        budget == NONE -> resources.getString(
+            if (counted.left < 0) R.string.saved_none_over else R.string.saved_none_left,
+            formatPesos(abs(counted.left)),
+        )
         quiet -> resources.getString(R.string.saved_counted, budget)
         counted.left < 0 -> resources.getString(R.string.saved_over, budget, formatPesos(abs(counted.left)))
         else -> resources.getString(R.string.saved_left, budget, formatPesos(counted.left))

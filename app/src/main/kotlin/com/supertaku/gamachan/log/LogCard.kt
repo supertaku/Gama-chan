@@ -8,14 +8,15 @@ import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.BudgetRow
 import com.supertaku.gamachan.data.Change
 import com.supertaku.gamachan.data.Entry
+import com.supertaku.gamachan.data.GoalRow
 import com.supertaku.gamachan.data.NO_BUDGET
 import com.supertaku.gamachan.data.Store
 import com.supertaku.gamachan.data.confirmPayday
 import com.supertaku.gamachan.data.confirmPlanned
-import com.supertaku.gamachan.data.randomCategory
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryType
+import com.supertaku.gamachan.entry.addedTo
 import com.supertaku.gamachan.entry.countedAlready
 import com.supertaku.gamachan.loans.leftOn
 import com.supertaku.gamachan.plan.Confirms
@@ -91,7 +92,11 @@ fun readLog(
     today: LocalDate,
     plain: List<Span> = emptyList(),
     budgets: List<BudgetRow> = emptyList(),
-): LogResult = LogResult(readLines(text, accounts, today, plain, budgets).map { card(it, accounts, entries, today, budgets) })
+    /** As [com.supertaku.gamachan.goals.goalsToAdd] gives them, for money that comes in. */
+    goals: List<GoalRow> = emptyList(),
+): LogResult = LogResult(
+    readLines(text, accounts, today, plain, budgets, goals).map { card(it, accounts, entries, today, budgets, goals) },
+)
 
 /**
  * The words to highlight as they are typed, read by the same rules as the confirm card. A category is left
@@ -103,8 +108,9 @@ fun highlights(
     accounts: List<AccountRow>,
     today: LocalDate,
     budgets: List<BudgetRow> = emptyList(),
+    goals: List<GoalRow> = emptyList(),
 ): List<Mark> =
-    readLines(text, accounts, today, plain, budgets).flatMap { line ->
+    readLines(text, accounts, today, plain, budgets, goals).flatMap { line ->
         val categories = EntryDraft(date = 0, type = typeOf(line)).categoryChoices(accounts)
         line.marks.filter { it.category == null || it.category in categories }
     }
@@ -172,13 +178,17 @@ private fun card(
     entries: List<Entry>,
     today: LocalDate,
     budgets: List<BudgetRow>,
+    goals: List<GoalRow>,
 ): LogCard {
     val read = typeOf(line)
     val settles = settling(line, read, accounts, entries)
     val type = settles ?: read
     val person = line.person?.takeIf { type.isLoan }
-    fun said(note: String) = (if (settles != null && person != null) withoutName(note, person.name) else line.item(note))
-        .take(NOTE_LIMIT)
+    val day = line.date ?: today
+    fun said(note: String) = when {
+        settles != null && person != null -> withoutName(note, person.name)
+        else -> line.item(note)
+    }.take(NOTE_LIMIT)
     val single = line.amounts.singleOrNull()
     var draft = EntryDraft(
         date = (line.date ?: today).toEpochDay(),
@@ -216,9 +226,10 @@ private fun card(
     val salary = categories.find { line.salary && it.isStarter("Salary") }
     draft = draft.copy(
         categoryId = last?.category?.id ?: salary?.id,
-        budgetId = named.lastOrNull { it.budget != null && it.category == last?.category }?.budget?.id
+        budgetId = NO_BUDGET.takeIf { line.none }
+            ?: named.lastOrNull { it.budget != null && it.category == last?.category }?.budget?.id
             // The category by its own name is the budget for all of it, where there is one.
-            ?: budgets.find { it.categoryId == last?.category?.id && it.name.isEmpty() && it.covers(line.date ?: today) }?.id,
+            ?: budgets.find { it.categoryId == last?.category?.id && it.name.isEmpty() && it.covers(day) }?.id,
     )
 
     val amounts = if (line.amounts.size > 1) {
@@ -234,7 +245,22 @@ private fun card(
         plainWords = line.plainWords,
         typeSuggested = settles != null,
     )
+    if (type == EntryType.INCOME) {
+        val sorted = card.guessed(accounts, entries, account = false, category = named.isEmpty())
+        val pay = line.salary || accounts.any { it.id == sorted.draft.categoryId && it.isStarter("Salary") }
+        // Money for no goal is there to be spent, so without an account it is one for spending.
+        val places = accounts.filter { !it.kind.isMoney || it.forSpending }.takeIf { !pay && line.goal == null }
+            ?.takeIf { rows -> rows.any { it.kind.isMoney && !it.hidden } } ?: accounts
+        return sorted.addingTo(line.goal).guessed(places, entries, account = !typed, category = false)
+    }
     return card.guessed(accounts, entries, account = !typed, category = named.isEmpty()).withUsualBudget(budgets, entries)
+}
+
+/** Money that came in for [goal], kept where the goal is unless an account was typed. */
+private fun LogCard.addingTo(goal: GoalRow?): LogCard {
+    if (goal == null) return this
+    val next = draft.addedTo(goal, moves = false)
+    return copy(draft = next, accountSuggested = draft.accountId == null && next.accountId != null)
 }
 
 // From and to of a transfer or card payment. A card can only be where the money goes.
@@ -301,7 +327,8 @@ internal fun LogCard.guessed(
 ): LogCard {
     var card = this
     val skip = plainWords.map(::plainWord).toSet()
-    if (category && card.draft.categoryId == null) {
+    // What was bought is only a word: without a category typed it is in no budget.
+    if (category && card.draft.type == EntryType.INCOME && card.draft.categoryId == null) {
         val choices = card.draft.categoryChoices(accounts)
         val guess = guessCategory(card.draft.type, card.draft.note, choices, entries, skip)
         if (guess != null) card = card.copy(draft = card.draft.copy(categoryId = guess), categorySuggested = true)
@@ -379,6 +406,9 @@ fun LogCard.withGoals(book: Book, today: LocalDate): LogCard {
     }
 }
 
+/** Whether it is asked what this money is added to. Pay is split over the goals in its own way. */
+internal val LogCard.asksAddTo: Boolean get() = goals == null && confirms !is Confirms.Pay
+
 /** The card once the owner says which number is the amount. */
 fun LogCard.pick(choice: AmountChoice): LogCard {
     // The number leaves the note too, unless the owner has written another note since.
@@ -428,14 +458,9 @@ fun List<LogCard>.save(store: Store, today: LocalDate = LocalDate.now()): List<C
 
 // A card tied to a bill or payday saves the entry and the mark together.
 internal fun LogCard.save(store: Store, today: LocalDate): Change {
-    val kind = when (draft.type) {
-        EntryType.EXPENSE, EntryType.REFUND -> AccountKind.EXPENSE
-        EntryType.INCOME -> AccountKind.INCOME
-        else -> null
-    }
-    if (kind != null && draft.categoryId == null) {
-        return copy(draft = draft.copy(categoryId = store.randomCategory(kind).id)).save(store, today)
-    }
+    val bill = (confirms as? Confirms.Bill)?.let { paid -> store.plans().planned.find { it.id == paid.plannedId } }
+    val some = draft.copy(categoryId = draft.categoryId ?: bill?.categoryId).withSomeCategory(store)
+    if (some != draft) return copy(draft = some).save(store, today)
     val target = confirms
     if (target == null && goals == null) return draft.saveEntry(store, today).single()
     val shares = goals.orEmpty().centavos()
@@ -447,7 +472,9 @@ internal fun LogCard.save(store: Store, today: LocalDate): Change {
         is Confirms.Bill ->
             store.confirmPlanned(target.plannedId, LocalDate.ofEpochDay(target.due), date, event, draft.note, today)
         is Confirms.Pay ->
-            store.confirmPayday(LocalDate.ofEpochDay(target.scheduled), date, event, draft.note, today, shares, unused = left)
+            store.confirmPayday(
+                LocalDate.ofEpochDay(target.scheduled), date, event, draft.note, today, shares, unused = left,
+            )
         // Irregular pay with no payday to confirm.
         null -> store.confirmPayday(null, date, event, draft.note, today, shares)
     }

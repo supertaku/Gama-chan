@@ -9,7 +9,7 @@ import com.supertaku.gamachan.data.Store
 import com.supertaku.gamachan.data.Undoable
 import com.supertaku.gamachan.data.demandNotNull
 import com.supertaku.gamachan.data.setAside
-import com.supertaku.gamachan.data.takeFromGoal
+import com.supertaku.gamachan.data.transferFromGoal
 import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.GoalPlan
 import com.supertaku.gamachan.engine.PaySchedule
@@ -19,6 +19,7 @@ import com.supertaku.gamachan.engine.SetAside
 import com.supertaku.gamachan.plan.FAR_DAYS
 import com.supertaku.gamachan.plan.MOVED_DAYS
 import com.supertaku.gamachan.plan.isReceived
+import com.supertaku.gamachan.plan.payAccount
 import com.supertaku.gamachan.plan.paydays
 import com.supertaku.gamachan.setup.parseCentavos
 import com.supertaku.gamachan.ui.plainAmount
@@ -73,6 +74,11 @@ const val SAVINGS = "Savings"
 /** Where unused money goes: the open goal without an end, and of several the one called [SAVINGS] or else the oldest. */
 fun Book.savingsGoal(): GoalState? = goals().filter { it.open && it.goal.target == 0L }
     .let { all -> all.find { it.goal.name.equals(SAVINGS, ignoreCase = true) } ?: all.firstOrNull() }
+
+/** The open goals that money coming in can be added to, each with the account it is kept in. */
+fun Book.goalsToAdd(): List<GoalRow> = plans.goals.filter { it.finishedOn == null }.map { goal ->
+    goal.copy(accountId = accounts.find { it.id == goal.accountId && it.kind.isMoney && !it.hidden }?.id ?: payAccount())
+}
 
 /**
  * The share of every open goal on each payday up to [last], earliest first. Paydays that have come and were
@@ -305,15 +311,19 @@ fun GoalRow.toDraft() = GoalDraft(
 )
 
 /** What is being done with the money of a goal. */
-enum class GoalWay { SET_ASIDE, TAKE_BACK }
+enum class GoalWay { SET_ASIDE, TRANSFER }
 
-/** Money being set aside for a goal or taken back, as typed. */
+/** Money being set aside for a goal, or transferred from it, as typed. */
 data class GoalMoneyDraft(
     val goalId: Long,
     val way: GoalWay,
     val amount: String = "",
-    /** Where it is set aside or taken back from. */
+    /** Where it is set aside, or is now. */
     val accountId: Long? = null,
+    /** The account it is transferred to. The one it is in already means it is only no longer set aside. */
+    val toId: Long? = null,
+    /** The goal it is transferred to instead. */
+    val toGoalId: Long? = null,
 ) : Serializable {
 
     /** The accounts to choose from: those with money of the goal in them, or any for new money. */
@@ -328,13 +338,21 @@ data class GoalMoneyDraft(
         val account = demandNotNull(accountId, Spot.ACCOUNT) { "Choose an account." }
         return when (way) {
             GoalWay.SET_ASIDE -> store.setAside(goalId, account, cents, today)
-            GoalWay.TAKE_BACK -> store.takeFromGoal(goalId, account, cents, today)
+            GoalWay.TRANSFER -> {
+                val book = store.snapshot()
+                val to = demandNotNull(goesTo(book), Spot.TO) { "Choose where it goes." }
+                store.transferFromGoal(goalId, account, cents, to, toGoalId, today)
+            }
         }
     }
+
+    /** The account the money ends up in: for a goal, the one it is kept in. Null until it is said. */
+    fun goesTo(book: Book): Long? =
+        if (toGoalId == null) toId else book.goalsToAdd().find { it.id == toGoalId }?.let { it.accountId ?: accountId }
 }
 
 /**
- * The form to start from. The share of the closest payday, or all there is to take, is filled in, and the
+ * The form to start from. The share of the closest payday is filled in, but not how much to transfer, and the
  * account: the only one that fits, the one it is kept in, or the one its money was last set aside in.
  */
 fun Book.goalMoneyDraft(goal: GoalState, way: GoalWay, today: LocalDate): GoalMoneyDraft {
@@ -345,7 +363,7 @@ fun Book.goalMoneyDraft(goal: GoalState, way: GoalWay, today: LocalDate): GoalMo
     val amount = if (way == GoalWay.SET_ASIDE) {
         goalDues(today, today.plusDays(FAR_DAYS)).find { it.goal.goal.id == goal.goal.id }?.amount ?: 0L
     } else {
-        goal.held[account] ?: 0L
+        0L
     }
     return draft.copy(accountId = account, amount = if (amount > 0) plainAmount(amount) else "")
 }

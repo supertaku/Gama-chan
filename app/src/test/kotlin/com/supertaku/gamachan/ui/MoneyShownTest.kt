@@ -59,7 +59,7 @@ class MoneyShownTest {
                 "budgets/Budgets.kt" to 1,
                 "entry/EntryDraft.kt" to 6,
                 "OpenForm.kt" to 1,
-                "goals/GoalForms.kt" to 2,
+                "goals/GoalForms.kt" to 1,
                 "goals/Goals.kt" to 3,
                 "loans/Loans.kt" to 1,
                 "log/LogCard.kt" to 2,
@@ -111,5 +111,15 @@ class MoneyShownTest {
             .flatMap { file -> file.readLines().filter { "₱" in it }.map { it.trim() } }
             .toList()
         assertEquals(listOf("<string name=\"peso_prefix\">₱</string>"), signs)
+    }
+
+    @Test
+    fun aPlusIsMoneyInAndNotTheAddButton() {
+        val named = File(main, "res").walk()
+            .filter { it.extension == "xml" }
+            .flatMap { it.readLines() }
+            .filter { Regex("""(?i)\b(the|tap|with) \+""").containsMatchIn(it) && "+ I lent" !in it }
+            .toList()
+        assertEquals(emptyList<String>(), named)
     }
 }

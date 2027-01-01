@@ -79,6 +79,8 @@ import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryType
+import com.supertaku.gamachan.engine.Event
+import com.supertaku.gamachan.goals.goalsToAdd
 import com.supertaku.gamachan.history.category
 import com.supertaku.gamachan.setup.parseCentavos
 import com.supertaku.gamachan.ui.DropdownMenuItem
@@ -166,12 +168,18 @@ fun LogBar(
 
     val today = currentDay()
     val marks = remember(typed, book, today) {
-        highlights(typed.text, typed.plain, book?.accounts.orEmpty(), today, book?.plans?.budgets.orEmpty())
+        highlights(typed.text, typed.plain, book?.accounts.orEmpty(), today, book?.plans?.budgets.orEmpty(), book?.goalsToAdd().orEmpty())
     }
     val usual = remember(book, today) {
         // One with a hidden category is not offered: that is what hiding it means.
         val hidden = book?.accounts.orEmpty().filter { it.hidden }.map { it.id }.toSet()
-        usualEntries(book?.entries.orEmpty().filter { it.transaction.event.category()?.id !in hidden }, today)
+        val open = book?.goalsToAdd().orEmpty().map { it.id }
+        val amounts = book?.entries.orEmpty().associate { it.transaction.id to (it.transaction.event as? Event.Income)?.amount }
+        // All of it, or it was pay that was split.
+        val addedTo = book?.plans?.goalMoves.orEmpty()
+            .filter { it.goalId in open && it.transactionId != null && amounts[it.transactionId] == it.amount }
+            .associate { checkNotNull(it.transactionId) to it.goalId }
+        usualEntries(book?.entries.orEmpty().filter { it.transaction.event.category()?.id !in hidden }, today, addedTo)
     }
     val highlight = Highlight(
         marks.map { it.span },
@@ -398,7 +406,9 @@ private fun OfferChip(offer: Suggestion, book: Book?, namesOnly: Boolean, onClic
     val note = when {
         namesOnly -> null
         offer is Suggestion.Budget -> leftText(offer.state.left)
-        offer is Suggestion.Category -> stringResource(R.string.budget_none)
+        offer is Suggestion.Category -> stringResource(R.string.budget_chip_none)
+        offer is Suggestion.None -> offer.left?.let { leftText(it) } ?: stringResource(R.string.budget_no_limit)
+        offer is Suggestion.Goal -> stringResource(R.string.goal_has, formatPesos(offer.state.saved))
         offer is Suggestion.Account && offer.account.kind.isMoney -> book?.let { formatPesos(it.balance(offer.account)) }
         else -> null
     }
@@ -433,6 +443,7 @@ private fun WordChip(text: String, meaning: Meaning?, tag: String, onClick: () -
             Meaning.ACTION -> R.string.meaning_action
             Meaning.ACCOUNT -> R.string.meaning_account
             Meaning.CATEGORY -> R.string.meaning_category
+            Meaning.GOAL -> R.string.meaning_goal
             Meaning.PERSON -> R.string.meaning_person
             null -> R.string.meaning_text
         },

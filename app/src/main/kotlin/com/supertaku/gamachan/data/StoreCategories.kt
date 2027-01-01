@@ -1,5 +1,6 @@
 package com.supertaku.gamachan.data
 
+import com.supertaku.gamachan.budgets.NONE
 import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.AccountKind
 
@@ -18,7 +19,10 @@ sealed interface MoveTo {
     data class Other(val categoryId: Long) : MoveTo
 }
 
-/** What Random is called when it is made. The one for income has a name of its own, as every category does. */
+/**
+ * How the category for what has none is known. For spending it is called None, as its budget is, and was called Random
+ * before. The one for income has a name of its own, as every category does.
+ */
 private const val RANDOM = "Random"
 private const val RANDOM_INCOME = "Random income"
 
@@ -115,10 +119,12 @@ fun Store.deleteCategory(id: Long, to: MoveTo?) {
 internal fun Store.randomCategory(kind: AccountKind): AccountRow {
     val rows = dao.accounts()
     rows.find { it.kind == kind && it.isStarter(RANDOM) }?.let { random ->
-        if (random.hidden) dao.update(random.copy(hidden = false))
-        return random.copy(hidden = false)
+        val old = kind == AccountKind.EXPENSE && random.name == RANDOM && rows.none { it.kind.isCategory && it.isNamed(NONE) }
+        val now = random.copy(hidden = false, name = if (old) NONE else random.name)
+        if (now != random) dao.update(now)
+        return now
     }
-    val usual = if (kind == AccountKind.INCOME) RANDOM_INCOME else RANDOM
+    val usual = if (kind == AccountKind.INCOME) RANDOM_INCOME else NONE
     val name = generateSequence(1) { it + 1 }
         .map { if (it == 1) usual else "$usual $it" }
         .first { name -> rows.none { it.kind.isCategory && it.isNamed(name) } }

@@ -51,6 +51,7 @@ Covered by tests but not tried by hand yet: Undo of an edit or of several entrie
 
 ## Next
 
+0. **Version 0.6.1** makes a minus always money out and a plus always money in, to the budget, goal or account that is named, or else to safe to spend. Money of a goal can be transferred to an account or another goal, and everything to pay says which account pays it. What is in no budget is in one called None, which can have a limit (round 12, points 6 to 8, of [DECISIONS.md](DECISIONS.md)).
 0. **Version 0.6.0** has rounds 11 and 12 of [DECISIONS.md](DECISIONS.md): the bank cards, the ID that hangs from a strap, net worth without what others owe, and a new welcome and Help. What to know, and what was not tried, is in [notes/round-12-help-and-welcome.md](notes/round-12-help-and-welcome.md). The database is still version 6.
 0. **The bank cards and Gama-chan's ID** (round 11 of [DECISIONS.md](DECISIONS.md)) are built, after 0.5.0. All 923 tests pass (164 money engine, 759 app), and it was tried on the emulator. What to know, and what was not tried, is in [notes/round-11-cards-and-id.md](notes/round-11-cards-and-id.md).
 0. **Version 0.5.0** has round 10 of [DECISIONS.md](DECISIONS.md), without the bank cards. What was built and tried, and what was not, is in [notes/round-10-build.md](notes/round-10-build.md). The database is version 6.

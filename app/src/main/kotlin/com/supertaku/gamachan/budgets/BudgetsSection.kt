@@ -1,6 +1,8 @@
 package com.supertaku.gamachan.budgets
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -65,6 +67,8 @@ fun BudgetsList(book: Book, onAdd: () -> Unit, onChange: (BudgetState) -> Unit) 
 
     if (budgets.rows.isEmpty()) {
         EmptyNote(book, stringResource(R.string.budgets_empty), Clip.COIN_COUNT, "budgets_empty")
+        // Always there, as it has spending in it before anything else is set.
+        budgets.none?.let { none -> FloatingCard(Modifier.rise(1)) { NoneRow(none) { onChange(none) } } }
     } else {
         val period = budgets.period
         val safe = remember(book, today) { book.safeNow(today) }
@@ -77,15 +81,21 @@ fun BudgetsList(book: Book, onAdd: () -> Unit, onChange: (BudgetState) -> Unit) 
                 to == null -> stringResource(R.string.budget_since, shortDay(period.from, today))
                 else -> stringResource(R.string.budget_period, shortDay(period.from, today), shortDay(to, today))
             }
-            BudgetCard(title, budgets.eachPayday, "budgets_left_payday", add, onChange, Modifier.rise(0))
+            BudgetCard(title, budgets.eachPayday, "budgets_left_payday", add, onChange, Modifier.rise(0), budgets.none?.takeIf { it.eachPayday })
         }
         if (budgets.monthly.isNotEmpty()) {
             val first = add.takeIf { budgets.eachPayday.isEmpty() }
-            BudgetCard(fullMonth(budgets.month), budgets.monthly, "budgets_left", first, onChange, Modifier.rise(1))
+            val none = budgets.none?.takeIf { !it.eachPayday }
+            BudgetCard(fullMonth(budgets.month), budgets.monthly, "budgets_left", first, onChange, Modifier.rise(1), none)
         }
         if (budgets.someDays.isNotEmpty()) {
             val first = add.takeIf { budgets.rows.size == budgets.someDays.size }
             BudgetCard(stringResource(R.string.budget_days), budgets.someDays, "budgets_left_days", first, onChange, Modifier.rise(2))
+        }
+        val shown = budgets.none?.let { none -> if (none.eachPayday) budgets.eachPayday.isNotEmpty() else budgets.monthly.isNotEmpty() }
+        if (shown == false) {
+            val none = checkNotNull(budgets.none)
+            FloatingCard(Modifier.rise(3)) { NoneRow(none) { onChange(none) } }
         }
     }
     if (budgets.rows.isEmpty()) WideButton(add.name, onAdd, Modifier.rise(2).testTag("add_budget"))
@@ -115,6 +125,18 @@ private fun BudgetRow.days(today: LocalDate): String? {
     return stringResource(R.string.budget_period, shortDay(from, today), shortDay(to, today))
 }
 
+/** What was spent in no other budget, while that has no limit. A tap sets one. */
+@Composable
+private fun NoneRow(none: BudgetState, onClick: () -> Unit) {
+    ItemRow(
+        name = none.name,
+        note = stringResource(R.string.budget_none_unset),
+        amount = stringResource(R.string.budget_none_spent, formatPesos(maxOf(0L, none.spent))),
+        onClick = onClick,
+        modifier = Modifier.testTag("budget_none_row"),
+    ) { CategoryTile(none.category.look) }
+}
+
 /** The budgets of one stretch of time, with what is left of them together. */
 @Composable
 private fun BudgetCard(
@@ -124,6 +146,8 @@ private fun BudgetCard(
     add: HeadingAdd?,
     onChange: (BudgetState) -> Unit,
     modifier: Modifier,
+    /** Spending in no other budget, while it has no limit. */
+    none: BudgetState? = null,
 ) {
     FloatingCard(modifier) {
         CardHeading(title, leftText(rows.left), tag, add)
@@ -146,6 +170,7 @@ private fun BudgetCard(
                 bar = { GrowBar(budget.full, look.color) },
             ) { CategoryTile(look) }
         }
+        none?.let { NoneRow(it) { onChange(it) } }
     }
 }
 
@@ -187,7 +212,7 @@ fun BudgetScreen(
     val spent = remember(book, draft.copy(amount = ""), today) { book.spentSoFar(draft, today) }
     fun change(next: BudgetDraft) = onChange(form.copy(draft = next))
     FormScreen(
-        title = stringResource(if (draft.saved) R.string.budget_edit else R.string.budget_new),
+        title = stringResource(if (draft.saved || draft.isNone) R.string.budget_edit else R.string.budget_new),
         tag = "screen_Budget",
         message = message,
         onClose = onClose,
@@ -195,14 +220,24 @@ fun BudgetScreen(
         unsaved = draft != form.start,
         canSave = !stuck,
     ) {
-        if (draft.saved) {
+        if (draft.isNone) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(NONE, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(R.string.budget_none_note),
+                    Modifier.testTag("budget_none_note"),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = softer(),
+                )
+            }
+        } else if (draft.saved) {
             Text(category?.name.orEmpty(), style = MaterialTheme.typography.titleMedium)
         } else {
             CategoryChoice(stringResource(R.string.field_category), book.budgetCategories(), draft.categoryId) {
                 change(draft.copy(categoryId = it))
             }
         }
-        OutlinedTextField(
+        if (!draft.isNone) OutlinedTextField(
             value = draft.name,
             onValueChange = { change(draft.copy(name = it.take(30))) },
             label = { Text(stringResource(R.string.budget_name)) },
@@ -227,7 +262,7 @@ fun BudgetScreen(
             )
         }
         SectionSwitch(
-            options = BudgetTime.entries,
+            options = if (draft.isNone) BudgetTime.entries - BudgetTime.DAYS else BudgetTime.entries,
             selected = time,
             name = { stringResource(it.label) },
             tag = { it.tag },
@@ -284,7 +319,7 @@ fun BudgetScreen(
         if (draft.saved) {
             // Nothing recorded is lost, and Undo brings it back, so it does not ask first.
             TextButton(onRemove, Modifier.heightIn(min = 48.dp).testTag("remove_budget"), sound = Sound.DELETE) {
-                Text(stringResource(R.string.budget_remove), color = MaterialTheme.colorScheme.error)
+                Text(stringResource(if (draft.isNone) R.string.budget_none_remove else R.string.budget_remove), color = MaterialTheme.colorScheme.error)
             }
         }
     }

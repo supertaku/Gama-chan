@@ -207,6 +207,12 @@ The whole list is in `notes/round-10-review.md`. All of it is in 0.5.0, except t
 3. **Changing the layout in Accounts** glides: each card moves to its new place.
 4. **Help has two parts** in place of the demos: how to set up Gama-chan, which also gives advice on money, and the picture of how money goes through the app.
 5. **The welcome asks for nothing.** Gama-chan greets, tells how money is handled with that picture, shows the widget and the reminders, and points to Help. The demos with "Show me" and the seven steps are gone, and so is the one of shaking for dark mode, which is still in Settings.
+6. **A minus is always money out and a plus is always money in,** in every amount, every text and every typed line. The sign wins over the other words. A minus takes from a budget. A plus goes to a goal, to an account, or else to safe to spend, and never to a budget: "Food" in "+ 200 Jollibee Food" is only a word. Money onto a credit card takes off what is owed, as a card holds none.
+   Goals and accounts are offered after a plus, and budgets only after a minus.
+   A goal keeps it in its own account, unless another one is typed. With nothing named it goes into an account for spending, guessed or asked, and is safe to spend. "+ 500 Raffle Savings" goes to the Savings goal.
+   The button for a new entry is called "the add button", never "the +". Days in Calendar show what was spent with a minus. Money that only moves, or is set aside, has no sign.
+7. **Goal money is used by a transfer,** to an account or to another goal. Nothing is paid straight from a goal. Bills, installments, cards and repayments say which account pays them, so it is clear where to transfer to.
+8. **"No budget" is now a budget called None.** It is always in the list, and a limit can be set on it. What was bought is only a word, so nothing is guessed from it: "- 500 Genshin" goes to None, and only "- 200 Jollibee Food" to Food.
 
 ## Working style
 

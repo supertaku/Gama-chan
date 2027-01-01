@@ -110,7 +110,7 @@ fun PersonSheet(
         val overdue = row.next != null && row.next.date < today
         SheetHead(
             person.name,
-            personNote(row, today),
+            personNote(row, book, today),
             noteColor = if (overdue) MaterialTheme.colorScheme.error else softer(),
         ) { PersonTile(person) }
         SheetAmount(

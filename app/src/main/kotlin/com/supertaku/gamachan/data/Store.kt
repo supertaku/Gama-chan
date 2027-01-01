@@ -107,6 +107,10 @@ class Store(internal val database: GamachanDatabase) {
                     dao.deleteGoalMove(change.moveId)
                     dao.deletePaydaysOfMove(change.moveId)
                 }
+                is GoalMoved -> {
+                    dao.deleteGoalMove(change.intoId)
+                    dao.deleteGoalMove(change.outId)
+                }
                 is GoalSkipped -> dao.deleteGoalSkips(change.goalId, change.scheduled)
                 is GoalRemoval -> {
                     dao.insert(change.goal)

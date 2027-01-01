@@ -8,6 +8,7 @@ import com.supertaku.gamachan.data.Spot
 import com.supertaku.gamachan.data.Store
 import com.supertaku.gamachan.data.Undoable
 import com.supertaku.gamachan.data.demandNotNull
+import com.supertaku.gamachan.data.isRandom
 import com.supertaku.gamachan.data.saveBudget
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
@@ -42,6 +43,14 @@ data class BudgetState(val budget: BudgetRow, val category: AccountRow, val spen
     val full: Float get() = (left.toDouble() / amount).coerceIn(0.0, 1.0).toFloat()
 }
 
+/** What the budget for all that is in no other one is called. */
+const val NONE = "None"
+
+/** Stands where the category of a budget does, for [NONE]. It is never saved. */
+val NONE_CATEGORY = AccountRow(id = NO_BUDGET, kind = AccountKind.EXPENSE, name = NONE)
+
+val BudgetRow.isNone: Boolean get() = categoryId == NO_BUDGET
+
 /** Whether it is for some days only, and gone after them. */
 val BudgetRow.someDays: Boolean get() = startsOn != null && endsOn != null
 
@@ -60,7 +69,13 @@ data class PayPeriod(
 )
 
 /** [period] is null when there is no payday to count from. */
-data class Budgets(val today: LocalDate, val period: PayPeriod?, val rows: List<BudgetState>) {
+data class Budgets(
+    val today: LocalDate,
+    val period: PayPeriod?,
+    val rows: List<BudgetState>,
+    /** What was spent in no budget, while that has no limit and so is not in [rows]. Its amount is then zero. */
+    val none: BudgetState? = null,
+) {
     val month: YearMonth get() = YearMonth.from(today)
     val monthly: List<BudgetState> get() = rows.filter { !it.eachPayday && !it.budget.someDays }
     val someDays: List<BudgetState> get() = rows.filter { it.budget.someDays }
@@ -103,27 +118,39 @@ fun Book.budgets(today: LocalDate): Budgets {
     val byId = accounts.associateBy { it.id }
     val spending = budgetSpending()
     val rows = plans.budgets.open(today).mapNotNull { budget ->
-        val category = byId[budget.categoryId] ?: return@mapNotNull null
+        val category = (if (budget.isNone) NONE_CATEGORY else byId[budget.categoryId]) ?: return@mapNotNull null
         // Without a payday to count from, the month has to do.
         val from = budget.startsOn?.let(LocalDate::ofEpochDay) ?: period?.from?.takeIf { budget.eachPayday } ?: month.atDay(1)
         val spent = spending.filter { it.budgetId == budget.id && it.date >= from && it.date <= today }.sumOf { it.amount }
         BudgetState(budget, category, spent)
     }
-    return Budgets(today, period, rows.sortedBy { !it.over })
+    val none = if (rows.any { it.budget.isNone }) {
+        null
+    } else {
+        val from = period?.from ?: month.atDay(1)
+        val spent = spending.filter { it.budgetId == NO_BUDGET && it.date >= from && it.date <= today }.sumOf { it.amount }
+        BudgetState(BudgetRow(categoryId = NO_BUDGET, amount = 0, eachPayday = period != null), NONE_CATEGORY, spent)
+    }
+    return Budgets(today, period, rows.sortedWith(compareBy({ !it.over }, { it.budget.isNone })), none)
 }
 
 /** Something that counts in a budget. Below zero for money that came back. */
 private data class Counted(val budgetId: Long, val date: LocalDate, val amount: Long)
 
 private fun Book.budgetSpending(): List<Counted> {
-    if (plans.budgets.isEmpty()) return emptyList()
+    val none = plans.budgets.find { it.isNone }?.id ?: NO_BUDGET
     val planned = plans.settled.mapNotNull { it.transactionId }.toSet()
     return entries
         .filter { it.transaction.id !in planned && it.transaction.event !is Event.Installment }
         .flatMap { entry ->
+            val date = entry.transaction.date
+            val event = entry.transaction.event
+            // Fees, a balance that is set right and a loan given up are in None no more than bills are.
+            val bought = event is Event.Expense || event is Event.CardPurchase || event is Event.Refund
             entry.transaction.postings.mapNotNull { posting ->
-                val budget = plans.budgets.of(posting.account.id, entry.budgetId, entry.transaction.date) ?: return@mapNotNull null
-                Counted(budget.id, entry.transaction.date, posting.amount)
+                val budget = plans.budgets.of(posting.account.id, entry.budgetId, date)?.id
+                    ?: none.takeIf { bought && posting.account.kind == AccountKind.EXPENSE }
+                budget?.let { Counted(it, date, posting.amount) }
             }
         }
 }
@@ -171,7 +198,9 @@ fun List<BudgetRow>.unclearFor(draft: EntryDraft): Boolean {
 
 /** The budget to save with this entry, or null when none was said for the category it has now. */
 fun List<BudgetRow>.saidFor(draft: EntryDraft): Long? =
-    draft.budgetId?.takeIf { said -> said == NO_BUDGET || any { it.id == said && it.categoryId == draft.categoryId } }
+    draft.budgetId?.takeIf { said ->
+        said == NO_BUDGET || any { it.id == said && it.categoryId == draft.categoryId }
+    }
 
 /** What safe to spend is made up of, once the budgets have their part of it. */
 data class Slices(
@@ -217,9 +246,9 @@ fun Book.roomFor(draft: BudgetDraft, today: LocalDate): BudgetRoom? {
     return BudgetRoom(free, takes, over = takes > maxOf(free, before))
 }
 
-/** The categories a budget can be for. Bills are paid before there is anything to budget, so not that one. */
+/** The categories a budget can be for. Bills are paid before there is anything to budget, so not that one. What has no category is in [NONE]. */
 fun Book.budgetCategories(): List<AccountRow> =
-    accounts.filter { it.kind == AccountKind.EXPENSE && !it.hidden && !it.isStarter("Bills") }
+    accounts.filter { it.kind == AccountKind.EXPENSE && !it.hidden && !it.isStarter("Bills") && !it.isRandom }
 
 /** A budget as typed. */
 data class BudgetDraft(
@@ -236,6 +265,7 @@ data class BudgetDraft(
 ) : Serializable {
     val someDays: Boolean get() = startsOn != null && endsOn != null
     val saved: Boolean get() = id != 0L
+    val isNone: Boolean get() = categoryId == NO_BUDGET
 
     /** Throws [IllegalArgumentException] with a message to show. */
     fun save(store: Store, today: LocalDate = LocalDate.now()): Undoable {
@@ -248,4 +278,4 @@ data class BudgetDraft(
 /** A new budget, for each payday unless none is known to count from. */
 fun Book.newBudget(today: LocalDate) = BudgetDraft(eachPayday = payPeriod(today) != null)
 
-fun BudgetState.toDraft() = BudgetDraft(budget.id, category.id, budget.name, plainAmount(amount), eachPayday, budget.startsOn, budget.endsOn)
+fun BudgetState.toDraft() = BudgetDraft(budget.id, category.id, budget.name, if (amount == 0L) "" else plainAmount(amount), eachPayday, budget.startsOn, budget.endsOn)

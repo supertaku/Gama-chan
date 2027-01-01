@@ -28,6 +28,7 @@ import com.supertaku.gamachan.engine.safeToSpend
 import com.supertaku.gamachan.engine.safeToSpendParts
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryType
+import com.supertaku.gamachan.entry.toDraft
 import com.supertaku.gamachan.plan.SpendingMove
 import com.supertaku.gamachan.plan.budget
 import com.supertaku.gamachan.plan.centavos
@@ -272,6 +273,7 @@ class GoalsTest {
         accountId = cash.id,
         toId = bank.id,
         goalId = goalId,
+        keepsGoal = true,
     )
 
     @Test
@@ -408,11 +410,72 @@ class GoalsTest {
         setAside(id, 300_00)
         // Now there is one it was set aside in before.
         assertEquals(cash.id, store.snapshot().goalMoneyDraft(state(id), GoalWay.SET_ASIDE, today).accountId)
-        val back = store.snapshot().goalMoneyDraft(state(id), GoalWay.TAKE_BACK, today)
-        assertEquals("300" to cash.id, back.amount to back.accountId)
+        val back = store.snapshot().goalMoneyDraft(state(id), GoalWay.TRANSFER, today)
+        assertEquals("" to cash.id, back.amount to back.accountId)
+        assertThrows(IllegalArgumentException::class.java) { back.copy(amount = "300").save(store, today) }
 
-        back.save(store, today)
+        // To the account it is in already, it is only no longer set aside.
+        back.copy(amount = "300", toId = cash.id).save(store, today)
         assertEquals(0L, state(id).saved)
+        assertEquals(free, safe())
+    }
+
+    @Test
+    fun goalMoneyIsTransferredToAnAccount() {
+        val id = goal()
+        setAside(id, 1_000_00, from = bank)
+        val draft = store.snapshot().goalMoneyDraft(state(id), GoalWay.TRANSFER, today)
+        assertThrows(IllegalArgumentException::class.java) { draft.copy(amount = "1,001", toId = cash.id).save(store, today) }
+
+        val done = draft.copy(amount = "400", toId = cash.id).save(store, today)
+        assertEquals(mapOf(bank.id to 600_00L), state(id).held)
+        // It came from savings into an account for spending.
+        assertEquals(free + 400_00, safe())
+        val entry = store.snapshot().entries.maxBy { it.transaction.id }
+        assertTrue(entry.transaction.event is Event.Transfer)
+
+        // The goal follows when the transfer is changed, and when that is undone.
+        val saved = checkNotNull(entry.toDraft()).copy(amount = "500").save(store, today)
+        assertEquals(mapOf(bank.id to 500_00L), state(id).held)
+        store.takeBack(saved, today)
+        assertEquals(mapOf(bank.id to 600_00L), state(id).held)
+        store.takeBack(listOf(done), today)
+        assertEquals(1_000_00L to free, state(id).saved to safe())
+    }
+
+    @Test
+    fun goalMoneyIsTransferredToAnotherGoal() {
+        val from = goal()
+        val near = store.saveGoal(GoalRow(name = "Laptop", target = 30_000_00, accountId = bank.id), today)
+        val far = store.saveGoal(GoalRow(name = "Trip", target = 30_000_00, accountId = cash.id), today)
+        setAside(from, 1_000_00, from = bank)
+        val entries = store.snapshot().entries.size
+        val draft = store.snapshot().goalMoneyDraft(state(from), GoalWay.TRANSFER, today).copy(amount = "300")
+
+        // Kept in the same account, no money moves.
+        val same = draft.copy(toGoalId = near).save(store, today)
+        assertEquals(listOf(mapOf(bank.id to 700_00L), mapOf(bank.id to 300_00L)), listOf(state(from).held, state(near).held))
+        assertEquals(entries, store.snapshot().entries.size)
+        store.takeBack(listOf(same), today)
+        assertEquals(1_000_00L to 0L, state(from).saved to state(near).saved)
+
+        // Kept in another one, it is a transfer too, and it stays out of safe to spend.
+        val other = draft.copy(toGoalId = far).save(store, today)
+        assertEquals(listOf(mapOf(bank.id to 700_00L), mapOf(cash.id to 300_00L)), listOf(state(from).held, state(far).held))
+        assertEquals(free, safe())
+        val entry = store.snapshot().entries.maxBy { it.transaction.id }
+        checkNotNull(entry.toDraft()).copy(amount = "500").save(store, today)
+        assertEquals(500_00L to 500_00L, state(from).saved to state(far).saved)
+        store.takeBack(listOf(other), today)
+        assertEquals(1_000_00L to 0L, state(from).saved to state(far).saved)
+    }
+
+    @Test
+    fun aTransferOfGoalMoneyUsesItUnlessItIsKept() {
+        val id = goal()
+        setAside(id, 1_000_00)
+        transfer("400", id).copy(keepsGoal = false).save(store, today)
+        assertEquals(mapOf(cash.id to 600_00L), state(id).held)
     }
 
     private fun payday(goals: Map<Long, Long> = emptyMap(), scheduled: LocalDate? = date(1, 15)): Change =

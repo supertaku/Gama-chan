@@ -3,6 +3,7 @@ package com.supertaku.gamachan.ui
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Change
 import com.supertaku.gamachan.data.GoalChange
+import com.supertaku.gamachan.data.GoalMoved
 import com.supertaku.gamachan.data.PaidAlready
 import com.supertaku.gamachan.data.Tied
 import com.supertaku.gamachan.data.Undoable
@@ -27,7 +28,7 @@ fun Book.savedSound(changes: List<Undoable>, today: LocalDate): Sound {
     return when {
         loans.any { ledger.balance(it) == 0L } -> Sound.LOAN
         events.any { it is Event.CardPayment } || changes.any { it is PaidAlready } || plans.settled.any { it.transactionId in tied } -> Sound.BILL
-        events.any { it is Event.Collect } || changes.any { it is GoalChange } -> Sound.MONEY
+        events.any { it is Event.Collect } || changes.any { it is GoalChange || it is GoalMoved } -> Sound.MONEY
         else -> Sound.SAVED
     }
 }

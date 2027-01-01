@@ -6,8 +6,10 @@ import com.supertaku.gamachan.budgets.someDays
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Change
 import com.supertaku.gamachan.data.GoalChange
+import com.supertaku.gamachan.data.GoalMoved
 import com.supertaku.gamachan.data.Marked
 import com.supertaku.gamachan.data.Undoable
+import com.supertaku.gamachan.data.isRandom
 import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.engine.SafeToSpend
 import com.supertaku.gamachan.engine.Transaction
@@ -16,6 +18,7 @@ import com.supertaku.gamachan.engine.usualDailySpending
 import com.supertaku.gamachan.goals.goals
 import com.supertaku.gamachan.home.learning
 import com.supertaku.gamachan.plan.budget
+import com.supertaku.gamachan.ui.capitalized
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -99,7 +102,8 @@ private fun Book.goalReached(changes: List<Undoable>): Reaction? {
     val moves = plans.goalMoves.filter { move ->
         // Money that only changed accounts adds nothing.
         move.fromId == null && changes.any {
-            it is GoalChange && it.moveId == move.id || it is Change && it.before == null && it.id == move.transactionId
+            it is GoalChange && it.moveId == move.id || it is GoalMoved && it.intoId == move.id ||
+                 it is Change && it.before == null && it.id == move.transactionId
         }
     }
     return moves.groupBy { it.goalId }.firstNotNullOfOrNull { (id, new) ->
@@ -157,5 +161,9 @@ private fun Book.logged(entries: List<Transaction>, today: LocalDate): Reaction.
         val from = budgets.period?.from
         if (it.budget.someDays) true else if (it.eachPayday && from != null) only.date >= from else YearMonth.from(only.date) == budgets.month
     }?.left
-    return Reaction.Logged(1, amount, budget?.takeIf { left != null }?.name?.ifEmpty { null } ?: accounts.find { it.id == category.id }?.name, left)
+    val row = accounts.find { it.id == category.id }
+    // In no category, it is said by what it was.
+    val item = only.id.takeIf { row?.isRandom == true }?.let { id -> this.entries.find { it.transaction.id == id } }?.note
+        ?.capitalized()?.ifBlank { null }
+    return Reaction.Logged(1, amount, budget?.takeIf { left != null }?.name?.ifEmpty { null } ?: item ?: row?.name, left)
 }

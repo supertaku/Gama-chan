@@ -12,7 +12,9 @@ import java.time.LocalDate
  * than one, each with a name of its own.
  */
 fun Store.saveBudget(budget: BudgetRow, today: LocalDate = LocalDate.now()): BudgetChange = database.runInTransaction<BudgetChange> {
-    require(category(budget.categoryId).kind == AccountKind.EXPENSE) { "Only spending has a budget." }
+    val none = budget.categoryId == NO_BUDGET
+    require(none || category(budget.categoryId).kind == AccountKind.EXPENSE) { "Only spending has a budget." }
+    require(!none || budget.name.isBlank() && budget.startsOn == null && budget.endsOn == null) { "None is for all the time." }
     demand(budget.amount > 0, Spot.AMOUNT) { "Type an amount more than zero." }
     val schedule = settings().paySchedule
     require(!budget.eachPayday || schedule !is PaySchedule.Irregular || schedule.dates.isNotEmpty()) {
@@ -29,9 +31,9 @@ fun Store.saveBudget(budget: BudgetRow, today: LocalDate = LocalDate.now()): Bud
     require(budget.id == 0L || before != null) { "That budget is not saved" }
     // The name of one that is over can be used again.
     val all = saved.open(today)
-    val row = budget.copy(name = usedName(budget))
+    val row = if (none) budget.copy(name = "") else budget.copy(name = usedName(budget))
     demand(all.none { it.id != row.id && it.categoryId == row.categoryId && it.name.equals(row.name, ignoreCase = true) }, Spot.NAME) {
-        if (row.name.isEmpty()) "This category has a budget already. Give this one a name." else "Another budget here has that name."
+        if (none) "None has a limit already." else if (row.name.isEmpty()) "This category has a budget already. Give this one a name." else "Another budget here has that name."
     }
     if (before == null) {
         BudgetChange(dao.insert(row), null)

@@ -42,6 +42,7 @@ import com.supertaku.gamachan.engine.SystemAccounts
 import com.supertaku.gamachan.goals.goalsIn
 import com.supertaku.gamachan.history.ownName
 import com.supertaku.gamachan.plan.BillOffers
+import com.supertaku.gamachan.plan.Confirms
 import com.supertaku.gamachan.plan.PayWay
 import com.supertaku.gamachan.plan.confirming
 import com.supertaku.gamachan.plan.fits
@@ -134,7 +135,7 @@ fun EntryScreen(
             else -> {
                 // Opened from the page of an account, it is a transfer out of that one and nothing else.
                 val transfer = form.door == Door.TRANSFER
-                EntryFields(draft, book, ::change, fixedType = transfer, asksFrom = !transfer)
+                EntryFields(draft, book, ::change, fixedType = transfer, asksFrom = !transfer, asksAddTo = form.confirms !is Confirms.Pay)
                 if (id == null) {
                     BillOffers(draft, form.confirms, book, "offer_") {
                         onChange(form.copy(draft = draft.confirming(form.confirms, it, book), confirms = it))
@@ -205,6 +206,10 @@ fun EntryFields(
     paysBill: Boolean = false,
     /** False when it is settled which account it is about. */
     asksFrom: Boolean = true,
+    /** False for pay, which is split over the goals in another way. */
+    asksAddTo: Boolean = true,
+    /** The account was not chosen: it is a guess. */
+    accountOpen: Boolean = false,
 ) {
     val accounts = book.accounts
     val opening = draft.type == EntryType.OPENING
@@ -285,7 +290,10 @@ fun EntryFields(
             onChange(draft.withCategory(it))
         }
         if (categoryHint != null) Hint(categoryHint, "category_hint")
+        val spends = draft.type == EntryType.EXPENSE || draft.type == EntryType.REFUND
+        if (draft.categoryId == null && spends && !paysBill) Hint(stringResource(R.string.category_none), "category_none")
         if (!paysBill) BudgetChoice(draft, book) { onChange(draft.copy(budgetId = it)) }
+        if (asksAddTo) AddToChoice(draft, book, accountOpen = accountOpen, onChange = onChange)
     }
 
     DateField(LocalDate.ofEpochDay(draft.date)) { onChange(draft.copy(date = it.toEpochDay())) }
@@ -317,17 +325,27 @@ internal fun NoteField(
  */
 @Composable
 private fun GoalOfTransfer(draft: EntryDraft, book: Book, onChange: (EntryDraft) -> Unit) {
-    val goals = book.goalsIn(draft.accountId).map { it.goal }
+    val goals = book.goalsIn(draft.accountId)
     if (goals.isEmpty()) return
     val none = stringResource(R.string.transfer_no_goal)
+    val picked = goals.find { it.goal.id == draft.goalId }
     Choice(
         label = stringResource(R.string.transfer_goal),
         options = listOf(null) + goals,
-        selected = goals.find { it.id == draft.goalId },
-        name = { it?.name ?: none },
-        tag = { "goal_${it?.id ?: "none"}" },
-        onPick = { onChange(draft.copy(goalId = it?.id)) },
+        selected = picked,
+        name = { it?.goal?.name ?: none },
+        tag = { "goal_${it?.goal?.id ?: "none"}" },
+        onPick = { onChange(draft.copy(goalId = it?.goal?.id)) },
     )
+    if (picked != null) {
+        SwitchRow(
+            title = stringResource(R.string.transfer_keep, picked.goal.name),
+            note = stringResource(if (draft.keepsGoal) R.string.transfer_keep_on else R.string.transfer_keep_off, picked.goal.name),
+            checked = draft.keepsGoal,
+            onChange = { onChange(draft.copy(keepsGoal = it)) },
+            modifier = Modifier.testTag("keeps_goal"),
+        )
+    }
 }
 
 /** What the account of this type of entry is called. */

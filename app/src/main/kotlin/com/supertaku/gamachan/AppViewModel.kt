@@ -75,6 +75,7 @@ import com.supertaku.gamachan.goals.GoalState
 import com.supertaku.gamachan.goals.GoalWay
 import com.supertaku.gamachan.goals.SAVINGS
 import com.supertaku.gamachan.goals.goalMoneyDraft
+import com.supertaku.gamachan.goals.goalsToAdd
 import com.supertaku.gamachan.loans.loanDraft
 import com.supertaku.gamachan.log.LogCard
 import com.supertaku.gamachan.log.Logged
@@ -292,7 +293,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
      */
     fun read(today: LocalDate = LocalDate.now(), quiet: Boolean = false) {
         val book = book.value ?: return
-        val result = readLog(typed.text, book.accounts, book.entries, today, typed.plain, book.plans.budgets.open(today))
+        val result = readLog(typed.text, book.accounts, book.entries, today, typed.plain, book.plans.budgets.open(today), book.goalsToAdd())
         if (result.cards.isEmpty()) return
         if (result.cards.areClear(book, today, quiet)) return saveTyped(result.cards, today)
         if (quiet) return show(Form.Confirm(result.cards))

@@ -8,12 +8,15 @@ import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Change
 import com.supertaku.gamachan.data.Entry
+import com.supertaku.gamachan.data.NO_BUDGET
 import com.supertaku.gamachan.data.Spot
 import com.supertaku.gamachan.data.Store
+import com.supertaku.gamachan.data.addToGoal
 import com.supertaku.gamachan.data.count
 import com.supertaku.gamachan.data.demand
 import com.supertaku.gamachan.data.demandNotNull
 import com.supertaku.gamachan.data.person
+import com.supertaku.gamachan.data.randomCategory
 import com.supertaku.gamachan.data.tieToGoal
 import com.supertaku.gamachan.engine.AMOUNT_IS_ZERO
 import com.supertaku.gamachan.engine.Account
@@ -134,8 +137,12 @@ data class EntryDraft(
     val interest: String = "",
     /** Kept so that changing a repayment does not move its interest to another category. */
     val interestCategoryId: Long = SystemAccounts.INTEREST.id,
-    /** For a new transfer: the goal whose money this is, so that it stays set aside where it goes. */
+    /**
+     * For a new transfer: the goal whose money this is. For money that came in: the goal it is added to.
+     */
     val goalId: Long? = null,
+    /** Whether that money of a goal goes on being saved for it where it goes. Without this it is used. */
+    val keepsGoal: Boolean = false,
     /** For a new expense: the balance correction to lower by it, once the owner turns that on. */
     val lowerCorrectionId: Long? = null,
     /** The budget it counts in, or NO_BUDGET. Null until the owner says so, which is only asked when it is unclear. */
@@ -213,6 +220,9 @@ data class EntryDraft(
         return changed.copy(
             accountId = accountId?.takeIf { id -> changed.accountChoices(accounts).any { it.id == id } },
             categoryId = categoryId?.takeIf { id -> changed.categoryChoices(accounts).any { it.id == id } },
+            // Money that came in is in no budget.
+            budgetId = budgetId.takeIf { type != EntryType.INCOME },
+            goalId = goalId.takeIf { type == this.type },
         )
     }
 
@@ -397,8 +407,22 @@ data class EntryDraft(
         saved + store.lowerCorrections(listOfNotNull(countedAlready(store.snapshot())), today)
     }
 
+    /**
+     * With no category picked, the one the app has for that. What was spent is then in no budget. Call it inside
+     * [Store.together], as that category may have to be made.
+     */
+    internal fun withSomeCategory(store: Store): EntryDraft = when {
+        categoryId != null -> this
+        type == EntryType.INCOME -> copy(categoryId = store.randomCategory(AccountKind.INCOME).id)
+        type == EntryType.EXPENSE || type == EntryType.REFUND ->
+            copy(categoryId = store.randomCategory(AccountKind.EXPENSE).id, budgetId = NO_BUDGET)
+        else -> this
+    }
+
     /** [save] without the correction, for when several entries may lower the same one together. */
     internal fun saveEntry(store: Store, today: LocalDate): List<Change> = store.together {
+        val some = withSomeCategory(store)
+        if (some != this) return@together some.saveEntry(store, today)
         val event = eventIn(store)
         val day = LocalDate.ofEpochDay(date)
         val end = (event as? Event.Installment)?.endedOn
@@ -409,8 +433,9 @@ data class EntryDraft(
             // Only a goal the form still offered, which it does not once another account is picked.
             if (goalId != null && event is Event.Transfer) {
                 val offered = store.snapshot().goalsIn(event.from.id).any { it.goal.id == goalId }
-                if (offered) store.tieToGoal(added.id, goalId)
+                if (offered) store.tieToGoal(added.id, goalId, keepsGoal)
             }
+            if (goalId != null && event is Event.Income) store.addToGoal(added.id, goalId)
             val lowered = if (lowerOpening && event is Event.RunningInstallment) {
                 store.lowerOpening(event.card.id, event.amountLeft, today)
             } else {

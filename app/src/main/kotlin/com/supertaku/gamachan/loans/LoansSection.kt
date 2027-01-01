@@ -77,13 +77,13 @@ fun LoansList(
     if (loans.iOwe.isNotEmpty()) {
         FloatingCard(Modifier.rise(1)) {
             CardHeading(stringResource(R.string.loans_i_owe), formatPesos(loans.iOweTotal), "total_i_owe", HeadingAdd(newLoan, "add_i_owe") { onNewLoan(true) })
-            loans.iOwe.forEach { row -> PersonRow(row, today) { onPerson(row.person) } }
+            loans.iOwe.forEach { row -> PersonRow(row, book, today) { onPerson(row.person) } }
         }
     }
     if (loans.owedToMe.isNotEmpty()) {
         FloatingCard(Modifier.rise(2)) {
             CardHeading(stringResource(R.string.loans_owed_to_me), formatPesos(loans.owedToMeTotal), "total_owed_to_me", HeadingAdd(newLoan, "add_owed_to_me") { onNewLoan(false) })
-            loans.owedToMe.forEach { row -> PersonRow(row, today) { onPerson(row.person) } }
+            loans.owedToMe.forEach { row -> PersonRow(row, book, today) { onPerson(row.person) } }
         }
     }
     // With nothing to stand beside yet, each has a button of its own.
@@ -141,7 +141,7 @@ internal fun InstallmentRow(
         note = listOfNotNull(
             pluralStringResource(R.plurals.paid_of, row.count, row.paid, row.count),
             stringResource(R.string.next_on, shortDay(row.next, today)),
-            row.card.name.takeIf { named },
+            if (named) stringResource(R.string.bill_by_card, row.card.name) else null,
         ).joinToString(" · "),
         amount = formatPesos(row.share),
         onClick = onClick,
@@ -151,12 +151,12 @@ internal fun InstallmentRow(
 }
 
 @Composable
-private fun PersonRow(row: PersonLoan, today: LocalDate, onClick: () -> Unit) {
+private fun PersonRow(row: PersonLoan, book: Book, today: LocalDate, onClick: () -> Unit) {
     val next = row.next
     val overdue = next != null && next.date < today
     ItemRow(
         name = row.person.name,
-        note = personNote(row, today),
+        note = personNote(row, book, today),
         amount = formatPesos(row.left),
         onClick = onClick,
         modifier = Modifier.testTag("loan_row_${row.person.id}"),
@@ -166,7 +166,7 @@ private fun PersonRow(row: PersonLoan, today: LocalDate, onClick: () -> Unit) {
 
 /** How a loan stands, in a few words: what is planned next, or that it is not counted yet. */
 @Composable
-internal fun personNote(row: PersonLoan, today: LocalDate): String {
+internal fun personNote(row: PersonLoan, book: Book, today: LocalDate): String {
     val next = row.next
     return when {
         row.person.kind == AccountKind.OWES_ME -> stringResource(R.string.loans_not_counted)
@@ -176,6 +176,6 @@ internal fun personNote(row: PersonLoan, today: LocalDate): String {
             if (next.date < today) R.string.loans_overdue else R.string.loans_next,
             formatPesos(next.item.amount),
             shortDay(next.date, today),
-        )
+        ) + asideText(book, next.item, book.setAsideFor(next.bill).aside(next.item.amount))?.let { " · $it" }.orEmpty()
     }
 }
