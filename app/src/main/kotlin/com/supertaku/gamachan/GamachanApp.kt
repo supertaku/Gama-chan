@@ -327,6 +327,7 @@ fun GamachanApp(
                             modifier = modifier,
                         )
                         selected == Tab.Home -> HomeScreen(
+                            typing = adding,
                             book = saved,
                             unasked = unasked,
                             onTie = model::tie,

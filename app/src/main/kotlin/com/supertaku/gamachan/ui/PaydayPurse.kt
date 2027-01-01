@@ -30,20 +30,13 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.supertaku.gamachan.ui.theme.AppFont
 import com.supertaku.gamachan.ui.theme.Gold
 import com.supertaku.gamachan.ui.theme.LocalMotion
 import com.supertaku.gamachan.ui.theme.Silver
@@ -64,7 +57,6 @@ private val ROUND = 22.dp
 
 private val Leather = Color(0xFF2F7345)
 private val Inside = Color(0xFF17402A)
-private val CoinEdge = Color(0xFFB08A35)
 
 /** Where a coin ends up: [x] from left to right as a part of the mouth, and [up] in heights of a coin. */
 internal class Resting(val x: Float, val up: Float, val turn: Float)
@@ -109,7 +101,7 @@ fun PaydayPurse(centavos: Long, text: @Composable (centavos: Long) -> String, mo
         }
     }
 
-    val measurer = rememberTextMeasurer()
+    val picture = coinPicture()
     val whole = text(centavos)
     val style = MaterialTheme.typography.titleLarge
     Box(
@@ -119,10 +111,6 @@ fun PaydayPurse(centavos: Long, text: @Composable (centavos: Long) -> String, mo
             .clearAndSetSemantics { contentDescription = whole }
             .drawWithCache {
                 val coin = COIN.toPx()
-                val sign = measurer.measure(
-                    PESO,
-                    TextStyle(fontFamily = AppFont, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp / fontScale),
-                )
                 val round = CornerRadius(ROUND.toPx())
                 onDrawBehind {
                     val mouth = MOUTH.toPx()
@@ -152,21 +140,7 @@ fun PaydayPurse(centavos: Long, text: @Composable (centavos: Long) -> String, mo
                             val middle = Offset(coin / 2, coin / 2)
                             rotate(turn, middle) {
                                 val seen = (part / 0.12f).coerceAtMost(1f)
-                                drawCircle(CoinEdge, coin / 2, middle, alpha = seen)
-                                drawCircle(Gold, coin / 2 - 3.dp.toPx(), middle, alpha = seen)
-                                drawCircle(
-                                    Color.White,
-                                    coin / 2 - 4.5.dp.toPx(),
-                                    middle,
-                                    alpha = 0.35f * seen,
-                                    style = Stroke(1.dp.toPx()),
-                                )
-                                drawText(
-                                    sign,
-                                    CoinInk,
-                                    Offset(middle.x - sign.size.width / 2f, middle.y - sign.size.height / 2f),
-                                    alpha = seen,
-                                )
+                                coin(picture, coin, alpha = seen)
                             }
                         }
                     }
@@ -180,13 +154,13 @@ fun PaydayPurse(centavos: Long, text: @Composable (centavos: Long) -> String, mo
                 .fillMaxWidth()
                 .heightIn(min = 84.dp)
                 .floating(shape, Color.Transparent)
-                .rimmed(Leather, ROUND, Silver, 5.dp)
                 .clip(shape)
+                .purseLeather(Leather)
                 .padding(start = 18.dp, top = 17.dp, end = 18.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Spacer(Modifier.fillMaxWidth().height(2.dp).stitched(Color.White.copy(alpha = 0.34f)))
+            Spacer(Modifier.fillMaxWidth().height(2.dp).sewn(Gold))
             // Counts with the coins, in whole pesos until the last of them.
             val now = if (time.value < 1f) wholePesos((centavos * CountEasing.transform(time.value)).toLong()) else centavos
             Text(

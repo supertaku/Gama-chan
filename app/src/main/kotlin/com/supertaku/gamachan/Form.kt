@@ -10,6 +10,7 @@ import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.goals.GoalDraft
 import com.supertaku.gamachan.goals.GoalMoneyDraft
 import com.supertaku.gamachan.log.LogCard
+import com.supertaku.gamachan.log.Typed
 import com.supertaku.gamachan.plan.BillMoneyDraft
 import com.supertaku.gamachan.plan.Confirms
 import com.supertaku.gamachan.plan.PayDateDraft
@@ -33,14 +34,12 @@ sealed interface Form : Serializable {
     val sheet: Boolean get() = false
 
     /**
-     * [start] is the form as it was opened, so that closing knows whether anything was changed. [photoFailed]
-     * is when it was opened because a picture of a receipt could not be read, which it says. [confirms] is the
-     * bill or payday the owner picked for it.
+     * [start] is the form as it was opened, so that closing knows whether anything was changed. [confirms]
+     * is the bill or payday the owner picked for it.
      */
     data class Entry(
         val draft: EntryDraft,
         val start: EntryDraft = draft,
-        val photoFailed: Boolean = false,
         val door: Door = Door.ENTRY,
         val confirms: Confirms? = null,
         /** For a new installment: how it is paid. */
@@ -55,11 +54,14 @@ sealed interface Form : Serializable {
         val cards: List<LogCard>,
         val open: Int? = null,
         val start: List<LogCard> = emptyList(),
-        /** Typed in the widget's bar, so the log bar of the app is left as it is. */
+        /** Typed in the widget's bar or for a receipt, so the log bar of the app is left as it is. */
         val elsewhere: Boolean = false,
     ) : Form {
         override val sheet: Boolean get() = true
     }
+
+    /** What is on a receipt whose picture could not be read, typed by hand: a box for each entry. */
+    data class Typing(val boxes: List<Typed> = listOf(Typed())) : Form
 
     /** An entry the form cannot change yet: it can be looked at and deleted. */
     data class View(val id: Long) : Form

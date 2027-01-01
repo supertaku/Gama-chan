@@ -170,6 +170,32 @@
         <item>Noted. The %2$s budget is over by %1$s.</item>
     </string-array>
 
+    <!-- 1: what was paid, or who. -->
+    <string-array name="gama_bill_paid">
+        <item>%1$s is paid. One less to think about!</item>
+        <item>Phew! %1$s is paid.</item>
+    </string-array>
+    <string-array name="gama_bill_paid_plain">
+        <item>%1$s is paid. One less to think about.</item>
+    </string-array>
+    <string-array name="gama_loan_done">
+        <item>We paid %1$s back in full. Well done.</item>
+        <item>Nothing more to pay %1$s. Well done.</item>
+    </string-array>
+
+    <!-- Poked many times in a row, and held down. -->
+    <string-array name="gama_dizzy">
+        <item>Whoa, everything is spinning!</item>
+        <item>Too many pokes! I see stars.</item>
+    </string-array>
+    <string-array name="gama_dizzy_plain">
+        <item>I need a moment.</item>
+    </string-array>
+    <string-array name="gama_squeezed">
+        <item>Hey, that tickles!</item>
+        <item>A hug! Thank you.</item>
+    </string-array>
+
     <!-- After pay is confirmed. -->
     <string-array name="gama_pay_arrived">
         <item>Payday! Well earned.</item>

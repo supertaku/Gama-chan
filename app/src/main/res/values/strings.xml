@@ -57,7 +57,6 @@
     <string name="add_account_button">Add account</string>
     <string name="account_new">New account</string>
     <string name="account_edit">Account</string>
-    <string name="account_kind">Type: %1$s</string>
     <string name="due_day">Due day (optional)</string>
     <string name="due_day_note">1 to 31</string>
 
@@ -501,6 +500,7 @@
         <item>Getting to work</item>
     </string-array>
     <!-- Read out by a screen reader: "Double tap to…" -->
+    <string name="mascot_squeeze">squeeze him</string>
     <string name="mascot_why">hear why he is this size</string>
     <string name="see_how">See how</string>
     <string name="sum_open">Showing how it was worked out</string>
@@ -828,7 +828,9 @@
     <string name="receipt_reading_note">The picture stays on this phone.</string>
     <string name="receipt_no_camera">This phone has no camera app to take the photo with. You can choose a picture instead.</string>
     <string name="receipt_no_picker">This phone has no way to choose a picture.</string>
-    <string name="receipt_unreadable">That picture could not be read. Type the entry here, or try a clearer photo.</string>
+    <string name="receipt_unreadable">Gama-chan couldn\'t read this one. Please type it for him.</string>
+    <string name="receipt_type_title">Type the receipt</string>
+    <string name="type_another">+ Add another entry</string>
     <string name="receipt_read_note">Read from a photo. Check it before you save.</string>
     <string name="receipt_no_date">No date was found, so it is set to today.</string>
     <string name="receipt_fee">Includes a fee of %1$s.</string>

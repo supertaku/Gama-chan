@@ -106,7 +106,7 @@ A bill, an installment or a goal cannot be saved without an account. One that lo
 
 **Installments** are listed under Loans, and are paid by credit card, debit card, pay later or in person. Only in person can be paid from cash. Anything bought with a card or pay later asks "How many payments?", with 1 picked on a card and none on pay later. More than 1 asks what is paid each month and shows the total and the fees.
 
-**An account's page** has its card, what came in and went out this month, Transfer or Pay, Fix balance, Edit, and its entries. Transfer from there is only that: it comes from this account, and asks neither the kind of entry nor where from. One without entries can be deleted, one with entries closed.
+**An account's page** has its card, what came in and went out this month, Transfer or Pay, Fix balance, Edit, and its entries. Transfer from there is only that: it comes from this account, and asks neither the kind of entry nor where from. One without entries can be deleted, one with entries closed. Its type can be changed in Edit: cash, bank and e-wallet into each other, credit card and pay later into each other, and into any type while nothing is recorded with it.
 
 **Categories** can be hidden or deleted. When one that is used is deleted, the owner chooses where its records go: Random or another category.
 
@@ -146,13 +146,15 @@ A bill, an installment or a goal cannot be saved without an account. One that lo
 
 ## 4. Gama-chan
 
-Original art: round dark green cloth pouch, ringed eyes, silver clasp mouth, small feet, blank stitched label. Flat anime style with bold outlines. He is made in Blender and shown as ready-made clips and still pictures, for each of the three sizes.
+Original art: round dark green cloth pouch, ringed eyes, silver clasp mouth, small feet, blank stitched label. Flat anime style with bold outlines. He is made in Blender and shown as ready-made clips and still pictures, for each of the three sizes. His size shows how he feels: slim he is wrinkled and gloomy in a funny way, normal he is calm and curious, round he is full of coins and energy. He is never really sick.
+
+**By himself** he does small things while nothing happens, each size its own, and falls asleep after a few of them. He watches when the add button is opened, gets dizzy from many pokes, can be squeezed, wakes up early in the morning and is drowsy late at night.
 
 **Size** = safe to spend / (usual daily spending x days to payday). 100% or more: round. 50-99%: normal. Below 50%: slim. Normal shape for the first 14 days. At most one size step a day. Tap for the reason.
 
 **Mood** is separate and reacts to logging and checking, never to being poor.
 
-**Quiet mode:** if safe to spend stays below zero for two paydays, no jokes. Show a calm list: food, shelter, utilities, medicine, work transport.
+**Quiet mode:** if safe to spend stays below zero for two paydays, no jokes, and he is calm and gentle in every size. Show a calm list: food, shelter, utilities, medicine, work transport.
 
 | Moment | Example line |
 |---|---|

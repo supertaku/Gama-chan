@@ -9,13 +9,13 @@ import clips
 import webp
 
 total = 0
-print("| Clip | Plays | Length | Slim / normal / round kB |")
+print("| Clip | Plays | Length | Slim / normal / round kB, or of its only size |")
 print("|---|---|---|---|")
 for name in clips.CLIPS:
     if name in clips.RESIZE:
         files = [f"gama_{name}"]
     else:
-        files = [f"gama_{name}_{k}" for k in ("slim", "normal", "round")]
+        files = [f"gama_{name}_{k}" for k in clips.sizes(name)]
     size = []
     for f in files:
         for tail in (".webp", "_still.webp"):

@@ -17,6 +17,7 @@ import androidx.compose.ui.test.swipe
 import com.supertaku.gamachan.MainActivity
 import com.supertaku.gamachan.TestApp
 import com.supertaku.gamachan.data.addAccount
+import com.supertaku.gamachan.data.changeAccount
 import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
@@ -108,6 +109,40 @@ class AccountFlowTest {
     }
 
     @Test
+    fun theTypeOfAnAccountCanBeChanged() {
+        val cash = test.id("Cash")
+        val before = test.book().let { it.balance(it.accounts.first { row -> row.id == cash }) }
+        test.press("account_row_$cash")
+        test.waitFor("screen_AccountPage")
+        test.click("account_edit")
+        test.waitFor("screen_Account")
+        test.field("kind_CASH").assertIsSelected()
+        test.field("kind_EWALLET").performClick()
+        test.field("kind_EWALLET").assertIsSelected()
+        test.click("save")
+        test.waitForGone("screen_Account")
+        val row = test.book().accounts.first { it.id == cash }
+        assertEquals(AccountKind.EWALLET, row.kind)
+        assertEquals(before, test.book().balance(row))
+    }
+
+    @Test
+    fun withEntriesMoneyStaysMoneyAndACardACard() {
+        val cash = test.book().accounts.first { it.name == "Cash" }
+        val money = listOf(AccountKind.CASH, AccountKind.BANK, AccountKind.EWALLET)
+        // Nothing but its start is recorded, so it can be anything.
+        assertEquals(money + AccountKind.CREDIT_CARD + AccountKind.PAY_LATER, test.book().kindsFor(cash))
+        val food = Account(test.id("Food"), AccountKind.EXPENSE)
+        test.read { test.app.store.add(LocalDate.now(), Event.Expense(Account(cash.id, cash.kind), food, 50_00)) }
+        assertEquals(money, test.book().kindsFor(cash))
+        val refused = test.read {
+            runCatching { test.app.store.changeAccount(cash.id, "Cash", forSpending = false, dueDay = null, kind = AccountKind.CREDIT_CARD) }
+        }
+        assertEquals(true, refused.isFailure)
+        assertEquals(AccountKind.CASH, test.book().accounts.first { it.id == cash.id }.kind)
+    }
+
+    @Test
     fun aTransferFromAnAccountIsOnlyAskedWhereItGoes() {
         val cash = test.id("Cash")
         val bank = test.id("BDO")
@@ -145,8 +180,6 @@ class AccountFlowTest {
         test.press("account_row_$visa")
         test.waitFor("screen_AccountPage")
         test.click("account_edit")
-        // Its kind is fixed.
-        test.node("kind_CASH").assertDoesNotExist()
         test.field("account_name").performTextReplacement("BPI card")
         test.field("due_day").performTextInput("40")
         test.click("save")

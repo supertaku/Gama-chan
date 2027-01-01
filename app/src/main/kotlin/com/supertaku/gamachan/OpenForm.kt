@@ -42,6 +42,7 @@ import com.supertaku.gamachan.loans.PersonScreen
 import com.supertaku.gamachan.loans.PersonSheet
 import com.supertaku.gamachan.loans.loans
 import com.supertaku.gamachan.log.ConfirmScreen
+import com.supertaku.gamachan.log.TypeScreen
 import com.supertaku.gamachan.mascot.IdScreen
 import com.supertaku.gamachan.plan.BillMoneySheet
 import com.supertaku.gamachan.plan.MoneySheet
@@ -105,6 +106,9 @@ private fun FormOf(
                 onWay = model::openInstallment,
                 onAddAccount = { kind -> model.open(Form.Account(AccountDetails(kind = kind), under = form)) },
             )
+        }
+        is Form.Typing -> book?.let {
+            TypeScreen(form, it, model.message, onChange = model::change, onSave = model::save, onClose = model::close)
         }
         is Form.Confirm -> book?.let {
             ConfirmScreen(

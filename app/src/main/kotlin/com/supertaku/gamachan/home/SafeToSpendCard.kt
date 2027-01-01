@@ -47,12 +47,15 @@ import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -60,31 +63,32 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.budgets.Slices
 import com.supertaku.gamachan.engine.SafeToSpend
 import com.supertaku.gamachan.engine.SafeToSpendParts
-import com.supertaku.gamachan.ui.CoinInk
 import com.supertaku.gamachan.ui.CountingAmount
 import com.supertaku.gamachan.ui.LiveIcon
 import com.supertaku.gamachan.ui.LiveIcons
 import com.supertaku.gamachan.ui.LocalSounds
 import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.TextButton
+import com.supertaku.gamachan.ui.coin
+import com.supertaku.gamachan.ui.coinPicture
 import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.look
 import com.supertaku.gamachan.ui.oneLine
 import com.supertaku.gamachan.ui.popIn
-import com.supertaku.gamachan.ui.rimmed
+import com.supertaku.gamachan.ui.safeLeather
+import com.supertaku.gamachan.ui.sewn
+import com.supertaku.gamachan.ui.sewnAround
 import com.supertaku.gamachan.ui.shortDay
-import com.supertaku.gamachan.ui.stitched
-import com.supertaku.gamachan.ui.theme.Gold
 import com.supertaku.gamachan.ui.theme.LocalLook
 import com.supertaku.gamachan.ui.theme.LocalMotion
 import com.supertaku.gamachan.ui.theme.PopEasing
@@ -92,13 +96,10 @@ import com.supertaku.gamachan.ui.theme.SettleEasing
 import com.supertaku.gamachan.ui.wholePesos
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
+import kotlin.math.roundToInt
 
 private val CORNER = 30.dp
 private val CardShape = RoundedCornerShape(CORNER)
-private val Rim = Color(0xFFA9B7B2)
-private val RimEdge = Color(0xFF5F716A)
-
-/** The peso sign on the coin of payday. */
 
 /** Small words on the dark green card. */
 private val PaleMint = Color(0xFFC4EAD5)
@@ -139,8 +140,9 @@ internal fun SafeToSpendCard(
                 Modifier
                     .fillMaxWidth()
                     .dropShadow(CardShape, HeroShadow)
-                    .rimmed(LocalLook.current.hero, CORNER, Rim, 9.dp, RimEdge)
                     .clip(CardShape)
+                    .safeLeather(LocalLook.current.hero)
+                    .sewnAround(PaleMint, CORNER, open = true)
                     .padding(top = 9.dp),
             ) {
                 if (parts == null) {
@@ -309,18 +311,8 @@ private fun DayTrack(days: Long, modifier: Modifier = Modifier) {
                 Modifier.weight(1f).height(6.dp).background(Color.White.copy(alpha = 0.24f), RoundedCornerShape(3.dp)),
             )
         }
-        val sign = stringResource(R.string.peso_prefix)
-        val measurer = rememberTextMeasurer()
-        // A picture of a coin, so it does not grow with the letters.
-        val letter = MaterialTheme.typography.labelLarge.copy(color = CoinInk, fontWeight = FontWeight.ExtraBold)
-        Spacer(
-            Modifier.size(24.dp).drawBehind {
-                drawCircle(Gold)
-                val drawn = measurer.measure(sign, letter.copy(fontSize = (14f / fontScale).sp))
-                val left = (size.width - drawn.size.width) / 2
-                drawText(drawn, topLeft = Offset(left, (size.height - drawn.size.height) / 2))
-            },
-        )
+        val picture = coinPicture()
+        Spacer(Modifier.size(28.dp).drawBehind { coin(picture, size.width) })
     }
 }
 
@@ -333,7 +325,7 @@ private fun Sum(parts: SafeToSpendParts, slices: Slices?, today: LocalDate) {
     Column(
         Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 20.dp).testTag("safe_sum"),
     ) {
-        Spacer(Modifier.fillMaxWidth().height(2.dp).stitched(PaleMint.copy(alpha = 0.5f)))
+        Spacer(Modifier.fillMaxWidth().height(2.dp).sewn(PaleMint))
         Spacer(Modifier.height(16.dp))
         val pieces = lines.map { it.first.color to it.second } +
             listOfNotNull((LeftGreen to parts.left).takeIf { parts.left > 0 })
@@ -460,30 +452,21 @@ private fun Clasp(open: Boolean, modifier: Modifier = Modifier) {
         if (LocalMotion.current) tween(500, easing = PopEasing) else snap(),
         label = "clasp",
     )
+    val picture = ImageBitmap.imageResource(R.drawable.clasp_ball)
     Spacer(
         // It stands out above the card without taking any room there.
         modifier.size(width = 96.dp, height = 24.dp).drawBehind {
             val middle = size.width / 2
-            ball(Offset(middle + (-9f - 15f * apart).dp.toPx(), (3f + 3f * apart).dp.toPx()))
-            ball(Offset(middle + (9f + 15f * apart).dp.toPx(), (-2f + 7f * apart).dp.toPx()))
+            ball(picture, Offset(middle + (-9f - 15f * apart).dp.toPx(), (3f + 3f * apart).dp.toPx()))
+            ball(picture, Offset(middle + (9f + 15f * apart).dp.toPx(), (-2f + 7f * apart).dp.toPx()))
         },
     )
 }
 
-private fun DrawScope.ball(center: Offset) {
-    val radius = 12.dp.toPx()
-    val shine = Offset(center.x - radius * 0.3f, center.y - radius * 0.4f)
-    drawCircle(Color(0xFF4C5E57), radius + 1.5.dp.toPx(), center)
-    drawCircle(
-        Brush.radialGradient(
-            0f to Color.White,
-            0.16f to Color.White,
-            0.42f to Color(0xFFD3DCD9),
-            1f to Color(0xFF84958F),
-            center = shine,
-            radius = radius * 1.9f,
-        ),
-        radius,
-        center,
-    )
+private fun DrawScope.ball(picture: ImageBitmap, center: Offset) {
+    // The picture has room around the ball for its shadow.
+    val across = 32.dp.toPx()
+    translate(center.x - across / 2, center.y - across / 2) {
+        drawImage(picture, dstSize = IntSize(across.roundToInt(), across.roundToInt()), filterQuality = FilterQuality.Medium)
+    }
 }

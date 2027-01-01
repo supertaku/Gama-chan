@@ -3,6 +3,7 @@ package com.supertaku.gamachan.accounts
 import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.data.Entry
+import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.goals.GoalState
 import com.supertaku.gamachan.goals.goals
@@ -29,6 +30,18 @@ fun Book.canDelete(account: AccountRow): Boolean =
         plans.goalMoves.none { it.fromId == account.id || it.toId == account.id } &&
         plans.billMoney.none { it.accountId == account.id } &&
         plans.goals.none { it.accountId == account.id }
+
+/**
+ * The kinds an account can be changed to, its own among them. Money stays money and a card stays a card, as its entries
+ * are of that sort. One that nothing was recorded with can be any kind.
+ */
+fun Book.kindsFor(account: AccountRow): List<AccountKind> =
+    AccountKind.entries.filter { it.isMoney || it.isCard }
+        .filter { it.isCard == account.kind.isCard || canDelete(account) && hasAnotherOpen(account) }
+
+// Every entry needs an account with money, so the last one stays one.
+private fun Book.hasAnotherOpen(account: AccountRow): Boolean =
+    account.kind.isCard || accounts.any { it.kind.isMoney && !it.hidden && it.id != account.id }
 
 /** What has to go to another account when one is closed. */
 data class LeftIn(

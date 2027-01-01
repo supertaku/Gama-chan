@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import com.supertaku.gamachan.MainActivity
 import com.supertaku.gamachan.TestApp
+import com.supertaku.gamachan.engine.Event
 import java.io.IOException
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
@@ -120,16 +121,51 @@ class ReceiptFlowTest {
     }
 
     @Test
-    fun aPictureThatCannotBeReadOpensTheEmptyFormAndSaysWhy() {
+    fun whatCannotBeReadIsTypedInBoxesAsInTheLogBar() {
+        test.openBar()
+        test.node("log_bar").performTextInput("lunch 50")
         read { throw IOException("not a picture") }
-        test.waitFor("screen_Entry")
+        test.waitFor("screen_Typing")
+        test.node("type_EXPENSE").assertDoesNotExist()
+        test.node("save").assertIsNotEnabled()
+        test.node("type_another").assertIsNotEnabled()
 
-        value("photo_failed")
-            .assertTextEquals("That picture could not be read. Type the entry here, or try a clearer photo.")
+        test.node("type_box_0").performTextInput("80 coffee Food Ca")
+        test.node("offer_name_Cash").performClick()
+        test.node("type_box_0").assertTextContains("80 coffee Food Cash", substring = true)
+        test.field("type_another").performClick()
+        test.node("type_box_1").performTextInput("120 rice Food Cash")
+        test.field("type_another").performClick()
+        // One left empty is no entry, and one can be taken away again.
+        test.node("type_box_2").assertExists()
+        test.click("save")
+        test.waitForGone("screen_Typing")
+
+        assertEquals(listOf(80_00L, 120_00L), added().map { (it.transaction.event as Event.Expense).amount })
+        test.openBar()
+        test.node("log_bar").assertTextContains("lunch 50")
+    }
+
+    @Test
+    fun whatIsNotClearInABoxIsAskedOnTheCard() {
+        read { throw IOException("not a picture") }
+        test.waitFor("screen_Typing")
+        test.node("type_box_0").performTextInput("125 groceries")
+        test.click("save")
+        test.waitFor("screen_Confirm")
+        assertEquals(emptyList<Any>(), added())
+    }
+
+    @Test
+    fun aPictureThatCannotBeReadSaysSo() {
+        read { throw IOException("not a picture") }
+        test.waitFor("screen_Typing")
+
+        value("photo_failed").assertTextEquals("Gama-chan couldn't read this one. Please type it for him.")
 
         // Nothing was typed, so closing does not ask.
         back()
-        test.waitForGone("screen_Entry")
+        test.waitForGone("screen_Typing")
         assertEquals(emptyList<Any>(), added())
     }
 }

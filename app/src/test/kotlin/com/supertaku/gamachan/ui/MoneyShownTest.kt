@@ -96,7 +96,6 @@ class MoneyShownTest {
                 "count/CountScreen.kt",
                 "entry/EntryScreen.kt",
                 // The picture of a coin.
-                "home/SafeToSpendCard.kt",
                 "plan/PaySheet.kt",
                 "plan/PlanForms.kt",
             ),

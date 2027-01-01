@@ -57,8 +57,21 @@ sealed interface Reaction {
         val category: String? = null,
         /** What is left of the category's budget this month, below zero when over. Null without a budget. */
         val left: Long? = null,
+        /** The entry left that budget with hardly anything. */
+        val low: Boolean = false,
     ) : Reaction {
-        override val clip: Clip get() = Clip.ENTRY_LOGGED
+        override val clip: Clip get() = if (low) Clip.BUDGET_LOW else Clip.ENTRY_LOGGED
+    }
+
+    /** Something planned was paid. */
+    data class BillPaid(val name: String, override val mayJoke: Boolean) : Reaction {
+        override val clip: Clip get() = Clip.BILL_PAID
+    }
+
+    /** With this, nothing is owed to [person] any more. */
+    data class LoanDone(val person: String) : Reaction {
+        override val mayJoke: Boolean get() = false
+        override val clip: Clip get() = Clip.LOAN_DONE
     }
 
     /** The money of a payday was confirmed. */
@@ -80,6 +93,9 @@ sealed interface Reaction {
 /** A purchase this many times the usual daily spending is a big one. */
 private const val BIG = 3
 
+/** A budget with less than one part in this many left is nearly used up. */
+private const val LOW = 6
+
 /**
  * What he answers to [changes], which this book already holds. Null when there is nothing to say: an old
  * entry was changed, or no entry was made and no goal was reached.
@@ -94,6 +110,8 @@ fun Book.reaction(changes: List<Undoable>, today: LocalDate): Reaction? {
     if (plans.paydays.any { it.transactionId in added }) return Reaction.PayArrived
     return entries.firstNotNullOfOrNull { bigPurchase(it, today) }
         ?: entries.firstNotNullOfOrNull { moneyBack(it.event) }
+        ?: entries.firstNotNullOfOrNull { loanDone(it.event) }
+        ?: entries.singleOrNull()?.let { billPaid(it) }
         ?: logged(entries, today)
 }
 
@@ -146,6 +164,18 @@ private fun Book.moneyBack(event: Event): Reaction? = when (event) {
     else -> null
 }
 
+private fun Book.loanDone(event: Event): Reaction? {
+    val lender = (event as? Event.Repay)?.lender ?: return null
+    if (ledger.balance(lender) != 0L) return null
+    return accounts.find { it.id == lender.id }?.let { Reaction.LoanDone(it.name) }
+}
+
+private fun Book.billPaid(transaction: Transaction): Reaction? {
+    val planned = plans.settled.find { it.transactionId == transaction.id }?.plannedId ?: return null
+    val name = plans.planned.find { it.id == planned }?.name ?: return null
+    return Reaction.BillPaid(name, mayJoke = !isSerious(transaction.event))
+}
+
 private fun Book.logged(entries: List<Transaction>, today: LocalDate): Reaction.Logged {
     val only = entries.singleOrNull() ?: return Reaction.Logged(entries.size)
     val (category, amount) = when (val event = only.event) {
@@ -157,13 +187,16 @@ private fun Book.logged(entries: List<Transaction>, today: LocalDate): Reaction.
     val budgets = budgets(today)
     // Only when the budget of now is the one it counts in.
     val budget = plans.budgets.of(category.id, this.entries.find { it.transaction.id == only.id }?.budgetId, only.date)
-    val left = budgets.rows.find { it.budget == budget }?.takeIf {
+    val state = budgets.rows.find { it.budget == budget }?.takeIf {
         val from = budgets.period?.from
         if (it.budget.someDays) true else if (it.eachPayday && from != null) only.date >= from else YearMonth.from(only.date) == budgets.month
-    }?.left
+    }
+    val left = state?.left
     val row = accounts.find { it.id == category.id }
+    // Family and health cost what they cost.
+    val low = state != null && row?.isSerious() != true && state.left * LOW < state.amount
     // In no category, it is said by what it was.
     val item = only.id.takeIf { row?.isRandom == true }?.let { id -> this.entries.find { it.transaction.id == id } }?.note
         ?.capitalized()?.ifBlank { null }
-    return Reaction.Logged(1, amount, budget?.takeIf { left != null }?.name?.ifEmpty { null } ?: item ?: row?.name, left)
+    return Reaction.Logged(1, amount, budget?.takeIf { left != null }?.name?.ifEmpty { null } ?: item ?: row?.name, left, low)
 }

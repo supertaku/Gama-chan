@@ -214,6 +214,14 @@ The whole list is in `notes/round-10-review.md`. All of it is in 0.5.0, except t
 7. **Goal money is used by a transfer,** to an account or to another goal. Nothing is paid straight from a goal. Bills, installments, cards and repayments say which account pays them, so it is clear where to transfer to.
 8. **"No budget" is now a budget called None.** It is always in the list, and a limit can be set on it. What was bought is only a word, so nothing is guessed from it: "- 500 Genshin" goes to None, and only "- 200 Jollibee Food" to Food.
 
+## Round 13 (1 January 2027): a livelier Gama-chan, and real leather
+
+1. **His size shows how he feels.** Slim he is thin, wrinkled and gloomy, round he is fat, shiny and full of energy. This takes the place of the old rule that he looks healthy in every size. It is funny, not sad, and in quiet mode he stays gentle.
+2. **He has 33 animations in place of 17.** Each size has its own things to do by himself. He also answers a paid bill, a finished loan and a budget that is nearly used up, and being poked many times or held. All of his clips stay under about 35 MB.
+3. **Made in Blender as well:** the leather, silver rim and clasp of safe to spend, the payday card with gold stitches, the gold coin, and a glass jar that fills up on the page of a goal. Every purse without a bank card of its own has real leather too. Lists, the calendar, buttons and small icons stay flat.
+4. **The type of an account can be changed** in Edit. Money stays money and a card stays a card once there are entries, as those depend on it.
+5. **A receipt that cannot be read** opens a simple page: Gama-chan says he could not read it, and there is one box to type in, as in the typing bar, with "+ Add another entry". The tabs for income, transfer and loan are not there.
+
 ## Working style
 
 Sonnet 5.6 by default. Opus 5.6 for planning, everything about look and feel, the Blender mascot, and one review of everything before the build.

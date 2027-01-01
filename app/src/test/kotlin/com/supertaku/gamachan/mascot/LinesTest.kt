@@ -40,6 +40,7 @@ class LinesTest {
         Reaction.Logged(1), Reaction.Logged(3), Reaction.Logged(1, 80_00, "Food"),
         Reaction.Logged(1, 80_00, "Food", left = 180_00), Reaction.Logged(1, 80_00, "Food", left = -50_00),
         Reaction.PayArrived, Reaction.BackAfterGap, Reaction.CoinsCounted,
+        Reaction.BillPaid("Internet", mayJoke = true), Reaction.BillPaid("Visa", mayJoke = false), Reaction.LoanDone("Ben"),
     )
 
     private val reaches = listOf(

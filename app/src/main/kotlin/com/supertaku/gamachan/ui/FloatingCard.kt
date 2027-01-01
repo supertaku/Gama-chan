@@ -79,11 +79,13 @@ fun FloatingCard(
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
     padding: PaddingValues = PaddingValues(start = 20.dp, top = 16.dp, end = 20.dp, bottom = 8.dp),
     spacing: Dp = 0.dp,
+    /** What it is made of, when a colour is not enough. */
+    material: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     CompositionLocalProvider(LocalContentColor provides contentColor) {
         Column(
-            modifier.fillMaxWidth().floating(MaterialTheme.shapes.large, color).padding(padding),
+            modifier.fillMaxWidth().floating(MaterialTheme.shapes.large, color).then(material).padding(padding),
             verticalArrangement = Arrangement.spacedBy(spacing),
             content = content,
         )

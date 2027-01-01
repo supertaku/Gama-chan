@@ -39,6 +39,12 @@ def step(a, b):
     return float(np.abs(p - q).mean())
 
 
+def same(p, q):
+    """The same picture, but for a few pixels of an edge that another graphics card draws differently."""
+    far = np.abs(np.asarray(p, dtype=float) - np.asarray(q, dtype=float)).max(-1)
+    return np.count_nonzero(far) <= 20 and far.max() * (1 if far.max() > 1 else 255) <= 40
+
+
 def main():
     bad, total, rows, rest = [], 0, [], {}
     todo = clips.jobs()
@@ -68,14 +74,15 @@ def main():
         if ms != round(clips.CLIPS[name][1] * 1000):
             bad.append(f"{file}: lasts {ms} ms")
         a, b = clips.RESIZE.get(name, (size, size))
-        if name != "sleeping" and not np.array_equal(fr[0][0], rest[a]):
+        if name not in ("sleeping", "quiet") and not same(fr[0][0], rest[a]):
             bad.append(f"{file}: does not start at rest")
-        if not looping and not np.array_equal(fr[-1][0], rest[b]):
+        if not looping and not same(fr[-1][0], rest[b]):
             bad.append(f"{file}: does not end at rest")
         steps = [step(p[0], q[0]) for p, q in zip(fr, fr[1:])]
         if looping and step(fr[-1][0], fr[0][0]) > 1.25 * max(steps):
             bad.append(f"{file}: jumps where it loops")
-        edge = min(min(x0, y0, 511 - x1, 511 - y1) for x0, y0, x1, y1 in (box(p) for p, _ in fr))
+        far = fr[0][0].shape[0] - 1
+        edge = min(min(x0, y0, far - x1, far - y1) for x0, y0, x1, y1 in (box(p) for p, _ in fr))
         if edge < 2:
             bad.append(f"{file}: touches the border")
         rows.append((file, len(fr), ms, len(data), len(pic), edge, max(steps)))

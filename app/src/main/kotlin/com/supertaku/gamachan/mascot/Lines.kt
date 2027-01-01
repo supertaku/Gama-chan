@@ -102,6 +102,8 @@ class Lines(
             )
             is Reaction.Logged -> logged(reaction)
             Reaction.PayArrived -> say(if (joking) R.array.gama_pay_arrived else R.array.gama_pay_arrived_plain)
+            is Reaction.BillPaid -> say(if (joking) R.array.gama_bill_paid else R.array.gama_bill_paid_plain, reaction.name)
+            is Reaction.LoanDone -> say(R.array.gama_loan_done, reaction.person)
             Reaction.BackAfterGap -> say(R.array.gama_back_after_gap)
             Reaction.CoinsCounted -> say(R.array.gama_coins_counted)
         }
@@ -120,6 +122,12 @@ class Lines(
             else -> say(R.array.gama_logged_left, formatPesos(left), entry.category)
         }
     }
+
+    /** Poked too many times in a row. */
+    fun dizzy(): Speech = Speech(say(if (jokes) R.array.gama_dizzy else R.array.gama_dizzy_plain), Clip.DIZZY)
+
+    /** Held down. Without jokes he has nothing to say to that. */
+    fun squeezed(): Speech? = if (jokes) Speech(say(R.array.gama_squeezed), Clip.SQUISH) else null
 
     /** Why he has the size [now], after a tap. He never says "Aray ko poo!" here. */
     fun why(reach: Reach, now: MascotSize): Speech {

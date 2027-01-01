@@ -82,6 +82,7 @@ import com.supertaku.gamachan.log.Logged
 import com.supertaku.gamachan.log.Span
 import com.supertaku.gamachan.log.Typed
 import com.supertaku.gamachan.log.areClear
+import com.supertaku.gamachan.log.joined
 import com.supertaku.gamachan.log.logged
 import com.supertaku.gamachan.log.needsFields
 import com.supertaku.gamachan.log.readLog
@@ -292,26 +293,31 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
      * [quiet], over a locked phone, the card brings up no goals and no fields.
      */
     fun read(today: LocalDate = LocalDate.now(), quiet: Boolean = false) {
+        read(typed, today, quiet, elsewhere = false)
+    }
+
+    /** With [elsewhere] it was not typed in the log bar, which is left as it is. */
+    private fun read(typed: Typed, today: LocalDate, quiet: Boolean, elsewhere: Boolean) {
         val book = book.value ?: return
         val result = readLog(typed.text, book.accounts, book.entries, today, typed.plain, book.plans.budgets.open(today), book.goalsToAdd())
         if (result.cards.isEmpty()) return
-        if (result.cards.areClear(book, today, quiet)) return saveTyped(result.cards, today)
+        if (result.cards.areClear(book, today, quiet)) return saveTyped(result.cards, today, elsewhere)
         if (quiet) return show(Form.Confirm(result.cards))
         // The first card that needs more than a tap or two starts open.
         val incomplete = result.cards.indexOfFirst { it.needsFields(book.accounts) }
-        show(Form.Confirm(result.cards.map { it.withGoals(book, today) }, incomplete.takeIf { it >= 0 }))
+        show(Form.Confirm(result.cards.map { it.withGoals(book, today) }, incomplete.takeIf { it >= 0 }, elsewhere = elsewhere))
     }
 
-    private fun saveTyped(cards: List<LogCard>, today: LocalDate) {
+    private fun saveTyped(cards: List<LogCard>, today: LocalDate, elsewhere: Boolean) {
         var logged: Logged? = null
         write(
             { changes: List<Change> ->
-                keep(Typed())
+                if (!elsewhere) keep(Typed())
                 offerUndo(changes, logged = logged)
             },
             // Why it was refused is said on the card, where it can be changed.
             refused = {
-                val card = Form.Confirm(cards)
+                val card = Form.Confirm(cards, elsewhere = elsewhere)
                 show(card)
                 refused(it, card)
             },
@@ -319,14 +325,14 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     }
 
     /**
-     * The confirm card for what was read from a photo of a receipt, or the empty form when nothing could be
+     * The confirm card for what was read from a photo of a receipt, or boxes to type it in when nothing could be
      * read. Nothing is saved until Save.
      */
     fun openReceipt(read: ReadPicture, today: LocalDate = LocalDate.now()) {
         val book = book.value ?: return
         val receipt = read.receipt
         if (receipt == null) {
-            show(Form.Entry(book.newEntry(today), photoFailed = true))
+            show(Form.Typing())
             return
         }
         val card = receiptCard(receipt, book.accounts, book.entries, today)
@@ -584,6 +590,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             is Form.Account -> write(
                 next = { id: Long -> open.under?.let { it.copy(draft = it.draft.withAccount(id, app.store.accounts())) } },
             ) { open.details.save(it) }
+            is Form.Typing -> read(open.boxes.joined(), LocalDate.now(), quiet = false, elsewhere = true)
             is Form.Confirm -> write(
                 { changes: List<Change> ->
                     if (open.fromLogBar()) keep(Typed())

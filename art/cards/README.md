@@ -1,4 +1,4 @@
-# Bank cards and Gama-chan's ID, made in Blender
+# Bank cards, Gama-chan's ID, and the app's own leather, coin and jar, made in Blender
 
 Made for five banks: GCash, GoTyme, MariBank, Maya and UnionBank, and one ID card for Gama-chan himself. The scripts here
 are the source: there is no saved Blender file. All shapes are drawn by the scripts from measured sizes. Nothing is
@@ -12,6 +12,8 @@ traced, and no picture of a bank is used. The brief they follow is below.
 | `banks.py` | The design of each bank, laid out for each picture |
 | `gama.py` | The ID card of Gama-chan, without him: the app puts him in the window, as he moves |
 | `leather.py` | The grain of the purses, and the silver rim and the stitch they all share |
+| `things.py` | What the app's own cards are made of: leather without a colour, the rim and the clasp of the safe to spend card, and the gold coin |
+| `jar.py` | The glass jar of a goal, in eleven fillings. The coins really fall into it once |
 | `studio.py` | The light and the camera: one flat sheet, seen straight from the front |
 | `make.py` | Previews and the finished files |
 | `check.py` | Looks for mistakes: sizes, clear corners, file size, and white text at 4.5:1 or more |
@@ -38,14 +40,25 @@ Run these from the project folder, with Blender 5.2, which has everything they n
 
        & $blender -b --factory-startup -P art/cards/make.py -- parts
 
-4. Check all of it.
+4. The leather, the rim and clasp of the safe to spend card, and the coin. Then the jar, in about 4 minutes.
+
+       & $blender -b --factory-startup -P art/cards/make.py -- things
+       & $blender -b --factory-startup -P art/cards/jar.py --
+
+5. Check all of it.
 
        & $blender -b --factory-startup -P art/cards/check.py
 
+## Leather of any colour
+
+`leather.webp` is grey. The app multiplies it with the colour it needs (`Modifier.leather` in `ui/CardArt.kt`), so the safe
+to spend card, the payday card and every purse without a card of its own use the same picture. If it is made again and
+`make.py` prints another average than 0.668, write that in `LEATHER_TONE`.
+
 ## Another bank
 
-Add its design to `banks.py`, render it, and add one line to `arts` in `ui/CardArt.kt`. A bank without that line keeps
-the plain leather. The app writes the name and the balance, and the mark of the bank where the picture has none (`ink`).
+Add its design to `banks.py`, render it, and add one line to `arts` in `ui/CardArt.kt`. A bank without that line has
+leather in its own colour. The app writes the name and the balance, and the mark of the bank where the picture has none (`ink`).
 
 ## How the app grows them
 

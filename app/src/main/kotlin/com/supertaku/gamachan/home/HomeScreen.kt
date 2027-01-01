@@ -100,6 +100,8 @@ fun HomeScreen(
     /** A coin is on its way to Gama-chan, who has to be in view for it. */
     coming: Boolean,
     onAnswered: (Int) -> Unit,
+    /** The bar for typing entries is open. */
+    typing: Boolean,
     onCount: () -> Unit,
     onSkipCount: () -> Unit,
     onRetype: () -> Unit,
@@ -143,7 +145,7 @@ fun HomeScreen(
                 )
             }
             if (book != null && home != null) {
-                DayMascot(book, home, today, answer, onAnswered, back, Modifier.zIndex(1f))
+                DayMascot(book, home, today, answer, onAnswered, back, typing, Modifier.zIndex(1f))
                 SafeToSpendCard(home, today, onAddPayDate, Modifier.rise(0))
             }
         }

@@ -3,6 +3,7 @@
 preview OUT.png bank[:kind] ...   quick, side by side
 render [bank[:kind] ...]          the finished files in export/drawable-nodpi/, all of them with no names
 parts [OUT.png]                   the rim and the stitch, which every purse shares
+things [OUT.png]                  leather without a colour, the rim and clasp of the safe to spend card, and the coin
 """
 import os
 import sys
@@ -20,6 +21,7 @@ import draw
 import gama
 import leather
 import studio
+import things
 from draw import S
 
 # The app takes its pictures straight from there, so the folder has the name that Android wants.
@@ -115,6 +117,23 @@ def main(a):
             save(os.path.join(EXPORT, name + ".webp"), p, 95)
             if len(a) > 1:
                 save(os.path.abspath(a[1]).replace(".png", "_" + name + ".png"), p)
+            print("DONE", name, flush=True)
+    elif a[0] == "things":
+        out = os.path.abspath(a[1])[:-4] if len(a) > 1 else None
+        if not a[2:] or "leather" in a[2:]:
+            s = things.plain()
+            lit = np.clip(draw.screen(studio.render(s, sheen=0.6, samples=24)), 0, 1)
+            save(os.path.join(EXPORT, "leather.webp"), lit, 74)
+            print("DONE leather, %.3f on average" % lit.mean(), os.path.getsize(os.path.join(EXPORT, "leather.webp")) // 1000, "kB", flush=True)
+            if out:
+                save(out + "_leather.png", lit)
+        for name, draw_it in (("safe_rim", things.rim), ("clasp_ball", things.ball), ("coin", things.coin)):
+            if a[2:] and name not in a[2:]:
+                continue
+            p = part_of_purse(draw_it)
+            save(os.path.join(EXPORT, name + ".webp"), p, 95)
+            if out:
+                save(out + "_" + name + ".png", p)
             print("DONE", name, flush=True)
     elif a[0] == "render":
         for bank, name in wanted(a[1:]):

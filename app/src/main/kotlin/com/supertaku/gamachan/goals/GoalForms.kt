@@ -357,6 +357,7 @@ fun GoalSheet(
         ) { GoalTile(goal, book) }
         val target = formatPesos(goal.goal.target)
         val toGo = goal.toGo
+        goal.reached?.let { SavingsJar(if (goal.saved > 0) it else 0f, Modifier.align(Alignment.CenterHorizontally)) }
         SheetAmount(
             formatPesos(goal.saved),
             when {

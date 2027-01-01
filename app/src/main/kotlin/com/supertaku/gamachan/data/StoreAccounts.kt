@@ -1,6 +1,7 @@
 package com.supertaku.gamachan.data
 
 import com.supertaku.gamachan.accounts.canDelete
+import com.supertaku.gamachan.accounts.kindsFor
 import com.supertaku.gamachan.accounts.leftIn
 import com.supertaku.gamachan.accounts.startOf
 import com.supertaku.gamachan.engine.Account
@@ -11,7 +12,7 @@ import java.time.LocalDate
 
 // What the store saves: accounts and people.
 
-/** Returns the new account as the engine knows it. There is no way to change its kind later. */
+/** Returns the new account as the engine knows it. */
 fun Store.addAccount(
     kind: AccountKind,
     name: String,
@@ -103,14 +104,21 @@ fun Store.renamePerson(id: Long, name: String) {
     }
 }
 
-/** Renames an account or changes its settings. The kind stays: saved events depend on it. */
-fun Store.changeAccount(id: Long, name: String, forSpending: Boolean, dueDay: Int?) {
+/**
+ * Renames an account or changes its settings. Without a [kind] it keeps its own. What can be picked is in [kindsFor],
+ * because saved entries are about money or about a card.
+ */
+fun Store.changeAccount(id: Long, name: String, forSpending: Boolean, dueDay: Int?, kind: AccountKind? = null) {
     database.runInTransaction {
         val old = requireNotNull(dao.accounts().find { it.id == id }) { "That account is not saved" }
         requireOwnKind(old.kind)
         requireFreeName(name, except = id)
-        requireFits(old.kind, forSpending, dueDay)
-        dao.update(old.copy(name = name.trim(), forSpending = forSpending, dueDay = dueDay))
+        val now = kind ?: old.kind
+        require(now == old.kind || now in readBook().kindsFor(old)) { "This account has entries, so it cannot be that type." }
+        requireFits(now, forSpending, dueDay)
+        // A salary cannot go onto a card. The next payday asks where it goes.
+        if (!now.isMoney && row().payAccountId == id) dao.save(row().copy(payAccountId = null))
+        dao.update(old.copy(kind = now, name = name.trim(), forSpending = forSpending, dueDay = dueDay))
     }
 }
 

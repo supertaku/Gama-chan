@@ -20,8 +20,8 @@ ROWS = [
                   ("poked", "Poked", "Squishes, bounces back, looks pleased")]),
     ("Money", [("comfortable", "Comfortable", "Happy hop, belly jiggles"),
                ("careful", "Careful", "Clasp stays shut, small calm steps"),
-               ("rounder", "Gets rounder", "Puffs up one size"),
-               ("slimmer", "Gets slimmer", "Slims one size, still healthy")]),
+               ("rounder", "Gets rounder", "Puffs up one size, with stars"),
+               ("slimmer", "Gets slimmer", "Shivers, slumps and sighs")]),
     ("Moments", [("big_purchase", "Big purchase", "A coin shoots out and he flinches"),
                  ("bill_due", "Bill due", "A blank slip pops out and he peeks at it"),
                  ("payday", "Payday", "Coins rain in, then he spins"),
@@ -30,7 +30,23 @@ ROWS = [
                  ("quiet", "Quiet", "Sits still with a gentle look")]),
     ("Extras", [("goal_reached", "Goal reached", "Proud hop, sparkle on the clasp"),
                 ("coin_count", "Coin count", "Shakes so the coins jingle, then checks"),
-                ("sleeping", "Sleeping", "Asleep, slow breathing")]),
+                ("sleeping", "Sleeping", "Asleep, slow breathing"),
+                ("morning", "Morning", "Wakes up with the sun"),
+                ("drowsy", "Late at night", "Can hardly keep his eyes open")]),
+    ("Money, more", [("budget_low", "Budget low", "Looks into himself, worried"),
+                     ("bill_paid", "Bill paid", "A deep breath of relief"),
+                     ("loan_done", "Loan finished", "Spins and hops, hearts and stars")]),
+    ("When touched", [("dizzy", "Dizzy", "After too many pokes"),
+                      ("squish", "Squished", "When he is held down"),
+                      ("watch", "Watches", "Follows what is being typed below")]),
+    ("By himself, slim", [("sigh", "Sighs", "Slumps and lets out a sigh"),
+                          ("moth", "A moth", "Opens up, and only a moth comes out"),
+                          ("one_coin", "One coin", "Looks at his only coin")]),
+    ("By himself, normal", [("hum", "Hums", "Sways, with notes"),
+                            ("stretch", "Stretches", "Up, and down again")]),
+    ("By himself, round", [("bounce", "Bounces", "He has too much energy"),
+                           ("jingle", "Jingles", "Wiggles so the coins ring"),
+                           ("strut", "Struts", "Stamps proudly on the spot")]),
 ]
 PAGE = """<!doctype html><html lang="en"><meta charset="utf-8"><title>Gama-chan: all animations</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -48,7 +64,7 @@ section{display:grid;grid-template-columns:210px repeat(3,minmax(0,1fr));gap:8px
 section h3{margin:0;font-size:17px}section p{margin:2px 0 0;color:var(--soft);font-size:15px}
 figure{margin:0;text-align:center;font-size:14px;color:var(--soft)}img{width:100%;max-width:230px;aspect-ratio:1;display:block;margin:auto}
 @media(max-width:700px){section{grid-template-columns:repeat(3,minmax(0,1fr))}section>div{grid-column:1/-1}}
-</style><header><h1>Gama-chan</h1><p>All 17 animations. Tell me the number of anything you want changed.</p>
+</style><header><h1>Gama-chan</h1><p>All %d animations. Tell me the number of anything you want changed.</p>
 <button id="b" type="button">Show on dark</button></header><main id="m"></main>
 <script>const DATA=__DATA__;
 const m=document.getElementById('m'),b=document.getElementById('b');
@@ -76,7 +92,7 @@ def build(inside):
             elif name == "slimmer":
                 files = [("slimmer_round_to_normal", "round to normal"), ("slimmer_normal_to_slim", "normal to slim")]
             else:
-                files = [(f"{name}_{k}", k) for k in ("slim", "normal", "round")]
+                files = [(f"{name}_{k}", k) for k in clips.sizes(name)]
             clip = name if name in clips.CLIPS else files[0][0]
             pics = []
             for f, label in files:
@@ -88,7 +104,7 @@ def build(inside):
             out.append(dict(title=title, text=text, ms=round(clips.CLIPS[clip][1] * 1000),
                             loop=clips.CLIPS[clip][2], clips=pics))
         data.append((group, out))
-    return PAGE.replace("__DATA__", json.dumps(data))
+    return PAGE.replace("%d animations", "%d animations" % sum(len(r) for _, r in ROWS)).replace("__DATA__", json.dumps(data))
 
 
 for path, inside in (("review.html", False), (os.path.join("work", "gama-review.html"), True)):

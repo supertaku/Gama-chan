@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
@@ -50,11 +51,13 @@ import com.supertaku.gamachan.ui.TextButton
 import com.supertaku.gamachan.ui.WideButton
 import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.headingDay
+import com.supertaku.gamachan.ui.leather
 import com.supertaku.gamachan.ui.look
 import com.supertaku.gamachan.ui.looks
 import com.supertaku.gamachan.ui.monthName
 import com.supertaku.gamachan.ui.onTile
 import com.supertaku.gamachan.ui.rise
+import com.supertaku.gamachan.ui.sewnAround
 import com.supertaku.gamachan.ui.shortDay
 import com.supertaku.gamachan.ui.softer
 import com.supertaku.gamachan.ui.theme.CategoryLook
@@ -217,13 +220,22 @@ private fun DoneRow(done: Settled, book: Book, today: LocalDate, actions: Calend
     }
 }
 
+/** How round the large shape of the theme is. */
+private val PAYDAY_CORNER = 26.dp
+
 /** The payday that comes next, and any that is late. A tap records its money. Its date is changed from here too. */
 @Composable
 private fun PaydayCard(book: Book, upcoming: Upcoming, today: LocalDate, actions: CalendarActions, modifier: Modifier) {
     val next = upcoming.payday
     val usual = remember(book) { book.expectedPay() }
     val irregular = book.settings.paySchedule is PaySchedule.Irregular
-    FloatingCard(modifier, color = LocalLook.current.hero, contentColor = Color.White) {
+    val hero = LocalLook.current.hero
+    FloatingCard(
+        modifier,
+        color = hero,
+        contentColor = Color.White,
+        material = Modifier.clip(MaterialTheme.shapes.large).leather(hero).sewnAround(Gold, PAYDAY_CORNER),
+    ) {
         val left = next?.let { ChronoUnit.DAYS.between(today, it.date).toInt() }
             ?.let { pluralStringResource(R.plurals.days, it, it) }
         CardHeading(stringResource(R.string.payday_header), left, "days_to_payday")

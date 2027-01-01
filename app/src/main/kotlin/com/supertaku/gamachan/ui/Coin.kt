@@ -4,15 +4,11 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -21,17 +17,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.supertaku.gamachan.ui.theme.Gold
 import com.supertaku.gamachan.ui.theme.LocalMotion
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -49,8 +41,6 @@ private val OVER = 65.dp
 
 private val RiseEasing = CubicBezierEasing(0.2f, 0.7f, 0.4f, 1f)
 private val FallEasing = CubicBezierEasing(0.42f, 0f, 1f, 1f)
-private val CoinRim = Color(0xFFB08A35)
-internal val CoinInk = Color(0xFF5B4310)
 
 /**
  * A coin thrown from the + up to Gama-chan: from [from] over the bottom edge, in the middle, to [mouth] under the
@@ -65,6 +55,7 @@ internal fun FlyingCoin(from: Dp, mouth: Dp, side: Dp, onCaught: () -> Unit) {
         onCaught()
     }
     val room = remember { arrayOf(IntSize.Zero) }
+    val picture = coinPicture()
     Box(Modifier.fillMaxSize().onSizeChanged { room[0] = it }.clearAndSetSemantics {}) {
         if (flight.value < 1f) {
             Box(
@@ -89,17 +80,9 @@ internal fun FlyingCoin(from: Dp, mouth: Dp, side: Dp, onCaught: () -> Unit) {
                         }
                         alpha = ((1f - part) / 0.08f).coerceIn(0f, 1f)
                     }
-                    .size(36.dp)
-                    .background(Gold, CircleShape)
-                    .border(3.dp, CoinRim, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    PESO,
-                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, fontWeight = FontWeight.ExtraBold),
-                    color = CoinInk,
-                )
-            }
+                    .size(38.dp)
+                    .drawBehind { coin(picture, size.width) },
+            )
         }
     }
 }

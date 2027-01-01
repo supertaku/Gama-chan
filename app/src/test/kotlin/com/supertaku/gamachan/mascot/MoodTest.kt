@@ -162,6 +162,11 @@ class MoodTest {
         fun day(feel: Feel, serious: Boolean = false) = Mood.Day(feel, 0, true, null, serious)
 
         assertEquals(Clip.COMFORTABLE, day(Feel.COMFORTABLE).clip(jokes = true))
+        assertEquals(Clip.MORNING, greeting(Clip.LOOK_AROUND, hour = 6))
+        assertEquals(Clip.DROWSY, greeting(Clip.COMFORTABLE, hour = 23))
+        assertEquals(Clip.LOOK_AROUND, greeting(Clip.LOOK_AROUND, hour = 12))
+        // What needs his care comes first at any hour.
+        assertEquals(Clip.BILL_DUE, greeting(Clip.BILL_DUE, hour = 6))
         assertEquals(Clip.LOOK_AROUND, day(Feel.COMFORTABLE).clip(jokes = false))
         assertEquals(Clip.LOOK_AROUND, day(Feel.COMFORTABLE, serious = true).clip(jokes = true))
         assertEquals(Clip.LOOK_AROUND, day(Feel.FAIR).clip(jokes = true))

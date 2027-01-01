@@ -52,7 +52,7 @@ internal val KINDS = mapOf(
 )
 
 /**
- * Adds an account, or changes one. Its kind is picked once. One that nothing was recorded with can be deleted, and any
+ * Adds an account, or changes one, its type too. One that nothing was recorded with can be deleted, and any
  * other closed, when what is left in it goes to the account the owner picks.
  */
 @Composable
@@ -91,16 +91,16 @@ fun AccountScreen(
             modifier = Modifier.spot(Spot.NAME).fillMaxWidth().testTag("account_name"),
         )
 
+        val resources = LocalResources.current
+        Choice(
+            label = null,
+            options = remember(book, saved) { if (book == null || saved == null) KINDS.keys.toList() else book.kindsFor(saved) },
+            selected = details.kind,
+            name = { resources.getString(KINDS.getValue(it)) },
+            tag = { "kind_${it.name}" },
+            onPick = { onChange(details.copy(kind = it)) },
+        )
         if (new) {
-            val resources = LocalResources.current
-            Choice(
-                label = null,
-                options = KINDS.keys.toList(),
-                selected = details.kind,
-                name = { resources.getString(KINDS.getValue(it)) },
-                tag = { "kind_${it.name}" },
-                onPick = { onChange(details.copy(kind = it)) },
-            )
             OutlinedTextField(
                 value = details.balance,
                 onValueChange = { onChange(details.copy(balance = it.take(20))) },
@@ -117,8 +117,6 @@ fun AccountScreen(
                 isError = troubled(Spot.AMOUNT),
                 modifier = Modifier.spot(Spot.AMOUNT).fillMaxWidth().testTag("account_balance"),
             )
-        } else {
-            Text(stringResource(R.string.account_kind, stringResource(KINDS.getValue(details.kind))))
         }
 
         if (card) {

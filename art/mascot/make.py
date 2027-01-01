@@ -1,6 +1,6 @@
 """Makes everything. Run it inside Blender, see README.md.
 
-preview OUT.png PX size clip[:from-to] ...   contact sheet, one row for each clip
+preview OUT.png PX size clip[:from-to] ...   contact sheet, one row for each clip. Size "all" has a row for each size
 palette                                      works out the shared colours
 render [clip ...]                            finished clips and stills in export/
 render missing                               only the ones that are not there yet
@@ -55,9 +55,11 @@ def preview(out, px, size, names):
     import sheet
     sc, g = start(px, 8)
     n = 12
+    each = list(model.SIZES) if size == "all" else [size]
+    names = [(spec, z) for spec in names for z in each if z in clips.sizes(spec.partition(":")[0])]
     H = px + 4
     C = np.ones((len(names) * H, n * px, 3), np.float32) * 0.5
-    for r, spec in enumerate(names):
+    for r, (spec, size) in enumerate(names):
         name, _, span = spec.partition(":")
         dur = clips.CLIPS[name][1]
         a, b = (float(v) for v in span.split("-")) if span else (0.0, dur)
@@ -69,9 +71,15 @@ def preview(out, px, size, names):
     sheet.save(os.path.abspath(out), C)
 
 
-def palette(k=40):
-    sc, g = start(512)
+SIDE = 448                 # pixels. He is shown at 152 dp, which is less on nearly every phone
+
+
+def palette(k=56):
+    sc, g = start(SIDE)
     S = []
+    for name, t, z in (("goal_reached", 0.60, "round"), ("one_coin", 2.20, "slim"), ("careful", 0.95, "slim"), ("moth", 1.30, "slim"),
+                       ("hum", 1.3, "normal"), ("dizzy", 1.0, "normal"), ("sigh", 1.4, "slim"), ("idle", 0, "round"), ("jingle", 0.9, "round")):
+        S.append(shot(sc, g, clips.at(name, t, model.SIZES[z])))
     for name, t in (("idle", 0), ("poked", 0.18), ("poked", 0.95), ("entry_logged", 0.46), ("payday", 0.9),
                     ("payday", 2.2), ("big_purchase", 0.42), ("bill_due", 1.0), ("goal_reached", 1.24),
                     ("coin_count", 1.22), ("quiet", 1.5), ("careful", 0.8)):
@@ -83,7 +91,7 @@ def palette(k=40):
     print("DONE palette", len(pal))
 
 
-PIXEL = 2.86 / 512         # size of one pixel at his distance
+PIXEL = 2.86 / SIDE        # size of one pixel at his distance
 
 
 def record(sc, g, name, size):
@@ -93,7 +101,8 @@ def record(sc, g, name, size):
     plan, out, held = clips.times(name), [], None
     for i, (t, ms) in enumerate(plan):
         g.apply(clips.at(name, t, size))
-        now = [p.P.copy() for p in g.parts.values()]
+        # What is hidden counts as well: a cloud that is gone has not moved.
+        now = [np.append(p.P.ravel(), 99.0 * p.ob.hide_render) for p in g.parts.values()]
         far = 99.0 if held is None else max(float(np.abs(a - b).max()) for a, b in zip(now, held)) / PIXEL
         last = i == len(plan) - 1 and not loop
         if far == 0 or (far < small and not last and out[-1][1] + ms <= longest):
@@ -105,7 +114,7 @@ def record(sc, g, name, size):
 
 
 def render(names, only_stills=False):
-    sc, g = start(512)
+    sc, g = start(SIDE)
     t0, rest = time.time(), {}
     for file, name, size in clips.jobs():
         if names == ["missing"]:

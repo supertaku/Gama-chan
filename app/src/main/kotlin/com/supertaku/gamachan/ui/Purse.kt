@@ -26,7 +26,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.supertaku.gamachan.ui.theme.Silver
 
 /** Also the corners of the purse. */
 internal val CORNER = 22.dp
@@ -54,7 +53,7 @@ fun Purse(
             .floating(shape, Color.Transparent)
             .then(
                 look.art?.let { Modifier.clip(shape).leather(it) }
-                    ?: Modifier.rimmed(look.leather, CORNER, Silver, 5.dp).clip(shape),
+                    ?: Modifier.clip(shape).purseLeather(look.leather),
             )
             .then(
                 if (onClick == null) {
@@ -66,7 +65,7 @@ fun Purse(
         propagateMinConstraints = true,
     ) {
         Box(Modifier.padding(top = 15.dp, end = 14.dp), Alignment.TopEnd) { BankMark(name) }
-        val seam = if (look.art == null) Modifier.stitched(look.thread) else Modifier.sewn(look.thread)
+        val seam = Modifier.sewn(look.thread)
         PurseWords(name, note, balance, seam, under)
     }
 }

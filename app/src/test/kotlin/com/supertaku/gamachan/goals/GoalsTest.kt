@@ -113,6 +113,11 @@ class GoalsTest {
     private fun refused(action: () -> Unit) = assertThrows(IllegalArgumentException::class.java) { action() }.message
 
     @Test
+    fun theJarIsFullOnlyWhenAllIsThere() {
+        assertEquals(listOf(0, 1, 1, 5, 9, 10, 10), listOf(0f, 0.001f, 0.19f, 0.5f, 0.999f, 1f, 1.4f).map { jarLevel(it) })
+    }
+
+    @Test
     fun moneySetAsideIsTakenOffOnceAndStaysWhereItIs() {
         val id = goal()
         assertEquals(free, safe())

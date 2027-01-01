@@ -1,7 +1,7 @@
 package com.supertaku.gamachan.mascot
 
 import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -44,10 +44,15 @@ import com.supertaku.gamachan.ui.heard
 import com.supertaku.gamachan.ui.largeLetters
 import com.supertaku.gamachan.ui.rise
 import com.supertaku.gamachan.ui.theme.LocalMotion
+import java.time.LocalTime
 import kotlinx.coroutines.delay
 
-/** With nothing happening for this long, he falls asleep. */
-private const val AWAKE_MILLIS = 60_000L
+/** He rests this long, then does something by himself, and rests again. */
+private val REST_MILLIS = 7_000L..13_000L
+
+/** After this many of them in a row, he falls asleep. Late in the evening sooner. */
+private const val FIDGETS = 5
+private const val LATE_FIDGETS = 2
 
 /** The side of his square picture, and of one on a very narrow screen. */
 private val SIDE = 152.dp
@@ -65,8 +70,28 @@ class MascotPlayer(size: MascotSize, rest: Clip = Clip.IDLE) {
     var stage by mutableStateOf(Stage(size, rest))
         private set
 
+    /** Whether he may do something silly by himself. */
+    var jokes: Boolean = true
+
+    private var fidgets = 0
+    private var last: Clip? = null
+
     fun play(clip: Clip) {
+        fidgets = 0
         stage = stage.play(clip)
+    }
+
+    /** With nobody asking for anything, he does one of the things of his size, or falls asleep at last. */
+    fun linger(late: Boolean) {
+        if (fidgets >= if (late) LATE_FIDGETS else FIDGETS) {
+            doze()
+            return
+        }
+        val all = stage.size.fidgets(jokes)
+        val next = all.filter { it != last }.ifEmpty { all }.randomOrNull() ?: return
+        last = next
+        fidgets++
+        stage = stage.fidget(next)
     }
 
     fun resize(size: MascotSize) {
@@ -101,13 +126,14 @@ fun MascotSays(
     figure: Modifier = Modifier,
     bubble: Modifier = Modifier,
     onTap: (() -> Unit)? = null,
+    onHold: (() -> Unit)? = null,
 ) {
     val stage = player.stage
     val motion = LocalMotion.current
     LaunchedEffect(stage.turn, motion) {
-        if (motion && stage.playing == Clip.IDLE) {
-            delay(AWAKE_MILLIS)
-            player.doze()
+        if (motion && stage.turning == null && stage.playing == Clip.IDLE) {
+            delay(REST_MILLIS.random())
+            player.linger(late = LocalTime.now().hour.let { it >= 22 || it < 5 })
         }
     }
 
@@ -119,11 +145,13 @@ fun MascotSays(
             if (onTap == null) {
                 Modifier.semantics(mergeDescendants = true) {}
             } else {
-                Modifier.clickable(
+                Modifier.combinedClickable(
                     interactionSource = touch,
                     indication = null,
                     onClickLabel = stringResource(R.string.mascot_why),
                     role = Role.Button,
+                    onLongClickLabel = onHold?.let { stringResource(R.string.mascot_squeeze) },
+                    onLongClick = onHold,
                     onClick = heard(Sound.OPEN, onTap),
                 )
             },

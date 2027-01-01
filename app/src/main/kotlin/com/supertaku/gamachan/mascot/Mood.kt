@@ -121,7 +121,7 @@ private fun spentOn(home: Home): Long = home.entries
     .sumOf { it.amount }
     .coerceAtLeast(0)
 
-private fun AccountRow.isSerious(): Boolean = isStarter("Family") || isStarter("Health")
+internal fun AccountRow.isSerious(): Boolean = isStarter("Family") || isStarter("Health")
 
 private fun Book.isSerious(category: Account?): Boolean =
     category != null && accounts.any { it.id == category.id && it.isSerious() }
@@ -155,6 +155,14 @@ fun Mood.clip(jokes: Boolean): Clip? = when (this) {
         Feel.TIGHT -> Clip.CAREFUL
         Feel.FAIR, Feel.UNKNOWN -> Clip.LOOK_AROUND
     }
+}
+
+/** [clip] on opening the app at this [hour]. On a calm day he has just woken up, or can hardly keep his eyes open. */
+fun greeting(clip: Clip?, hour: Int): Clip? = when {
+    clip != Clip.LOOK_AROUND && clip != Clip.COMFORTABLE -> clip
+    hour in 5..8 -> Clip.MORNING
+    hour >= 22 || hour < 4 -> Clip.DROWSY
+    else -> clip
 }
 
 /** What the clip goes by. When the mood changes but not its kind, no clip is played again. */

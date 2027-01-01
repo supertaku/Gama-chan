@@ -27,9 +27,15 @@ LINING = "#8E353B"
 INK = "#07211A"
 SILVER = ("#8E9BA0", "#CBD4D6", "#FFFFFF")
 GOLD = ("#9C7A38", "#D0AC5C", "#F2DFA6")
+TAU = 2 * math.pi
 LINE = 0.018       # thickness of the ink outline
 
+BLUSH = "#D98277"
+WATER = ("#8FC6DA", "#D3EEF6")
+HEART = "#E0697A"
+
 MAX_COINS = 12
+MAX_BITS = 4       # of each shape at once
 BASE = 0.10       # height of his underside; the feet reach the floor
 
 REST = dict(
@@ -47,7 +53,10 @@ REST = dict(
     tx=0.0, ty=0.0, tz=0.0,
     # clasp
     open=0.0,      # degrees the lid is lifted
-    smile=13.0,    # degrees the clasp dips in the middle
+    smile=13.0,    # degrees the clasp dips in the middle, before his mood is added
+    crook=0.0,     # degrees the clasp hangs to one side
+    # mood: slim is miserable, normal is calm and round is full of energy. This lifts it (+) or lowers it (-)
+    cheer=0.0,
     # eyes
     look=(0.0, 0.0),
     lid=(0.0, 0.0),    # upper eyelid, left and right on screen: 0 open, 1 shut
@@ -56,6 +65,11 @@ REST = dict(
     squeeze=0.0,       # shut eyes become > <
     lidtilt=0.0,
     eye=1.0,
+    brow=(0.0, 0.0),   # how much the brows show, and how high they are
+    browtilt=0.0,      # + inner ends up, worried. - inner ends down, firm
+    blush=0.0,
+    dizzy=0.0,         # eyes become turning spirals
+    spin=0.0,
     # feet, left and right on screen
     foot_lift=(0.0, 0.0),
     foot_swing=(0.0, 0.0),   # 0 resting, 1 hanging straight down
@@ -65,7 +79,43 @@ REST = dict(
     coins=(),
     slip=None,     # (x, y, z, turn, tip, scale)
     sparkle=None,  # (scale, turn)
+    bits=(),       # small flat shapes in the air: (shape, x, y, z, scale, turn)
+    stuck=(),      # the same, but on him, so they move as he does
+    moth=None,     # (x, y, z, flap, tip, scale)
 )
+
+# What his mood does to his face, for -1, 0 and 1.
+MOOD = dict(
+    smile=(-10.0, 12.0, 20.0),
+    droop=(0.42, 0.0, 0.0),
+    tilt=(-0.34, 0.0, 0.0),
+    brow=(1.0, 0.0, 0.0),
+    browtilt=(0.55, 0.0, 0.0),
+    blush=(0.0, 0.0, 1.0),
+    shine=(0.0, 0.45, 1.0),
+    eye=(0.86, 1.0, 1.10),
+    crook=(4.0, 0.0, 0.0),
+)
+
+
+def feeling(p):
+    """The pose with his mood worked into it. Everything is drawn from this."""
+    mood = min(1.0, max(-1.0, 2 * p["size"] - 1 + p["cheer"]))
+    m = {k: float(np.interp(mood, (-1, 0, 1), v)) for k, v in MOOD.items()}
+    q = dict(p)
+    q["smile"] = p["smile"] - REST["smile"] + m["smile"]
+    q["crook"] = p["crook"] + m["crook"]
+    wide = 1 - min(1.0, max(0.0, (p["eye"] - 1) * 6))          # wide open eyes have no heavy lids
+    q["lid"] = tuple(max(v, m["droop"] * wide) for v in p["lid"])
+    q["lidtilt"] = p["lidtilt"] + m["tilt"] * (1 - p["happy"])
+    q["eye"] = p["eye"] * m["eye"]
+    q["brow"] = (max(p["brow"][0], m["brow"]), p["brow"][1])
+    q["browtilt"] = p["browtilt"] + m["browtilt"]
+    q["blush"] = max(p["blush"], m["blush"])
+    q["shine"] = m["shine"]
+    # an empty pouch has loose cloth, and any pouch wrinkles when it is pressed down
+    q["sag"] = min(1.0, max(0.0, 1 - 2 * p["size"]) + max(0.0, 0.93 - p["sq"]) * 4)
+    return q
 
 
 def pose(**kw):
@@ -111,13 +161,13 @@ def dims(size):
     """Half width, half depth, height and clasp height for a size from 0 to 1."""
     pts = [0.0, 0.5, 1.0]
     return dict(
-        W=float(np.interp(size, pts, [0.78, 0.90, 1.01])),
-        D=float(np.interp(size, pts, [0.64, 0.73, 0.82])),
-        H=float(np.interp(size, pts, [1.62, 1.62, 1.64])),
-        C=float(np.interp(size, pts, [1.10, 1.09, 1.08])),
-        pear=float(np.interp(size, pts, [0.05, 0.12, 0.19])),
-        pl=float(np.interp(size, pts, [2.5, 2.6, 2.8])),
-        ex=float(np.interp(size, pts, [0.47, 0.54, 0.60])),
+        W=float(np.interp(size, pts, [0.60, 0.90, 1.09])),
+        D=float(np.interp(size, pts, [0.49, 0.73, 0.89])),
+        H=float(np.interp(size, pts, [1.54, 1.62, 1.72])),
+        C=float(np.interp(size, pts, [1.02, 1.09, 1.12])),
+        pear=float(np.interp(size, pts, [0.10, 0.12, 0.18])),
+        pl=float(np.interp(size, pts, [2.0, 2.6, 3.0])),
+        ex=float(np.interp(size, pts, [0.36, 0.54, 0.64])),
     )
 
 
@@ -145,12 +195,14 @@ def normal_at(P, dm):
 
 def shell_dir(u, s, up, smile):
     """u: around (0 = front middle), s: 0 at the clasp, 1 at the pole."""
+    smile, crook = smile if isinstance(smile, tuple) else (smile, 0.0)
     a = math.radians(smile)
     f = np.array([0, -math.cos(a), -math.sin(a)])
     n = np.array([0, -math.sin(a), math.cos(a)])
     r = np.sin(u)[..., None] * np.array([1.0, 0, 0]) + np.cos(u)[..., None] * f
     e = s * math.pi / 2
-    return np.cos(e)[..., None] * r + (1 if up else -1) * np.sin(e)[..., None] * n
+    d = np.cos(e)[..., None] * r + (1 if up else -1) * np.sin(e)[..., None] * n
+    return d @ rot("y", crook).T if crook else d
 
 
 def shell(u, s, up, dm, smile, off=0.0):
@@ -188,7 +240,7 @@ def bend(P, p, dm):
     zn = z / dm["H"]
     belly = np.exp(-((zn - 0.33) / 0.26) ** 2)
     k = 1 + p["bulge"] * belly
-    wide = p["sq"] ** -0.38
+    wide = p["sq"] ** (-0.38 + 0.18 * max(0.0, 2 * p["size"] - 1))      # the round one has no room to get wider
     x, y = x * k * wide, y * k * wide
     z = z * p["sq"] + p["jz"] * belly * smooth(0.0, 0.25, zn)
     x = x + p["jx"] * belly * smooth(0.0, 0.2, zn)
@@ -329,8 +381,9 @@ def toon(name, shade, lit, shine=None, at=0.12, shine_at=0.90):
         if col is None:
             continue
         st = N.new("ShaderNodeMapRange")
-        st.inputs["From Min"].default_value = edge - 0.012
-        st.inputs["From Max"].default_value = edge + 0.012
+        soft = 0.012 if edge < 0.95 else 0.0025        # nearly flat there, so the same step looks far wider
+        st.inputs["From Min"].default_value = edge - soft
+        st.inputs["From Max"].default_value = edge + soft
         L.new(dot.outputs["Value"], st.inputs["Value"])
         mx = N.new("ShaderNodeMix"); mx.data_type = "RGBA"
         L.new(st.outputs[0], mx.inputs[0])
@@ -380,9 +433,9 @@ class Gama:
     def __init__(self):
         Part.ink = flat("ink", INK, inside_out=True)
         self.m = dict(
-            body=toon("body", PINE, LIT),
+            body=toon("body", PINE, LIT, "#3F9165", shine_at=0.962),
             lidtone=flat("eyelid", LIT),
-            foot=toon("foot", PINE, "#35875A", at=0.18),
+            foot=toon("foot", PINE, "#35875A", "#4FA876", at=0.18, shine_at=0.94),
             label=toon("label", PAPER_SHADE, PAPER, at=-0.22),
             lining=flat("lining", LINING),
             silver=toon("silver", *SILVER, at=0.18),
@@ -398,6 +451,12 @@ class Gama:
             paper=flat("paper", "#FFFFFF"),
             spark=flat("sparkle", GOLD[2]),
             shadow=shadow_mat(),
+            blush=flat("blush", BLUSH),
+            brow=flat("brow", "#1D5A3C"),
+            water=flat("water", WATER[0]),
+            heart=flat("heart", HEART),
+            wing=flat("wing", "#E9DFC8"),
+            moth=flat("moth", "#A58A62"),
         )
         self.parts = {}
         self._topology()
@@ -462,6 +521,25 @@ class Gama:
         P["slip"] = Part("slip", grid_faces(9, 13), [m["paper"]], closed=False)
         P["slip_ink"] = Part("slip_ink", grid_faces(9, 13), [m["lash"]], closed=False)
 
+        for i in (0, 1):
+            P[f"brow{i}"] = Part(f"brow{i}", self._capped(17, 8), [m["brow"]], line=LINE * 0.75)
+            P[f"swirl{i}"] = Part(f"swirl{i}", ring_faces(48, 6), [m["lash"]])
+            P[f"blush{i}"] = Part(f"blush{i}", disc, [m["blush"]], closed=False)
+        self.n_sag = 6
+        P["sag"] = Part("sag", [tuple(v + i * 96 for v in q) for i in range(self.n_sag)
+                                for q in ring_faces(12, 8)], [m["lash"]])
+        for i in range(3):
+            P[f"hoard{i}"] = Part(f"hoard{i}", cf, [m["silver"], m["gold"], m["silver_dark"], m["gold_dark"]], line=LINE * 0.8)
+        self.shapes = self._shapes()
+        for name, (pts, mat) in self.shapes.items():
+            k = len(pts) - 1
+            f = [(0, i, i % k + 1) for i in range(1, k + 1)]
+            for i in range(MAX_BITS):
+                P[f"{name}{i}"] = Part(f"{name}{i}", f, [m[mat]], closed=False)
+                P[f"{name}{i}_ink"] = Part(f"{name}{i}_ink", f, [m["lash"]], closed=False)
+        for name, mat in (("wing0", "wing"), ("wing1", "wing"), ("moth", "moth")):
+            P[name] = Part(name, self.sph[1], [m[mat]], line=LINE * 0.8)
+
         star = [(0, i, i % 8 + 1) for i in range(1, 9)]
         P["sparkle"] = Part("sparkle", star, [m["spark"]], closed=False)
         P["sparkle_ink"] = Part("sparkle_ink", star, [m["lash"]], closed=False)
@@ -477,6 +555,31 @@ class Gama:
         f = [tuple(reversed(q)) for q in ring_faces(n, nu)]
         f += fan(n * nu, 0, nu, False) + fan(n * nu + 1, (n - 1) * nu, nu, True)
         return pts, f
+
+    @staticmethod
+    def _capped(nr, nu):
+        return ring_faces(nr, nu) + [tuple(range(nu)), tuple((nr - 1) * nu + j for j in reversed(range(nu)))]
+
+    @staticmethod
+    def _shapes():
+        """Flat shapes about one unit high, the middle point first."""
+        a = np.linspace(0, 2 * math.pi, 64, endpoint=False)
+        xy = lambda x, z: np.vstack([[0, 0], np.stack([x, z], -1)])
+        star = np.where(np.arange(8) % 2 == 0, 0.5, 0.17)
+        b = np.arange(8) * math.pi / 4
+        heart = xy(0.5 * np.sin(a) ** 3, (13 * np.cos(a) - 5 * np.cos(2 * a) - 2 * np.cos(3 * a) - np.cos(4 * a)) / 32 + 0.02)
+        drop = xy(0.34 * np.sin(a) * (1 - 0.5 * np.cos(a)) * np.sin(a / 2), 0.5 * np.cos(a) - 0.02)
+        puff = 0.36 + 0.09 * np.abs(np.sin(2.5 * a + 0.4))
+        # a note: a tilted oval, its stem and its flag in one line around
+        note = np.array([[-.06, -.28], [.10, -.20], [.13, -.10], [.13, .46], [.20, .36], [.36, .22], [.33, .06], [.30, .16],
+                         [.19, .22], [.19, -.24], [.14, -.38], [-.02, -.48], [-.20, -.46], [-.28, -.34], [-.20, -.22]])
+        return dict(
+            star=(xy(star * np.sin(b), star * np.cos(b)), "spark"),
+            heart=(heart, "heart"),
+            drop=(drop, "water"),
+            puff=(xy(1.25 * puff * np.sin(a), puff * np.cos(a)), "paper"),
+            note=(np.vstack([[0.06, -0.30], note[1:], note[:1]]), "spark"),
+        )
 
     def _stitch_part(self, name, n, mat):
         k = len(self.st[0])
@@ -507,7 +610,9 @@ class Gama:
 
     # -- one frame
     def apply(self, p):
+        p = feeling(p)
         dm = dims(p["size"])
+        p["clasp"] = (p["smile"], p["crook"])
         P = self.parts
         jaw = p["open"] * 0.45
         low = lambda Q: bend(drop_jaw(Q, dm, jaw), p, dm)
@@ -519,11 +624,11 @@ class Gama:
         s_in = np.linspace(1, 0, self.NI + 1)[1:] ** 1.1
         for name, is_up, f in (("belly", False, low), ("lid", True, up)):
             U, S = np.meshgrid(u, s_in, indexing="xy")
-            Q, N = shell(U, S, is_up, dm, p["smile"])
+            Q, N = shell(U, S, is_up, dm, p["clasp"])
             Qi = Q - N * (0.035 + 0.05 * smooth(0, .3, S))[..., None]
             U, S = np.meshgrid(u, s_out, indexing="xy")
-            Qo, _ = shell(U, S, is_up, dm, p["smile"])
-            pole = surface(shell_dir(np.zeros(1), np.ones(1), is_up, p["smile"]), dm)
+            Qo, _ = shell(U, S, is_up, dm, p["clasp"])
+            pole = surface(shell_dir(np.zeros(1), np.ones(1), is_up, p["clasp"]), dm)
             sgn = np.array([[0, 0, 0.085 if not is_up else -0.085]])
             pts = np.vstack([Qi.reshape(-1, 3), Qo.reshape(-1, 3), pole + sgn, pole])
             # no ink deep inside the mouth, or it would shine through the lining
@@ -536,15 +641,16 @@ class Gama:
         self._label(p, dm, low)
         self._seams(p, dm, low, up)
         self._eyes(p, dm, up)
+        self._face(p, dm, low, up)
         self._feet(p, dm)
         self._shadow(p, dm)
         self._props(p, dm)
 
     def _clasp(self, p, dm, low, up):
         a = math.radians(p["smile"])
-        n = np.array([0, -math.sin(a), math.cos(a)])
+        n = rot("y", p["crook"]) @ np.array([0, -math.sin(a), math.cos(a)])
         u = np.linspace(-math.pi / 2, math.pi / 2, self.RU)
-        C = surface(shell_dir(u, 0 * u, True, p["smile"]), dm)
+        C = surface(shell_dir(u, 0 * u, True, p["clasp"]), dm)
         N = normal_at(C, dm)
         ph = np.linspace(0, 2 * math.pi, self.RC, endpoint=False)
         thick = 0.75 + 0.25 * np.cos(u)[:, None, None] ** 0.5
@@ -611,15 +717,15 @@ class Gama:
     def _seams(self, p, dm, low, up):
         n = self.n_lid
         u, s = np.linspace(-1, 1, n) * math.radians(80), np.full(n, 0.26)
-        C, N = shell(u, s, True, dm, p["smile"], 0.006)
-        E, _ = shell(u + 0.01, s, True, dm, p["smile"], 0.006)
+        C, N = shell(u, s, True, dm, p["clasp"], 0.006)
+        E, _ = shell(u + 0.01, s, True, dm, p["clasp"], 0.006)
         self.parts["st_lid"].set(up(self._stitches(C, unit(E - C), N, 0.058, 0.020)))
         # the gathers under the clasp: short ink strokes that thin out downwards
         rows = []
         for k, u0 in enumerate(np.linspace(-1, 1, self.n_fold) * math.radians(76)):
             t = np.linspace(0, 1, 12)
-            C, N = shell(np.full(12, u0) * (1 + 0.04 * t), 0.03 + t * (0.17 if k % 2 else 0.11),
-                         False, dm, p["smile"], 0.004)
+            C, N = shell(np.full(12, u0) * (1 + 0.04 * t), 0.03 + t * (0.17 if k % 2 else 0.11) * (1 + 0.9 * p["sag"]),
+                         False, dm, p["clasp"], 0.004)
             T = unit(np.gradient(C, axis=0)); B = np.cross(N, T)
             w = 0.015 * (1 - t ** 1.5) + 1e-4
             ph = np.linspace(0, 2 * math.pi, 8, endpoint=False)
@@ -653,11 +759,13 @@ class Gama:
             self.parts[f"ring{i}"].set(up(on(rr * np.cos(ang), rr * np.sin(ang), prof)))
             # black bead
             gx, gy = p["look"][0] * 0.17, p["look"][1] * 0.17
-            br = 0.68 * e
+            br = 0.68 * e * max(1e-3, 1 - p["dizzy"])
             bx, by = rr * br * np.cos(ang) + gx, rr * br * np.sin(ang) + gy
             self.parts[f"bead{i}"].set(up(on(bx, by, 1.05 + 0.040 * np.sqrt(np.clip(1 - rr ** 2, 0, 1)))))
             seen = 1e-3 + float(1 - smooth(0.45, 0.70, max(p["lid"][i], p["low"][i])))
-            for nm, ox, oy, sz in (("glint", -0.22, 0.26, 0.170), ("glintb", 0.22, -0.26, 0.0001)):
+            seen *= 1 - p["dizzy"]
+            for nm, ox, oy, sz in (("glint", -0.22, 0.24, 0.165 + 0.055 * p["shine"]),
+                                   ("glintb", 0.24, -0.24, 1e-4 + 0.105 * p["shine"])):
                 dx, dy = ox * e + rr * np.cos(ang) * sz * e * seen, oy * e + rr * np.sin(ang) * sz * e * seen
                 high = 1.05 + 0.040 * np.sqrt(np.clip(1 - (dx ** 2 + dy ** 2) / br ** 2, 0, 1)) + 0.010
                 self.parts[f"{nm}{i}"].set(up(on(gx + dx, gy + dy, high)))
@@ -693,6 +801,106 @@ class Gama:
             tube = (M[:, None] + N[:, None] * (np.cos(ph)[None, :, None] * th[:, None, None])
                     + Bn[:, None] * (np.sin(ph)[None, :, None] * th[:, None, None]))
             self.parts[f"lash{i}"].set(up(tube))
+
+    @staticmethod
+    def _tube(M, N, w, n=8, flatness=1.0):
+        """A line of ink through the points M, w thick, lying on a surface that faces N."""
+        T = unit(np.gradient(M, axis=0))
+        B = np.cross(T, N)
+        ph = np.linspace(0, 2 * math.pi, n, endpoint=False)
+        return (M[:, None] + N[:, None] * (np.cos(ph)[None, :, None] * w[:, None, None] * flatness)
+                + B[:, None] * (np.sin(ph)[None, :, None] * w[:, None, None]))
+
+    def _face(self, p, dm, low, up):
+        R = 0.225
+        ez, ex, ey = np.array([0, -1.0, 0]), np.array([1.0, 0, 0]), np.array([0, 0, 1.0])
+        for i, sg in ((0, -1), (1, 1)):
+            c = surface(unit(np.array([sg * dm["ex"] / dm["W"], -0.50, 0.74])), dm) + np.array([0, 0.02, 0.045])
+            # brows float just over his eyes, as they do in cartoons
+            t = np.linspace(-1, 1, 17)
+            x = t * 0.135
+            z = R * 1.30 + 0.05 * p["brow"][1] - sg * x * p["browtilt"] + 0.030 * (1 - t ** 2)
+            M = c + ez * 0.12 + x[:, None] * ex + z[:, None] * ey
+            w = 0.030 * p["brow"][0] * (1 - 0.72 * np.abs(t) ** 3) + 1e-5
+            self.parts[f"brow{i}"].set(up(self._tube(M, np.tile(ez, (17, 1)), w)))
+            self.parts[f"brow{i}"].show(p["brow"][0] > 0.02)
+            # dizzy: a spiral in place of the black of his eye
+            a = np.linspace(0, 1, 48)
+            an = TAU * 2.3 * a * sg + math.radians(p["spin"]) * sg
+            k = 0.74 * a * p["dizzy"] * R
+            M = c + ez * R * 1.10 + (k * np.cos(an))[:, None] * ex + (k * np.sin(an))[:, None] * ey
+            self.parts[f"swirl{i}"].set(up(self._tube(M, np.tile(ez, (48, 1)), np.full(48, 0.016 * p["dizzy"] + 1e-5), 6)))
+            self.parts[f"swirl{i}"].show(p["dizzy"] > 0.02)
+            # rosy cheeks, on the cloth between his eyes and the clasp
+            rr = np.concatenate([[0], np.repeat(np.linspace(0, 1, self.DR + 1)[1:], self.DA)])
+            an = np.concatenate([[0], np.tile(np.linspace(0, TAU, self.DA, endpoint=False), self.DR)])
+            b = 1e-3 + p["blush"]
+            C, _ = shell(sg * math.radians(50) + 0.20 * b * rr * np.cos(an), 0.155 + 0.062 * b * rr * np.sin(an),
+                         True, dm, p["clasp"], 0.0045)
+            self.parts[f"blush{i}"].set(up(C))
+            self.parts[f"blush{i}"].show(p["blush"] > 0.02)
+        # loose cloth: soft folds at both sides of the label
+        rows = []
+        t = np.linspace(-1, 1, 12)
+        for sg in (-1, 1):
+            for z0, x0, half in ((0.60, 0.80, 0.15), (0.45, 0.84, 0.11), (0.28, 0.66, 0.13)):
+                x = sg * (x0 * dm["W"] * 0.90 + t * half)
+                x = np.clip(x, -dm["W"] * 0.93, dm["W"] * 0.93)
+                C, N = self._on_belly(x, z0 * dm["C"] - 0.045 * (1 - t ** 2) + 0.05 * t, dm, np.full(12, 0.004))
+                rows.append(self._tube(C, N, 0.012 * p["sag"] * (1 - t ** 2) + 1e-5, 8, 0.5))
+        self.parts["sag"].set(low(np.concatenate(rows).reshape(-1, 3)))
+        # so full that coins stick out over the clasp. They drop inside when he opens it
+        full = float(smooth(0.62, 1.0, p["size"]) * (1 - smooth(1.0, 7.0, abs(p["open"]))))
+        for i, (deg, tip, kind) in enumerate(((-31, 14, 1), (-15, -10, 0), (27, -16, 1))):
+            part = self.parts[f"hoard{i}"]
+            C, N = shell(np.array([math.radians(deg)]), np.array([0.02]), True, dm, p["clasp"], 0.030)
+            Q = (self.coin_pts * np.array([0.155, 0.12, 0.155])) @ rot("y", tip).T @ rot("z", deg * 0.8).T
+            part.set(low(Q + C + np.array([0, -0.005, -0.10 + 0.145 * full])))
+            part.ob.data.polygons.foreach_set("material_index", self.coin_groove * 2 + kind)
+            part.ob.data.update()
+            part.show(full > 0.05)
+
+    def _bits(self, p, dm):
+        used = {}
+        low = dict(p, tz=0.3 * p["tz"], yaw=0.0)           # in a jump they stay behind, and inside the picture
+        for src, f in ((p["bits"], lambda Q: Q), (p["stuck"], lambda Q: bend(Q, low, dm))):
+            for name, x, y, z, sc, turn in src:
+                i = used.get(name, 0)
+                if i >= MAX_BITS or sc <= 0.04:
+                    continue
+                used[name] = i + 1
+                pts = self.shapes[name][0]
+                edge = pts[1:]
+                d = np.roll(edge, -1, 0) - np.roll(edge, 1, 0)
+                out = np.stack([d[:, 1], -d[:, 0]], -1)
+                out /= np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-9)
+                if np.sum(out * (edge - pts[0])) < 0:
+                    out = -out
+                a = math.radians(turn)
+                for tail, grow, back in (("", 0.0, 0.0), ("_ink", LINE * 1.25, 0.012)):
+                    q = pts * sc
+                    q[1:] += out * grow
+                    q = q @ np.array([[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]])
+                    part = self.parts[f"{name}{i}{tail}"]
+                    part.set(f(np.stack([q[:, 0] + x, np.full(len(q), y + back), q[:, 1] + z], -1)))
+                    part.show(True)
+        for name in self.shapes:
+            for i in range(used.get(name, 0), MAX_BITS):
+                for tail in ("", "_ink"):
+                    part = self.parts[f"{name}{i}{tail}"]
+                    if part.ob is None:
+                        part.set(np.zeros((len(self.shapes[name][0]), 3)))
+                    part.show(False)
+        x, y, z, flap, tip, sc = p["moth"] or (0, 0, 0, 0, 0, 1e-4)
+        at = np.array([x, y, z])
+        sp = self.sph[0]
+        M = rot("y", tip)
+        for i, sg in ((0, -1), (1, 1)):
+            wing = (sp * np.array([0.5, 0.06, 0.40]) + np.array([0.52, 0, 0.12])) * np.array([sg, 1, 1])
+            self.parts[f"wing{i}"].set(wing @ rot("z", -sg * flap).T @ M.T * 0.24 * sc + at)
+        self.parts["moth"].set(sp * np.array([0.11, 0.11, 0.36]) @ M.T * 0.24 * sc + at - np.array([0, 0.03 * sc, 0]))
+        for name in ("wing0", "wing1", "moth"):
+            self.parts[name].show(p["moth"] is not None)
 
     FA, FT = 72, 15
 
@@ -763,6 +971,7 @@ class Gama:
             else:
                 part.set(self.coin_pts * 1e-4)
                 part.show(False)
+        self._bits(p, dm)
         # the slip leaves his mouth almost flat, then curls up to face us
         x, y, z, turn, tip, sc = p["slip"] or (0, 0, 0, 0, 0, 1e-4)
         b = np.linspace(0, 1, 13)
@@ -781,7 +990,7 @@ class Gama:
             self.parts[name].show(p["slip"] is not None)
         sc, turn = p["sparkle"] or (1e-4, 0)
         a = np.arange(8) * math.pi / 4 + math.radians(turn)
-        front = surface(shell_dir(np.zeros(1), np.zeros(1), True, p["smile"]), dm)[0]
+        front = surface(shell_dir(np.zeros(1), np.zeros(1), True, p["clasp"]), dm)[0]
         for name, tip, dip, y in (("sparkle", 0.27, 0.085, -0.30), ("sparkle_ink", 0.345, 0.115, -0.29)):
             r = np.where(np.arange(8) % 2 == 0, tip, dip) * sc
             star = np.vstack([[0, 0, 0], np.stack([r * np.sin(a), 0 * a, r * np.cos(a)], -1)])

@@ -16,7 +16,7 @@ class ClipTest {
     private val sizeChanges = MascotSize.entries.zipWithNext()
         .flatMap { (small, large) -> listOf(sizeChangeFile(small, large), sizeChangeFile(large, small)) }
 
-    private val files = Clip.entries.flatMap { clip -> MascotSize.entries.map { clip.file(it) } } + sizeChanges
+    private val files = Clip.entries.flatMap { clip -> clip.sizes.map { clip.file(it) } } + sizeChanges
 
     private val pictures = files.flatMap { listOf(clipAsset(it), stillAsset(it)) }
 
@@ -25,7 +25,7 @@ class ClipTest {
         // Tests run in the folder of the app module.
         val made = File("../art/mascot/export").list().orEmpty().filter { it.endsWith(".webp") }
 
-        assertEquals(98, pictures.size)
+        assertEquals(162, pictures.size)
         assertEquals(pictures.sorted(), made.sorted())
     }
 
@@ -43,6 +43,22 @@ class ClipTest {
             val bytes = File("../art/mascot/export/${clipAsset(name)}").readBytes()
             assertTrue(name, bytes.size > 1_000 && String(bytes, 8, 4, Charsets.US_ASCII) == "WEBP")
         }
+    }
+
+    @Test
+    fun eachSizeHasItsOwnThingsToDoByHimself() {
+        assertEquals(listOf(Clip.SIGH, Clip.MOTH, Clip.ONE_COIN), MascotSize.SLIM.fidgets(jokes = true))
+        assertEquals(listOf(Clip.SIGH, Clip.ONE_COIN), MascotSize.SLIM.fidgets(jokes = false))
+        assertEquals(listOf(Clip.HUM, Clip.STRETCH, Clip.LOOK_AROUND), MascotSize.NORMAL.fidgets(jokes = true))
+        assertEquals(listOf(Clip.BOUNCE, Clip.JINGLE, Clip.STRUT), MascotSize.ROUND.fidgets(jokes = true))
+    }
+
+    @Test
+    fun fivePokesInARowAreTooMany() {
+        val pokes = Pokes()
+        assertEquals(listOf(false, false, false, false, true, false), (1L..6).map { pokes.add(10_000 + it * 500) })
+        val slow = Pokes()
+        assertEquals(emptyList<Long>(), (1L..9).filter { slow.add(10_000 + it * 2_000) })
     }
 
     @Test

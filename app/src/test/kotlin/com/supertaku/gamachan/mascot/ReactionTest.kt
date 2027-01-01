@@ -66,7 +66,8 @@ class ReactionTest {
         assertEquals(Reaction.Logged(1), reaction(test.add(months)))
         val ben = test.store.person(AccountKind.I_OWE, "Ben")
         assertEquals(Reaction.Logged(1), reaction(test.add(Event.Borrow(test.account("Cash"), ben, 300_00))))
-        assertEquals(Reaction.Logged(1), reaction(test.add(Event.Repay(test.account("Cash"), ben, 300_00))))
+        assertEquals(Reaction.Logged(1), reaction(test.add(Event.Repay(test.account("Cash"), ben, 100_00))))
+        assertEquals(Reaction.LoanDone("Ben"), reaction(test.add(Event.Repay(test.account("Cash"), ben, 200_00))))
     }
 
     @Test
@@ -75,7 +76,7 @@ class ReactionTest {
         val event = Event.Expense(test.account("Cash"), test.account("Fun"), 300_00)
         val paid = test.store.confirmPlanned(id, TODAY, TODAY, event, "", today = TODAY)!!
 
-        assertEquals(Reaction.Logged(1, 300_00, "Fun"), reaction(paid))
+        assertEquals(Reaction.BillPaid("Streaming", mayJoke = true), reaction(paid))
     }
 
     @Test
@@ -123,10 +124,19 @@ class ReactionTest {
     fun anExpenseSaysWhatIsLeftOfItsBudget() {
         test.store.setBudget(test.account("Transport").id, 100_00)
         assertEquals(Reaction.Logged(1, 30_00, "Transport", left = 70_00), reaction(test.spend(30_00, "Transport")))
-        assertEquals(Reaction.Logged(1, 90_00, "Transport", left = -20_00), reaction(test.spend(90_00, "Transport")))
+        assertEquals(Reaction.Logged(1, 90_00, "Transport", left = -20_00, low = true), reaction(test.spend(90_00, "Transport")))
         // An entry of another month does not touch this month's budget.
         val old = test.spend(10_00, "Transport", date = TODAY.minusDays(10))
         assertEquals(Reaction.Logged(1, 10_00, "Transport"), reaction(old))
+    }
+
+    @Test
+    fun aBudgetNearlyUsedUpWorriesHimButNotForHealth() {
+        test.store.setBudget(test.account("Transport").id, 100_00)
+        assertEquals(Clip.ENTRY_LOGGED, reaction(test.spend(50_00, "Transport"))?.clip)
+        assertEquals(Clip.BUDGET_LOW, reaction(test.spend(40_00, "Transport"))?.clip)
+        test.store.setBudget(test.account("Health").id, 100_00)
+        assertEquals(Clip.ENTRY_LOGGED, reaction(test.spend(90_00, "Health"))?.clip)
     }
 
     @Test

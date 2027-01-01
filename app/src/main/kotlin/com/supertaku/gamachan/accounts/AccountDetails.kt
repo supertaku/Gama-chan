@@ -36,7 +36,7 @@ data class AccountDetails(
             val amount = demandNotNull(parseCentavos(balance), Spot.AMOUNT) { "Type the amount like 1,250.50." }
             return store.openAccount(kind, name, amount, spending, due, today).id
         }
-        store.changeAccount(id, name, spending, due)
+        store.changeAccount(id, name, spending, due, kind)
         return id
     }
 }

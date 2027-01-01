@@ -167,9 +167,6 @@ fun LogBar(
     }
 
     val today = currentDay()
-    val marks = remember(typed, book, today) {
-        highlights(typed.text, typed.plain, book?.accounts.orEmpty(), today, book?.plans?.budgets.orEmpty(), book?.goalsToAdd().orEmpty())
-    }
     val usual = remember(book, today) {
         // One with a hidden category is not offered: that is what hiding it means.
         val hidden = book?.accounts.orEmpty().filter { it.hidden }.map { it.id }.toSet()
@@ -181,43 +178,14 @@ fun LogBar(
             .associate { checkNotNull(it.transactionId) to it.goalId }
         usualEntries(book?.entries.orEmpty().filter { it.transaction.event.category()?.id !in hidden }, today, addedTo)
     }
-    val highlight = Highlight(
-        marks.map { it.span },
-        SpanStyle(
-            color = MaterialTheme.colorScheme.onPrimaryContainer,
-            background = MaterialTheme.colorScheme.primaryContainer,
-            textDecoration = TextDecoration.Underline,
-        ),
-    )
-
     // Its own, as only this knows where the cursor is. A text changed elsewhere has the cursor at its end.
     var field by remember { mutableStateOf(TextFieldValue(typed.text, TextRange(typed.text.length))) }
     val shown = if (field.text == typed.text) field else TextFieldValue(typed.text, TextRange(typed.text.length))
-    val atEnd = shown.selection.end == shown.text.length
-    val offers = remember(typed, book, today, atEnd) {
-        if (atEnd) book?.suggestions(typed, today).orEmpty() else emptyList()
-    }
+    val understood = understood(typed, book, atEnd = shown.selection.end == shown.text.length)
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        // The understood words, and the plain ones so that they can be read again.
-        val words = (marks.map { it.span to it.meaning } + typed.plain.map { it to null })
-            .sortedBy { it.first.start }
-        if (words.isNotEmpty() || offers.isNotEmpty()) {
-            val scroll = rememberScrollState()
-            // What fits next is at the start of the row.
-            LaunchedEffect(offers) { scroll.scrollTo(0) }
-            ChipRow(scroll) {
-                offers.forEach { offer ->
-                    key(offer.name) {
-                        OfferChip(offer, book, namesOnly) { onType(typed.text.with(offer)) }
-                    }
-                }
-                words.forEachIndexed { index, (span, meaning) ->
-                    key(span.start) {
-                        WordChip(typed.text.substring(span.start, span.end), meaning, "word_$index") { onToggle(span) }
-                    }
-                }
-            }
+        if (understood.any) {
+            WordRow(understood, typed, book, onType, onToggle, namesOnly)
         } else if (typed.text.isBlank() && book != null) {
             ChipRow {
                 val touch = remember { MutableInteractionSource() }
@@ -285,7 +253,7 @@ fun LogBar(
                 maxLines = 4,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                visualTransformation = highlight,
+                visualTransformation = understood.highlight(),
                 modifier = Modifier
                     .weight(1f)
                     .focusRequester(typingField)
@@ -340,6 +308,76 @@ fun LogBar(
     }
 }
 
+/** What is made of a text while it is typed: the words that were read, and the names that could come next. */
+internal class Understood(private val marks: List<Mark>, plain: List<Span>, val offers: List<Suggestion>) {
+    /** The understood words, and the plain ones so that they can be read again. */
+    val words: List<Pair<Span, Meaning?>> =
+        (marks.map { it.span to it.meaning } + plain.map { it to null }).sortedBy { it.first.start }
+
+    val any: Boolean get() = words.isNotEmpty() || offers.isNotEmpty()
+
+    @Composable
+    fun highlight(): VisualTransformation = Highlight(
+        marks.map { it.span },
+        SpanStyle(
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
+            background = MaterialTheme.colorScheme.primaryContainer,
+            textDecoration = TextDecoration.Underline,
+        ),
+    )
+}
+
+/** Names are offered only with the cursor [atEnd]. */
+@Composable
+internal fun understood(typed: Typed, book: Book?, atEnd: Boolean): Understood {
+    val today = currentDay()
+    return remember(typed, book, today, atEnd) {
+        Understood(
+            highlights(
+                typed.text,
+                typed.plain,
+                book?.accounts.orEmpty(),
+                today,
+                book?.plans?.budgets.orEmpty(),
+                book?.goalsToAdd().orEmpty(),
+            ),
+            typed.plain,
+            if (atEnd) book?.suggestions(typed, today).orEmpty() else emptyList(),
+        )
+    }
+}
+
+/**
+ * The names to tap in place of typing them, then the words that were understood, each to be made plain text. On a
+ * card they start at its edge and lie flat.
+ */
+@Composable
+internal fun WordRow(
+    understood: Understood,
+    typed: Typed,
+    book: Book?,
+    onType: (String) -> Unit,
+    onToggle: (Span) -> Unit,
+    namesOnly: Boolean = false,
+    onCard: Boolean = false,
+) {
+    val scroll = rememberScrollState()
+    // What fits next is at the start of the row.
+    LaunchedEffect(understood.offers) { scroll.scrollTo(0) }
+    ChipRow(scroll, onCard) {
+        understood.offers.forEach { offer ->
+            key(offer.name) {
+                OfferChip(offer, book, namesOnly, flat = onCard) { onType(typed.text.with(offer)) }
+            }
+        }
+        understood.words.forEachIndexed { index, (span, meaning) ->
+            key(span.start) {
+                WordChip(typed.text.substring(span.start, span.end), meaning, "word_$index") { onToggle(span) }
+            }
+        }
+    }
+}
+
 /** The camera, which asks where the picture of the receipt is to come from. */
 @Composable
 private fun ReceiptButton(onOpen: () -> Unit, onTakePhoto: () -> Unit, onChoosePicture: () -> Unit) {
@@ -386,14 +424,18 @@ private fun ReceiptButton(onOpen: () -> Unit, onTakePhoto: () -> Unit, onChooseP
 
 /** One row, scrolled sideways, so the bar never grows by more than this. */
 @Composable
-private fun ChipRow(scroll: ScrollState = rememberScrollState(), content: @Composable RowScope.() -> Unit) {
-    // In the middle when they all fit.
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+private fun ChipRow(
+    scroll: ScrollState = rememberScrollState(),
+    onCard: Boolean = false,
+    content: @Composable RowScope.() -> Unit,
+) {
+    // In the middle when they all fit, unless there is a card to line up with.
+    Box(Modifier.fillMaxWidth(), contentAlignment = if (onCard) Alignment.CenterStart else Alignment.Center) {
         Row(
             Modifier
                 .horizontalScroll(scroll)
                 .testTag("chip_row")
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = if (onCard) 0.dp else 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             content = content,
         )
@@ -402,7 +444,7 @@ private fun ChipRow(scroll: ScrollState = rememberScrollState(), content: @Compo
 
 /** A name to tap, with what is left of the budget or in the account. An outline tells it from a word already read. */
 @Composable
-private fun OfferChip(offer: Suggestion, book: Book?, namesOnly: Boolean, onClick: () -> Unit) {
+private fun OfferChip(offer: Suggestion, book: Book?, namesOnly: Boolean, flat: Boolean, onClick: () -> Unit) {
     val note = when {
         namesOnly -> null
         offer is Suggestion.Budget -> leftText(offer.state.left)
@@ -417,7 +459,7 @@ private fun OfferChip(offer: Suggestion, book: Book?, namesOnly: Boolean, onClic
     Column(
         Modifier
             .popIn()
-            .floating(shape)
+            .then(if (flat) Modifier else Modifier.floating(shape))
             .border(1.5.dp, colors.primary, shape)
             .clip(shape)
             .clickable(role = Role.Button, onClick = heard(Sound.CHOOSE, onClick))

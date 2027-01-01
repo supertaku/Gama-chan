@@ -114,6 +114,33 @@ class StageTest {
     }
 
     @Test
+    fun whatHeDoesByHimselfMakesWayAtOnce() {
+        val humming = resting.fidget(Clip.HUM)
+        assertEquals("gama_hum_normal", humming.file)
+        assertEquals(humming, humming.fidget(Clip.STRETCH))
+        // Cut short, he is not in the resting pose, so the next one fades in.
+        val poked = humming.play(Clip.POKED)
+        assertEquals(Clip.POKED, poked.playing)
+        assertTrue(poked.fades)
+        assertFalse(poked.ended(poked.turn).fades)
+        val rest = humming.ended(humming.turn)
+        assertEquals(Clip.IDLE, rest.playing)
+        assertFalse(rest.fades)
+        assertTrue(humming.resize(MascotSize.ROUND).fades)
+        // Not for this size, or not resting.
+        assertEquals(resting, resting.fidget(Clip.MOTH))
+        val busy = resting.play(Clip.PAYDAY)
+        assertEquals(busy, busy.fidget(Clip.HUM))
+    }
+
+    @Test
+    fun quietModeFadesInAndOut() {
+        val quiet = resting.restIn(Clip.QUIET)
+        assertTrue(quiet.fades)
+        assertTrue(quiet.play(Clip.ENTRY_LOGGED).fades)
+    }
+
+    @Test
     fun anotherRestStartsOnceHeIsDone() {
         val busy = resting.play(Clip.ENTRY_LOGGED).restIn(Clip.QUIET)
         assertEquals(Clip.ENTRY_LOGGED, busy.playing)

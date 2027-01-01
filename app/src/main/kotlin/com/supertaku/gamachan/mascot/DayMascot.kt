@@ -1,5 +1,6 @@
 package com.supertaku.gamachan.mascot
 
+import android.os.SystemClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -18,10 +19,29 @@ import com.supertaku.gamachan.ui.LocalSounds
 import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.amountsHidden
 import java.time.LocalDate
+import java.time.LocalTime
 import kotlinx.coroutines.delay
 
 /** How long an answer or a reason stays before his line is about the day again. */
 private const val ASIDE_MILLIS = 8_000L
+
+/** Counts taps on him that come one soon after the other. */
+internal class Pokes {
+    private var last = 0L
+    private var count = 0
+
+    /** Whether the one at [now] is one too many. Then the count starts again. */
+    fun add(now: Long): Boolean {
+        count = if (now - last > POKE_MILLIS) 1 else count + 1
+        last = now
+        return (count == TOO_MANY).also { if (it) count = 0 }
+    }
+
+    private companion object {
+        const val POKE_MILLIS = 1_500L
+        const val TOO_MANY = 5
+    }
+}
 
 /**
  * Gama-chan on Home. He talks about the day, answers what was just saved, and says why he is this size when
@@ -36,6 +56,8 @@ fun DayMascot(
     answer: Answer?,
     onAnswered: (Int) -> Unit,
     back: Boolean = false,
+    /** Something is being typed below. He watches it. */
+    typing: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val resources = LocalResources.current
@@ -46,6 +68,7 @@ fun DayMascot(
     val size = book.settings.mascot.size
     val rest = if (quiet) Clip.QUIET else Clip.IDLE
     val player = remember { MascotPlayer(size, rest) }
+    player.jokes = jokes
     LaunchedEffect(size, rest) {
         player.resize(size)
         player.restIn(rest)
@@ -60,12 +83,15 @@ fun DayMascot(
     val entering = LocalEntrance.current
     var played by remember { mutableStateOf(if (entering) null else mood.kind to back) }
     LaunchedEffect(mood.kind, back) {
-        if (played != mood.kind to back && fresh == null) day.clip?.let(player::play)
+        if (played != mood.kind to back && fresh == null) greeting(day.clip, LocalTime.now().hour)?.let(player::play)
         played = mood.kind to back
     }
 
+    LaunchedEffect(typing) { if (typing) player.play(Clip.WATCH) }
+
     var why by remember(amountsHidden) { mutableStateOf<Speech?>(null) }
     var taps by remember { mutableIntStateOf(0) }
+    val pokes = remember { Pokes() }
     val accessibility = LocalAccessibilityManager.current
     // Someone who needs more time to read gets it.
     fun time() = accessibility?.calculateRecommendedTimeoutMillis(ASIDE_MILLIS, containsText = true) ?: ASIDE_MILLIS
@@ -100,9 +126,18 @@ fun DayMascot(
         aloud = aside != null,
         onTap = {
             sounds.play(Sound.MASCOT)
-            why = lines.why(book.reach(today), player.stage.size)
+            val many = pokes.add(SystemClock.uptimeMillis())
+            why = if (many) lines.dizzy() else lines.why(book.reach(today), player.stage.size)
             taps++
-            player.play(Clip.POKED)
+            why?.clip?.let(player::play)
+        },
+        onHold = {
+            sounds.play(Sound.MASCOT)
+            lines.squeezed()?.let {
+                why = it
+                taps++
+            }
+            player.play(Clip.SQUISH)
         },
     )
 }

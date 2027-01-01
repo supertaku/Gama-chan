@@ -48,10 +48,9 @@ def grain(s, deep=1.15):
 # ---------------------------------------------------------------- the parts that every purse shares
 # Both come back as a sheet, how much of each point is there, and how dark its shadow on the leather is.
 
-def rim():
+def rim(w=320, h=104, corner=78, thick=19, puff=4.2):
     """The silver along the top, 90 dp wide. It is thick in the middle and thins out down the round corners. The app
     keeps both ends as they are and makes the middle as long as it has to be."""
-    w, h, corner, thick = 320, 104, 78, 19
     s = Sheet(w, h, "#A7B2AE", 0.52)
     x, y = s.p
     outer = box(s.p, 0, 0, w, 600, corner)
@@ -62,7 +61,7 @@ def rim():
     d = both(outer, -inner)
     a, b = np.maximum(-outer, 0), np.maximum(inner, 0)
     t = a / np.maximum(a + b, 1e-3)
-    s.high = 4.2 * np.sqrt(np.clip(4 * t * (1 - t), 0, 1)) * step(0, 6, a + b)
+    s.high = puff * np.sqrt(np.clip(4 * t * (1 - t), 0, 1)) * step(0, 6, a + b)
     s.high = blur(s.high, 1.2 * S)
     s.metal[:] = 0.5           # only half, or its edges would mirror the dark room
     here = s.cover(d) * (y < corner - 3)           # no hair of it along the straight sides

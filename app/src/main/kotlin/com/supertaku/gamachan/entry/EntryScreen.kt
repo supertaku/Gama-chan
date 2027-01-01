@@ -46,7 +46,6 @@ import com.supertaku.gamachan.plan.Confirms
 import com.supertaku.gamachan.plan.PayWay
 import com.supertaku.gamachan.plan.confirming
 import com.supertaku.gamachan.plan.fits
-import com.supertaku.gamachan.receipt.PhotoNote
 import com.supertaku.gamachan.ui.CategoryChoice
 import com.supertaku.gamachan.ui.Choice
 import com.supertaku.gamachan.ui.FieldLabel
@@ -113,7 +112,6 @@ fun EntryScreen(
         // Looking at another type is not typing anything.
         unsaved = draft != form.start && (id != null || draft != form.start.withType(draft.type, book.accounts)),
     ) {
-        if (form.photoFailed) PhotoNote(stringResource(R.string.receipt_unreadable), "photo_failed")
         when {
             form.door == Door.LOAN -> LoanForm(draft, book, ::change)
             // A saved one is changed in the form it was made in.
