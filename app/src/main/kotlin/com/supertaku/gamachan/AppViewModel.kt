@@ -238,7 +238,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         when (form) {
             null -> Unit
             is Form.Settings, is Form.Statistics, is Form.Ahead, is Form.View, is Form.Categories, is Form.Record,
-            is Form.AccountPage, is Form.Sounds, is Form.Paid, is Form.AlreadyPaid,
+            is Form.AccountPage, is Form.Sounds, is Form.MascotId, is Form.Paid, is Form.AlreadyPaid,
             -> leave()
             else -> return false
         }
@@ -629,7 +629,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                 if (open.name != open.start) it.rename(open.own, open.name)
             }
             is Form.Record, is Form.View, is Form.Statistics, is Form.Ahead, is Form.Settings, is Form.Categories,
-            is Form.AccountPage, is Form.Sounds, is Form.Paid, is Form.AlreadyPaid, null,
+            is Form.AccountPage, is Form.Sounds, is Form.MascotId, is Form.Paid, is Form.AlreadyPaid, null,
             -> {}
         }
     }

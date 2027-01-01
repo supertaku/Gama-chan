@@ -1,6 +1,60 @@
-# Bank cards, to be made in Blender
+# Bank cards and Gama-chan's ID, made in Blender
 
-Not made yet. This is the brief for a later session on the laptop that has Blender.
+Made for five banks: GCash, GoTyme, MariBank, Maya and UnionBank, and one ID card for Gama-chan himself. The scripts here
+are the source: there is no saved Blender file. All shapes are drawn by the scripts from measured sizes. Nothing is
+traced, and no picture of a bank is used. The brief they follow is below.
+
+## What is here
+
+| In git | What it does |
+|---|---|
+| `draw.py` | The drawing kit: shapes, colours, raised edges, and what every card has (its edge, the chip, the waves) |
+| `banks.py` | The design of each bank, laid out for each picture |
+| `gama.py` | The ID card of Gama-chan, without him: the app puts him in the window, as he moves |
+| `leather.py` | The grain of the purses, and the silver rim and the stitch they all share |
+| `studio.py` | The light and the camera: one flat sheet, seen straight from the front |
+| `make.py` | Previews and the finished files |
+| `check.py` | Looks for mistakes: sizes, clear corners, file size, and white text at 4.5:1 or more |
+| `export/drawable-nodpi/` | The finished files. The app takes them straight from there, so nothing has to be copied |
+
+Left out of git: `reference/` (the banks' own pictures) and `work/` (previews).
+
+## Make them again
+
+Run these from the project folder, with Blender 5.2, which has everything they need. On Windows, in PowerShell:
+
+    $blender = "<where Blender is>\blender.exe"
+
+1. A quick look at one or more, in half size. The kinds are `card`, `card_tall`, `page`, `page_tall`, `purse`, and
+   `gama:id`.
+
+       & $blender -b --factory-startup -P art/cards/make.py -- preview art/cards/work/look.png maya:card maya:purse
+
+2. The finished files. With no names it makes all of them, in about 10 minutes without a graphics card.
+
+       & $blender -b --factory-startup -P art/cards/make.py -- render maya gcash:page
+
+3. The rim and the stitch, only after a change in `leather.py`.
+
+       & $blender -b --factory-startup -P art/cards/make.py -- parts
+
+4. Check all of it.
+
+       & $blender -b --factory-startup -P art/cards/check.py
+
+## Another bank
+
+Add its design to `banks.py`, render it, and add one line to `arts` in `ui/CardArt.kt`. A bank without that line keeps
+the plain leather. The app writes the name and the balance, and the mark of the bank where the picture has none (`ink`).
+
+## How the app grows them
+
+- **Cards** are as wide as there is room and cut off at the bottom, never stretched. When one is taller than its picture,
+  the `_tall` one is shown. Should that be too short as well, its last plain row goes on.
+- **Purses** show the lower right part of their leather, always at the same scale. The rim keeps both ends and gets longer
+  in the middle, and the seam is as many stitches as fit.
+
+# The brief
 
 An account is shown in three places. All three should look premium, and the stacked cards look poor now.
 
@@ -101,13 +155,6 @@ of the card, and make it deeper where the app writes.
    light and dark, and with large letters.
 2. Show it to the owner. Go on only when they like it.
 3. Make the other four the same way.
-4. Save as WebP in `art/cards/export/` and copy to `app/src/main/res/drawable-nodpi/` as `card_<bank>.webp`,
-   `purse_<bank>.webp` and `page_<bank>.webp`. Keep each under about 120 KB.
+4. Save as WebP in `art/cards/export/drawable-nodpi/` as `card_<bank>.webp`, `purse_<bank>.webp` and
+   `page_<bank>.webp`. Keep each under about 120 KB.
 5. Show the picture where there is one, and what the app draws today where there is none.
-
-## A prompt to start with
-
-> Read `art/cards/README.md`, `art/mascot/README.md`, `accounts/CardStack.kt`, `accounts/AccountPage.kt` and
-> `ui/Purse.kt`. Look at every picture in `art/cards/reference/`. Make Maya in all three sets with Blender scripts in
-> `art/cards/`, following the brief exactly: the stacked card, the purse of the grid, and the card inside the account.
-> Show me all three in the app on the emulator before you make any other bank.

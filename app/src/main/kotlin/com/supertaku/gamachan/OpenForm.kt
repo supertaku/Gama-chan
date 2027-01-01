@@ -40,6 +40,7 @@ import com.supertaku.gamachan.loans.PersonScreen
 import com.supertaku.gamachan.loans.PersonSheet
 import com.supertaku.gamachan.loans.loans
 import com.supertaku.gamachan.log.ConfirmScreen
+import com.supertaku.gamachan.mascot.IdScreen
 import com.supertaku.gamachan.plan.BillMoneySheet
 import com.supertaku.gamachan.plan.MoneySheet
 import com.supertaku.gamachan.plan.PaidSheet
@@ -312,6 +313,7 @@ private fun FormOf(
         is Form.Cushion ->
             CushionScreen(form, model.message, model::change, onSave = model::save, onClose = model::close)
         is Form.Sounds -> SoundsScreen(app.preferences, onClose = model::close)
+        is Form.MascotId -> book?.let { IdScreen(it, onClose = model::close) }
         is Form.Categories -> book?.let { CategoriesScreen(it, onOpen = model::open, onClose = model::close) }
         is Form.Category -> book?.let {
             CategoryScreen(

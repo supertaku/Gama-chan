@@ -29,9 +29,9 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.supertaku.gamachan.R
-import com.supertaku.gamachan.ui.theme.AppFont
 import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.engine.AccountKind
+import com.supertaku.gamachan.ui.theme.AppFont
 import com.supertaku.gamachan.ui.theme.CardLook
 import com.supertaku.gamachan.ui.theme.purseColor
 import kotlin.math.min
@@ -95,9 +95,11 @@ enum class Bank(@DrawableRes val mark: Int, leather: Long, thread: Long, vararg 
     }
 }
 
-/** The colour of a purse and of its seam. */
+/** The colour of a purse and of its seam, and its [bank] when that has a card of its own, made in pictures. */
 @Immutable
-data class PurseLook(val leather: Color, val thread: Color)
+data class PurseLook(val leather: Color, val thread: Color, val bank: Bank? = null) {
+    val art: CardArt? get() = bank?.art
+}
 
 private val Leather = PurseLook(Color(0xFF6B4423), Color(0xFFE0B98A))
 
@@ -105,7 +107,7 @@ private val Leather = PurseLook(Color(0xFF6B4423), Color(0xFFE0B98A))
 fun purseLook(account: AccountRow): PurseLook {
     val bank = Bank.of(account.name)
     return when {
-        bank != null -> PurseLook(bank.leather, bank.thread)
+        bank != null -> PurseLook(bank.leather, bank.thread, bank.takeIf { it.art != null })
         account.kind == AccountKind.CASH -> Leather
         else -> PurseLook(purseColor(account.id), Color.White.copy(alpha = 0.34f))
     }

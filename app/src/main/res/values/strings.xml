@@ -609,6 +609,24 @@
     <string name="settings_sounds_note">Sounds are as loud as your ringtone, and quiet when the phone is on silent.</string>
     <string name="settings_jokes">Jokes</string>
     <string name="settings_jokes_note">Turned off, he still tells you what is useful.</string>
+    <string name="id_title">Gama-chan\'s ID</string>
+    <string name="id_open_note">All you two have done so far</string>
+    <string name="id_heading">GAMA-CHAN ID</string>
+    <string name="id_name">Name</string>
+    <string name="id_job">Job</string>
+    <string name="id_job_his">Keeper of your coins</string>
+    <string name="id_since">With you since</string>
+    <plurals name="id_days">
+        <item quantity="one">%1$s day together</item>
+        <item quantity="other">%1$s days together</item>
+    </plurals>
+    <string name="id_money_in">Total money that came in</string>
+    <string name="id_bills">Bills paid</string>
+    <string name="id_paid_off">Loans and installments finished</string>
+    <string name="id_paydays">Paydays</string>
+    <string name="id_goals">Goals reached</string>
+    <string name="id_entries">Entries recorded</string>
+    <string name="id_note">Counted from your records on this phone. It grows as you use the app.</string>
     <string name="settings_monthly">Every month on the %1$s</string>
     <string name="settings_weekly">Every %1$s</string>
     <string name="settings_pay_note">This counts from today. Paydays you confirmed stay as they are.</string>

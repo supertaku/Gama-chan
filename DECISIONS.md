@@ -195,6 +195,11 @@ The whole list is in `notes/round-10-review.md`. All of it is in 0.5.0, except t
 4. **A goal in the list says less:** the mark of its bank in place of the star, what is saved, what is to go of the target, and "0 of 18 paydays", which counts up. The amount each payday, the dates and the account are on its own sheet.
 5. **With the lock on, the app opens on a screen of three things:** "Gama-chan" in the middle with himself in place of the first "a", and a fingerprint icon below. Android's own box comes only after a tap on the icon, which asks for the PIN or pattern on a phone without a fingerprint. With the lock off the app opens on Home.
 
+## Round 11 (1 January 2027): bank cards and Gama-chan's ID
+
+1. **GCash, GoTyme, MariBank, Maya and UnionBank have cards of their own,** made in Blender: the stacked card, the purse of the grid, and the wide card on the account's page. They are drawn by the scripts in `art/cards`. No picture of a real card is used, and there are no numbers, names, dates, or Visa and Mastercard logos. Every other bank keeps its plain leather.
+2. **Gama-chan has an ID card,** opened from Settings. He is in its window, and below are the totals of everything recorded: money that came in, bills paid, loans and installments finished, paydays, goals reached and entries. They are counted from the records each time and saved nowhere. The eye on Home hides the money here too.
+
 ## Working style
 
 Sonnet 5.6 by default. Opus 5.6 for planning, everything about look and feel, the Blender mascot, and one review of everything before the build.

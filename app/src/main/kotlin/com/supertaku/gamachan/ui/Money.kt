@@ -64,3 +64,6 @@ fun aboutPesos(centavos: Long): String = formatPesos(Math.floorDiv(centavos + 50
 
 /** The whole pesos in an amount, rounded down, for "a day" and other guides. Less than a peso stays as it is. */
 fun wholePesos(centavos: Long): Long = if (centavos >= 100) centavos - centavos % 100 else centavos
+
+/** How many of something there are, as "1,250". Never for an amount of money: it is not covered. */
+fun formatCount(count: Long): String = String.format(Locale.US, "%,d", count)

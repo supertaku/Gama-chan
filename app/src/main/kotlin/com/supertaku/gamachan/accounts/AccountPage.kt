@@ -44,10 +44,12 @@ import com.supertaku.gamachan.ui.FloatingCard
 import com.supertaku.gamachan.ui.LiveIcons
 import com.supertaku.gamachan.ui.PageBar
 import com.supertaku.gamachan.ui.Purse
+import com.supertaku.gamachan.ui.PurseLook
 import com.supertaku.gamachan.ui.SideAction
 import com.supertaku.gamachan.ui.StartedWith
 import com.supertaku.gamachan.ui.TextButton
 import com.supertaku.gamachan.ui.WideButton
+import com.supertaku.gamachan.ui.WideCard
 import com.supertaku.gamachan.ui.currentDay
 import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.looks
@@ -194,13 +196,13 @@ private fun AccountPurse(account: AccountRow, book: Book, today: LocalDate) {
             account.forSpending -> R.string.for_spending
             else -> R.string.savings
         }
-        Purse(account.name, stringResource(note), formatPesos(balance), purseLook(account), onClick = null, room)
+        Shown(account.name, stringResource(note), formatPesos(balance), purseLook(account), room)
         return
     }
     val sum = remember(book, account, today) { book.cardSum(account, today) }
     val next = account.dueDay?.let { nextDueDate(it, today) }
     val later = remember(book, account, today) { if (sum.due == 0L) book.nextCardBill(account, today)?.date else null }
-    Purse(
+    Shown(
         name = account.name,
         note = when {
             account.hidden -> stringResource(R.string.account_closed)
@@ -214,8 +216,17 @@ private fun AccountPurse(account: AccountRow, book: Book, today: LocalDate) {
             stringResource(R.string.sum_owed, formatPesos(sum.owed))
         },
         look = purseLook(account),
-        onClick = null,
         modifier = room,
         under = if (sum.due in 1 until sum.owed) stringResource(R.string.sum_due, formatPesos(sum.due)) else null,
     )
+}
+
+/** The card of its bank where there is a picture of it, and a purse where there is none. */
+@Composable
+private fun Shown(name: String, note: String, balance: String, look: PurseLook, modifier: Modifier, under: String? = null) {
+    if (look.art != null) {
+        WideCard(name, note, balance, look, modifier, under)
+    } else {
+        Purse(name, note, balance, look, onClick = null, modifier, under)
+    }
 }

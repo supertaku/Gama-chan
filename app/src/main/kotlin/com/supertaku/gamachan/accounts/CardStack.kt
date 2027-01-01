@@ -69,13 +69,17 @@ import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
 import com.supertaku.gamachan.ui.BankMark
+import com.supertaku.gamachan.ui.FittedBalance
 import com.supertaku.gamachan.ui.LiveIcon
 import com.supertaku.gamachan.ui.LiveIcons
+import com.supertaku.gamachan.ui.PrintedMark
+import com.supertaku.gamachan.ui.PurseLook
 import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.floating
 import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.heard
 import com.supertaku.gamachan.ui.purseLook
+import com.supertaku.gamachan.ui.stackedCard
 import com.supertaku.gamachan.ui.stitched
 import com.supertaku.gamachan.ui.theme.LocalMotion
 import com.supertaku.gamachan.ui.theme.SettleEasing
@@ -196,8 +200,10 @@ private fun BankCard(
             .slidesAway(front && canLeave) { away() }
             .floating(CardCorners, Color.Transparent)
             .clip(CardCorners)
-            .background(look.leather)
-            .border(1.dp, Color.White.copy(alpha = 0.22f), CardCorners)
+            .then(
+                look.art?.let { Modifier.stackedCard(it) }
+                    ?: Modifier.background(look.leather).border(1.dp, Color.White.copy(alpha = 0.22f), CardCorners),
+            )
             .clickable(
                 onClickLabel = if (front) open else toFront,
                 role = Role.Button,
@@ -236,7 +242,9 @@ private fun BankCard(
                 )
             }
         }
-        if (front) {
+        if (front && look.art != null) {
+            PicturedFoot(balance, look, Modifier.align(Alignment.BottomStart))
+        } else if (front) {
             Chip(Modifier.align(Alignment.CenterStart).padding(start = 18.dp))
             BankMark(account.name, Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 14.dp))
             Spacer(
@@ -255,6 +263,24 @@ private fun BankCard(
                 maxLines = 1,
             )
         }
+    }
+}
+
+/** What the app writes at the bottom of a card that is a picture: the balance, and the mark where it has none yet. */
+@Composable
+private fun PicturedFoot(balance: String, look: PurseLook, modifier: Modifier) {
+    Row(
+        modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        FittedBalance(
+            balance,
+            MaterialTheme.typography.headlineMedium.copy(letterSpacing = (-0.5).sp),
+            Modifier.weight(1f),
+        )
+        val ink = look.art?.ink
+        if (look.bank != null && ink != null) PrintedMark(look.bank, ink, Alignment.Center)
     }
 }
 

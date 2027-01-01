@@ -1,6 +1,7 @@
 package com.supertaku.gamachan.statistics
 
 import com.supertaku.gamachan.data.Book
+import com.supertaku.gamachan.data.Entry
 import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
@@ -45,9 +46,11 @@ internal fun Book.spentIn(month: YearMonth): Long =
     ledger.spending(month, SpendingView.MONTHLY_SHARE) -
         ledger.spending(month, SpendingView.MONTHLY_SHARE, SystemAccounts.UNTRACKED_SPENDING)
 
-private fun Book.incomeIn(month: YearMonth): Long = -entries
-    .filter { YearMonth.from(it.transaction.date) == month }
-    .flatMap { it.transaction.postings }
+private fun Book.incomeIn(month: YearMonth): Long =
+    entries.filter { YearMonth.from(it.transaction.date) == month }.income()
+
+/** All money received in these entries. */
+internal fun List<Entry>.income(): Long = -flatMap { it.transaction.postings }
     .filter { it.account.kind == AccountKind.INCOME }
     .sumOf { it.amount }
 

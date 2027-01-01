@@ -202,6 +202,11 @@ sealed interface Form : Serializable {
         override val under: Form get() = Settings
     }
 
+    /** Gama-chan's ID card. */
+    data object MascotId : Form {
+        override val under: Form get() = Settings
+    }
+
     data object Categories : Form {
         override val under: Form get() = Settings
     }

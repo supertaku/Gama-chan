@@ -64,6 +64,8 @@ android {
         getByName("main") {
             // Gama-chan's clips, straight from where the scripts in art/mascot put them.
             assets.directories.add("../art/mascot/export")
+            // The pictures of the bank cards and of his ID, in the same way from art/cards.
+            res.directories.add("../art/cards/export")
         }
     }
 

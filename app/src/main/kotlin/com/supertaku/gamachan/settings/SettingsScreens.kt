@@ -184,6 +184,7 @@ fun SettingsScreen(
         }
         FloatingCard {
             CardHeading(stringResource(R.string.app_name))
+            SettingRow(R.string.id_title, stringResource(R.string.id_open_note), "settings_id") { onOpen(Form.MascotId) }
             SwitchRow(
                 title = stringResource(R.string.settings_jokes),
                 note = stringResource(R.string.settings_jokes_note),
