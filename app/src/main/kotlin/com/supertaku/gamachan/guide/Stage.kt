@@ -8,11 +8,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -27,9 +24,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
@@ -38,7 +32,7 @@ import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.ui.theme.LocalMotion
 import com.supertaku.gamachan.ui.theme.SettleEasing
 
-// What every demo is made of: its clock, the finger that taps, and what is typed and tapped.
+// What every demo is made of: its clock, the finger that taps, and the steps beside it.
 
 internal val Stage = RoundedCornerShape(22.dp)
 
@@ -78,62 +72,6 @@ internal fun Finger(down: () -> Float, modifier: Modifier = Modifier) {
             scaleX = 1.35f - 0.35f * by
             scaleY = scaleX
         }.background(ink.copy(alpha = 0.22f), CircleShape).border(2.dp, Color.White.copy(alpha = 0.8f), CircleShape),
-    )
-}
-
-/** Something of a demo that is there from one moment to another, and fades in and out. */
-internal fun Modifier.during(clock: FloatState, from: Float, to: Float = Float.MAX_VALUE) =
-    graphicsLayer { alpha = clock.part(from, from + 0.3f) * (1f - clock.part(to, to + 0.25f)) }
-
-/** A box to type in, with [text] typed into it from one moment to another. */
-@Composable
-internal fun TypedField(clock: FloatState, label: String, text: String, from: Float, to: Float, modifier: Modifier = Modifier) {
-    val typed by remember(text) { derivedStateOf { text.take((text.length * clock.part(from, to)).toInt()) } }
-    val typing by remember { derivedStateOf { clock.floatValue in from - 0.2f..to } }
-    val colors = MaterialTheme.colorScheme
-    Column(
-        modifier
-            .border(if (typing) 2.dp else 1.dp, if (typing) colors.primary else colors.outlineVariant, RoundedCornerShape(12.dp))
-            .padding(horizontal = 14.dp, vertical = 8.dp),
-    ) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = if (typing) colors.primary else colors.onSurfaceVariant)
-        Text(typed, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1)
-    }
-}
-
-/** A button that is tapped at [at]. A [quiet] one is the lesser of two. */
-@Composable
-internal fun TappedButton(clock: FloatState, text: String, at: Float, modifier: Modifier = Modifier, quiet: Boolean = false) {
-    val colors = MaterialTheme.colorScheme
-    Box(
-        modifier
-            .height(48.dp)
-            .background(if (quiet) colors.primaryContainer else colors.primary, RoundedCornerShape(24.dp)),
-        Alignment.Center,
-    ) {
-        Text(
-            text,
-            Modifier.padding(horizontal = 12.dp),
-            style = MaterialTheme.typography.titleSmall,
-            color = if (quiet) colors.onPrimaryContainer else colors.onPrimary,
-            maxLines = 1,
-        )
-        Finger({ clock.tap(at) })
-    }
-}
-
-/** The bar of a budget, from full at 1 down to empty. */
-@Composable
-internal fun DemoBar(full: () -> Float) {
-    val track = MaterialTheme.colorScheme.outlineVariant
-    val color = MaterialTheme.colorScheme.primary
-    Spacer(
-        Modifier.fillMaxWidth().height(9.dp).drawBehind {
-            val round = CornerRadius(size.height / 2)
-            drawRoundRect(track, cornerRadius = round)
-            val part = full()
-            if (part > 0f) drawRoundRect(color, size = Size(size.width * part, size.height), cornerRadius = round)
-        },
     )
 }
 

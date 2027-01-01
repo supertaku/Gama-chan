@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import com.supertaku.gamachan.accounts.AccountDetails
 import com.supertaku.gamachan.budgets.open
 import com.supertaku.gamachan.cards.cardSum
 import com.supertaku.gamachan.count.BalanceFirst
@@ -37,14 +38,15 @@ import com.supertaku.gamachan.data.deleteAccount
 import com.supertaku.gamachan.data.deleteCategory
 import com.supertaku.gamachan.data.deleteGoal
 import com.supertaku.gamachan.data.deletePlanned
-import com.supertaku.gamachan.data.makeDueAgain
-import com.supertaku.gamachan.data.payAlready
 import com.supertaku.gamachan.data.finishGoal
 import com.supertaku.gamachan.data.finishSetup
 import com.supertaku.gamachan.data.freeBillMoney
+import com.supertaku.gamachan.data.hasMoneyAccount
 import com.supertaku.gamachan.data.hideAmounts
 import com.supertaku.gamachan.data.hideCategory
+import com.supertaku.gamachan.data.makeDueAgain
 import com.supertaku.gamachan.data.muteJokes
+import com.supertaku.gamachan.data.payAlready
 import com.supertaku.gamachan.data.removeBudget
 import com.supertaku.gamachan.data.removePayDate
 import com.supertaku.gamachan.data.rename
@@ -61,6 +63,7 @@ import com.supertaku.gamachan.data.skipGoal
 import com.supertaku.gamachan.data.skipPlanned
 import com.supertaku.gamachan.data.updateMascot
 import com.supertaku.gamachan.engine.AMOUNT_IS_ZERO
+import com.supertaku.gamachan.engine.PaySchedule
 import com.supertaku.gamachan.engine.Payday
 import com.supertaku.gamachan.entry.EntryDraft
 import com.supertaku.gamachan.entry.EntryType
@@ -91,6 +94,7 @@ import com.supertaku.gamachan.plan.Due
 import com.supertaku.gamachan.plan.FAR_DAYS
 import com.supertaku.gamachan.plan.MOVED_DAYS
 import com.supertaku.gamachan.plan.PayDateDraft
+import com.supertaku.gamachan.plan.PayWay
 import com.supertaku.gamachan.plan.PlannedKind
 import com.supertaku.gamachan.plan.Settled
 import com.supertaku.gamachan.plan.billMoneyDraft
@@ -98,9 +102,7 @@ import com.supertaku.gamachan.plan.cardDraft
 import com.supertaku.gamachan.plan.cardPayment
 import com.supertaku.gamachan.plan.centavos
 import com.supertaku.gamachan.plan.expectedPay
-import com.supertaku.gamachan.plan.PayWay
 import com.supertaku.gamachan.plan.installmentForm
-import com.supertaku.gamachan.plan.usualWay
 import com.supertaku.gamachan.plan.newPlanned
 import com.supertaku.gamachan.plan.nextCardDue
 import com.supertaku.gamachan.plan.openDues
@@ -113,12 +115,11 @@ import com.supertaku.gamachan.plan.settled
 import com.supertaku.gamachan.plan.toPlannedDraft
 import com.supertaku.gamachan.plan.typed
 import com.supertaku.gamachan.plan.unusedFor
+import com.supertaku.gamachan.plan.usualWay
 import com.supertaku.gamachan.receipt.ReadPicture
 import com.supertaku.gamachan.receipt.receiptCard
 import com.supertaku.gamachan.settings.saveCushion
 import com.supertaku.gamachan.settings.savePayday
-import com.supertaku.gamachan.setup.SetupDraft
-import com.supertaku.gamachan.setup.SetupStep
 import com.supertaku.gamachan.setup.parseCentavos
 import com.supertaku.gamachan.ui.Problem
 import com.supertaku.gamachan.ui.Sound
@@ -238,7 +239,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         when (form) {
             null -> Unit
             is Form.Settings, is Form.Statistics, is Form.Ahead, is Form.View, is Form.Categories, is Form.Record,
-            is Form.AccountPage, is Form.Sounds, is Form.MascotId, is Form.Paid, is Form.AlreadyPaid,
+            is Form.AccountPage, is Form.Sounds, is Form.MascotId, is Form.Guide, is Form.MoneyMap,
+            is Form.Paid, is Form.AlreadyPaid,
             -> leave()
             else -> return false
         }
@@ -453,6 +455,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     /** The sheet that records the money of this payday arriving. */
     fun openPayday(payday: Payday) {
+        if (needsAccount()) return
         val draft = book.value?.payDraft(LocalDate.now()) ?: return
         openPayday(payday.scheduled, draft)
     }
@@ -487,6 +490,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     /** The form for a new planned item, or for changing the one with this id. */
     fun openPlanned(id: Long? = null, due: LocalDate? = null) {
+        if (id == null && needsAccount()) return
         val book = book.value ?: return
         val today = LocalDate.now()
         val item = book.plans.planned.find { it.id == id }
@@ -501,6 +505,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     /** The form for a new installment, paid the usual way or [way], and then with what was typed so far. */
     fun openInstallment(way: PayWay? = null) {
+        if (needsAccount()) return
         val book = book.value ?: return
         show(book.installmentForm(way ?: book.usualWay(), LocalDate.now(), form.takeIf { way != null }))
     }
@@ -629,7 +634,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                 if (open.name != open.start) it.rename(open.own, open.name)
             }
             is Form.Record, is Form.View, is Form.Statistics, is Form.Ahead, is Form.Settings, is Form.Categories,
-            is Form.AccountPage, is Form.Sounds, is Form.MascotId, is Form.Paid, is Form.AlreadyPaid, null,
+            is Form.AccountPage, is Form.Sounds, is Form.MascotId, is Form.Guide, is Form.MoneyMap,
+            is Form.Paid, is Form.AlreadyPaid, null,
             -> {}
         }
     }
@@ -769,23 +775,35 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         app.saving.launch { app.store.muteJokes(muted) }
     }
 
-    /** What was typed for the first run is saved, and the setup goes on with the next step. */
-    fun finishSetup(typed: SetupDraft) {
+    /**
+     * The first run is over, and the app is there with nothing in it yet. Home offers the steps for setting up until the
+     * owner has enough of them. With [steps] they are opened at once.
+     */
+    fun finishSetup(steps: Boolean) {
         app.saving.launch {
             app.store.finishSetup(
-                typed.newAccounts(),
-                typed.paySchedule(),
+                accounts = emptyList(),
+                PaySchedule.DEFAULT,
                 LocalDate.now(),
-                step = SetupStep.BILLS.ordinal,
+                step = 0,
                 savings = SAVINGS,
-                usualPay = parseCentavos(typed.usualPay)?.takeIf { it > 0 },
             )
         }
+        if (steps) show(Form.Guide(fromSettings = false))
     }
 
-    /** The step of the setup to go on with another time, or null when nothing is left of it. */
-    fun setupReached(step: Int?) {
-        app.saving.launch { app.store.setSetupStep(step) }
+    /** Home does not offer the steps for setting up any more. */
+    fun setupOver() {
+        app.saving.launch { app.store.setSetupStep(null) }
+    }
+
+    /** Every record needs an account. Without one this opens the form for the first, says why, and is true. */
+    fun needsAccount(): Boolean {
+        val book = book.value ?: return false
+        if (book.hasMoneyAccount()) return false
+        show(Form.Account(AccountDetails()))
+        message = app.getString(R.string.account_first)
+        return true
     }
 
     fun hideAmounts(hidden: Boolean) {

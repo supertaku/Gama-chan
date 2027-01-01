@@ -26,14 +26,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -44,28 +40,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.R
-
-/**
- * A step of the setup, which has a title and ways out of its own. A [FormScreen] inside it brings only its fields and
- * Save, with Skip beside it, and asks before anything typed in it is lost.
- */
-class StepFrame {
-    /** After the form was closed without saving. */
-    var onClosed: () -> Unit = {}
-
-    /** Goes on without this form. Null when the owner opened it themself, so that Back is enough. */
-    var onSkip: (() -> Unit)? by mutableStateOf(null)
-    internal var guard: ((() -> Unit) -> Unit)? = null
-
-    /** Does [go], or asks first when there is something to lose. */
-    fun leave(go: () -> Unit) {
-        val form = guard
-        if (form == null) go() else form(go)
-    }
-}
-
-/** Null for a form that is a screen of its own. */
-val LocalStep = staticCompositionLocalOf<StepFrame?> { null }
 
 /**
  * A whole screen for typing something in. Save and any refusal sit at the bottom, within reach of a thumb.
@@ -84,34 +58,14 @@ fun FormScreen(
     carded: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val step = LocalStep.current
     var asking by rememberSaveable { mutableStateOf(false) }
-    // What is to be done once nothing typed would be lost by it. Closing is, unless something else was asked for.
-    var then by remember { mutableStateOf<(() -> Unit)?>(null) }
-    val shut = {
-        onClose()
-        step?.onClosed?.invoke()
-        Unit
-    }
-    val ask = { go: () -> Unit ->
-        if (unsaved) {
-            then = go
-            asking = true
-        } else {
-            go()
-        }
-    }
-    val close = { ask(shut) }
-    if (step != null) {
-        SideEffect { step.guard = ask }
-        DisposableEffect(step) { onDispose { step.guard = null } }
-    }
+    val close = { if (unsaved) asking = true else onClose() }
     BackHandler(onBack = close)
     if (asking) {
         DiscardDialog(
             onDiscard = {
                 asking = false
-                (then ?: shut)()
+                onClose()
             },
             onKeep = { asking = false },
         )
@@ -121,7 +75,7 @@ fun FormScreen(
     val bar = message != null || onSave != null
     Scaffold(
         topBar = {
-            if (step == null) PageBar(title, close)
+            PageBar(title, close)
         },
         bottomBar = {
             if (bar) Column(
@@ -136,21 +90,14 @@ fun FormScreen(
                     Text(message, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("message"))
                 }
                 if (onSave != null) {
-                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                        step?.onSkip?.let { skip ->
-                            TextButton({ ask(skip) }, Modifier.heightIn(min = 56.dp).testTag("start_skip")) {
-                                Text(stringResource(R.string.skip), style = MaterialTheme.typography.titleMedium)
-                            }
-                        }
-                        Button(
-                            onSave,
-                            Modifier.weight(1f).heightIn(min = 56.dp).testTag("save"),
-                            enabled = canSave,
-                            // What was saved is heard, once it is.
-                            sound = null,
-                        ) {
-                            Text(stringResource(R.string.save), style = MaterialTheme.typography.titleMedium)
-                        }
+                    Button(
+                        onSave,
+                        Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("save"),
+                        enabled = canSave,
+                        // What was saved is heard, once it is.
+                        sound = null,
+                    ) {
+                        Text(stringResource(R.string.save), style = MaterialTheme.typography.titleMedium)
                     }
                 }
             }

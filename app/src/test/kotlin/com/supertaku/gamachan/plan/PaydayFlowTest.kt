@@ -13,7 +13,7 @@ import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
 import com.supertaku.gamachan.settings.savePayday
 import com.supertaku.gamachan.setup.PayChoice
-import com.supertaku.gamachan.setup.SetupDraft
+import com.supertaku.gamachan.setup.PayDraft
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -41,7 +41,7 @@ class PaydayFlowTest {
         test.read {
             val store = test.app.store
             fun account(name: String) = store.accounts().first { it.name == name }.let { Account(it.id, it.kind) }
-            SetupDraft(pay = PayChoice.WEEKLY, weekday = today.dayOfWeek, payInto = account("Cash").id)
+            PayDraft(pay = PayChoice.WEEKLY, weekday = today.dayOfWeek, payInto = account("Cash").id)
                 .savePayday(store, today.minusDays(8))
             val last = today.minusWeeks(1)
             store.confirmPayday(last, last, Event.Income(account("Cash"), account("Salary"), 14_000_00), "", today)

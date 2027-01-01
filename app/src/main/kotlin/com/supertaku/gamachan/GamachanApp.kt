@@ -61,7 +61,6 @@ import com.supertaku.gamachan.plan.unasked
 import com.supertaku.gamachan.receipt.ReceiptDialogs
 import com.supertaku.gamachan.remind.Reminders
 import com.supertaku.gamachan.settings.toPayDraft
-import com.supertaku.gamachan.setup.Setup
 import com.supertaku.gamachan.ui.FreshRows
 import com.supertaku.gamachan.ui.LiveIcon
 import com.supertaku.gamachan.ui.LiveIcons
@@ -148,6 +147,7 @@ fun GamachanApp(
     var adding by rememberSaveable { mutableStateOf(false) }
     var typing by remember { mutableStateOf(false) }
     fun add(open: Boolean) {
+        if (open && model.needsAccount()) return
         adding = open
         typing = open
     }
@@ -170,6 +170,8 @@ fun GamachanApp(
         val saved = book
         if (saved != null && unasked == null && waiting.isNotEmpty()) model.nothingToAsk(saved)
     }
+    // The + can be tapped a moment before the records are read.
+    LaunchedEffect(book != null, adding) { if (adding) model.needsAccount() }
     LaunchedEffect(model.form == null) { if (model.form != null) add(false) }
     // A clear line is saved as it is sent, and the bar makes way for what is said of it.
     LaunchedEffect(model.snack?.number) { if (model.snack != null) add(false) }
@@ -304,7 +306,8 @@ fun GamachanApp(
                             onChangeBill = { model.openPlanned(it) },
                             onPerson = { model.open(Form.Record(Form.Record.Of.PERSON, it.id)) },
                             onInstallment = { model.open(Form.Record(Form.Record.Of.INSTALLMENT, it)) },
-                            onNewLoan = { borrowed ->
+                            onNewLoan = newLoan@{ borrowed ->
+                                if (model.needsAccount()) return@newLoan
                                 val type = when (borrowed) {
                                     null -> EntryType.LOAN
                                     true -> EntryType.BORROW
@@ -316,7 +319,7 @@ fun GamachanApp(
                             onNewInstallment = model::openInstallment,
                             onAddBudget = { saved?.let { book -> model.open(Form.Budget(book.newBudget(LocalDate.now()))) } },
                             onChangeBudget = { model.open(Form.Budget(it.toDraft())) },
-                            onAddGoal = { saved?.let { book -> model.open(Form.Goal(book.newGoal())) } },
+                            onAddGoal = { if (!model.needsAccount()) saved?.let { book -> model.open(Form.Goal(book.newGoal())) } },
                             onGoal = { model.open(Form.Record(Form.Record.Of.GOAL, it.goal.id)) },
                             onChangeGoal = { model.open(Form.Goal(it.goal.toDraft())) },
                             top = top,
@@ -343,8 +346,8 @@ fun GamachanApp(
                             onRetype = model::openRetype,
                             onSkipGap = model::skipGap,
                             onBackUp = { app.files.show(FilesPage.BACKUP) },
-                            onFinishSetup = { app.setup = Setup(it, it.ordinal) },
-                            onNoSetup = { model.setupReached(null) },
+                            onSteps = { model.open(Form.Guide(fromSettings = false)) },
+                            onNoSteps = model::setupOver,
                             onPickAccount = { loose ->
                                 when (loose) {
                                     is Unconnected.Payment -> model.openPlanned(loose.item.id)

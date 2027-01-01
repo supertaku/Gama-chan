@@ -35,6 +35,8 @@ import com.supertaku.gamachan.goals.GoalSheet
 import com.supertaku.gamachan.goals.goals
 import com.supertaku.gamachan.goals.planStart
 import com.supertaku.gamachan.goals.toDraft
+import com.supertaku.gamachan.guide.GuideScreen
+import com.supertaku.gamachan.guide.MoneyMapScreen
 import com.supertaku.gamachan.loans.InstallmentSheet
 import com.supertaku.gamachan.loans.PersonScreen
 import com.supertaku.gamachan.loans.PersonSheet
@@ -59,8 +61,6 @@ import com.supertaku.gamachan.settings.PaySettingScreen
 import com.supertaku.gamachan.settings.SettingsScreen
 import com.supertaku.gamachan.settings.SoundsScreen
 import com.supertaku.gamachan.settings.toPayDraft
-import com.supertaku.gamachan.setup.Setup
-import com.supertaku.gamachan.setup.SetupStep
 import com.supertaku.gamachan.statistics.StatisticsScreen
 import com.supertaku.gamachan.ui.LocalProblem
 import com.supertaku.gamachan.ui.currentDay
@@ -295,10 +295,6 @@ private fun FormOf(
             SettingsScreen(
                 it,
                 app.preferences,
-                onGuide = {
-                    model.close()
-                    app.setup = Setup(SetupStep.PAYDAY, it.settings.setupStep, fromSettings = true)
-                },
                 onOpen = model::open,
                 onFiles = app.files::show,
                 phoneSecured = app.lock.phoneSecured,
@@ -314,6 +310,12 @@ private fun FormOf(
             CushionScreen(form, model.message, model::change, onSave = model::save, onClose = model::close)
         is Form.Sounds -> SoundsScreen(app.preferences, onClose = model::close)
         is Form.MascotId -> book?.let { IdScreen(it, onClose = model::close) }
+        is Form.Guide -> GuideScreen(
+            from = app.preferences.guideStep,
+            onStep = { app.preferences.guideStep = it },
+            onClose = model::close,
+        )
+        is Form.MoneyMap -> MoneyMapScreen(onClose = model::close)
         is Form.Categories -> book?.let { CategoriesScreen(it, onOpen = model::open, onClose = model::close) }
         is Form.Category -> book?.let {
             CategoryScreen(

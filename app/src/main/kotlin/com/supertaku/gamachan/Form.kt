@@ -18,7 +18,7 @@ import com.supertaku.gamachan.plan.PlannedDraft
 import com.supertaku.gamachan.plan.Route
 import com.supertaku.gamachan.plan.SpendingMove
 import com.supertaku.gamachan.settings.CategoryDraft
-import com.supertaku.gamachan.setup.SetupDraft
+import com.supertaku.gamachan.setup.PayDraft
 import java.io.Serializable
 
 /** Which way the entry form was opened. A new loan, a new installment and a transfer from an account ask only what they need. */
@@ -186,9 +186,9 @@ sealed interface Form : Serializable {
      * [goal] that cannot be planned without one.
      */
     data class PaySetting(
-        val draft: SetupDraft,
+        val draft: PayDraft,
         val fromPlan: Boolean = false,
-        val start: SetupDraft = draft,
+        val start: PayDraft = draft,
         val goal: Goal? = null,
     ) : Form {
         override val under: Form? get() = goal ?: Settings.takeUnless { fromPlan }
@@ -204,6 +204,19 @@ sealed interface Form : Serializable {
 
     /** Gama-chan's ID card. */
     data object MascotId : Form {
+        override val under: Form get() = Settings
+    }
+
+    /** How to set up and use the app, step by step. */
+    data class Guide(
+        /** Whether it goes back to the settings. From Home it goes back there. */
+        val fromSettings: Boolean,
+    ) : Form {
+        override val under: Form? get() = Settings.takeIf { fromSettings }
+    }
+
+    /** The picture of how the app handles the owner's money. */
+    data object MoneyMap : Form {
         override val under: Form get() = Settings
     }
 

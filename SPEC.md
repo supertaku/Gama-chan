@@ -66,7 +66,7 @@ Per day = safe to spend / days from today up to the day before payday. It is nev
 | Tab | Content, top to bottom |
 |---|---|
 | Home | Date and settings gear, frog and one line, safe to spend with per-day amount, "lasts until", next 3 payments due (goals not among them) and, from the day before payday, the salary to split, today's entries |
-| Accounts | Net worth, then cash, bank, e-wallet, cards, pay later. Cards show amount due first, not credit left. A tap opens the account's own page |
+| Accounts | Net worth, with "+ I lent" crossed out beside it: a tap adds what others owe, and another takes it out. Then cash, bank, e-wallet, cards, pay later. Cards show amount due first, not credit left. A tap opens the account's own page |
 | Plan | Four sections, one shown at a time: Bills, Goals, Loans, and apart from them Budgets |
 | Calendar | Two views. Calendar: what happened and what is ahead, by day. Transactions: search, filters, entries by day; Statistics opens from here |
 
@@ -110,7 +110,8 @@ A bill, an installment or a goal cannot be saved without an account. One that lo
 
 **Balance ahead.** Opens from Calendar: a line of the money for spending from today to the day before the payday after next, from planned items and usual daily spending, with its lowest day marked. Always called a guess. Hidden until there are 14 days of records. Pay is guessed to be like the last confirmed one, and left out when that is not known. The cushion stays in the line. Both are said on the screen.
 
-- First run is seven steps on the owner's own data: salary, accounts, then bills with installments and goals, what is safe to spend, budget, first entry, extras. Each has a demo first, which plays until the owner goes on, and there is a way back. Only one account is required, and Savings needs one to be kept in. It opens from Settings again at any time.
+- First run asks for nothing. Gama-chan says who he is, tells how the app handles money with a picture that fills in bit by bit, shows the widget and the reminders, and points to Help. The app then opens with nothing in it. Home offers the steps for setting up until the owner hides them, and everything to record asks for a first account. The salary goes into the first account with money, and Savings into the first that is not for spending.
+- Help, in Settings, has two pages. "How to set up Gama-chan" has 13 steps in order: each says first what to tap, then what it is for, what to do, what to remember, and a tip for the owner's money. It opens at the step that was open last. "Where your money goes" is the picture of how money goes through the app, with what each part means under it.
 - No screen shows more than one mascot message.
 - A plus or minus sign always accompanies colour for money in and out.
 

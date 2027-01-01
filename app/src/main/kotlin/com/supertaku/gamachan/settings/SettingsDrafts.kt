@@ -12,13 +12,14 @@ import com.supertaku.gamachan.data.changeCushion
 import com.supertaku.gamachan.data.changePayAccount
 import com.supertaku.gamachan.data.changeSchedule
 import com.supertaku.gamachan.data.changeUsualPay
+import com.supertaku.gamachan.data.demand
 import com.supertaku.gamachan.data.demandNotNull
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.PaySchedule
 import com.supertaku.gamachan.history.named
 import com.supertaku.gamachan.plan.payDraft
 import com.supertaku.gamachan.setup.PayChoice
-import com.supertaku.gamachan.setup.SetupDraft
+import com.supertaku.gamachan.setup.PayDraft
 import com.supertaku.gamachan.setup.parseCentavos
 import com.supertaku.gamachan.ui.plainAmount
 import java.io.Serializable
@@ -26,25 +27,27 @@ import java.time.LocalDate
 
 // What the settings have typed into them. Nothing is saved from any of these until Save.
 
-/** The payday fields of first-run setup, filled in from what is saved. */
-fun Settings.toPayDraft(): SetupDraft = when (val schedule = paySchedule) {
-    is PaySchedule.Irregular -> SetupDraft(pay = PayChoice.IRREGULAR)
-    is PaySchedule.Weekly -> SetupDraft(pay = PayChoice.WEEKLY, weekday = schedule.day)
-    is PaySchedule.Monthly -> SetupDraft(pay = PayChoice.MONTHLY, monthDays = schedule.days)
+/** The payday fields, filled in from what is saved. */
+fun Settings.toPayDraft(): PayDraft = when (val schedule = paySchedule) {
+    is PaySchedule.Irregular -> PayDraft(pay = PayChoice.IRREGULAR)
+    is PaySchedule.Weekly -> PayDraft(pay = PayChoice.WEEKLY, weekday = schedule.day)
+    is PaySchedule.Monthly -> PayDraft(pay = PayChoice.MONTHLY, monthDays = schedule.days)
 }.copy(usualPay = usualPay?.let(::plainAmount).orEmpty())
 
 /** The same, with the account pay goes into. */
-fun Book.toPayDraft(): SetupDraft = settings.toPayDraft().copy(payInto = payDraft(LocalDate.now()).accountId)
+fun Book.toPayDraft(): PayDraft = settings.toPayDraft().copy(payInto = payDraft(LocalDate.now()).accountId)
 
 /** Throws [IllegalArgumentException] with a message to show. */
-fun SetupDraft.savePayday(store: Store, today: LocalDate = LocalDate.now()) {
+fun PayDraft.savePayday(store: Store, today: LocalDate = LocalDate.now()) {
     require(pay != PayChoice.MONTHLY || monthDays.isNotEmpty()) { "Tap at least one payday." }
     val usual = demandNotNull(parseCentavos(usualPay), Spot.USUAL_PAY) { "Type the amount like 1,250.50, or leave it empty." }
-    val account = demandNotNull(payInto, Spot.ACCOUNT) { "Choose the account your salary goes into." }
+    // On a new phone the payday comes first. The salary then goes into the first account that is added.
+    val none = store.accounts().none { it.kind.isMoney && !it.hidden }
+    demand(none || payInto != null, Spot.ACCOUNT) { "Choose the account your salary goes into." }
     store.together {
         store.changeSchedule(paySchedule(), today)
         store.changeUsualPay(usual.takeIf { it > 0 })
-        store.changePayAccount(account)
+        if (payInto != null) store.changePayAccount(payInto)
     }
 }
 

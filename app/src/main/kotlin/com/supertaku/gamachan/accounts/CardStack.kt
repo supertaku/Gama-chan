@@ -1,5 +1,6 @@
 package com.supertaku.gamachan.accounts
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VectorConverter
@@ -120,16 +121,19 @@ private fun LayoutChoice(icon: LiveIcon, name: Int, tag: String, on: Boolean, on
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(22.dp)
     val said = stringResource(name)
+    val change = tween<Color>(if (LocalMotion.current) 220 else 0)
+    val back by animateColorAsState(if (on) colors.primary else colors.primary.copy(alpha = 0f), change, label = "back")
+    val ink by animateColorAsState(if (on) colors.onPrimary else colors.onSurfaceVariant, change, label = "ink")
     Box(
         Modifier
             .clip(shape)
-            .background(if (on) colors.primary else Color.Transparent, shape)
+            .background(back, shape)
             .selectable(selected = on, role = Role.Tab, onClick = heard(Sound.CHOOSE, onClick))
             .size(50.dp, 44.dp)
             .semantics { contentDescription = said }
             .testTag(tag),
         contentAlignment = Alignment.Center,
-    ) { LiveIcon(icon, { 1f }, if (on) colors.onPrimary else colors.onSurfaceVariant) }
+    ) { LiveIcon(icon, { 1f }, ink) }
 }
 
 /**
@@ -143,6 +147,8 @@ internal fun CardStack(
     onOrder: (List<Long>) -> Unit,
     onOpen: (AccountRow) -> Unit,
     modifier: Modifier = Modifier,
+    /** Has a card come from its place in the other layout, by the id of its account. */
+    moves: @Composable (Long) -> Modifier = { Modifier },
 ) {
     val peek = PEEK * LocalDensity.current.fontScale.coerceAtLeast(1f)
     val motion = LocalMotion.current
@@ -169,6 +175,7 @@ internal fun CardStack(
                         modifier = Modifier
                             .zIndex((cards.size - place).toFloat())
                             .offset { IntOffset(0, down.roundToPx()) }
+                            .then(moves(account.id))
                             .fillMaxWidth()
                             .height(tall),
                     )

@@ -45,6 +45,7 @@ import com.supertaku.gamachan.Form
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.AccountRow
 import com.supertaku.gamachan.data.Book
+import com.supertaku.gamachan.data.hasMoneyAccount
 import com.supertaku.gamachan.data.CategoryUse
 import com.supertaku.gamachan.data.MoveTo
 import com.supertaku.gamachan.data.OwnName
@@ -90,7 +91,6 @@ import java.util.Locale
 fun SettingsScreen(
     book: Book,
     preferences: Preferences,
-    onGuide: () -> Unit,
     onOpen: (Form) -> Unit,
     onFiles: (FilesPage) -> Unit,
     /** Whether the phone has a screen lock for the app lock to ask with. */
@@ -180,7 +180,8 @@ fun SettingsScreen(
         }
         FloatingCard {
             CardHeading(stringResource(R.string.settings_help))
-            SettingRow(R.string.guide_open, stringResource(R.string.guide_open_note), "settings_guide", onGuide)
+            SettingRow(R.string.guide_title, stringResource(R.string.guide_open_note), "settings_guide") { onOpen(Form.Guide(fromSettings = true)) }
+            SettingRow(R.string.map_title, stringResource(R.string.map_open_note), "settings_map") { onOpen(Form.MoneyMap) }
         }
         FloatingCard {
             CardHeading(stringResource(R.string.app_name))
@@ -317,8 +318,12 @@ fun PaySettingScreen(
     ) {
         PayFields(form.draft) { onChange(form.copy(draft = it)) }
         FloatingCard(padding = PaddingValues(20.dp), spacing = 14.dp) {
-            AccountChoice(R.string.pay_goes_into, book.keptChoices(), form.draft.payInto, "pay_account") {
-                onChange(form.copy(draft = form.draft.copy(payInto = it)))
+            if (book.hasMoneyAccount()) {
+                AccountChoice(R.string.pay_goes_into, book.keptChoices(), form.draft.payInto, "pay_account") {
+                    onChange(form.copy(draft = form.draft.copy(payInto = it)))
+                }
+            } else {
+                Text(stringResource(R.string.pay_no_account), Modifier.testTag("pay_no_account"))
             }
             MoneyField(form.draft.usualPay, R.string.usual_pay, "usual_pay", Spot.USUAL_PAY) {
                 onChange(form.copy(draft = form.draft.copy(usualPay = it)))

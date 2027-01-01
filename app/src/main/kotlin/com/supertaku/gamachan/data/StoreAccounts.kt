@@ -37,6 +37,8 @@ fun Store.addAccount(
 /**
  * Adds an account from the Accounts tab. [balance] is what is in it, or what is owed on a card, and
  * becomes an opening balance dated [today] unless it is zero.
+ * The salary goes into the first account with money, and a goal without an account into the first that is kept out of
+ * spending. The owner sees both and can change them.
  */
 fun Store.openAccount(
     kind: AccountKind,
@@ -48,7 +50,14 @@ fun Store.openAccount(
 ): Account = database.runInTransaction<Account> {
     requireOwnKind(kind)
     requireFreeName(name, except = null)
+    val isFirst = dao.accounts().none { it.kind.isMoney && !it.hidden }
     val account = addAccount(kind, name.trim(), forSpending, dueDay)
+    if (kind.isMoney) {
+        if (isFirst) dao.save(row().copy(payAccountId = account.id))
+        if (!forSpending) {
+            dao.goals().filter { it.accountId == null && it.finishedOn == null }.forEach { dao.update(it.copy(accountId = account.id)) }
+        }
+    }
     if (balance != 0L) add(today, Event.OpeningBalance(account, balance), today = today)
     account
 }

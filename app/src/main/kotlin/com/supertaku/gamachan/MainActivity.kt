@@ -25,7 +25,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -43,7 +42,6 @@ import com.supertaku.gamachan.lock.blankPreview
 import com.supertaku.gamachan.settings.Shaking
 import com.supertaku.gamachan.settings.Theme
 import com.supertaku.gamachan.settings.isDark
-import com.supertaku.gamachan.setup.SetupDraft
 import com.supertaku.gamachan.setup.StartScreen
 import com.supertaku.gamachan.ui.LocalDay
 import com.supertaku.gamachan.ui.LocalSounds
@@ -113,8 +111,6 @@ class MainActivity : ComponentActivity() {
             ThemeChange(dark) { shown ->
                 GamachanTheme(shown) {
                     CompositionLocalProvider(LocalSounds provides sounds, LocalDay provides day) {
-                        // Kept here, above the loading step, so it is restored at once after a rotation.
-                        var draft by rememberSaveable { mutableStateOf(SetupDraft()) }
                         // Whether amounts are hidden is noted before anything that shows one is drawn.
                         val gates = remember { app.store.gate.onEach { amountsHidden = it.hideAmounts } }
                         // Null while the database is being read, so setup does not flash on every start.
@@ -152,16 +148,12 @@ class MainActivity : ComponentActivity() {
                                     onChooseOpen = ::chooseOpen,
                                 )
                             }
-                            // The first run, and from Settings at any time. An update never opens it.
-                            app.setup != null || !open.setupFinished -> StartScreen(
-                                app = app,
-                                model = ViewModelProvider(this@MainActivity)[AppViewModel::class.java],
-                                finished = open.setupFinished,
-                                draft = draft,
-                                onDraft = { draft = it },
+                            // The first run only. An update never opens it.
+                            !open.setupFinished -> StartScreen(
                                 onRestore = { files.show(FilesPage.RESTORE) },
-                                onTakePhoto = ::takeReceiptPhoto,
-                                onChoosePicture = ::chooseReceiptPicture,
+                                onDone = { steps ->
+                                    ViewModelProvider(this@MainActivity)[AppViewModel::class.java].finishSetup(steps)
+                                },
                             )
                             else -> screens.SaveableStateProvider("app-$restores") {
                                 GamachanApp(

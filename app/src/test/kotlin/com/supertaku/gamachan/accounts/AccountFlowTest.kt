@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import com.supertaku.gamachan.MainActivity
 import com.supertaku.gamachan.TestApp
+import com.supertaku.gamachan.data.addAccount
 import com.supertaku.gamachan.engine.Account
 import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.Event
@@ -23,6 +24,7 @@ import com.supertaku.gamachan.engine.nextDueDate
 import com.supertaku.gamachan.ui.shortDay
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -56,6 +58,29 @@ class AccountFlowTest {
         test.field("net_worth").assertTextEquals("₱5,700")
         compose.onNodeWithText("Counts all debt in full, card installments too.").assertExists()
         waitForText("Owed ₱300")
+    }
+
+    @Test
+    fun whatIsLentCountsOnlyAfterATap() {
+        // Nobody owes the owner yet, so there is nothing to add.
+        assertFalse(test.shown("net_worth_lent"))
+        val cash = Account(test.id("Cash"), AccountKind.CASH)
+        test.read {
+            val ana = test.app.store.addAccount(AccountKind.OWES_ME, "Ana")
+            test.app.store.add(LocalDate.now(), Event.Lend(cash, ana, 300_00))
+        }
+        test.waitFor("net_worth_lent")
+        compose.waitUntil(10_000) { compose.onAllNodes(hasText("₱5,400")).fetchSemanticsNodes().isNotEmpty() }
+        test.node("net_worth").assertTextEquals("₱5,400")
+        // Only the words: the amount shows in the total once it is added.
+        test.node("net_worth_lent").assertTextEquals("+ I lent")
+
+        test.press("net_worth_lent")
+        compose.waitForIdle()
+        test.node("net_worth").assertTextEquals("₱5,700")
+        test.press("net_worth_lent")
+        compose.waitForIdle()
+        test.node("net_worth").assertTextEquals("₱5,400")
     }
 
     @Test

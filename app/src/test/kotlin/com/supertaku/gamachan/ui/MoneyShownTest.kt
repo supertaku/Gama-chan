@@ -39,7 +39,7 @@ class MoneyShownTest {
                 "budgets/BudgetsSection.kt" to 1,
                 "entry/InstallmentFields.kt" to 9,
                 // Made up, for the demos.
-                "guide/MoneyDemos.kt" to 20,
+                "guide/MoneyMap.kt" to 1,
                 "log/ConfirmScreen.kt" to 3,
                 "plan/InstallmentForm.kt" to 1,
                 "plan/MoneySheet.kt" to 1,
@@ -80,7 +80,7 @@ class MoneyShownTest {
     fun noScreenWritesMoneyByItself() {
         // The readers of typed text and of receipts take the sign off; they write nothing.
         assertEquals(
-            setOf("log/LineWords.kt", "receipt/Understand.kt", "setup/SetupDraft.kt", "ui/Money.kt"),
+            setOf("log/LineWords.kt", "receipt/Understand.kt", "setup/PayDraft.kt", "ui/Money.kt"),
             files("""₱|\\u20B1"""),
         )
         assertEquals(setOf("ui/Money.kt"), files("""NumberFormat|DecimalFormat|%,d|%\.2f|/ 100\b"""))
@@ -99,7 +99,6 @@ class MoneyShownTest {
                 "home/SafeToSpendCard.kt",
                 "plan/PaySheet.kt",
                 "plan/PlanForms.kt",
-                "setup/SetupScreen.kt",
             ),
             files("""\bpeso_prefix\b"""),
         )

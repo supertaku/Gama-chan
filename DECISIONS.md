@@ -200,6 +200,14 @@ The whole list is in `notes/round-10-review.md`. All of it is in 0.5.0, except t
 1. **GCash, GoTyme, MariBank, Maya and UnionBank have cards of their own,** made in Blender: the stacked card, the purse of the grid, and the wide card on the account's page. They are drawn by the scripts in `art/cards`. No picture of a real card is used, and there are no numbers, names, dates, or Visa and Mastercard logos. Every other bank keeps its plain leather.
 2. **Gama-chan has an ID card,** opened from Settings. He is in its window, and below are the totals of everything recorded: money that came in, bills paid, loans and installments finished, paydays, goals reached and entries. They are counted from the records each time and saved nowhere. The eye on Home hides the money here too.
 
+## Round 12 (1 January 2027): the hanging ID, Help and the welcome
+
+1. **The ID hangs from a strap:** it drops in and swings, can be pulled and thrown, and a tap turns it over.
+2. **Net worth leaves out what others owe the owner.** "+ I lent" stands beside its name, crossed out and without an amount. A tap adds it, and another takes it out. It starts crossed out each time the app is opened.
+3. **Changing the layout in Accounts** glides: each card moves to its new place.
+4. **Help has two parts** in place of the demos: how to set up Gama-chan, which also gives advice on money, and the picture of how money goes through the app.
+5. **The welcome asks for nothing.** Gama-chan greets, tells how money is handled with that picture, shows the widget and the reminders, and points to Help. The demos with "Show me" and the seven steps are gone, and so is the one of shaking for dark mode, which is still in Settings.
+
 ## Working style
 
 Sonnet 5.6 by default. Opus 5.6 for planning, everything about look and feel, the Blender mascot, and one review of everything before the build.

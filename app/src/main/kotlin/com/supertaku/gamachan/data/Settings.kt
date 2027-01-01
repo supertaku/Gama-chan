@@ -28,7 +28,7 @@ data class Settings(
     val hideAmounts: Boolean = false,
     /** The owner's own names for what the app adds by itself. One not in here has its usual name. */
     val names: Map<OwnName, String> = emptyMap(),
-    /** The step of setting up the owner stopped at, or null when there is nothing left to finish. */
+    /** Not null while Home offers the steps for setting up. The number was once the step that was reached. */
     val setupStep: Int? = null,
     /** What a payday normally brings, or null when the owner has not said. */
     val usualPay: Long? = null,

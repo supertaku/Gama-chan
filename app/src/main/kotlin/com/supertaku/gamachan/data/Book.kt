@@ -62,6 +62,9 @@ class Book(
     fun balance(account: AccountRow): Long = ledger.balance(Account(account.id, account.kind))
 }
 
+/** Whether there is an open account with money in it, which every record needs. */
+fun Book.hasMoneyAccount(): Boolean = accounts.any { it.kind.isMoney && !it.hidden }
+
 /** Why account names cannot be used. Setup and the Accounts tab follow the same rules. */
 enum class NameProblem(val message: String) {
     BLANK("Give every account a name."),

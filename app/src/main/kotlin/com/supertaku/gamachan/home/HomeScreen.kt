@@ -40,6 +40,7 @@ import com.supertaku.gamachan.count.CoinCountCard
 import com.supertaku.gamachan.count.backAfterGap
 import com.supertaku.gamachan.count.coinCountOffered
 import com.supertaku.gamachan.data.Book
+import com.supertaku.gamachan.data.hasMoneyAccount
 import com.supertaku.gamachan.data.Entry
 import com.supertaku.gamachan.engine.Payday
 import com.supertaku.gamachan.files.BackupLine
@@ -62,7 +63,6 @@ import com.supertaku.gamachan.plan.latePaydays
 import com.supertaku.gamachan.plan.listed
 import com.supertaku.gamachan.plan.paydayTomorrow
 import com.supertaku.gamachan.plan.unconnected
-import com.supertaku.gamachan.setup.SetupStep
 import com.supertaku.gamachan.ui.Button
 import com.supertaku.gamachan.ui.CardHeading
 import com.supertaku.gamachan.ui.FloatingCard
@@ -105,9 +105,9 @@ fun HomeScreen(
     onRetype: () -> Unit,
     onSkipGap: () -> Unit,
     onBackUp: () -> Unit,
-    /** Goes on with the setup that was left halfway, or never asks again. */
-    onFinishSetup: (SetupStep) -> Unit,
-    onNoSetup: () -> Unit,
+    /** Opens the steps for setting up, or never offers them again. */
+    onSteps: () -> Unit,
+    onNoSteps: () -> Unit,
     /** Opens the form of something that has no account, to pick one. */
     onPickAccount: (Unconnected) -> Unit,
     /** The app lock is on, but the phone has no screen lock to ask with. */
@@ -148,20 +148,20 @@ fun HomeScreen(
             }
         }
         if (book != null && home != null) {
-            val setup = book.settings.setupStep?.let(SetupStep.entries::getOrNull)
+            val steps = book.settings.setupStep != null
             if (back) {
                 BackCard(onRetype, onSkipGap, Modifier.rise(1))
             } else if (unasked != null) {
                 UnaskedCard(unasked, book, today, onTie, onNotTied, Modifier.rise(1))
-            } else if (setup != null) {
-                FinishCard(setup, { onFinishSetup(setup) }, onNoSetup, Modifier.rise(1))
+            } else if (steps) {
+                StepsCard(onSteps, onNoSteps, Modifier.rise(1))
             }
             // Never put off: without an account it gets nothing on payday.
             val loose = remember(book, today) { book.unconnected(today) }
-            if (loose.isNotEmpty() && setup == null) NoAccountCard(loose, { onPickAccount(loose.first()) }, Modifier.rise(1))
+            if (loose.isNotEmpty() && !steps && book.hasMoneyAccount()) NoAccountCard(loose, { onPickAccount(loose.first()) }, Modifier.rise(1))
             Contents(book, home, today, onPayday, onDue, onOpen)
             // One offer at a time: the line about a backup waits for these cards.
-            if (!back && unasked == null && setup == null) {
+            if (!back && unasked == null && !steps) {
                 if (remember(book, today) { book.coinCountOffered(today) }) {
                     CoinCountCard(onCount, onSkipCount, Modifier.rise(2))
                 } else if (remember(book, today) { book.backupDue(today) }) {
@@ -172,18 +172,18 @@ fun HomeScreen(
     }
 }
 
-/** The setup was left halfway, at [next]. */
+/** The app is still new: where setting it up is explained. */
 @Composable
-private fun FinishCard(next: SetupStep, onGo: () -> Unit, onNo: () -> Unit, modifier: Modifier) {
-    FloatingCard(modifier.testTag("finish_setup")) {
-        CardHeading(stringResource(R.string.finish_title))
-        Text(stringResource(R.string.finish_next, stringResource(next.title)), Modifier.padding(bottom = 10.dp))
+private fun StepsCard(onGo: () -> Unit, onNo: () -> Unit, modifier: Modifier) {
+    FloatingCard(modifier.testTag("setup_steps")) {
+        CardHeading(stringResource(R.string.steps_title))
+        Text(stringResource(R.string.steps_note), Modifier.padding(bottom = 10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Button(onGo, Modifier.heightIn(min = 48.dp).testTag("finish_go")) {
-                Text(stringResource(R.string.start_go))
+            Button(onGo, Modifier.heightIn(min = 48.dp).testTag("steps_go")) {
+                Text(stringResource(R.string.steps_go))
             }
-            TextButton(onNo, Modifier.heightIn(min = 48.dp).testTag("finish_no"), sound = Sound.CLOSE) {
-                Text(stringResource(R.string.finish_no))
+            TextButton(onNo, Modifier.heightIn(min = 48.dp).testTag("steps_no"), sound = Sound.CLOSE) {
+                Text(stringResource(R.string.steps_no))
             }
         }
     }

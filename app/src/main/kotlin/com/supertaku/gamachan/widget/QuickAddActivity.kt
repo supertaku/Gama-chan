@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.AddButton
 import com.supertaku.gamachan.AppViewModel
+import com.supertaku.gamachan.accounts.AccountDetails
 import com.supertaku.gamachan.Form
 import com.supertaku.gamachan.GamachanApplication
 import com.supertaku.gamachan.MainActivity
@@ -51,6 +52,7 @@ import com.supertaku.gamachan.Snack
 import com.supertaku.gamachan.SnackFor
 import com.supertaku.gamachan.count.OverspendingSheet
 import com.supertaku.gamachan.data.Book
+import com.supertaku.gamachan.data.hasMoneyAccount
 import com.supertaku.gamachan.data.Change
 import com.supertaku.gamachan.data.hideAmounts
 import com.supertaku.gamachan.entry.newEntry
@@ -126,6 +128,11 @@ class QuickAddActivity : ComponentActivity() {
     private fun Bar(locked: Boolean) {
         val book by model.book.collectAsState()
         LaunchedEffect(book) { book?.let { Reminders.schedule(applicationContext, it) } }
+        // There is nothing to record with yet, so the app opens, where the first account is added.
+        if (book?.hasMoneyAccount() == false) {
+            LaunchedEffect(Unit) { openApp(Asked.Open(Form.Account(AccountDetails()))) }
+            return
+        }
 
         val form = model.form
         val snack = model.snack

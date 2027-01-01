@@ -2,6 +2,8 @@ package com.supertaku.gamachan.mascot
 
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import com.supertaku.gamachan.MainActivity
 import com.supertaku.gamachan.TestApp
 import com.supertaku.gamachan.data.PlannedRow
@@ -28,6 +30,12 @@ class IdCardTest {
     private val test by lazy { TestApp(compose) }
 
     private val today = LocalDate.now()
+
+    /** The card does not scroll: all of it is on the screen. */
+    private fun TestApp.card(tag: String) = run {
+        waitFor(tag)
+        node(tag)
+    }
 
     @After
     fun show() {
@@ -60,10 +68,20 @@ class IdCardTest {
         test.press("settings")
         test.press("settings_id")
         test.waitFor("screen_Id")
-        test.field("id_money_in").assertTextContains("₱12,345")
-        test.field("id_bills").assertTextContains("1")
-        test.field("id_entries").assertTextContains("2")
-        test.field("id_since").assertTextContains("10 days together")
+        test.card("id_money_in").assertTextContains("₱12,345")
+        test.card("id_bills").assertTextContains("1")
+        test.card("id_entries").assertTextContains("2")
+        test.card("id_since").assertTextContains("10 days together")
+
+        // The other side says only whose it is, and his totals are not read out from there.
+        test.press("id_card")
+        test.waitForGone("id_money_in")
+        compose.onNodeWithText("return to Gama-chan", substring = true).assertExists()
+        test.press("id_card")
+        test.waitFor("id_money_in")
+        // A tap of a finger does the same.
+        test.node("id_card").performClick()
+        test.waitForGone("id_money_in")
         test.press("close")
         test.waitFor("settings_id")
         test.press("close")
@@ -72,6 +90,6 @@ class IdCardTest {
         test.press("hide_amounts")
         test.press("settings")
         test.press("settings_id")
-        test.field("id_money_in").assertTextContains("₱•••")
+        test.card("id_money_in").assertTextContains("₱•••")
     }
 }

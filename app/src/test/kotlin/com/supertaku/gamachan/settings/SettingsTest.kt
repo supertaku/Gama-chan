@@ -30,7 +30,7 @@ import com.supertaku.gamachan.plan.latePaydays
 import com.supertaku.gamachan.plan.newPlanned
 import com.supertaku.gamachan.plan.upcoming
 import com.supertaku.gamachan.setup.PayChoice
-import com.supertaku.gamachan.setup.SetupDraft
+import com.supertaku.gamachan.setup.PayDraft
 import com.supertaku.gamachan.ui.look
 import com.supertaku.gamachan.ui.theme.CategoryLook
 import java.time.DayOfWeek
@@ -222,7 +222,7 @@ class SettingsTest {
 
     @Test
     fun anotherPaydayCountsFromTheDayItIsChanged() {
-        SetupDraft(pay = PayChoice.WEEKLY, weekday = DayOfWeek.MONDAY, payInto = account("Cash").id).savePayday(store, date(1, 20))
+        PayDraft(pay = PayChoice.WEEKLY, weekday = DayOfWeek.MONDAY, payInto = account("Cash").id).savePayday(store, date(1, 20))
 
         assertEquals(PaySchedule.Weekly(DayOfWeek.MONDAY), store.settings().paySchedule)
         assertEquals(date(1, 25), store.snapshot().upcoming(date(1, 20)).payday?.date)
@@ -239,7 +239,7 @@ class SettingsTest {
         assertEquals(listOf(date(1, 15)), store.snapshot().latePaydays(date(1, 20)).map { it.date })
         assertEquals(
             "Tap at least one payday.",
-            refused { SetupDraft(pay = PayChoice.MONTHLY, monthDays = emptySet()).savePayday(store, today) },
+            refused { PayDraft(pay = PayChoice.MONTHLY, monthDays = emptySet()).savePayday(store, today) },
         )
     }
 

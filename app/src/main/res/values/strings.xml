@@ -7,10 +7,8 @@
     <string name="tab_calendar">Calendar</string>
     <string name="calendar_transactions">Transactions</string>
 
-    <string name="setup_add_account">Add another account</string>
     <string name="account_name">Account name</string>
     <string name="account_name_hint">Cash, BDO, GCash…</string>
-    <string name="account_remove">Remove this account</string>
     <string name="type_cash">Cash</string>
     <string name="type_bank">Bank</string>
     <string name="type_ewallet">E-wallet</string>
@@ -28,15 +26,8 @@
     <string name="pay_weekly">Weekly</string>
     <string name="pay_irregular">No fixed days</string>
     <string name="pay_irregular_note">You can add pay dates later, as you learn them.</string>
-    <string name="problem_name">Give every account a name.</string>
-    <string name="problem_same_name">Give each account a different name.</string>
-    <string name="problem_amount">Type each amount like 1,250.50.</string>
     <string name="pay_goes_into">Your salary goes into</string>
-    <string name="pay_goes_into_hint">BDO, BPI, GCash…</string>
-    <string name="pay_goes_here">Your salary goes here.</string>
     <string name="pay_account_asked">Asked only once. You can change it in My paydays.</string>
-    <string name="problem_pay_account">Type the account your salary goes into.</string>
-    <string name="problem_month_day">Tap at least one payday.</string>
 
     <string name="today">Today</string>
     <string name="yesterday">Yesterday</string>
@@ -47,6 +38,10 @@
     <string name="delete">Delete</string>
 
     <string name="net_worth">Net worth</string>
+    <!-- Beside it. Crossed out while it is not counted. -->
+    <string name="lent_plus">+ I lent</string>
+    <string name="lent_counted">In the total</string>
+    <string name="lent_left_out">Not in the total</string>
     <string name="net_worth_note">Counts all debt in full, card installments too.</string>
     <string name="card_owed">Owed %1$s</string>
     <string name="card_paid_ahead">Paid ahead %1$s</string>
@@ -626,7 +621,9 @@
     <string name="id_paydays">Paydays</string>
     <string name="id_goals">Goals reached</string>
     <string name="id_entries">Entries recorded</string>
-    <string name="id_note">Counted from your records on this phone. It grows as you use the app.</string>
+    <string name="id_found">If found,\nreturn to Gama-chan</string>
+    <string name="id_together">Together since %1$s</string>
+    <string name="id_turn">Turn it over</string>
     <string name="settings_monthly">Every month on the %1$s</string>
     <string name="settings_weekly">Every %1$s</string>
     <string name="settings_pay_note">This counts from today. Paydays you confirmed stay as they are.</string>
@@ -810,36 +807,6 @@
 
     <!-- The guide. What Gama-chan says in it is in mascot.xml. -->
     <string name="settings_help">Help</string>
-    <string name="guide_open">Set up step by step</string>
-    <string name="guide_open_note">Payday, accounts, bills and goals, safe to spend, budget, the widget and reminders</string>
-    <string name="guide_add_sign">money out. Use + for money in</string>
-    <string name="guide_add_amount">how much</string>
-    <string name="guide_add_where">what it was, or where</string>
-    <string name="guide_add_to">the budget or category. None is fine too</string>
-    <string name="guide_add_account">the account it comes from</string>
-    <string name="guide_safe_money">Money you have now</string>
-    <string name="guide_safe_bills">Bills before payday</string>
-    <string name="guide_safe_goals">Set aside for goals</string>
-    <string name="guide_account_name">Name each place your money is in</string>
-    <string name="guide_account_balance">Type how much is in it today</string>
-    <string name="guide_account_save">Save. It then goes up and down with what you record</string>
-    <string name="guide_pay_days">Tap the days you get paid</string>
-    <string name="guide_pay_usual">Say where it goes, and what you usually get if you want</string>
-    <string name="guide_pay_arrived">On payday, say that it arrived. It is split over your bills and goals, and the rest is yours to spend</string>
-    <string name="guide_pay_into">Goes into</string>
-    <string name="guide_usual_pay">Usual pay</string>
-    <string name="guide_not_yet">Not yet</string>
-    <string name="guide_savings">Savings</string>
-    <string name="guide_rent">Rent</string>
-    <string name="guide_bill_add">Add the bill once, with the account that pays it. It comes back every month</string>
-    <string name="guide_bill_keep">When its money is in the account, mark it as ready. It is not paid yet</string>
-    <string name="guide_bill_pay">Paid it? Mark it as paid, and it goes on to the next month</string>
-    <string name="guide_safe_start">Start with the money you have now</string>
-    <string name="guide_safe_taken">Bills, installments and goals come off first</string>
-    <string name="guide_safe_left">The rest is safe to spend until payday</string>
-    <string name="guide_budget_set">Pick a category and how much it may take</string>
-    <string name="guide_budget_full">The bar starts full</string>
-    <string name="guide_budget_down">It goes down as you spend. When it is low, slow down</string>
     <string name="guide_plan_bill">Electricity</string>
     <string name="guide_widget_hold">Hold an empty spot on your home screen</string>
     <string name="guide_widget_find">Tap Widgets and look for Gama-chan</string>
@@ -962,7 +929,6 @@
         <item quantity="other">%1$s have no account, so your pay cannot get to them.</item>
     </plurals>
     <string name="no_account_pick">Pick one for %1$s</string>
-    <string name="start_pick_account">Tap %1$s and pick an account first.</string>
     <string name="goal_keep_in">Kept in</string>
     <string name="goal_keep_note">On payday its money goes there.</string>
     <string name="goal_keep_note_unused">On payday its money goes there, with what was unused before.</string>
@@ -1037,50 +1003,32 @@
     <string name="today_first">Nothing yet. Tap + to add your first entry.</string>
 
     <!-- Setting up, step by step -->
-    <string name="start_hello">Hi! I\'m Gama-chan, your frog purse. Let\'s set up your money together.</string>
-    <string name="start_set_up">Set up</string>
+    <string name="start_hello">Hi! I\'m Gama-chan, your frog purse. I help you see how much of your money is safe to spend, so your bills are covered too.</string>
     <string name="start_step">Step %1$d of %2$d</string>
-    <string name="start_later">Later</string>
     <string name="start_back">Back</string>
-    <string name="start_show">Show me</string>
     <string name="start_go">Continue</string>
     <string name="start_next">Next</string>
-    <string name="start_done">All set</string>
-    <string name="start_lives">You find this in %1$s.</string>
-    <string name="start_accounts">Your accounts</string>
-    <string name="start_accounts_said">Every place your money is in, even if it is empty for now. Add what you owe on cards too.</string>
-    <string name="start_payday">Your payday</string>
-    <string name="start_payday_said">Everything starts with your pay. Tell me when it comes and where it goes.</string>
-    <string name="start_bills">What your pay is for</string>
-    <string name="start_bills_said">Bills, installments and goals. On payday each gets its share, in the account you pick for it. Only the rest is for spending.</string>
-    <string name="start_safe">What you can spend</string>
-    <string name="start_safe_said">This is the number to look at each day. Stay within it and your bills are covered.</string>
-    <string name="lesson_outside">Not in it</string>
-    <string name="lesson_next_pay">Your next pay, until you say that it arrived.</string>
-    <string name="lesson_kept">Money in an account you mark as not for spending, such as savings.</string>
-    <string name="lesson_kept_yours">Money you marked as not for spending:</string>
-    <string name="lesson_last">Make it last until payday</string>
-    <string name="lesson_budgets">Budgets split it up, so that food or fun does not use up the rest. Money in no budget is fine: it is still safe to spend.</string>
-    <string name="start_budget">A budget</string>
-    <string name="start_budget_said">Pick one thing you often overspend on, and how much of your money it may take.</string>
-    <string name="start_budget_food">Food</string>
-    <string name="start_entry">Your first entry</string>
-    <string name="start_entry_again">Add an entry</string>
-    <string name="start_entry_said">Tap the + and type what you spent. Budgets and accounts show up to tap as you type.</string>
-    <string name="start_entry_example">For example</string>
-    <string name="start_entry_try">Try it with something you bought today.</string>
-    <string name="start_extras">Make it easier</string>
-    <string name="start_extras_said">Three small things that help every day.</string>
-    <string name="start_no_bills">Rent, internet, electricity: what you pay again and again.</string>
-    <string name="start_no_installments">A phone or an appliance you still pay for, with or without a card.</string>
-    <string name="start_no_goals">Something you save for, a little each payday.</string>
-    <string name="start_bill_next">%1$s, next %2$s</string>
-    <string name="start_widget">Widget</string>
-    <string name="start_widget_said">Put me on your home screen! One tap and you can type.</string>
-    <string name="start_reminders_said">Around 9 in the morning I remind you of bills and paydays. Amounts never show.</string>
-    <string name="start_dark">Dark mode</string>
-    <string name="start_dark_said">Shake your phone and it goes dark, or light again. All of this is in Settings too.</string>
-    <string name="finish_title">Finish setting up</string>
-    <string name="finish_next">Next: %1$s</string>
-    <string name="finish_no">No, thanks</string>
+    <string name="start_money">How I handle your money</string>
+    <string name="start_money_pay">Here is an example. When your pay comes, it goes into one of your accounts, and I keep track of it.</string>
+    <string name="start_money_first">Before you spend, I keep money apart for your bills, installments, loans and goals, and a little for surprises.</string>
+    <string name="start_money_safe">What is left is safe to spend. Look at this number before you buy something.</string>
+    <string name="start_money_bought">Bought something? Add it with the + and the number goes down. You always know what is left.</string>
+    <string name="start_money_next">Spent less? The rest can go to your savings. Then your next pay comes, and we start again.</string>
+    <string name="start_help">Help is always here</string>
+    <string name="start_help_said">Now let\'s set up your own money. Help shows you how, one step at a time.</string>
+    <string name="start_help_inside">What is in Help</string>
+    <string name="start_help_steps">What to tap, what it is for, and tips for your money</string>
+    <string name="start_help_map">The picture you just saw, with what each part means</string>
+    <string name="start_steps">Show me how to set up</string>
+    <string name="start_home">Go to Home first</string>
+    <string name="steps_title">Set up your money</string>
+    <string name="steps_note">Start with your payday and your accounts. Each step says what to tap and what it is for.</string>
+    <string name="steps_go">Show me how</string>
+    <string name="steps_no">Hide this</string>
+    <string name="account_first">Add an account first. Everything you record needs one.</string>
+    <string name="pay_no_account">You have no account yet. Your salary will go into the first one you add. You can change it here later.</string>
+    <string name="start_widget">Put me on your home screen</string>
+    <string name="start_widget_said">Then tap me any time to type what you spent. You don\'t even have to open the app.</string>
+    <string name="start_reminders">Never miss a bill</string>
+    <string name="start_reminders_said">Around 9 in the morning I tell you which bills and paydays are near. Amounts never show.</string>
 </resources>

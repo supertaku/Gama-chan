@@ -16,8 +16,8 @@ android {
         applicationId = "com.supertaku.gamachan"
         minSdk = 29
         targetSdk = 36
-        versionCode = 6
-        versionName = "0.5.0"
+        versionCode = 7
+        versionName = "0.6.0"
 
         // The text reader brings native code. Only the phones and the emulator of this project need it,
         // and leaving out the other kinds keeps the app small.

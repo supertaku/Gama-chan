@@ -1,19 +1,31 @@
 package com.supertaku.gamachan.mascot
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,56 +35,74 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.data.Book
+import com.supertaku.gamachan.ui.CloseButton
 import com.supertaku.gamachan.ui.FittedBalance
-import com.supertaku.gamachan.ui.FormScreen
-import com.supertaku.gamachan.ui.LocalSounds
-import com.supertaku.gamachan.ui.Sound
 import com.supertaku.gamachan.ui.currentDay
-import com.supertaku.gamachan.ui.floating
 import com.supertaku.gamachan.ui.formatCount
 import com.supertaku.gamachan.ui.formatPesos
 import com.supertaku.gamachan.ui.idCard
-import com.supertaku.gamachan.ui.rise
 import com.supertaku.gamachan.ui.sewn
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** His ID card, and on it all that he and the owner have done so far. */
+/**
+ * His ID card, and on it all that he and the owner have done so far. It hangs from a strap: it can be pulled, swung and
+ * thrown, and a tap turns it over. The page holds nothing else.
+ */
 @Composable
 fun IdScreen(book: Book, onClose: () -> Unit) {
     val today = currentDay()
     val together = remember(book, today) { book.together(today) }
-    FormScreen(
-        title = stringResource(R.string.id_title),
-        tag = "screen_Id",
-        message = null,
-        onClose = onClose,
-        onSave = null,
-        carded = false,
+    val title = stringResource(R.string.id_title)
+    BackHandler(onBack = onClose)
+    BoxWithConstraints(
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .testTag("screen_Id")
+            .semantics { paneTitle = title },
     ) {
-        IdCard(together, book.settings.mascot.size, Modifier.rise(0))
-        Text(
-            stringResource(R.string.id_note),
-            Modifier.padding(horizontal = 4.dp),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        HangingCard(
+            width = maxWidth,
+            height = maxHeight,
+            front = { playing, dizzy -> Front(together, book.settings.mascot.size, playing, dizzy) },
+            back = { Back(together) },
+        )
+        CloseButton(
+            stringResource(R.string.close),
+            onClose,
+            Modifier
+                .align(Alignment.TopEnd)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                .padding(top = 12.dp, end = 12.dp)
+                .testTag("close"),
         )
     }
 }
-
-private val Corners = RoundedCornerShape(22.dp)
 
 // Where the window for his picture is on the card, in pixels of it. See art/cards/gama.py.
 private const val WIDE = 1320f
@@ -83,29 +113,31 @@ private const val WINDOW_HIGH = 470f
 
 private val Faint = Color.White.copy(alpha = 0.9f)
 
+/** [dizzy] goes up each time he was shaken too much. */
 @Composable
-internal fun IdCard(together: Together, size: MascotSize, modifier: Modifier = Modifier) {
-    BoxWithConstraints(
-        modifier
-            .fillMaxWidth()
-            .floating(Corners, Color.Transparent)
-            .clip(Corners)
-            .idCard()
-            .testTag("id_card"),
-    ) {
+private fun Front(together: Together, size: MascotSize, playing: Boolean, dizzy: Int) {
+    BoxWithConstraints(Modifier.fillMaxWidth().idCard()) {
         val pixel = maxWidth / WIDE
         Portrait(
             size,
+            playing,
+            dizzy,
             Modifier
                 .padding(start = pixel * WINDOW_LEFT, top = pixel * WINDOW_TOP)
                 .size(pixel * WINDOW_WIDE, pixel * WINDOW_HIGH),
         )
         Column(Modifier.padding(horizontal = pixel * WINDOW_LEFT)) {
             Box(Modifier.heightIn(min = pixel * WINDOW_TOP), Alignment.CenterStart) {
+                // Beside the slot there is room for this size only, also with large letters. His name is below again.
+                val letters = with(LocalDensity.current) { (pixel * 56).toSp() }
                 Text(
                     stringResource(R.string.id_heading),
-                    Modifier.padding(end = 64.dp),
-                    style = MaterialTheme.typography.titleMedium.copy(letterSpacing = 1.6.sp),
+                    Modifier.width(pixel * 450),
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontSize = letters,
+                        lineHeight = letters * 1.25f,
+                        letterSpacing = letters * 0.08f,
+                    ),
                     fontWeight = FontWeight.Bold,
                     color = Color.White,
                 )
@@ -114,7 +146,7 @@ internal fun IdCard(together: Together, size: MascotSize, modifier: Modifier = M
                 Modifier
                     .padding(start = pixel * (WINDOW_WIDE + 52))
                     .heightIn(min = pixel * WINDOW_HIGH),
-                verticalArrangement = Arrangement.SpaceEvenly,
+                verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
             ) {
                 Fact(R.string.id_name, stringResource(R.string.app_name))
                 Fact(R.string.id_job, stringResource(R.string.id_job_his))
@@ -134,23 +166,67 @@ internal fun IdCard(together: Together, size: MascotSize, modifier: Modifier = M
     }
 }
 
-/** His picture in the window. A tap pokes him, as anywhere else. */
+/** His picture in the window. */
 @Composable
-private fun Portrait(size: MascotSize, modifier: Modifier) {
+private fun Portrait(size: MascotSize, playing: Boolean, dizzy: Int, modifier: Modifier) {
     val player = remember { MascotPlayer(size) }
-    val sounds = LocalSounds.current
     LaunchedEffect(player) { player.play(Clip.WELCOME_BACK) }
-    Box(modifier.clip(RoundedCornerShape(12.dp)), Alignment.BottomCenter) {
+    LaunchedEffect(dizzy) { if (dizzy > 0) player.play(Clip.POKED) }
+    BoxWithConstraints(modifier.clip(RoundedCornerShape(12.dp)), Alignment.BottomCenter) {
         MascotPicture(
             player.stage,
             player::ended,
+            Modifier.size(minOf(118.dp, maxWidth * 1.1f)).clearAndSetSemantics {},
+            playing,
+        )
+    }
+}
+
+/** The other side: him, where he belongs, and since when. */
+@Composable
+private fun Back(together: Together) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(Brush.verticalGradient(listOf(Color(0xFF117052), Color(0xFF0A543D), Color(0xFF07402E))))
+            .drawBehind {
+                val inset = 9.dp.toPx()
+                val dash = 5.dp.toPx()
+                drawRoundRect(
+                    Thread.copy(alpha = 0.7f),
+                    Offset(inset, inset),
+                    Size(size.width - 2 * inset, size.height - 2 * inset),
+                    CornerRadius(size.width * 78 / 1320 - inset / 2),
+                    Stroke(1.6.dp.toPx(), cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash))),
+                )
+            }
+            .padding(start = 24.dp, top = 52.dp, end = 24.dp, bottom = 28.dp),
+        Arrangement.spacedBy(18.dp, Alignment.CenterVertically),
+        Alignment.CenterHorizontally,
+    ) {
+        Box(
             Modifier
-                .size(118.dp)
-                .clearAndSetSemantics {}
-                .clickable(remember { MutableInteractionSource() }, null) {
-                    sounds.play(Sound.MASCOT)
-                    player.play(Clip.POKED)
-                },
+                .weight(1f, fill = false)
+                .sizeIn(maxWidth = 176.dp, maxHeight = 176.dp)
+                .aspectRatio(1f)
+                .background(Brush.radialGradient(listOf(Color(0xFFE2F3E8), Color(0xFF8CC7A8))), CircleShape)
+                .border(3.dp, Color(0xFFDCE5E1), CircleShape),
+            Alignment.Center,
+        ) {
+            Image(painterResource(R.drawable.gama_idle_normal_still), null, Modifier.fillMaxSize(0.82f))
+        }
+        Text(
+            stringResource(R.string.id_found),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = Color.White,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            stringResource(R.string.id_together, together.since.format(DATE)),
+            style = MaterialTheme.typography.bodyMedium,
+            color = Faint,
+            textAlign = TextAlign.Center,
         )
     }
 }
@@ -200,5 +276,4 @@ private fun Total(value: String, @StringRes label: Int, tag: String, style: Text
 @Composable
 private fun small() = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp)
 
-private val Thread = Color(0xFFBFE3CF)
 private val DATE = DateTimeFormatter.ofPattern("MMMM d, yyyy", Locale.ENGLISH)

@@ -13,17 +13,26 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -32,10 +41,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.R
@@ -53,6 +65,7 @@ import com.supertaku.gamachan.ui.CountingAmount
 import com.supertaku.gamachan.ui.FloatingCard
 import com.supertaku.gamachan.ui.ItemRow
 import com.supertaku.gamachan.ui.LocalEntrance
+import com.supertaku.gamachan.ui.LocalSounds
 import com.supertaku.gamachan.ui.PersonTile
 import com.supertaku.gamachan.ui.Purse
 import com.supertaku.gamachan.ui.Sound
@@ -113,52 +126,64 @@ fun AccountsScreen(
             // With one account both look the same.
             if (purses.size > 1) LayoutSwitch(stacked) { preferences.stackedCards = it }
         }
-        Column(Modifier.padding(top = 14.dp, bottom = 22.dp).rise(0)) {
-            Text(
-                stringResource(R.string.net_worth),
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        // What others owe the owner is left out until it is asked for, and again the next time the app is opened.
+        val lent = remember(book) { book.lent() }
+        var withLent by rememberSaveable { mutableStateOf(false) }
+        val leftOut = if (withLent) 0L else lent
+        Column(Modifier.padding(top = if (lent > 0) 2.dp else 14.dp, bottom = 22.dp).rise(0)) {
+            FlowRow(itemVerticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    stringResource(R.string.net_worth),
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (lent > 0) Lent(withLent) { withLent = it }
+            }
             CountingAmount(
-                book.ledger.netWorth(),
+                book.ledger.netWorth() - leftOut,
                 MaterialTheme.typography.displaySmall,
                 Modifier.oneLine(MaterialTheme.typography.displaySmall.fontSize, 1.1f).testTag("net_worth"),
             )
-            OwnedAndOwed(book.ledger.owned(), book.ledger.owed())
+            OwnedAndOwed(book.ledger.owned() - leftOut, book.ledger.owed())
         }
         // Two in a row, or one when the letters are large.
         val columns = if (largeLetters()) 1 else 2
-        if (stacked) {
-            CardStack(
-                frontFirst(purses, preferences.cardOrder),
-                book,
-                onOrder = { preferences.cardOrder = it },
-                onOpen = onOpen,
-                modifier = Modifier.rise(1),
-            )
-        } else Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            purses.chunked(columns).forEachIndexed { line, pair ->
-                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    pair.forEachIndexed { index, account ->
-                        Purse(
-                            name = account.name,
-                            note = stringResource(if (account.forSpending) R.string.for_spending else R.string.savings),
-                            balance = formatPesos(book.balance(account)),
-                            look = purseLook(account),
-                            onClick = { onOpen(account) },
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .rise(line * columns + index)
-                                .rubberBand()
-                                .testTag("account_row_${account.id}"),
-                        )
+        val frontFirst = frontFirst(purses, preferences.cardOrder)
+        ChangingLayout(stacked, frontFirst.map { it.id }) { asStack, moves ->
+            if (asStack) {
+                CardStack(
+                    frontFirst,
+                    book,
+                    onOrder = { preferences.cardOrder = it },
+                    onOpen = onOpen,
+                    modifier = Modifier.rise(1),
+                    moves = moves,
+                )
+            } else Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                purses.chunked(columns).forEachIndexed { line, pair ->
+                    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        pair.forEachIndexed { index, account ->
+                            Purse(
+                                name = account.name,
+                                note = stringResource(if (account.forSpending) R.string.for_spending else R.string.savings),
+                                balance = formatPesos(book.balance(account)),
+                                look = purseLook(account),
+                                onClick = { onOpen(account) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .then(moves(account.id))
+                                    .rise(line * columns + index)
+                                    .rubberBand()
+                                    .testTag("account_row_${account.id}"),
+                            )
+                        }
+                        repeat(columns - pair.size) { Spacer(Modifier.weight(1f)) }
                     }
-                    repeat(columns - pair.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
-        }
+            }
         Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             if (cards.isNotEmpty()) {
                 FloatingCard(Modifier.rise(1)) {
@@ -217,6 +242,36 @@ fun AccountsScreen(
             )
         }
     }
+}
+
+/** All that others owe the owner. */
+internal fun Book.lent(): Long =
+    accounts.filter { it.kind == AccountKind.OWES_ME }.sumOf { balance(it).coerceAtLeast(0) }
+
+/** "+ I lent", crossed out while it is not in the total. A tap adds it, and another takes it out. */
+@Composable
+private fun Lent(counted: Boolean, onChange: (Boolean) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val sounds = LocalSounds.current
+    val said = stringResource(if (counted) R.string.lent_counted else R.string.lent_left_out)
+    Text(
+        stringResource(R.string.lent_plus),
+        Modifier
+            .clip(RoundedCornerShape(24.dp))
+            .toggleable(counted, role = Role.Switch) {
+                sounds.play(Sound.CHOOSE)
+                onChange(it)
+            }
+            .heightIn(min = 48.dp)
+            .wrapContentHeight()
+            .padding(horizontal = 8.dp)
+            .semantics { stateDescription = said }
+            .testTag("net_worth_lent"),
+        style = MaterialTheme.typography.bodyLarge,
+        fontWeight = FontWeight.SemiBold,
+        color = if (counted) colors.primary else colors.onSurfaceVariant,
+        textDecoration = if (counted) null else TextDecoration.LineThrough,
+    )
 }
 
 /** A card with the day it is due and what is due then, and all that is owed when that is more. */

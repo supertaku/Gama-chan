@@ -11,7 +11,6 @@ import com.supertaku.gamachan.files.FilesController
 import com.supertaku.gamachan.lock.AppLock
 import com.supertaku.gamachan.receipt.ReceiptController
 import com.supertaku.gamachan.settings.Preferences
-import com.supertaku.gamachan.setup.Setup
 import com.supertaku.gamachan.ui.SoundPlayer
 import com.supertaku.gamachan.widget.Asked
 import kotlinx.coroutines.CoroutineScope
@@ -33,9 +32,6 @@ open class GamachanApplication : Application() {
 
     /** What the widget's typing bar left for the app to open. It waits while the app is locked. */
     var asked by mutableStateOf<Asked?>(null)
-
-    /** The setup that is open over the app, with the first account there already. */
-    var setup by mutableStateOf<Setup?>(null)
 
     /** Backup, restore and export. Kept here so that leaving for the file picker loses nothing. */
     val files by lazy { FilesController(this) }

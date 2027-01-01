@@ -53,10 +53,10 @@ private const val LONGEST_MILLIS = 8_000L
  *
  * One clip is in memory at a time. It is read off the main thread, and stands still while it cannot be seen.
  * With animations turned off on the phone, or if the clip cannot be read, its still picture is shown; if that
- * fails too, nothing is. A screen reader is told nothing: his line says it all.
+ * fails too, nothing is. He stands still while [playing] is false. A screen reader is told nothing: his line says it all.
  */
 @Composable
-fun MascotPicture(stage: Stage, onEnd: (turn: Int) -> Unit, modifier: Modifier = Modifier) {
+fun MascotPicture(stage: Stage, onEnd: (turn: Int) -> Unit, modifier: Modifier = Modifier, playing: Boolean = true) {
     val motion = LocalMotion.current
     val assets = LocalResources.current.assets
     val lifecycle = (LocalActivity.current as ComponentActivity).lifecycle
@@ -92,8 +92,8 @@ fun MascotPicture(stage: Stage, onEnd: (turn: Int) -> Unit, modifier: Modifier =
     }
 
     // Plays only while he can be seen. Stopped halfway, a clip counts as over.
-    DisposableEffect(shown, inView, lifecycle) {
-        val clip = (shown as? AnimatedImageDrawable).takeIf { inView }
+    DisposableEffect(shown, inView, playing, lifecycle) {
+        val clip = (shown as? AnimatedImageDrawable).takeIf { inView && playing }
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_START -> clip?.start()

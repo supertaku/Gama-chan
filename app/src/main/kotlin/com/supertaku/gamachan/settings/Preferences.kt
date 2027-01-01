@@ -93,6 +93,11 @@ class Preferences(context: Context) {
             saved.edit { putString(TO_ASK, next.joinToString(",")) }
         }
 
+    /** The step of how to set up the app that was opened last, from 0. */
+    var guideStep: Int
+        get() = saved.getInt(GUIDE_STEP, 0)
+        set(next) = saved.edit { putInt(GUIDE_STEP, next) }
+
     private companion object {
         const val THEME = "theme"
         const val SHAKE = "shake"
@@ -102,6 +107,7 @@ class Preferences(context: Context) {
         const val ICON_SOUNDS = "icon_sounds"
         const val BUTTON_SOUNDS = "button_sounds"
         const val TO_ASK = "to_ask"
+        const val GUIDE_STEP = "guide_step"
     }
 }
 

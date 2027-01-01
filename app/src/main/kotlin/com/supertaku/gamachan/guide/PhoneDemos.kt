@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -38,12 +35,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.supertaku.gamachan.R
 import com.supertaku.gamachan.ui.floating
-import com.supertaku.gamachan.ui.rimmed
 import com.supertaku.gamachan.ui.theme.PopEasing
-import com.supertaku.gamachan.ui.theme.Silver
 import kotlin.math.sin
 
-// The demos of what is on the phone itself: the widget, a reminder, and shaking it.
+// The demos of what is on the phone itself: the widget and a reminder.
 
 private val Wallpaper = Brush.linearGradient(listOf(Color(0xFF2F7F63), Color(0xFF0E3B34)))
 
@@ -203,55 +198,6 @@ internal fun ReminderDemo(playing: Boolean) {
                     rotationZ = 10f * sin(nod * 2f * Math.PI.toFloat()) * (1f - nod)
                 },
             )
-        }
-    }
-}
-
-/** A phone that is shaken, and goes from light to dark and back. */
-@Composable
-internal fun ShakeDemo(playing: Boolean) {
-    val clock = rememberClock(playing, 6f, 2.4f)
-    Box(
-        Modifier.fillMaxWidth().height(220.dp).floating(Stage).clip(Stage).clearAndSetSemantics {},
-        Alignment.Center,
-    ) {
-        Box(
-            Modifier
-                .size(112.dp, 182.dp)
-                .graphicsLayer {
-                    val swing = listOf(0.8f, 3.8f).sumOf { at ->
-                        val part = clock.part(at, at + 0.7f)
-                        sin(part * 6f * Math.PI) * (1f - part)
-                    }.toFloat()
-                    rotationZ = 11f * swing
-                    translationX = 12.dp.toPx() * swing
-                }
-                .background(Color(0xFF10201B), RoundedCornerShape(24.dp))
-                .padding(6.dp)
-                .clip(RoundedCornerShape(18.dp))
-                .drawBehind {
-                    // Dark spreads from the upper right, as in the app, and light after it.
-                    val far = size.height * 1.25f
-                    drawRect(Color(0xFFF3F1E8))
-                    drawCircle(Color(0xFF0C1512), far * clock.settled(1.4f, 2.2f), Offset(size.width, 0f))
-                    drawCircle(Color(0xFFF3F1E8), far * clock.settled(4.4f, 5.2f), Offset(size.width, 0f))
-                }
-                .padding(12.dp),
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                Spacer(Modifier.width(44.dp).height(8.dp).background(Color(0xFF8FA39A), CircleShape))
-                Spacer(
-                    Modifier.fillMaxWidth().height(50.dp).rimmed(Color(0xFF14614A), 12.dp, Silver, 4.dp),
-                )
-                repeat(3) {
-                    Spacer(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(14.dp)
-                            .background(Color(0xFF8FA39A).copy(alpha = 0.4f), RoundedCornerShape(6.dp)),
-                    )
-                }
-            }
         }
     }
 }

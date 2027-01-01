@@ -1,21 +1,14 @@
 package com.supertaku.gamachan.setup
 
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsOff
-import androidx.compose.ui.test.assertIsOn
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
-import com.supertaku.gamachan.Form
 import com.supertaku.gamachan.MainActivity
 import com.supertaku.gamachan.TestApp
-import com.supertaku.gamachan.engine.AccountKind
 import com.supertaku.gamachan.engine.PaySchedule
-import com.supertaku.gamachan.widget.Asked
 import java.time.DayOfWeek
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -26,7 +19,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** The setup, step by step, on real screens. */
+/** The welcome, the steps in Help, and the app before there is anything in it. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h891dp")
 class SetupFlowTest {
@@ -35,320 +28,166 @@ class SetupFlowTest {
     val compose = createAndroidComposeRule<MainActivity>()
 
     private val test by lazy { TestApp(compose) }
-    private val step get() = test.book().settings.setupStep
-
-    /** Goes past the demo of a step, if it has not made way by itself yet. */
-    private fun pastDemo(to: String) {
-        compose.waitUntil(10_000) { test.shown("start_go") || test.shown(to) }
-        if (test.shown("start_go")) test.click("start_go")
-        test.waitFor(to)
-    }
 
     private fun begin() {
         test.waitFor("start_greeting")
         test.click("start_set_up")
         test.waitForGone("start_greeting")
-        pastDemo("screen_FirstPay")
+        test.waitFor("start_MONEY")
     }
 
-    /** Payday comes first, and is as good as it is. */
-    private fun toAccounts() {
+    private fun says(text: String) = compose.waitUntil(10_000) {
+        compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    private fun toHelp() {
         begin()
-        test.field("pay_into").performTextInput("Cash")
-        test.click("pay_next")
-        pastDemo("screen_Setup")
+        test.click("start_skip")
+        test.waitFor("start_WIDGET")
+        test.click("start_next")
+        test.waitFor("start_REMINDERS")
+        test.click("start_next")
+        test.waitFor("start_HELP")
     }
 
-    private fun addBill() {
-        test.click("add_planned")
-        test.waitFor("screen_Planned")
-    }
+    private fun back() = compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
 
-    private fun saveCash() {
-        toAccounts()
-        test.field("balance_1").performTextInput("1,250.50")
-        test.click("finish")
-        pastDemo("start_BILLS")
+    @Test
+    fun heTellsOfTheMoneyBitByBit() {
+        begin()
+        assertFalse(test.shown("start_back"))
+        listOf("goes into one of your accounts", "I keep money apart", "What is left is safe to spend", "Bought something?", "Spent less?")
+            .forEach {
+                says(it)
+                assertTrue(test.shown("start_MONEY"))
+                test.click("start_next")
+            }
+        test.waitFor("start_WIDGET")
+        // Back goes the same way, also with the phone's own.
+        test.click("start_back")
+        test.waitFor("start_MONEY")
+        says("Spent less?")
+        back()
+        says("Bought something?")
+        compose.activityRule.scenario.recreate()
+        test.waitFor("start_MONEY")
+        says("Bought something?")
     }
 
     @Test
-    fun paydayAndTheAccountsAreSavedTogether() {
-        begin()
+    fun theWelcomeEndsWithTheStepsInHelp() {
+        toHelp()
+        assertFalse(test.book().settings.setupFinished)
+        test.click("start_steps")
+        test.waitFor("screen_Guide")
+        test.click("close")
+        test.waitFor("screen_Home")
+        val book = test.book()
+        assertTrue(book.settings.setupFinished)
+        assertEquals(listOf("Savings"), book.plans.goals.map { it.name })
+
+        // Home offers the steps until that is no longer wanted.
+        test.press("steps_go")
+        test.waitFor("screen_Guide")
+        test.click("close")
+        test.press("steps_no")
+        test.waitForGone("setup_steps")
+        compose.activityRule.scenario.recreate()
+        test.waitFor("screen_Home")
+        assertFalse(test.shown("setup_steps"))
+        // There is no account yet to pick for Savings.
+        assertFalse(test.shown("no_account"))
+    }
+
+    @Test
+    fun theStepsWorkInTheirOrderOnANewPhone() {
+        toHelp()
+        test.click("start_home")
+        test.waitFor("screen_Home")
+
+        // Payday first, which there is no account for yet.
+        test.press("settings")
+        test.field("settings_payday").performClick()
+        test.waitFor("screen_PaySetting")
         test.field("pay_WEEKLY").performClick()
         test.field("weekday_MONDAY").performClick()
         test.field("usual_pay").performTextInput("18000")
-        test.field("pay_into").performTextInput("Cash")
-        test.click("pay_next")
-        pastDemo("screen_Setup")
-        test.field("balance_1").performTextInput("1,250.50")
-        test.field("add_account").performClick()
-        test.field("name_2").performTextInput("BPI card")
-        test.field("type_2_CREDIT_CARD").performClick()
-        test.field("balance_2").performTextInput("300")
-        assertEquals(emptyList<Any>(), test.book().accounts)
+        test.field("pay_no_account")
+        test.click("save")
+        test.waitForGone("screen_PaySetting")
+        compose.waitUntil(10_000) { test.book().settings.usualPay == 18_000_00L }
+        assertEquals(PaySchedule.Weekly(DayOfWeek.MONDAY), test.book().settings.paySchedule)
+        test.click("close")
 
-        test.click("finish")
-
-        pastDemo("start_BILLS")
+        // The salary goes into the first account, and savings into the first that is kept out of spending.
+        compose.onNodeWithText("Accounts").performClick()
+        addAccount("GCash", "1,250.50")
+        addAccount("Maya", "300", forSpending = false)
         val book = test.book()
-        assertEquals(listOf("Cash", "BPI card"), book.accounts.filter { it.kind.countsInNetWorth }.map { it.name })
-        assertEquals(950_50L, book.ledger.netWorth())
+        assertEquals(test.id("GCash"), book.settings.payAccountId)
+        assertEquals(test.id("Maya"), book.plans.goals.single().accountId)
+        assertEquals(1_550_50L, book.ledger.netWorth())
+    }
 
-        assertEquals(PaySchedule.Weekly(DayOfWeek.MONDAY), book.settings.paySchedule)
-        assertEquals(18_000_00L, book.settings.usualPay)
-        assertEquals(SetupStep.BILLS.ordinal, step)
+    private fun addAccount(name: String, balance: String, forSpending: Boolean = true) {
+        test.press("new_account")
+        test.field("account_name").performTextInput(name)
+        test.field("kind_EWALLET").performClick()
+        test.field("account_balance").performTextInput(balance)
+        if (!forSpending) test.field("account_spending").performClick()
+        test.click("save")
+        test.waitForGone("screen_Account")
+        compose.waitUntil(10_000) { test.book().accounts.any { it.name == name } }
     }
 
     @Test
-    fun everyStepCanBeDoneAndNothingIsLeftOver() {
-        saveCash()
-        addBill()
-        test.field("planned_name").performTextInput("Internet")
-        test.field("planned_amount").performTextInput("1500")
-        test.click("save")
-
-        // It is there now, and another can be added.
-        test.waitFor("start_BILLS")
-        compose.waitUntil(10_000) { test.book().plans.planned.size == 1 }
-        test.waitFor("start_bill_${test.book().plans.planned.single().id}")
-        test.click("start_next")
-
-        // What the money typed in comes to: the bill is taken off.
-        pastDemo("start_SAFE")
-        test.field("sum_left")
-        test.field("lesson_budgets")
-        test.click("start_next")
-
-        pastDemo("screen_Budget")
-        test.click("start_skip")
-
-        pastDemo("start_ENTRY")
+    fun everythingToRecordAsksForAnAccountFirst() {
+        toHelp()
+        test.click("start_home")
+        test.waitFor("screen_Home")
         test.click("add_entry")
-        test.waitFor("log_bar")
-        test.node("log_bar").performTextInput("coffee 80 cash food")
-        test.click("log_send")
-        // The bill takes all there is, so what is really there is asked with it.
-        test.field("real_balance_${test.id("Cash")}").performTextInput("1,170.50")
-        test.click("save")
-        compose.waitUntil(10_000) { test.book().done.isNotEmpty() }
-        assertEquals(1, test.book().done.size)
-        test.click("start_next")
+        test.waitFor("screen_Account")
+        test.node("message").assertTextContains("Add an account first", substring = true)
+        assertFalse(test.shown("log_bar"))
+        test.click("close")
+        test.waitForGone("screen_Account")
 
-        test.waitFor("start_EXTRAS")
-        test.click("start_next")
-        test.click("start_next")
-        test.click("start_done")
-
-        test.waitFor("screen_Home")
-        compose.waitUntil(10_000) { step == null }
-        test.waitForGone("finish_setup")
-        compose.activityRule.scenario.recreate()
-        test.waitFor("screen_Home")
-        assertFalse(test.shown("screen_Start"))
+        // Every tab opens with nothing in it.
+        compose.onNodeWithText("Accounts").performClick()
+        test.waitFor("screen_Accounts")
+        compose.onNodeWithText("Calendar").performClick()
+        test.waitFor("screen_Calendar")
+        compose.onNodeWithText("Plan").performClick()
+        test.press("add_bill")
+        test.waitFor("screen_Account")
     }
 
     @Test
-    fun whoeverLeavesHalfwayFindsACardOnHome() {
-        saveCash()
-        test.click("start_later")
-
-        test.waitFor("finish_setup")
-        test.press("finish_go")
-        // Where it was left, and not from the start.
-        pastDemo("start_BILLS")
-        test.click("start_later")
-        test.waitFor("finish_setup")
-        test.press("finish_no")
-        test.waitForGone("finish_setup")
-        assertEquals(null, step)
-    }
-
-    @Test
-    fun goingBackAsksWhenSomethingWouldBeLost() {
-        saveCash()
-        addBill()
-        test.field("planned_name").performTextInput("Internet")
-
-        compose.waitForIdle()
-        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
-        test.click("keep")
-        test.field("planned_name").assertTextContains("Internet")
-        compose.waitForIdle()
-        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
-        test.click("discard")
-
-        test.waitFor("start_BILLS")
-        assertEquals(emptyList<Any>(), test.book().plans.planned)
-    }
-
-    @Test
-    fun theArrowGoesBackStepByStep() {
-        test.waitFor("start_greeting")
-        test.click("start_set_up")
-        test.waitForGone("start_greeting")
-        assertFalse(test.shown("start_back"))
-        pastDemo("screen_FirstPay")
-        test.field("usual_pay").performTextInput("18000")
-        // Pay has to go somewhere.
-        test.click("pay_next")
-        compose.onNodeWithText("Type the account your salary goes into.").assertIsDisplayed()
-        test.field("pay_into").performTextInput("Cash")
-        test.click("pay_next")
-        pastDemo("screen_Setup")
-        // Nothing is saved yet, and what was typed is still there.
-        test.click("start_back")
-        test.waitFor("screen_FirstPay")
-        test.field("usual_pay").assertTextContains("18000")
-        test.click("pay_next")
-        pastDemo("screen_Setup")
-        test.click("finish")
-        pastDemo("start_BILLS")
-
-        test.click("start_back")
-        test.waitFor("start_ACCOUNTS")
-        test.click("start_back")
-        test.waitFor("screen_PaySetting")
-        assertFalse(test.shown("start_back"))
-        // What was saved is still there on the way forward.
-        test.click("save")
-        test.waitFor("start_ACCOUNTS")
-    }
-
-    @Test
-    fun theDemoStaysUntilTheOwnerGoesOn() {
-        saveCash()
-        test.click("start_show")
-        test.waitFor("start_demo")
-        compose.mainClock.advanceTimeBy(30_000)
-        assertTrue(test.shown("start_demo"))
-    }
-
-    @Test
-    fun theDemoPlaysAgainOverWhatIsTyped() {
-        begin()
-        test.field("pay_WEEKLY").performClick()
-        test.click("start_show")
-        test.waitFor("start_demo")
-        pastDemo("screen_FirstPay")
-        test.field("pay_WEEKLY").assertIsSelected()
-    }
-
-    @Test
-    fun fromSettingsItShowsWhatIsThere() {
+    fun helpHasTheStepsAndThePictureOfTheMoney() {
         test.setUp()
-        assertFalse(test.shown("finish_setup"))
         test.press("settings")
         test.field("settings_guide").performClick()
+        test.waitFor("screen_Guide")
+        // The first step is open, and each of the others opens with a tap.
+        test.waitFor("guide_PAYDAY_open")
+        assertFalse(test.shown("guide_SAFE_open"))
+        test.field("guide_SAFE").performClick()
+        test.waitFor("guide_SAFE_open")
+        test.field("guide_PAYDAY").performClick()
+        test.waitForGone("guide_PAYDAY_open")
+        test.click("close")
 
-        test.waitFor("screen_PaySetting")
-        assertFalse(test.shown("start_demo"))
-        test.field("pay_MONTHLY").assertIsSelected()
-        // It goes on only once the salary has its account.
-        test.click("save")
-        assertFalse(test.shown("start_ACCOUNTS"))
-        test.field("pay_account_${test.id("BDO")}").performClick()
-        test.click("save")
-        test.waitFor("start_ACCOUNTS")
-        test.waitFor("start_account_${test.id("BDO")}")
-        test.click("start_later")
+        // Each step is tried out in the app, so it opens again where the owner was.
+        test.waitFor("screen_Settings")
+        test.field("settings_guide").performClick()
+        test.waitFor("guide_SAFE_open")
+        assertFalse(test.shown("guide_PAYDAY_open"))
+        test.click("close")
 
         test.waitFor("screen_Settings")
-        assertEquals(null, step)
-    }
-
-    @Test
-    fun whatTheWidgetAskedForGoesBeforeTheSetup() {
-        test.setUp()
-        compose.runOnUiThread { test.app.setup = Setup(SetupStep.ACCOUNTS, ahead = null) }
-        test.waitFor("screen_Start")
-        compose.runOnUiThread { test.app.asked = Asked.Open(Form.Settings) }
-        test.waitForGone("screen_Start")
+        test.field("settings_map").performClick()
+        test.waitFor("money_map")
+        test.click("close")
         test.waitFor("screen_Settings")
-    }
-
-    @Test
-    fun whatWasTypedSurvivesRotation() {
-        begin()
-        // The 15th and the last working day are picked to begin with.
-        listOf(15, 31, 25).forEach { test.field("pay_day_$it").performClick() }
-        compose.activityRule.scenario.recreate()
-        test.field("pay_day_25").assertIsOn()
-        test.field("pay_day_15").assertIsOff()
-        test.field("pay_into").performTextInput("GCash")
-        test.field("pay_type_EWALLET").performClick()
-        test.click("pay_next")
-        pastDemo("screen_Setup")
-        test.field("balance_1").performTextInput("80")
-        test.field("spending_1").performClick()
-        test.field("add_account").performClick()
-        test.field("name_2").performTextInput("Cash")
-
-        compose.activityRule.scenario.recreate()
-
-        test.waitFor("screen_Setup")
-        test.field("name_1").assertTextContains("GCash")
-        test.field("type_1_EWALLET").assertIsSelected()
-        test.field("balance_1").assertTextContains("80")
-        test.field("name_2").assertTextContains("Cash")
-        assertEquals(emptyList<Any>(), test.book().accounts)
-        test.click("finish")
-
-        pastDemo("start_BILLS")
-        val wallet = test.book().accounts.first { it.name == "GCash" }
-        assertEquals(AccountKind.EWALLET, wallet.kind)
-        assertEquals(false, wallet.forSpending)
-
-        assertEquals(PaySchedule.Monthly(setOf(25)), test.book().settings.paySchedule)
-    }
-
-    @Test
-    fun doesNotFinishWithoutAName() {
-        toAccounts()
-        // One account is the only thing that cannot be left for later.
-        assertTrue(!test.shown("start_later") && !test.shown("start_skip"))
-
-        test.field("add_account").performClick()
-        test.click("finish")
-
-        compose.onNodeWithText("Give every account a name.").assertIsDisplayed()
-        assertEquals(emptyList<Any>(), test.book().accounts)
-    }
-
-    @Test
-    fun aSavingsGoalNeedsAnAccountBeforeGoingOn() {
-        toAccounts()
-        test.field("add_account").performClick()
-        test.field("name_2").performTextInput("BDO")
-        test.click("finish")
-        pastDemo("start_BILLS")
-        assertEquals(test.id("Cash"), test.book().settings.payAccountId)
-        // It could be either of them, so the owner says which.
-        test.click("start_next")
-        test.waitFor("start_pick_account")
-        val savings = test.book().plans.goals.single()
-        assertEquals(null, savings.accountId)
-        test.field("start_goal_${savings.id}").performClick()
-        test.waitFor("screen_Goal")
-        test.field("goal_account_${test.id("BDO")}").performClick()
-        test.click("save")
-        test.waitFor("start_BILLS")
-        compose.waitUntil(10_000) { test.book().plans.goals.single().accountId != null }
-        test.click("start_next")
-        pastDemo("start_SAFE")
-    }
-
-    @Test
-    fun aCardAsksForWhatIsOwedAndIsNeverForSpending() {
-        toAccounts()
-        // A salary cannot go into a card.
-        assertFalse(test.shown("type_1_CREDIT_CARD"))
-        test.field("add_account").performClick()
-        test.field("spending_2").assertIsEnabled()
-
-        test.field("type_2_CREDIT_CARD").performClick()
-
-        assertFalse(test.shown("spending_2"))
-        compose.onNodeWithText("Leave out running installments. You can add them later.", substring = true)
-            .assertExists()
     }
 }
